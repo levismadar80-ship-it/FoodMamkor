@@ -16,7 +16,7 @@
 > GETs are treated as reads. Known open GETs that do more, by hand:
 > `GET /auth/verify-email` (marks the address verified; the e-mailed token is
 > the credential) and `GET /internal/leads-sync` (a header secret checked in
-> the handler; shown as «anyone» here).
+> the handler; shown as "anyone" here).
 >
 > Not shown: whether a signed-in route also checks the row is the caller's
 > (IDOR, `.claude/rules/security.md`). Rate limits come from slowapi's
@@ -458,6 +458,7 @@
 | POST | `/producers/me/product-orders/seen` | signed in | 60 per 1 minute |
 | POST | `/producers/me/product-orders/sold-out` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/cancel` | signed in | 240 per 1 hour |
+| POST | `/producers/me/product-orders/{order_id}/change-request/answer` | signed in | 120 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/confirm` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/decline` | signed in | 240 per 1 hour |
 | GET | `/producers/me/product-orders/{order_id}/free-delivery` | signed in | 120 per 1 hour |
@@ -474,6 +475,7 @@
 | POST | `/producers/me/product-orders/{order_id}/punch-gift` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/ready` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/repeat/stop` | signed in | 240 per 1 hour |
+| PUT | `/producers/me/product-orders/{order_id}/tracking` | signed in | 120 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/undo-no-show` | signed in | 240 per 1 hour |
 | PUT | `/producers/me/product-prices` | business owner | 60 per 1 hour |
 | POST | `/producers/me/product-prices/preview` | business owner | 120 per 1 hour |
@@ -568,7 +570,9 @@
 | POST | `/product-orders/quote` | anyone (sign-in optional) | 60 per 1 minute |
 | POST | `/product-orders/status` | anyone (sign-in optional) | 60 per 1 minute |
 | POST | `/product-orders/status/accept-change` | anyone (sign-in optional) | 30 per 1 hour |
+| POST | `/product-orders/status/ask-change` | anyone (sign-in optional) | 30 per 1 hour |
 | POST | `/product-orders/status/cancel` | anyone (sign-in optional) | 30 per 1 hour |
+| POST | `/product-orders/status/change-options` | anyone (sign-in optional) | 60 per 1 hour |
 | POST | `/product-orders/status/repeat/stop` | anyone (sign-in optional) | 30 per 1 hour |
 | POST | `/product-orders/status/report` | anyone (sign-in optional) | 30 per 1 hour |
 | POST | `/product-orders/status/thank` | anyone (sign-in optional) | 30 per 1 hour |
@@ -578,6 +582,7 @@
 | PUT | `/products/{product_id}/variants` | signed in | 60 per 1 hour |
 | GET | `/push-vapid-key` | anyone | — |
 | GET | `/recipes/in-season` | anyone | 120 per 1 minute |
+| GET | `/recipes/public` | anyone | 120 per 1 minute |
 | POST | `/register/producer/import/read` | anyone | 8 per 1 hour; 12 per 1 day |
 | POST | `/register/producer/import/scan` | anyone | 6 per 1 hour; 20 per 1 day |
 | GET | `/register/producer/prefill/{token}` | anyone | 30 per 1 hour |

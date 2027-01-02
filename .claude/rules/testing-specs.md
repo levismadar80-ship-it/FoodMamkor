@@ -31,7 +31,7 @@ line is missing). Why: [notes](../../docs/rules-notes/testing-specs.md).
 2. **What real failure does it catch?** Name how a user, a caller or a later
    edit gets into that state. If nothing can, there is no test to write. A test
    that would only fail when someone rewords or reorders the code on purpose
-   is not one either («A test runs the code; it does not read it as text»).
+   is not one either ("A test runs the code; it does not read it as text").
 3. **Can that failure come back?** (Sapir 25/12/2026.) Only a check that guards
    against a failure that can return is kept. A one-off (did this migration copy
    every row, did this change break the page today) runs from the scratchpad
@@ -45,8 +45,8 @@ something (workflow rule 32).
 
 ### Monthly clean-up of tests (Sapir 25/12/2026)
 
-The report of the 1st (`scripts/ops/quality_report.py`, in the issue «בדיקות
-חודשיות») counts test files added and deleted, and lists the pairs that share the
+The report of the 1st (`scripts/ops/quality_report.py`, in the issue "בדיקות
+חודשיות") counts test files added and deleted, and lists the pairs that share the
 most lines. The thread that takes the issue goes through that list, in its own PR:
 
 - **Read both files.** Shared set-up alone moves to a helper; two files on one
@@ -190,8 +190,8 @@ burn-in is a flake to fix before it lands. Locally: `npx playwright test <spec>
   compare exact failing evidence before rewriting a test. No timeout or retry
   changes.
 - **A shared test helper or a setup-file patch is written against the
-  questions in `.claude/commands/adversarial-review.md` «Extra step for PRs
-  that add a shared test helper»**, before the review, not after it.
+  questions in `.claude/commands/adversarial-review.md` "Extra step for PRs
+  that add a shared test helper"**, before the review, not after it.
 - **Waiting for a call that needs several renders awaits the call:** `nextCall` +
   `untilCalled` (`frontend/__tests__/helpers/next-call.js`), not `waitFor`; it
   fails at the test timeout if the call never comes.
@@ -231,7 +231,7 @@ heading or question says why it has none, `noClaim`); or it is still in
 `site-claims/unbacked.txt`, a ratchet that only shrinks. The test fails on new
 text with no claims, on any changed text (re-check its claims, then update its
 sha), and on a claim whose check fails or names a test
-that is gone. A claim with no code to hold it («האתר עוד גדל») is left out or
+that is gone. A claim with no code to hold it ("האתר עוד גדל") is left out or
 said as an opinion, never written as a fact. The other direction (code changes,
 text does not) is `text-map-guard.sh`. Whether the claims cover every sentence,
 the rule-5a reviewer reads.
@@ -283,8 +283,8 @@ from an email or WhatsApp link are in no menu.
   the reader still checks by eye: `docs/qa/discovery-page-checklist.md`.
 - A page that answered 404 or showed the not-found page was not checked. Seed
   the missing category, diet or region locally, or say which pages were not seen.
-- The count in the reply comes from the tool's line («routes in
-  docs/FEATURES.md: N · covered … · not covered …»), not from the list's
+- The count in the reply comes from the tool's line ("routes in
+  docs/FEATURES.md: N · covered … · not covered …"), not from the list's
   length.
 
 ## QA-artifacts screenshot size discipline (MEH-1156)
@@ -402,7 +402,7 @@ card, in a PR) only from the result of `verifyFinding` in
 `frontend/e2e/_verify-finding.mjs`. That function runs a known-bug control and
 a known-clean control first, then 3 runs, and calls the finding `confirmed`
 only if all 3 show the bug and each saved its own screenshot file. Any other verdict
-is reported with its label, «חשד, לא מאומת». Measure after `waitForStable`
+is reported with its label, "חשד, לא מאומת". Measure after `waitForStable`
 (counted in frames), not after a fixed wait. Click through `clickInView`,
 which throws instead of letting Playwright scroll to the element first.
 
@@ -490,7 +490,7 @@ per role per run. Never write "I could not see the dashboard / admin": check it
 on the demo account, or say which step failed. If a login is refused, that is a
 finding to report (the E2E run logs in with the same three on every staging
 push). Staging only — the seed refuses production. Details:
-[docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md) «Staging QA auth fixtures».
+[docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md) "Staging QA auth fixtures".
 `DemoAccountsRuleSync.test.js` keeps this table equal to `global-setup.ts`.
 
 ### Corollary — a Railway `000` from the sandbox is NOT an outage

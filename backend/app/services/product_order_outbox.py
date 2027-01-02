@@ -25,7 +25,9 @@ History:  MEH-3296 (creation; stage 3 of MEH-3216); MEH-4424 (a new order and
           except the business's email when the buyer cancels it); MEH-4650
           (a new order is also pushed to the business's phones, through
           business_push, on the first attempt of its email row); MEH-4867
-          (the buyer's private thank-you, an email to the business)
+          (the buyer's private thank-you, an email to the business); MEH-4467
+          (a confirmed order that changed: product_order_update_message; after
+          the hand-over: product_order_handed_message)
 
 Delivery is at least once: a row is locked (SKIP LOCKED), sent, marked and
 committed one at a time, so a crash between the send and the commit sends
@@ -38,13 +40,14 @@ from collections.abc import Callable
 from typing import Any
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta, timezone
+from importlib import import_module
 from types import ModuleType
+from uuid import uuid4
 
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models.engagement import ProducerReview
 from app.models.utc_datetime import as_utc
 from app.models.models import Producer, User
 from app.models.product_orders import (
@@ -58,6 +61,7 @@ from app.services.business_owner import owner_account
 from app.services import business_push  # MEH-4650
 from app.services import product_order_business_text as business_text
 from app.services import product_order_copy as hebrew
+from app.services import product_order_moved as moved  # MEH-4467
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services import product_order_arrival  # pickup confirm (15/12)
 from app.services import email as email_service
@@ -66,8 +70,6 @@ from app.services import whatsapp
 from app.services import whatsapp_templates as wt
 from app.services.email_one_a_day import put_off
 from app.services.email_quota_wait import hold_order_email
-from app.services.review_asked import asked_after_another_order, asked_after_signup
-from app.services.review_invite import review_invite_url
 from app.services.product_order_closed import can_order_again, closed_variant
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
 from app.services.product_order_news import (
@@ -148,8 +150,6 @@ RETRY_BASE = timedelta(minutes=5)
 # is dropped, not sent: "your order was confirmed" a day later misleads.
 STALE_AFTER = timedelta(hours=6)
 BATCH = 20
-# MEH-3624: a day after the hand-over the buyer has had time to eat it.
-REVIEW_REQUEST_AFTER = timedelta(hours=24)
 
 # Sapir 15/12: the day-before reminder of a pickup order carries the
 # «אני מגיע/ה לאסוף» button (product_order_tomorrow_v3, submitted to Meta
@@ -171,24 +171,37 @@ BUYER_CANCEL_EMAIL_OPEN = True
 # --- enqueue ---------------------------------------------------------------
 
 
-def _owe(
+def _owe(  # noqa: PLR0913 — again: a row that may already have gone out
     db: Session,
     order: ProductOrder,
     kind: str,
     channels: tuple[str, ...],
     when: datetime,
+    again: bool = False,
 ) -> None:
+    """again: the news happened once more (a second delay), so a message that
+    already went out, or failed, is owed anew. It waits for a sender that holds
+    the row; one still owed is left as it is, for it says the latest anyway."""
     # MEH-4146: an order a scheduled job made (a repeat, an expiry) owes no
     # message outside production — the delivering tick is opted out, so the
     # refusal has to happen here, where the row is written.
     if scheduled_send_blocked():
         log.info("[PRODUCT-ORDERS] %s not owed outside production: scheduled job", kind)
         return
+    key = ["order_id", "kind", "channel"]
+    fresh: dict[str, Any] = {"outcome": "pending", "send_after": when, "attempts": 0}
+    fresh |= {"last_error": None, "sent_at": None}
     for channel in channels:
+        # A new id: Resend drops a second email with the same key (idempotent_send).
+        anew = fresh | {"id": uuid4()}
+        row = pg_insert(ProductOrderNotification).values(
+            order_id=order.id, kind=kind, channel=channel, **fresh
+        )
+        closed = ProductOrderNotification.outcome != "pending"
         db.execute(
-            pg_insert(ProductOrderNotification)
-            .values(order_id=order.id, kind=kind, channel=channel, send_after=when)
-            .on_conflict_do_nothing(index_elements=["order_id", "kind", "channel"])
+            row.on_conflict_do_update(index_elements=key, set_=anew, where=closed)
+            if again
+            else row.on_conflict_do_nothing(index_elements=key)
         )
 
 
@@ -284,10 +297,8 @@ def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
         _owe_reminders(db, order, now)
     elif to_status == "ready":
         _owe_ready(db, order, now)
-    elif to_status == "handed" and order.user_id is not None:
-        # MEH-3624: only a buyer with an account has an email; a guest sees
-        # «כתבו ביקורת» on her order page instead (MEH-3620).
-        _owe(db, order, "review_request", ("email",), now + REVIEW_REQUEST_AFTER)
+    elif to_status == "handed":
+        _handed().owe_handed(db, order, now)
     elif to_status == "change_proposed":
         _owe_change(db, order, now)
     elif to_status == "cancelled" and actor_kind == "customer":
@@ -307,9 +318,11 @@ def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
         _owe_closed(db, order, now)
 
 
-def _owe_reminders(db: Session, order: ProductOrder, now: datetime) -> None:
+def _owe_reminders(
+    db: Session, order: ProductOrder, now: datetime, again: bool = False
+) -> None:
     """The day-before reminder, and the pickup-day one for whoever does not
-    answer it (MEH-4772)."""
+    answer it (MEH-4772). again: the order moved to another time."""
     slot_start = agreed_start(order)  # MEH-4012: the agreed hour, if any
     if (
         not isinstance(slot_start, datetime)
@@ -318,10 +331,10 @@ def _owe_reminders(db: Session, order: ProductOrder, now: datetime) -> None:
         or _shipping(order)
     ):
         return
-    _owe(db, order, "day_before", ("whatsapp",), slot_start - DAY_BEFORE)
+    _owe(db, order, "day_before", ("whatsapp",), slot_start - DAY_BEFORE, again)
     day_of = _day_of_at(order)
     if day_of is not None:
-        _owe(db, order, "day_of", ("whatsapp",), day_of)
+        _owe(db, order, "day_of", ("whatsapp",), day_of, again)
 
 
 def _buyer_cancelled(to_status: str, actor_kind: str) -> bool:
@@ -365,6 +378,13 @@ def _owe_buyer_cancelled(db: Session, order: ProductOrder, now: datetime) -> Non
     if BUYER_CANCEL_EMAIL_OPEN and order.user_id is not None:
         # A guest has no address on file.
         _owe(db, order, "closed_email", ("email",), now)
+
+
+def _handed() -> ModuleType:
+    """Imported late: it reads this module's helpers."""
+    from app.services import product_order_handed_message
+
+    return product_order_handed_message
 
 
 def _owe_ready(db: Session, order: ProductOrder, now: datetime) -> None:
@@ -609,47 +629,6 @@ def review_requests(db: Session) -> Any:
         .join(ProductOrder, ProductOrder.id == ProductOrderNotification.order_id)
         .filter(ProductOrderNotification.kind == "review_request")
     )
-
-
-def _review_request(
-    db: Session,
-    order: ProductOrder,
-    producer: Producer,
-    buyer: User | None,
-    test: bool,
-) -> _Message | str:
-    """MEH-3624: the «איך היה?» email, or why there is none."""
-    if str(order.status) != "handed" or producer.status != "approved":
-        return "not_live"  # the review page opens only for a live business
-    if buyer is None or not buyer.email or not buyer.email_verified:
-        return "no_address"  # an unverified address may be someone else's
-    if buyer.is_blocked or buyer.producer_id == producer.id:
-        return "not_eligible"  # blocked, or the owner ordering from herself
-    if asked_after_another_order(db, order) or asked_after_signup(
-        db, str(buyer.email), producer.id
-    ):
-        return "asked_before"
-    reviewed = (
-        db.query(ProducerReview.id)
-        .filter(
-            ProducerReview.producer_id == producer.id,
-            ProducerReview.user_id == buyer.id,
-        )
-        .first()
-    )
-    if reviewed is not None:
-        return "already_reviewed"
-    name = wa_param(str(producer.name))
-    words = buyer_words(order)
-    subject = words.REVIEW_REQUEST_SUBJECT.format(business_name=name)
-    invited_at = order.handed_at or order.created_at
-    link = review_invite_url(
-        producer,
-        buyer_locale(order),
-        invited_at,  # type: ignore[arg-type]
-    )
-    body = words.REVIEW_REQUEST_BODY.format(business_name=name, link=link)
-    return _buyer_mail(order, str(buyer.email), (subject, body), test, "review_request")
 
 
 def _buyer_address(buyer: User | None) -> str | None:
@@ -915,28 +894,14 @@ def held_for_rest(db: Session, row: Any, producer: Producer, now: datetime) -> b
     return True
 
 
-def _no_show_email(
-    db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
-) -> _Message | str:
-    from app.services import product_order_no_show_email as no_show_email  # cycle
+def _written_in(module: str, function: str) -> Any:
+    """A message's own module reads this one's helpers, so it is imported when
+    the message is written. tests/test_order_message_matrix.py checks each."""
 
-    return no_show_email.write_no_show(db, order, producer, buyer, test)
+    def write(*facts: Any) -> Any:
+        return getattr(import_module(f"app.services.{module}"), function)(*facts)
 
-
-def _late_email(
-    db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
-) -> _Message | str:
-    from app.services import product_order_late as late  # cycle
-
-    return late.write_late(db, order, producer, buyer, test)
-
-
-def _items_removed_email(
-    db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
-) -> _Message | str:
-    from app.services import product_order_items_removed_email as removed_email  # cycle
-
-    return removed_email.write_items_removed(db, order, producer, buyer, test)
+    return write
 
 
 def _finish_new_order(
@@ -951,6 +916,10 @@ def _finish_cancelled(
     return body + refund_line(db, order, producer)
 
 
+def _no_refusal(*_facts: Any) -> str | None:
+    return None
+
+
 def _as_is(_db: Session, _order: ProductOrder, _producer: Producer, body: str) -> str:
     return body
 
@@ -962,6 +931,8 @@ BuyerWhatsApp = Callable[
     [ProductOrder, str, str, str | None, ModuleType], wt.WhatsAppTemplate
 ]
 BuyerEmail = Callable[[Session, ProductOrder, Producer, User | None, bool], Any]
+_HANDED = "product_order_handed_message"  # MEH-4467
+_UPDATE = "product_order_update_message"  # MEH-4467
 
 
 @dataclass(frozen=True)
@@ -982,6 +953,10 @@ class Kind:
     # The order statuses this message is the news of, to the buyer: the card
     # says when none of them reached her (product_order_reach).
     tells_buyer: tuple[str, ...] = ()
+    # Why this order's buyer gets no WhatsApp of this kind, as a skip code.
+    whatsapp_refusal: Callable[
+        [Session, ProductOrder, Producer, User | None], str | None
+    ] = _no_refusal
     # The rest are for a message to the business.
     # Its WhatsApp asks for approval, so an order already approved gets the
     # auto-approved text or none.
@@ -1014,6 +989,7 @@ KINDS: dict[str, Kind] = {
     "expired": Kind(to_business=business_text.news("expired")),
     "change_unanswered": Kind(to_business=business_text.news("change_unanswered")),
     "buyer_thanks": Kind(to_business=business_text.news("buyer_thanks")),
+    "change_asked": Kind(to_business=business_text.change_asked),
     # To the buyer
     "confirmed": Kind(
         buyer_whatsapp=_confirmed,
@@ -1043,13 +1019,48 @@ KINDS: dict[str, Kind] = {
         tells_buyer=PRODUCT_ORDER_CALLED_OFF_STATUSES,
     ),
     "received": Kind(buyer_whatsapp=received_text, buyer_email=_received_email),
-    "review_request": Kind(buyer_email=_review_request),
+    "shipped": Kind(
+        buyer_whatsapp=_written_in(_HANDED, "shipped"),
+        buyer_email=_written_in(_HANDED, "write_shipped"),
+        whatsapp_refusal=_written_in(_HANDED, "shipped_refusal"),
+    ),
+    "review_request": Kind(
+        buyer_whatsapp=_written_in(_HANDED, "review"),
+        buyer_email=_written_in(_HANDED, "write_review_request"),
+        whatsapp_refusal=_written_in(_HANDED, "review_whatsapp_refusal"),
+    ),
     "ready_email": Kind(buyer_email=_ready_email),
     "closed_email": Kind(buyer_email=_closed_email),
     "change_email": Kind(buyer_email=_change_proposal_email),
-    "no_show_email": Kind(buyer_email=_no_show_email),
-    "late_email": Kind(buyer_email=_late_email),  # MEH-4035
-    "items_removed": Kind(buyer_email=_items_removed_email),  # MEH-4467
+    "no_show_email": Kind(
+        buyer_email=_written_in("product_order_no_show_email", "write_no_show")
+    ),
+    "late": Kind(
+        buyer_whatsapp=_written_in(_UPDATE, "late"),
+        email_instead="late_email",
+        whatsapp_refusal=_written_in(_UPDATE, "refusal"),
+    ),
+    "late_email": Kind(buyer_email=_written_in("product_order_late", "write_late")),
+    # Its email is a second row of the same kind, not another kind.
+    "items_removed": Kind(
+        buyer_whatsapp=_written_in(_UPDATE, "items_removed"),
+        buyer_email=_written_in(
+            "product_order_items_removed_email", "write_items_removed"
+        ),
+        email_instead="items_removed",
+        whatsapp_refusal=_written_in(_UPDATE, "refusal"),
+    ),
+    "edited": Kind(
+        buyer_whatsapp=_written_in(_UPDATE, "edited"),
+        email_instead="edited_email",
+        whatsapp_refusal=_written_in(_UPDATE, "refusal"),
+    ),
+    "edited_email": Kind(buyer_email=_written_in(_UPDATE, "write_edited")),
+    "change_answered": Kind(
+        buyer_whatsapp=_written_in(_UPDATE, "answered"),
+        email_instead="answered_email",
+    ),
+    "answered_email": Kind(buyer_email=_written_in(_UPDATE, "write_answered")),
 }
 
 
@@ -1131,6 +1142,8 @@ def _compose(
     now: datetime,
 ) -> _Message | str:
     """The message to send, or the skip code that says why there is none."""
+    if moved.held_back(str(row.kind)):  # MEH-4467
+        return SWITCHED_OFF
     owner, buyer, test = order_people(db, producer, order)
     kind = KINDS.get(str(row.kind), Kind())
     if kind.to_business is not None:
@@ -1143,6 +1156,9 @@ def _compose(
     link = buyer_link(order)
     if not order.customer_phone or link is None:
         return "no_address"
+    refused = kind.whatsapp_refusal(db, order, producer, buyer)
+    if refused is not None:
+        return refused
     place = pickup_place(db, order) if kind.names_place else None
     name = wa_param(str(producer.name))
 
@@ -1235,6 +1251,10 @@ def _push_new_order_once(
 # her: she opted out, WhatsApp is not set up, or Meta refused it or it failed
 # for good. A test or non-production skip is not a reason.
 UNREACHABLE = (whatsapp.OUTCOME_OPTED_OUT, whatsapp.OUTCOME_UNCONFIGURED)
+# A message of a new kind whose switch is off (SHIPPED_MESSAGES_LIVE,
+# ORDER_UPDATES_LIVE, REVIEW_WHATSAPP_LIVE): also one that was already waiting
+# when the switch was turned off. Its email, if there is one, goes instead.
+SWITCHED_OFF = "switched_off"
 
 
 def _fall_back_to_email(
@@ -1248,8 +1268,8 @@ def _fall_back_to_email(
     if email_kind is None or row.channel != "whatsapp" or order.user_id is None:
         return
     gave_up = str(row.outcome) == "failed"
-    if gave_up or outcome in UNREACHABLE:
-        _owe(db, order, email_kind, ("email",), now)
+    if gave_up or outcome in (*UNREACHABLE, SWITCHED_OFF):
+        _owe(db, order, email_kind, ("email",), now, again=True)
 
 
 def dispatch_due(db: Session, now: datetime | None = None, limit: int = BATCH) -> int:

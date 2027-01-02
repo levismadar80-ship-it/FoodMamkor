@@ -387,9 +387,9 @@ describe("a new point is an area until she chooses exact", () => {
     await openAddForm();
     expect(screen.getByTestId("location-details").contains(precisionButtons())).toBe(false);
     fireEvent.change(cityInput(), { target: { value: "זכרון יעקב" } });
-    expect(precision()).toBe("approximate");
+    expect(precision()).toBe("confirmed");
     fireEvent.click(screen.getByTestId("address-pick"));
-    expect(precision()).toBe("approximate");
+    expect(precision()).toBe("confirmed");
   });
 
   it("her choice is what is saved, before or after the address", async () => {
@@ -414,13 +414,13 @@ describe("a new point is an area until she chooses exact", () => {
       lng: 34.999,
       location_precision: "approximate",
     });
-    expect(precision()).toBe("approximate");
+    expect(precision()).toBeUndefined();
   });
 
   it.each([
-    ["approximate", "approximate"],
+    ["approximate", undefined],
     ["exact", "exact"],
-  ])("a picked address on a row saved as %s stays %s", async (saved, after) => {
+  ])("a picked address on a row saved as %s keeps its answer (%s)", async (saved, after) => {
     await openEditForm({ id: 7, kind: "branch", city: "חיפה", address: "הנמל 5", lat: 32.818, lng: 34.999, location_precision: saved });
     fireEvent.click(screen.getByTestId("address-pick"));
     expect(screen.getByTestId("location-lat")).toHaveValue("32.5731");
@@ -668,18 +668,18 @@ describe("primary-location errors render from code (MEH-1943)", () => {
 describe("place hint, said once (MEH-2931)", () => {
   it("follows the choice, and is not under the city", async () => {
     await openAddForm();
-    const hint = "settings.locations.form.place_hint_approximate";
+    const hint = "settings.locations.form.place_hint_confirmed";
     expect(screen.getAllByText(hint)).toHaveLength(1);
     pickPrecision("exact");
     expect(screen.queryByText(hint)).toBeNull();
     expect(screen.getAllByText("settings.locations.form.place_hint_exact")).toHaveLength(1);
-    pickPrecision("approximate");
+    pickPrecision("confirmed");
     expect(screen.getByTestId("location-city-field").textContent).not.toContain(hint);
   });
 
   it("the he copy names what the page shows, not «ניווט» or «קואורדינטות»", async () => {
     const he = (await import("../messages/he.json")).default.settings.locations.form;
-    for (const k of ["place_hint_exact", "place_hint_approximate", "address_unresolved", "address_unresolved_map", "coords_summary"]) {
+    for (const k of ["place_hint_confirmed", "place_hint_approximate", "address_unresolved", "address_unresolved_map", "coords_summary"]) {
       expect(he[k]).not.toMatch(/ניווט|קואורדינטות/);
     }
   });
@@ -811,6 +811,48 @@ describe("pickup instructions (MEH-3593)", () => {
   });
 });
 
+// MEH-4467: one question, who sees the address. No column of its own: «כולם» is
+// an exact point, «after a confirmed order» an approximate one with the address.
+describe("who sees the address (MEH-4467)", () => {
+  const AREA = { id: 9, kind: "pickup", city: "חיפה", address: "הנמל 5", location_precision: "approximate" };
+  const checked = () => precisionButtons().querySelector('[aria-checked="true"]')?.dataset.value ?? null;
+  const saved = async () => {
+    apiMock.put.mockClear();
+    fireEvent.click(screen.getByTestId("location-save"));
+    await waitFor(() => expect(apiMock.put).toHaveBeenCalled());
+    const { location_precision, private_pickup_address } = apiMock.put.mock.calls.at(-1)[1];
+    return { location_precision, private_pickup_address };
+  };
+
+  it.each([
+    ["confirmed", "approximate", "הנמל 5"],
+    ["exact", "exact", null],
+  ])("the answer %s is saved as a %s point", async (answer, location_precision, private_pickup_address) => {
+    await openEditForm(AREA);
+    pickPrecision(answer);
+    expect(screen.getAllByText(`settings.locations.form.place_hint_${answer}`)).toHaveLength(1);
+    expect(await saved()).toEqual({ location_precision, private_pickup_address });
+  });
+
+  it("a stored address opens on «only after a confirmed order»", async () => {
+    await openEditForm({ ...AREA, private_pickup_address: "הנמל 5" });
+    expect(checked()).toBe("confirmed");
+  });
+
+  it("an area point saved without an address has no answer picked, and saving sends none", async () => {
+    await openEditForm(AREA);
+    expect(checked()).toBeNull();
+    expect(screen.getAllByText("settings.locations.form.place_hint_approximate")).toHaveLength(1);
+    expect(await saved()).toEqual({ location_precision: "approximate", private_pickup_address: null });
+  });
+
+  it("«everyone» takes back an address that was being sent", async () => {
+    await openEditForm({ ...AREA, private_pickup_address: "הנמל 5" });
+    pickPrecision("exact");
+    expect((await saved()).private_pickup_address).toBeNull();
+  });
+});
+
 // MEH-3790: on the owner's edit page opening hours live in the one «שעות» card
 // (HoursCard.jsx). The location form there neither shows the hours picker nor
 // sends `opening_hours`, so a form opened before an hours save cannot write the
@@ -894,13 +936,13 @@ describe("place features only for an exact place (MEH-4478)", () => {
 
   it("hides the picker once the place is approximate", async () => {
     await openEditForm(exactRow);
-    pickPrecision("approximate");
+    pickPrecision("confirmed");
     expect(screen.queryByTestId("place-features")).toBeNull();
   });
 
   it("saves an approximate place with an empty list, not the old one", async () => {
     await openEditForm(exactRow);
-    pickPrecision("approximate");
+    pickPrecision("confirmed");
     fireEvent.click(screen.getByTestId("location-save"));
     await waitFor(() => expect(apiMock.put).toHaveBeenCalled());
     expect(apiMock.put.mock.calls.at(-1)[1].place_features).toEqual([]);
@@ -1008,7 +1050,7 @@ describe("LocationsEditor — dragging the pin", () => {
     await openEditForm({ id: 5, kind: "branch", city: "חיפה", address: "", lat: 32.8, lng: 35, location_precision: "approximate", is_primary: true });
     dropPin();
     expect(screen.getByTestId("location-lat")).toHaveValue("32.123457");
-    expect(precision()).toBe("approximate");
+    expect(precision()).toBeUndefined();
   });
 });
 

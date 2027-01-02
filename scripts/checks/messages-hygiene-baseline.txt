@@ -37,6 +37,7 @@ duplicate	2	אחד הבעלים משרת במילואים
 duplicate	2	אחסון ותוקף
 duplicate	2	איך מזמינים
 duplicate	2	איך נוכל לעזור?
+duplicate	2	איך נרשמים?
 duplicate	2	אין במוצר אף אחד מ־15 האלרגנים העיקריים
 duplicate	2	אין בקשות ממתינות
 duplicate	2	אין תוצאות עבור
@@ -166,7 +167,6 @@ duplicate	2	טעינת מפה…
 duplicate	2	טעינת תוצאות…
 duplicate	2	טקסטים באתר
 duplicate	2	ט״ו בשבט
-duplicate	2	יום אחרי המסירה
 duplicate	2	יום לפני המועד
 duplicate	2	יוצרת קישור…
 duplicate	2	יין, בירה ומשקאות
@@ -261,6 +261,7 @@ duplicate	2	מחיקת המיקום
 duplicate	2	מחירים
 duplicate	2	מחקי
 duplicate	2	מי משגיח
+duplicate	2	מי רואה את הכתובת?
 duplicate	2	מידע על מצב חופשה
 duplicate	2	מייל (לא חובה)
 duplicate	2	מיילים
@@ -287,6 +288,7 @@ duplicate	2	מתאים לטבעונים
 duplicate	2	מתאים לצמחונים
 duplicate	2	מתוך {count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
 duplicate	2	מתכון
+duplicate	2	ניהול העסק
 duplicate	2	ניתן לשלוח בקשת השלמה רק לבית עסק בהמתנה לאישור.
 duplicate	2	נמסרה
 duplicate	2	נסי שוב
@@ -316,6 +318,7 @@ duplicate	2	ספרו לנו עליו. אנחנו בודקות כל המלצה, �
 duplicate	2	סרטון
 duplicate	2	סרטנים
 duplicate	2	עגלה
+duplicate	2	עד מתי אפשר לבטל?
 duplicate	2	עדכון
 duplicate	2	עדכון אחרון: {date}
 duplicate	2	עדכונים בוואטסאפ
@@ -468,9 +471,9 @@ duplicate	3	כניסה למהמקור
 duplicate	3	כשרות מאומתת
 duplicate	3	לבתי עסק
 duplicate	3	לחמים ואפייה
-duplicate	3	ללוח הבקרה
 duplicate	3	למדיניות הפרטיות
 duplicate	3	למה מקומי?
+duplicate	3	לניהול העסק
 duplicate	3	לפרטים
 duplicate	3	מאושר
 duplicate	3	מאחורי העסק

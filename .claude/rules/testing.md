@@ -136,7 +136,7 @@ pass on the automatic checks: `Reviewer: not needed — <why>`.
 **One review, once, at the end.** After CI is green, a **fresh reviewer
 subagent** gets the diff, the card's acceptance_criteria and, as its checklist,
 `.claude/commands/adversarial-review.md` plus every variant that fits
-(workflow.md «PR Review Workflow»). Its findings are fixed or answered in the
+(workflow.md "PR Review Workflow"). Its findings are fixed or answered in the
 PR. No separate in-session `/adversarial-review` run before it. Its brief always
 asks also:
 
@@ -159,7 +159,7 @@ subagent that sees only the strings of each screen the diff touches (every
 string on that screen, the old ones next to the new, never the code). As a
 business owner or a customer it says in its own words what each string asks or
 tells, and which words can go without losing anything (COPY_STYLE.md §9, four
-questions). A string it explains wrongly, or one whose «ממנה» / «הזאת» / «זה»
+questions). A string it explains wrongly, or one whose "ממנה" / "הזאת" / "זה"
 points at nothing on the screen, is rewritten and read again. A reader that did
 not write them also judges the new strings by COPY_STYLE.md §10. The PR body:
 `Cold read: <who read, screens, N strings, K judged, M fixed>`; a finding left
@@ -200,7 +200,7 @@ an owed review runs even if the build fails.
 
 ## Required status checks + docs-only merge (MEH-716)
 
-Full text: [ci-and-merge.md](./ci-and-merge.md) «Required status checks + docs-only merge (MEH-716)»; read it before a PR, CI read or merge.
+Full text: [ci-and-merge.md](./ci-and-merge.md) "Required status checks + docs-only merge (MEH-716)"; read it before a PR, CI read or merge.
 
 ---
 

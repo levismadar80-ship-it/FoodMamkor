@@ -31,7 +31,8 @@ import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { detailToMessage } from "@/lib/errors";
 import { agorotFromInput, dayLabel, estimateKind, handoverOf, hhmm, shekelsPlain, shekelsText, soldOutChoices } from "@/lib/product-orders";
-import { useOrderAct } from "@/lib/practice-order";  // MEH-4882
+import { PARCEL_LEFT } from "@/lib/parcel";  // MEH-4467
+import { useInPractice, useOrderAct } from "@/lib/practice-order";  // MEH-4882
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import SHARED from "@/lib/server-constants.json";
 import { toggleInSet } from "@/lib/toggle-in-set";
@@ -69,7 +70,7 @@ function useAction({ order, onDone, forget }) {
 
 /** @param {{ id: string, title: string, busy: boolean, error: string|null, onClose: () => void, onSubmit: (e: any) => void, children: any, submitLabel?: string, danger?: boolean }} props  danger: the button ends the order, so it is red */
 // MEH-4467: each dialog names its own send button (what pressing it does); «שליחה» is only the fallback.
-function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submitLabel, danger = false }) {
+export function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submitLabel, danger = false }) {
   const t = useTranslations("dashboard.producer.orders.actions");
   const tCommon = useTranslations("common");
   const submit = (/** @type {any} */ e) => {
@@ -191,7 +192,7 @@ export function DeclineDialog({ order, onClose, onDone }) {
 }
 
 /** @param {{ slots: any[], value: string, onChange: (value: string) => void, dayOnly?: boolean }} props
- *   dayOnly: a day order (MEH-4012) — its slots are days, the hour is agreed. */
+ *   dayOnly: a day order (MEH-4012), whose hour is agreed, or a parcel, which has none. */
 function SlotSelect({ slots, value, onChange, dayOnly = false }) {
   const t = useTranslations("dashboard.producer.orders.actions");
   const locale = useLocale();
@@ -245,7 +246,7 @@ export function ProposeDialog({ order, slots, readSlots, onClose, onDone }) {
     <FormDialog id="order-propose-dialog" title={t(custom ? "price_title" : "propose_title")} submitLabel={t(custom ? "price" : "send_proposal")} busy={busy} error={local ?? error} onClose={onClose} onSubmit={submit}>
       {!custom && (slots === null
         ? <ListLoadError inline message={t("slots_failed")} onRetry={readSlots} testId="order-propose-slots-error" />
-        : sameKind.length > 0 && <SlotSelect slots={sameKind} value={slot} onChange={setSlot} dayOnly={dayOrder} />)}
+        : sameKind.length > 0 && <SlotSelect slots={sameKind} value={slot} onChange={setSlot} dayOnly={dayOrder || order.fulfilment === "shipping"} />)}
       {dayOrder && (
         <TimeOfDaySelect label={tSheet("handover_time")} value={handover} onChange={setHandover} optional required testId="order-propose-handover-time" />
       )}
@@ -264,9 +265,28 @@ export function HandedDialog({ order, onClose, onDone }) {
   const submit = () => run({ action: "handed", body: code.trim() ? { pickup_code: code.trim() } : {} });
   return (
     <FormDialog id="order-handed-dialog" title={t("handed")} submitLabel={t("handed")} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
-      {/* A parcel is handed to nobody face to face: its buyer sees no code. */}
-      {order.fulfilment !== "shipping" && (
-        <Input label={t("pickup_code")} inputMode="numeric" maxLength={SHARED.pickup_code_digits} value={code} onChange={(/** @type {any} */ e) => setCode(e.target.value)} />
+      <Input label={t("pickup_code")} inputMode="numeric" dir="ltr" maxLength={SHARED.pickup_code_digits} value={code} onChange={(/** @type {any} */ e) => setCode(e.target.value)} />
+    </FormDialog>
+  );
+}
+
+/**
+ * MEH-4467: a parcel goes out to nobody face to face, so there is no code; it
+ * may have a tracking number, which can also be added later (OrderTracking.jsx).
+ * @param {{ order: any, onClose: () => void, onDone: (order: any) => void }} props
+ */
+export function ParcelLeftDialog({ order, onClose, onDone }) {
+  const t = useTranslations("dashboard.producer.orders");
+  const practice = useInPractice();
+  const [busy, error, run] = useAction({ order, onDone });
+  const [number, setNumber] = useState("");
+  const submit = () => run({ action: "handed", body: number.trim() ? { tracking_number: number.trim() } : {} });
+  const title = t(`status.${PARCEL_LEFT}`);
+  return (
+    <FormDialog id="order-parcel-sent-dialog" title={title} submitLabel={title} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
+      {SHARED.order_shipped_live && order.source !== "owner" && <p className="text-sm text-fg-muted">{t("tracking.lead")}</p>}
+      {!practice && (
+        <Input label={<>{t("tracking.label")} <OptionalMark /></>} dir="ltr" autoComplete="off" spellCheck={false} maxLength={SHARED.tracking_number_max} value={number} onChange={(/** @type {any} */ e) => setNumber(e.target.value)} />
       )}
     </FormDialog>
   );

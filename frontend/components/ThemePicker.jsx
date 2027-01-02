@@ -34,10 +34,12 @@ import Pressable from "@/components/ui/Pressable";
  * Related:  lib/theme-choice.js, lib/use-theme-choice.js, theme-colors.js
  *           (data-theme-preview scopes).
  *
- * @param {{ className?: string, toggleClassName?: string, icon?: import("react").ReactNode }} props
+ * @param {{ className?: string, toggleClassName?: string, icon?: import("react").ReactNode, tile?: boolean }} props
  *   toggleClassName / icon: the closed line, styled like its neighbours.
+ *   tile: a small button among others in a grid (MEH-4821); the choices
+ *   open under all of them, and the current one is said, not shown.
  */
-export default function ThemePicker({ className = "", toggleClassName = "", icon = null }) {
+export default function ThemePicker({ className = "", toggleClassName = "", icon = null, tile = false }) {
   const t = useTranslations("appearance");
   const labelId = useId();
   const listId = useId();
@@ -85,7 +87,7 @@ export default function ThemePicker({ className = "", toggleClassName = "", icon
   ));
 
   return (
-    <div className={className} data-testid="theme-picker">
+    <div className={tile ? "contents" : className} data-testid="theme-picker">
       <Pressable
         type="button"
         aria-expanded={open}
@@ -96,21 +98,23 @@ export default function ThemePicker({ className = "", toggleClassName = "", icon
         {icon}
         <span>
           <span id={labelId}>{t("label")}</span>
-          <span aria-hidden="true">: </span>
-          {THEME_CHOICES.map((value) => (
-            <span key={value} className="theme-current" data-choice={value}>
-              {t(value)}
-            </span>
-          ))}
+          <span className={tile ? "sr-only" : undefined}>
+            <span aria-hidden="true">: </span>
+            {THEME_CHOICES.map((value) => (
+              <span key={value} className="theme-current" data-choice={value}>
+                {t(value)}
+              </span>
+            ))}
+          </span>
         </span>
-        <Chevron open={open} />
+        {!tile && <Chevron open={open} />}
       </Pressable>
       <div
         id={listId}
         role="radiogroup"
         aria-labelledby={labelId}
         hidden={!open}
-        className={`grid-cols-3 gap-2 pb-2 pt-1 ${open ? "grid" : "hidden"}`}
+        className={`grid-cols-3 gap-2 pb-2 pt-1 ${tile ? "col-span-full" : ""} ${open ? "grid" : "hidden"}`}
       >
         {options}
       </div>

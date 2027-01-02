@@ -26,6 +26,8 @@ import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
 import { useHydrated } from "@/lib/use-client-store";
+import SideSwitch, { TO_OWNER_SIDE, useCountOnAvatar } from "@/components/HeaderSideSwitch";
+import WaitingOrdersCount from "@/components/WaitingOrdersCountLazy";
 import LogoLockup from "@/components/brand/LogoLockup";
 import SeedMark from "@/components/brand/SeedMark";
 import DiscoverySearchBar, { SearchPillContent } from "@/components/DiscoverySearchBar";
@@ -43,6 +45,7 @@ import AssistantButton from "@/components/AssistantButton";
 import { FLOATING_ICON, FLOATING_PRESS } from "@/components/ui/FloatingShadow";
 import { openSiteChat } from "@/lib/business-chat";
 import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
+import { HEADER_TABS_SLOT } from "@/lib/owner-bar";
 import { hasBottomNav, isAdminRoute, isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
 import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import Avatar from "@/components/ui/Avatar";
@@ -109,14 +112,6 @@ let fetchedSearchSheet = null;
 function SearchSheet(props) {
   const [Sheet] = useState(() => fetchedSearchSheet ?? HeaderSearchSheet);
   return <Sheet {...props} />;
-}
-
-/** The phone's account button in the owner dashboard and the admin (MEH-4821). */
-function WorkAreaAccount({ user, authLoading, logout }) {
-  if (user) return <HeaderAccountButton user={user} logout={logout} />;
-  if (!authLoading) return null;
-  // Its place while /auth/me answers, so the search beside it does not shrink.
-  return <span aria-hidden="true" data-testid="header-account-slot" className="size-touch shrink-0 md:hidden" />;
 }
 
 /** The logo's side and the actions' side. @param {boolean} askBusiness @param {boolean} assistantOnDesktop */
@@ -241,6 +236,8 @@ export default function Header() {
   } = headerSearchLabels(pathname, mobileToolbar, t, user);
   const intent = useIntentPrefetch(); // MEH-3628
   const inWorkArea = isWorkArea(pathname);
+  const ownerBar = isOwnerDashboardRoute(pathname);
+  const homeHref = ownerBar ? "/producer/dashboard" : "/";
   // The assistant is here on every shopper page, at every width (Sapir 29/12:
   // one fixed place, nothing floating in a corner). On a phone home draws its
   // own, in the search row that docks here (HomeHero).
@@ -494,7 +491,9 @@ export default function Header() {
             // The side columns are 1fr each (never narrower than their
             // content), so the centre stays centred; the search column has
             // min 0 and gives way first when text is enlarged (MEH-2522).
-            "md:grid md:grid-cols-[1fr_minmax(0,34rem)_1fr] md:grid-flow-row-dense md:gap-3 lg:gap-6 md:border-b",
+            // In the dashboard the sides differ in width, so the search takes what is left.
+            ownerBar ? "md:grid-cols-[auto_minmax(0,1fr)_auto]" : "md:grid-cols-[1fr_minmax(0,34rem)_1fr]",
+            "md:grid md:grid-flow-row-dense md:gap-3 lg:gap-6 md:border-b",
             // MEH-732 guardrail: animate background + shadow (+ the ink/border
             // cross-fade for AA legibility over the hero) — NOT padding (no
             // layout reflow on scroll) and never backdrop-filter.
@@ -544,13 +543,16 @@ export default function Header() {
             // was 48px outside the content, and further out on a wider screen.
             // /map has no column: the map fills the screen, and so does the bar.
             "gap-[8px] md:gap-8",
+            // One row in the owner's dashboard from xl: logo, tabs, search, the rest.
+            ownerBar ? "xl:flex xl:flex-wrap xl:gap-4" : "",
             pathname === "/map" ? "md:px-4" : "md:px-[max(1rem,calc((100%-80rem)/2+1rem))]",
           ].join(" ")}
         >
           {/* LOGO, and from md the page links beside it — start of the row
               (visual right in RTL), the grid's first column. */}
-          <div className={`flex shrink-0 items-center ${logoSide} md:justify-self-start`}>
-            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className={`group logo-glow shrink-0 inline-flex items-center min-h-touch w-touch justify-center ${markOnly ? "" : "lg:w-auto"} ${FLOATING_PRESS}`} data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
+          <div className={`flex items-center ${ownerBar ? "max-xl:shrink-0 xl:min-w-0" : `shrink-0 ${logoSide}`} md:justify-self-start`}>
+            {/* In the dashboard the logo stays in it; the way out is the switch. */}
+            <Link prefetch={false} href={homeHref} {...intent(homeHref)} onClick={handleHomeClick} className={`group logo-glow shrink-0 inline-flex items-center min-h-touch w-touch justify-center ${markOnly ? "" : "lg:w-auto"} ${FLOATING_PRESS}`} data-cursor-plain="" aria-label={t(ownerBar ? "nav.brand_dashboard_aria" : "nav.footer.brand_aria")}>
               {/* MEH-4419 (small delight 11): hover / keyboard focus lights the
                   seeds (.logo-glow, globals.css); data-cursor-plain keeps the
                   custom cursor dot small here so it does not cover the glow. */}
@@ -574,7 +576,9 @@ export default function Header() {
                 <LogoLockup locale={locale} width={111} height={42} />
               </span>}
             </Link>
-            <HeaderPageLinks user={user} pathname={pathname} />
+            {!ownerBar && <HeaderPageLinks user={user} pathname={pathname} />}
+            {/* The owner's tabs from xl (DashboardLayoutClient portals them in). */}
+            <div id={HEADER_TABS_SLOT} className="contents" />
           </div>
 
           {/* Desktop search (MEH-3080, Sapir 11/12: «לא מבינים שהחיפוש הוא
@@ -586,7 +590,7 @@ export default function Header() {
               HeaderSearchSheet. */}
           {/* With enlarged text the box takes a row of its own under the logo and
               the account: squeezed between them its buttons lay over each other. */}
-          <div className={`relative hidden min-w-0 items-center gap-2 md:flex ${barInBox ? BAR_ROW_IF_BIG_TEXT : ""}`}>
+          <div className={`relative hidden min-w-0 items-center gap-2 md:flex ${barInBox ? BAR_ROW_IF_BIG_TEXT : ""} ${ownerBar ? "w-full max-w-[34rem] justify-self-center xl:ms-auto xl:min-w-48 xl:max-w-64 xl:flex-1" : ""}`}>
           {/* On a list page and the map it is home's own bar, city · search ·
               «סינון» in one box (Sapir 26/12: one component on every page), so
               the page under it keeps only its categories. */}
@@ -609,7 +613,7 @@ export default function Header() {
               takes the rest of the row, for the search pill (MEH-3080). */}
           {/* With the assistant it is wider than the 8rem a work area reserves:
               the column takes the row's real width and the search gives way. */}
-          <div className={`flex flex-1 md:flex-none ${actionSide} md:justify-self-end md:col-start-3 min-w-0 justify-end items-center gap-[8px] md:gap-3 max-md:isolate`}>
+          <div className={`flex flex-1 md:flex-none ${ownerBar ? "" : actionSide} md:justify-self-end md:col-start-3 min-w-0 justify-end items-center gap-[8px] md:gap-3 max-md:isolate`}>
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
                 sheet); a signed-out visitor switches from the footer link.
@@ -650,8 +654,9 @@ export default function Header() {
                 owner dashboard and the admin have no bar either, but there the
                 phone shows the account, not a shopper's cart. On desktop the
                 cart is always here and the account follows it. */}
-            <HeaderCartLink className={cartLinkClass(pathname)} />
-            {inWorkArea && <WorkAreaAccount user={user} authLoading={authLoading} logout={logout} />}
+            {!ownerBar && <HeaderCartLink className={cartLinkClass(pathname)} />}
+            <SideSwitch ownerBar={ownerBar} user={user} />
+            {inWorkArea && <HeaderAccountButton user={user} authLoading={authLoading} logout={logout} />}
             {/* Phone admin: the panel's menu button is drawn here
                 (AdminLayoutClient), so there is one bar and not two. */}
             {inAdmin && <div id="admin-header-slot" className="flex md:hidden" />}
@@ -662,6 +667,7 @@ export default function Header() {
                 open={userMenuOpen}
                 setOpen={setUserMenuOpen}
                 menuRef={userMenuRef}
+                ownerBar={ownerBar}
               />
             ) : (
               // One guest entry, «כניסה», hidden on /login (MEH-732). /login
@@ -810,7 +816,8 @@ const MENU_ITEM_SELECTOR = '[role="menuitem"], [role="menuitemradio"]';
 const MENU_ROW =
   "flex items-center gap-3 w-full min-h-[40px] px-2 text-start text-sm font-medium rounded-md hover:bg-background transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring";
 
-function UserMenu({ user, logout, open, setOpen, menuRef }) {
+function UserMenu({ user, logout, open, setOpen, menuRef, ownerBar }) {
+  const countHere = useCountOnAvatar(user, ownerBar);
   const nameId = useId();
   const t = useTranslations();
   const ordersOn = useMyOrdersNavGate(user);
@@ -990,6 +997,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
         {/* MEH-3069: the shared circle (photo or one initial). */}
         <Avatar src={user.avatar_url} name={user.name} size={34} decorative />
       </Pressable>
+      {countHere && <span className="pointer-events-none absolute -top-2 -end-2 z-10"><WaitingOrdersCount staff={user.role !== "producer"} /></span>}
 
       {open && (
         // MEH-4315 (Sapir 04/12): the same look as the phone AccountSheet —
@@ -1027,10 +1035,11 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
                   tabIndex={i === activeItem ? 0 : -1}
                   href={item.href}
                   onClick={() => setOpen(false)}
-                  className={MENU_ROW + " text-text"}
+                  className={TO_OWNER_SIDE.has(item.id) && !ownerBar ? buttonLook("outlined", "md") + " mt-1 mb-2 w-full whitespace-nowrap" : MENU_ROW + " text-text"}
                 >
                   <Icon size={20} weight="regular" className="text-primary shrink-0" aria-hidden="true" data-icon={item.id} />
                   {item.label}
+                  {TO_OWNER_SIDE.has(item.id) && countHere && <WaitingOrdersCount staff={user.role !== "producer"} />}
                 </Link>
               );
             })}

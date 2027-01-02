@@ -29,6 +29,7 @@ from app.services.whatsapp_template_bodies import (
     META_BODIES_BY_LANGUAGE,
     META_BUTTONS_BY_LANGUAGE,
 )
+from tests._test_order_messages__common import order_messages_on  # noqa: F401 — fixture
 from tests.test_english_order_emails import (  # noqa: F401
     HEBREW,
     NAME,
@@ -48,7 +49,7 @@ _TO_GREEK = str.maketrans(LATIN + LATIN.upper(), GREEK + GREEK.upper())
 # its products and the towns (`town` in the texts file picks their names).
 _KEPT = re.compile(
     r"<style.*?</style>|<title>|<[^>]+>|https?://\S+|&\w+;|\{\w*\}|\{\{\d+\}\}"
-    rf"|{NAME}|Sourdough|Tomatoes|Haifa|Tel Aviv-Yafo|1 Herzl St|\S+@\S+",
+    rf"|{NAME}|Sourdough|Challah|Tomatoes|Haifa|Tel Aviv-Yafo|1 Herzl St|\S+@\S+",
     re.DOTALL,
 )
 _WORD = re.compile(r"[A-Za-z]{2,}")
@@ -81,6 +82,11 @@ class _InGreek(ast.NodeTransformer):
         if getattr(node.targets[0], "id", "") == "__all__":
             return node
         return self.generic_visit(node)
+
+
+@pytest.fixture(autouse=True)
+def _all_on(order_messages_on):  # noqa: F811
+    """Also the messages whose switch is off (MEH-4467): their texts hold too."""
 
 
 @pytest.fixture

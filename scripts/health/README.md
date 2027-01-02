@@ -4,7 +4,7 @@ Checks that look at **age, dates and dead code**. They run once a week, not on
 every PR: a calendar date or a folder's age must never warn on a PR that did
 not cause it. The per-PR guards live in [`scripts/checks/`](../checks/README.md).
 
-**Who runs it:** a scheduled Claude Code task, «בדיקת בריאות שבועית לריפו»,
+**Who runs it:** a scheduled Claude Code task, "בדיקת בריאות שבועית לריפו",
 Thursdays 09:00 Israel time. It runs `bash scripts/health/weekly-repo-health.sh`
 on a fresh `origin/staging`, opens one Linear card per **new** finding (after a
 duplicate search) and sends Sapir a short Hebrew report. It never deletes a

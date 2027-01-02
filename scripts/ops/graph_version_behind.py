@@ -10,7 +10,7 @@ Does NOT: upgrade anything, read the value set in Railway (docs/ACCESS.md §9
 Related:  scripts/checks/expiry-register-check.sh (the dates we know),
           backend/app/services/credential_probes.py (tells when Meta moved us).
 History:  MEH-4467 (creation, 30/12/2026: v21.0 was found by chance, 3 weeks
-          before its end).
+          before its end; 01/01/2027: one pin, whatsapp.GRAPH_VERSION).
 """
 
 from __future__ import annotations
@@ -22,9 +22,11 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+# MEH-4467 (01/01/2027): one pin for every Meta call. It used to read the
+# default in config.py, which Railway's WHATSAPP_API_VERSION overrode, so the
+# check could not see the v21.0 that production really asked.
 PINS = {
-    "backend/app/config.py": r'whatsapp_api_version: str = "v(\d+)\.0"',
-    "backend/app/services/social_publisher.py": r"graph\.facebook\.com/v(\d+)\.0",
+    "backend/app/services/whatsapp.py": r'^GRAPH_VERSION = "v(\d+)\.0"',
 }
 # v21.0 ends when v27.0 is the newest, six ahead. Four leaves some months.
 WARN_BEHIND = 4
@@ -39,7 +41,7 @@ def lines(newest: int, root: Path = ROOT) -> list[str]:
     """One EXPIRY WARN line per pinned version that is WARN_BEHIND or more behind."""
     out = []
     for path, pattern in PINS.items():
-        found = re.search(pattern, (root / path).read_text(encoding="utf-8"))
+        found = re.search(pattern, (root / path).read_text(encoding="utf-8"), re.MULTILINE)
         if not found:
             raise ValueError(f"no Graph version found in {path}")
         pinned = int(found.group(1))

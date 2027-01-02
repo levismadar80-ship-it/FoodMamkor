@@ -608,6 +608,9 @@ class ProducerLocationCreate(BaseModel):
     order_cutoff_time: str | None = None
     # MEH-3593: «הוראות איסוף» for this point; "" clears it.
     pickup_note: str | None = Field(None, max_length=PICKUP_NOTE_MAX)
+    # MEH-4467: given only to a buyer she confirmed (services/product_order_views.private_address);
+    # "" clears it. Not on ProducerLocationOut, never public.
+    private_pickup_address: SanitizedAddressField | None = None
     # MEH-4478: what a visitor finds here; [] clears it.
     place_features: list[str] | None = Field(None, max_length=len(PLACE_FEATURES))
 
@@ -674,6 +677,9 @@ class ProducerLocationUpdate(SeenMixin):
     order_cutoff_time: str | None = None
     # MEH-3593: «הוראות איסוף» for this point; "" clears it.
     pickup_note: str | None = Field(None, max_length=PICKUP_NOTE_MAX)
+    # MEH-4467: given only to a buyer she confirmed (services/product_order_views.private_address);
+    # "" clears it. Not on ProducerLocationOut, never public.
+    private_pickup_address: SanitizedAddressField | None = None
     # MEH-4478: what a visitor finds here; [] clears it.
     place_features: list[str] | None = Field(None, max_length=len(PLACE_FEATURES))
 
@@ -765,6 +771,8 @@ class ProducerLocationOwnerOut(BaseModel):
     order_cutoff_time: str | None = None
     # MEH-3593: «הוראות איסוף» for this point; None = none written.
     pickup_note: str | None = None
+    # MEH-4467: her own field, back to her editor; None = none written.
+    private_pickup_address: str | None = None
     # MEH-4478
     place_features: list[str] | None = None
 

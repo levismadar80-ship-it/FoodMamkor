@@ -130,7 +130,10 @@ _ORDER_CUSTOMER_NAME = (
 _SOLD_OUT_ORDER: Docs = {
     "id": "The order, for get_order.",
     "status_text": "Its status, in Hebrew words.",
+    "fulfilment": "pickup, delivery, or shipping (a parcel: only its day counts, no hour).",
     "slot_start": "Pickup or delivery time, Israel time.",
+    "time_coordinated": "True: a day order; until agreed_start is set only the day is known.",
+    "agreed_start": "The hand-over hour agreed, Israel time; it replaces slot_start. Null until set.",
     "customer_name": _ORDER_CUSTOMER_NAME,
     "items": "What is in it, in words.",
     "total": "Its total.",
@@ -782,6 +785,7 @@ OUTPUT_DOCS.update(
                 "effect": "What it does beyond the mark, and who is told. Tell her.",
                 "will_apply.note": "Her reason for the cancel, shown to the customer.",
                 "will_apply.pickup_code": "The code the customer said.",
+                "will_apply.tracking_number": "The parcel's tracking number, as it will be saved.",
             }
         ),
         "sold_out_for_day": {

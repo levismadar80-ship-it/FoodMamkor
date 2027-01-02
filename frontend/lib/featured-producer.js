@@ -62,7 +62,7 @@ function newestPick(candidates) {
 const PICKUP_KINDS = new Set(["pickup", "market_stand"]);
 
 /** @param {any} source */
-const deliversEverywhere = (source) => source.delivery_nationwide && !source.delivery_excluded_cities?.length;
+export const deliversEverywhere = (source) => source.delivery_nationwide && !source.delivery_excluded_cities?.length;
 
 /** Two spellings of one city are one city. @param {any} a @param {any} b */
 const isSameTown = (a, b) => Boolean(a && b) && sameTown(a, b);

@@ -42,7 +42,7 @@ import Dialog from "@/components/ui/Dialog";
 import { shareOrCopyText } from "@/lib/share-link";
 import SectionHeading from "@/components/ui/SectionHeading";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
-import { isGroupBuyFull, isGroupBuyLive } from "@/lib/group-buy-join";
+import { groupBuyJoinState, isGroupBuyFull, isGroupBuyLive } from "@/lib/group-buy-join";
 import DirectoryDisclaimer from "@/components/DirectoryDisclaimer";
 import SellerDetails from "@/components/public/SellerDetails"; // MEH-4467
 import { loadGroupBuySeller } from "@/lib/seller-details";
@@ -55,6 +55,7 @@ import AllergenSection from "@/components/offer-detail/AllergenSection"; // MEH-
 import MoreFromBusiness from "@/components/offer-detail/MoreFromBusiness";
 import GroupBuyListRow from "@/components/group-buy/GroupBuyListRow";
 import useMoreFromBusiness from "@/lib/use-more-from-business";
+import { groupBuySubject, useAssistantSubject } from "@/lib/assistant-subject"; // MEH-4821
 import ReportButton from "@/components/ReportButton"; // MEH-4182
 import {
   cancelUntilText,
@@ -355,6 +356,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   const producerId = gb?.producer_id;
   const producer = producerEntry && producerEntry.id === producerId ? producerEntry.data : null;
   const moreGroups = useMoreFromBusiness(producerId, id, readOpenGroups);
+  useAssistantSubject(groupBuySubject(gb, { joinable: groupBuyJoinState(gb, now) === "open" }));
   useEffect(() => {
     // The entry carries its business id and `producer` above reads it only
     // for this group's business: if this instance is reused for another

@@ -18,6 +18,7 @@ import Notice from "@/components/ui/Notice";
 export default function NewEventPage() {
   const router = useRouter();
   const t = useTranslations("sweep_tail.event_new");
+  const tOwner = useTranslations("dashboard.producer");
   const { user, loading: authLoading } = useAuth();
   // MEH-3438: «שכפול» lands here with ?from=<id>; the form opens pre-filled.
   const tDup = useTranslations("dashboard.producer.manage_events");
@@ -85,7 +86,7 @@ export default function NewEventPage() {
             href="/producer/dashboard"
             className="inline-block bg-primary text-white px-6 py-3 rounded-full hover:bg-primary-dark transition font-medium"
           >
-            <MarkedText mark="back">{t("pending_success_dashboard")}</MarkedText>
+            <MarkedText mark="back">{tOwner("back_to_dashboard")}</MarkedText>
           </Link>
         </div>
       </div>

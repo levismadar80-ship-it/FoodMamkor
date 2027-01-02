@@ -40,7 +40,6 @@ const STEP = "back and next around a label";
 const OWN_LAYOUT = {
   "app/[locale]/admin/approvals/ItemScreen.jsx": "four answers stuck at the bottom, two on a line, so the item stays in sight on a phone (Sapir approved the picture, 30/12)",
   "app/[locale]/admin/outreach/page.jsx": TOOLS,
-  "app/[locale]/dev/components/page.jsx": ["the component gallery", 2],
   "components/admin/AdminBusinessEventsPanel.jsx": TOOLS,
   "components/admin/AdminBusinessExperiencesPanel.jsx": TOOLS,
   "components/admin/AdminVerifiedPanel.jsx": MIXED,

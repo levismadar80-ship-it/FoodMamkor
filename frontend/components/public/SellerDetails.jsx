@@ -24,6 +24,7 @@ import { useTranslations } from "next-intl";
 import { Storefront } from "@phosphor-icons/react";
 import { TicketWindowAction } from "@/components/business/EntityTicket";
 import { SkeletonRows } from "@/components/Skeleton";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 import ListLoadError from "@/components/ui/ListLoadError";
 import ShowMore from "@/components/ui/ShowMore";
 import SourceLink from "@/components/ui/SourceLink";
@@ -34,14 +35,16 @@ import { useCityLabel } from "@/lib/place-names-context";
 /** @typedef {{ name: string, number?: string | null, city?: string | null, address?: string | null }} Seller */
 
 /**
- * @param {Partial<Seller> & { load?: (() => Promise<Seller>) | null, intro?: import("react").ReactNode, className?: string, testId?: string, label?: string, children?: import("react").ReactNode }} props
+ * @param {Partial<Seller> & { load?: (() => Promise<Seller>) | null, intro?: import("react").ReactNode, className?: string, testId?: string, label?: string, children?: import("react").ReactNode, rowIcon?: import("react").ReactNode }} props
  *   number: empty → «עוד לא הוזן» (the owner's own order screens only).
  *   load: reads the details on the first opening. A number missing there is
  *   simply left out: the shopper is told only what we know.
  *   label: the words of the toggle, when more than the seller is behind it.
+ *   rowIcon: a row of a card's list with this icon, always from `number`
+ *   and never `load` (the order page).
  *   intro: the sentence before the link; `null` when it already stands nearby.
  */
-export default function SellerDetails({ name = "", number, city, address, load = null, intro, className, testId = "order-sheet-seller", label, children = null }) {
+export default function SellerDetails({ name = "", number, city, address, load = null, intro, className, testId = "order-sheet-seller", label, children = null, rowIcon = null }) {
   const t = useTranslations("directory.seller");
   const [open, setOpen] = useState(false);
   const loading = useSellerPanel(load, testId);
@@ -53,6 +56,14 @@ export default function SellerDetails({ name = "", number, city, address, load =
     setOpen((v) => !v);
   };
 
+  if (rowIcon) {
+    return (
+      <DisclosureRow look="row" icon={rowIcon} label={label ?? t("link")} testId={testId} className={className}>
+        {panel}
+        {children}
+      </DisclosureRow>
+    );
+  }
   return (
     <div data-testid={testId} className={className}>
       {/* The toggle stands under the sentence: beside its last words, its tap

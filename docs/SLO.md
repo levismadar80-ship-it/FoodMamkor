@@ -22,7 +22,7 @@ visitor's own browser and network has its own target, below.
 `python scripts/release/reliability.py queries` prints the Sentry searches, and
 `reliability.py budget --last28 …` turns their counts into the share of the
 budget spent (the release thread runs both, RELEASE_CHECKLIST.md §א׳). The
-targets sit just above what the site did when they were set («History» below);
+targets sit just above what the site did when they were set ("History" below);
 tighten them when four weeks in a row use less than half.
 
 Sentry records 1 production request in 10 and multiplies. Counts are estimates,
@@ -30,7 +30,7 @@ and 10 can be one request.
 
 ## In the visitor's own browser
 
-Sapir approved this on 23/12/2026. Google's «good» limits (web.dev/articles/vitals,
+Sapir approved this on 23/12/2026. Google's "good" limits (web.dev/articles/vitals,
 read through search results), for three quarters of real visits over 28 days:
 
 | What a visitor meets | Limit |
@@ -41,7 +41,7 @@ read through search results), for three quarters of real visits over 28 days:
 
 Today's values are not written here: `reliability.py vitals --last28 …` prints
 them, once for everyone and once for Safari on iPhone (below). What was measured
-when the limits were set, and the slow taps on Safari, are under «History».
+when the limits were set, and the slow taps on Safari, are under "History".
 
 **Reading a slow tap:** Sentry files a tap under the page the visit began on, so
 a slow tap on a business page looks like one on the home page. Read Safari 26
@@ -88,7 +88,7 @@ change the iPhone row above.
 ## The alerts
 
 Both live in Sentry, project `mehamakor-backend`, and email the Sentry account's
-members through the alert «האתר איטי או מחזיר שגיאות».
+members through the alert "האתר איטי או מחזיר שגיאות".
 
 | Monitor | Fires when | Why this level |
 |---|---|---|

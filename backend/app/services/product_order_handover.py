@@ -81,13 +81,21 @@ def change_answer_by(order: ProductOrder) -> datetime:
     return order.proposed_slot_start or order.slot_start  # type: ignore[return-value]
 
 
+def hour_agreed(order: ProductOrder) -> bool:
+    """A day order's proposal keeps its hour in the same two columns, and until
+    the buyer accepts it nobody agreed to it (MEH-4821)."""
+    return order.handover_start is not None and str(order.status) != "change_proposed"
+
+
 def agreed_start(order: ProductOrder) -> datetime:
     """When the hand-over begins: the agreed hour, else the slot."""
-    return order.handover_start or order.slot_start  # type: ignore[return-value]
+    return order.handover_start if hour_agreed(order) else order.slot_start  # type: ignore[return-value]
 
 
 def agreed_end(order: ProductOrder) -> datetime:
     """When the hand-over ends: the agreed hour, else the slot."""
+    if not hour_agreed(order):
+        return order.slot_end  # type: ignore[return-value]
     return order.handover_end or order.slot_end  # type: ignore[return-value]
 
 

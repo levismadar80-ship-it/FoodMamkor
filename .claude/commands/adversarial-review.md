@@ -4,10 +4,10 @@ Find the real bugs, edge cases and regressions in the changed files. Check
 each one against the code before you list it; leave out what you could not
 confirm. (The FINDER → ADVERSARY → REFEREE script was dropped 10/12/2026:
 the model checks its own findings, and a scripted reasoning pass only costs
-tokens — claude.dev «Unhobbling agent harnesses».)
+tokens — claude.dev "Unhobbling agent harnesses".)
 
 Also check reuse, for any diff under `frontend/`: does it hand-write
-something that has an owner in the «Shared components» table of
+something that has an owner in the "Shared components" table of
 `frontend/components/CLAUDE.md` (a button, field, dialog, message, heading,
 toggle, empty state, tooltip, loading state, back link, date print)? A new
 component file that duplicates an owner, or a copy of an owner's classes, is a
@@ -73,14 +73,14 @@ Extra step for PRs that touch a page, a form, a sheet or a fixed bar. Each line
 is a state in which a real bug sat on this site until 23/12/2026 because every
 test began one step after it (Sapir asked for a fixed list, so it is not found
 again by chance). For each line that fits the diff, say what the code does and
-cite it; «not checked» is an answer, a guess is not:
+cite it; "not checked" is an answer, a guess is not:
 - **The cookie question is still unanswered.** Most specs answer it first. Open
   every sheet and bar the diff touches: can its lowest button be pressed? A bar
   at the bottom edge adds `--cookie-banner-h`; a sheet that covers the page
   sits above `cookie-banner` in `Z_INDEX` (`frontend/tailwind.config.js`). The
   map's sheet is the exception: the banner hides while it is open.
 - **Back to a form after sending it.** Next keeps the page just left mounted,
-  so what was typed, a «sent» message or a disabled button is still there.
+  so what was typed, a "sent" message or a disabled button is still there.
 - **Sign-out on a shared device.** What the first person typed, searched or
   opened is not shown to the next one, also after Back.
 - **Back and Forward in the middle of a process**, and again after it ended.
@@ -114,5 +114,5 @@ fits the diff, with file and line:
 - **A new status, service, limit or notification.** Is it in
   `docs/STATE_MACHINES.md` or `docs/SYSTEM_MAP.md`, and does a notification
   follow the channel rules (admin email urgency included)?
-- **A warning is not a pass.** Read the `WARNING` lines in «Repo guards»:
+- **A warning is not a pass.** Read the `WARNING` lines in "Repo guards":
   `Skills:`, `Reuse:` and the VRT baseline check warn and do not block.

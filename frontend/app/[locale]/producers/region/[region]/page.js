@@ -18,7 +18,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { topCategoryList } from "@/lib/top-categories"; // MEH-4459
 import LandingListingPage from "@/components/landing/LandingListingPage";
 import { categoryLabel } from "@/lib/category-label";
-import { fetchLandingCategories, fetchListing, landingMetadata, landingBodyLabels, landingJsonLd, siblingTotal } from "@/lib/landing-listing";
+import { fetchLandingCategories, fetchListing, landingMetadata, landingBodyLabels, landingJsonLd, siblingCounts } from "@/lib/landing-listing";
 import {
   REGION_KEYS,
   REGION_PAGE_MIN,
@@ -55,22 +55,15 @@ async function resolveRegionPage(regionKey) {
  */
 async function regionPageSiblings(regionKey) {
   // MEH-4406: only the chips need the category list, so it fails open like
-  // siblingTotal: a /categories wobble drops the category chips, not the page.
+  // the counts: a /categories wobble drops the category chips, not the page.
   const categories = await fetchLandingCategories().catch((error) => {
     console.warn("[landing] category list failed — category chips omitted (fail-open):", error);
     return [];
   });
-  const otherRegions = REGION_KEYS.filter((key) => key !== regionKey);
-  const cities = regionCitiesQuery(regionKey);
-  const [categoryTotals, regionTotals] = await Promise.all([
-    Promise.all(
-      categories.map((c) => siblingTotal(`category=${encodeURIComponent(c.id)}&${cities}`, `${c.slug}/${regionKey}`)),
-    ),
-    Promise.all(otherRegions.map((key) => siblingTotal(regionCitiesQuery(key), `region/${key}`))),
-  ]);
+  const counts = await siblingCounts();
   return {
-    categories: categories.filter((_c, i) => categoryTotals[i] >= REGION_PAGE_MIN),
-    regions: otherRegions.filter((_k, i) => regionTotals[i] >= REGION_PAGE_MIN),
+    categories: categories.filter((c) => counts.cell(c.id, regionKey) >= REGION_PAGE_MIN),
+    regions: REGION_KEYS.filter((key) => key !== regionKey && counts.region(key) >= REGION_PAGE_MIN),
   };
 }
 

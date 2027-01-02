@@ -33,6 +33,7 @@ from app.services import (
     catalog_daily,
     holiday_campaigns_job,
     image_mirror,
+    people_count_alert,
     product_order_practice,
     product_order_repeat_job,
 )
@@ -331,6 +332,13 @@ JOBS = [
         "crontab",
         cloudinary_usage_alert.ALERT_CRON,
     ),
+    # MEH-4467: own module, production only.
+    (
+        "run_people_count_check",
+        "people-count-weekly",
+        "crontab",
+        people_count_alert.COUNT_CRON,
+    ),
     # MEH-4399: own module, production only.
     (
         "run_request_photo_purge",
@@ -384,6 +392,7 @@ def _job(func_name: str):
         group_buy_pickup_reminder,
         holiday_campaigns_job,
         image_mirror,
+        people_count_alert,
         producer_posts,
         registration_reminders,
         request_photo_purge,
@@ -562,6 +571,7 @@ def test_flagged_jobs_absent_when_flags_off(monkeypatch):
     assert "run_cart_reminders" not in triggers  # Refs MEH-4069
     assert "run_order_check" not in triggers  # MEH-4467
     assert "run_cloudinary_usage_check" not in triggers  # MEH-4189
+    assert "run_people_count_check" not in triggers  # MEH-4467
     assert "run_image_mirror_sweep" not in triggers  # MEH-4190
     assert "run_new_image_copies" not in triggers
     assert "run_request_photo_purge" not in triggers  # MEH-4399
@@ -579,6 +589,7 @@ def test_flagged_jobs_absent_when_flags_off(monkeypatch):
         "run_cart_reminders",
         "run_order_check",
         "run_cloudinary_usage_check",
+        "run_people_count_check",
         "run_image_mirror_sweep",
         "run_new_image_copies",
         "run_request_photo_purge",

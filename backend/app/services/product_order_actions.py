@@ -132,7 +132,10 @@ def lock_order(db: Session, order_id: Any) -> ProductOrder:
         db.query(ProductOrder)
         .filter(ProductOrder.id == order_id)
         .populate_existing()
-        .with_for_update()
+        # NO KEY UPDATE: movers still wait for each other, but the sender may add
+        # a message row for this order, which it does while it holds another row
+        # this mover may be waiting for (MEH-4467, a deadlock otherwise).
+        .with_for_update(key_share=True)
         .first()
     )
     if order is None:
@@ -223,13 +226,10 @@ def cancel_until(order: ProductOrder, cutoff: int, now: datetime) -> datetime | 
     if order.time_coordinated and order.handover_start is None:
         return None
     start = agreed_start(order)
-    # A day order's proposal already carries its hour (handover_start).
-    if (
-        order.status == "change_proposed"
-        and not order.time_coordinated
-        and order.proposed_slot_start
-    ):
-        start = order.proposed_slot_start  # type: ignore[assignment]
+    if order.status == "change_proposed":
+        # A day order's proposal carries its hour in handover_start.
+        offered = order.handover_start or order.proposed_slot_start
+        start = offered or start  # type: ignore[assignment]
     if start is None:
         return None
     deadline = cancel_deadline(start, cutoff)
@@ -328,6 +328,14 @@ def _check_confirmable(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=SLOT_PASSED_DETAIL
         )
+    check_final_total(order, has_estimate, final_total_agorot)
+
+
+def check_final_total(
+    order: ProductOrder, has_estimate: bool, final_total_agorot: int | None
+) -> None:
+    """The price half of the rule above; an AI app's preview asks it too, so it
+    never tells the owner a sum the confirmation would refuse."""
     detail: dict[str, Any] | str | None = None
     if has_estimate and final_total_agorot is None:
         detail = NEEDS_FINAL_TOTAL_DETAIL
@@ -479,9 +487,17 @@ def business_propose_change(  # noqa: PLR0913 — one argument per proposal fiel
 
 
 def business_hand_over(
-    db: Session, order_id: Any, actor: Actor, pickup_code: str | None
+    db: Session,
+    order_id: Any,
+    actor: Actor,
+    pickup_code: str | None,
+    tracking_number: str | None = None,
 ) -> ProductOrder:
+    from app.services.product_order_parcel import keep_tracking  # import cycle
+
     order = lock_order(db, order_id)
+    if tracking_number is not None:  # before the move: its message carries it
+        keep_tracking(order, tracking_number)
     if pickup_code is not None and pickup_code != order.pickup_code:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=WRONG_PICKUP_CODE_DETAIL

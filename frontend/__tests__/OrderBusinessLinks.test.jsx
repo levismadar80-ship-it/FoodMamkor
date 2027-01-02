@@ -56,22 +56,21 @@ describe("OrderBusinessLinks", () => {
     expect(GetProducerProducersProducerIdGetResponse.safeParse(business()).success).toBe(true);
   });
 
-  it("links the business name to its page and asks for that business", async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: business() });
+  // Sapir 30/12: the page names the business once, beside the headline.
+  it("does not repeat the business name, and asks for that business", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: business({ phone: "052-1234567", primary_contact_method: "whatsapp" }) });
     show({});
-    const link = await screen.findByTestId("order-business-link");
-    expect(link.getAttribute("href")).toBe("/rutis-bakery");
-    expect(link.textContent).toContain("המאפייה של רותי");
+    expect((await screen.findByTestId("order-business")).textContent).not.toContain("המאפייה של רותי");
     expect(api.get).toHaveBeenCalledWith(`/producers/${ID}`, undefined);
   });
 
-  it("the help the page passes stands right under the name, above the updates", async () => {
+  it("the help the page passes stands above the seller's rows and the updates", async () => {
     vi.mocked(api.get).mockResolvedValue({ data: business() });
-    show({ help: <p data-testid="help" />, updates: () => <p data-testid="updates" /> });
-    const link = await screen.findByTestId("order-business-link");
+    show({ help: <p data-testid="help" />, children: <p data-testid="seller" />, updates: () => <p data-testid="updates" /> });
+    const updates = await screen.findByTestId("updates");
     const below = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(below(link, screen.getByTestId("help"))).toBe(true);
-    expect(below(screen.getByTestId("help"), screen.getByTestId("updates"))).toBe(true);
+    expect(below(screen.getByTestId("help"), screen.getByTestId("seller"))).toBe(true);
+    expect(below(screen.getByTestId("seller"), updates)).toBe(true);
   });
 
   // MEH-4467 (Sapir 25/12): the page has its own main button, so here the
@@ -81,8 +80,8 @@ describe("OrderBusinessLinks", () => {
     show({ help: <OrderProblemHelp producerId={ID} kind="order" message="היי" /> });
     const btn = await screen.findByTestId("primary-contact-button");
     expect(btn.classList.contains("btn-whatsapp")).toBe(false);
-    expect(btn.classList.contains("w-full")).toBe(true);
     expect(btn.classList.contains("bg-surface")).toBe(true);
+    expect(btn.classList.contains("w-full")).toBe(true);
     expect(btn.querySelector(".text-whatsapp svg")).toBeTruthy();
   });
 

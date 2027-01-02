@@ -12,7 +12,9 @@
 /** @type {Set<string> | undefined} */
 let names;
 
-export function uiNameSet() {
+function fromPage() {
   names ??= new Set(JSON.parse(document.getElementById("ui-names")?.textContent || "[]"));
   return names;
 }
+
+export { fromPage as uiNameSet };

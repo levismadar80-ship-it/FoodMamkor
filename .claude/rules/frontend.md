@@ -34,8 +34,8 @@ Why a rule here exists: [history](../../docs/rules-history/2026-12-24/frontend.m
 
 Before writing a button, field, dialog, message, heading, toggle, avatar,
 loading state or back link, read the table in
-[frontend/components/CLAUDE.md](../../frontend/components/CLAUDE.md) «Shared
-components» and build from its owner. Extend the owner with a prop before
+[frontend/components/CLAUDE.md](../../frontend/components/CLAUDE.md) "Shared
+components" and build from its owner. Extend the owner with a prop before
 writing a sibling.
 
 ---
@@ -70,28 +70,29 @@ and `one-owner-per-job.sh` (a second copy of a job; its registry
 | Street + city on one line (city once) | `address-line.js` | `addressLine` |
 | Share / copy a link | `share-link.js` · `clipboard.js` | `shareOrCopy` · `copyText` |
 | API error → Hebrew message / toast | `errors.js` | `errorMessage` (reads error.api.CODE via `defaultCodeResolver`), `detailToMessage`, `showErrorToast`; under a form: `formErrorMessage` |
-| Toast (error 6 s, with link or button 8 s; never shorten it, docs/DESIGN.md «In-place messages») | `toast.js` | `showToast` |
-| Delete (undo beats a question; ask only when it reaches other people or cannot be held back; docs/DESIGN.md «Ask before what cannot be taken back») | `use-undo-rows.js`, `use-undo-delete.js`, ui/use-ask-first.jsx; at once: `offer-undo.js`; hearts: `use-heart-save.jsx` | `useUndoRows` |
+| Toast (error 6 s, with link or button 8 s; never shorten it, docs/DESIGN.md "In-place messages") | `toast.js` | `showToast` |
+| Delete (undo beats a question; ask only when it reaches other people or cannot be held back; docs/DESIGN.md "Ask before what cannot be taken back") | `use-undo-rows.js`, `use-undo-delete.js`, ui/use-ask-first.jsx; at once: `offer-undo.js`; hearts: `use-heart-save.jsx` | `useUndoRows` |
 | Login link that returns here · safe redirect target · where a sign-in lands, in the reader's language (links and `router.push` come from `@/i18n/navigation`: ESLint `structural/locale-router`) | `safe-redirect.js` | `loginHrefBackHere`, `safeInternalRedirect`, `landingPath` |
 | Image URL / ratio | `cloudinary.js` | `optimizeCloudinary`, `IMAGE_RATIOS` |
 | Read from the API in a client component | `use-api.js` | `useApi`, `useUserApi`, `invalidateApi` |
 | A browser-only value: mounted yet, a media query, localStorage, "now" on mount, the query string a form prefills from (never `useEffect(() => setX(read()), [])`) | `use-client-store.js` | `useHydrated`, `useMediaQuery`, `useStoredValue`, `notifyClientStore`, `useMountMoment`, `useUrlSearch` |
-| One read per key (retry counter, id) with the plain `api` client, no reset in an effect | `use-keyed-read.js` | `useKeyedRead` |
+| One read per key (retry counter, id) with the plain `api` client | `use-keyed-read.js` | `useKeyedRead` |
 | Editable state seeded and re-seeded from a prop | `use-seeded-state.js` | `useSeededState`; in a saving form `useSeededDraft` |
 | Map pin dropped when the town changes · a key per town | `use-pin-town.js` · `city-key.js` | `usePinTown` · `cityKey` |
-| Text typed in a window or form that can close unsent (every `<Dialog>` with a text field; docs/DESIGN.md «Typed text is never lost») | `use-kept-draft.js` | `useKeptDraft` |
+| Text typed in a window or form that can close unsent (every `<Dialog>` with a text field; docs/DESIGN.md "Typed text is never lost") | `use-kept-draft.js` | `useKeptDraft` |
 | A signed-in list screen's read: rows, first load, error, reload | `use-admin-list.js` | `useAdminList` |
 | Fetch in a server component | `server-fetch.js` | `serverFetch` |
-| Steps of one screen held in React state (a wizard, a quiz): each step a `?step=` history entry, so the phone's own Back returns a step | `use-history-step.js` | `useHistoryStep` |
-| A scroll or map flight from code: glides, or jumps for less motion (ESLint `structural/reduced-motion-scroll`) | `reduced-motion.js` | `scrollBehavior`, `prefersReducedMotion` |
+| Count or gate over all businesses: one shared read, no list request per number (`PageCallBudget`) | `catalog-counts.js` · `all-producers.js` | `siblingCounts` · `readWholeCatalog` |
+| Steps of one screen in React state (wizard, quiz): each a `?step=` history entry, so Back returns a step | `use-history-step.js` | `useHistoryStep` |
+| A scroll or map flight from code (ESLint `structural/reduced-motion-scroll`) | `reduced-motion.js` | `scrollBehavior`, `prefersReducedMotion` |
 | Close a menu or list by a press outside or Escape | `use-dismiss.js` | `useDismiss` |
 | Tab stays in a window | `tab-stops.js` | `keepTabInside` |
 | Form onChange that clears its error · tick in a Set | `field-setter.js` · `toggle-in-set.js` | `fieldSetter` · `toggleInSet` |
-| A sheet or dialog the phone's Back closes (one history entry on the same address; never `history.back()` on close) | `use-back-closes.js` | `useBackCloses` (default export); `useBackClosesBelow` for a panel that covers the page only below a width |
-| Swipe between photos, in the page's direction (/he: finger right = next) | `use-photo-swipe.js` | `usePhotoSwipe` (default export) |
-| A phone sheet closed by pulling or flicking its handle down · how it was released (also `MapBottomSheet`) | `use-drag-to-close.js` · `drag-release.js` | `useDragToClose` (default export) · `releaseVelocity`, `flickDirection` |
+| A sheet or dialog the phone's Back closes (never `history.back()` on close) | `use-back-closes.js` | `useBackCloses` (default export); `useBackClosesBelow` for a panel that covers the page only below a width |
+| Swipe between photos (/he: finger right = next) | `use-photo-swipe.js` | `usePhotoSwipe` (default export) |
+| A phone sheet closed by pulling its handle down · how it was released | `use-drag-to-close.js` · `drag-release.js` | `useDragToClose` (default export) · `releaseVelocity`, `flickDirection` |
 
-A read that failed shows `components/ui/ListLoadError.jsx`, always with `onRetry`, and `inline` inside a card (DESIGN.md «A load error offers «נסו שוב»»).
+A read that failed shows `components/ui/ListLoadError.jsx`, always with `onRetry`, and `inline` inside a card (DESIGN.md "A load error offers 'נסו שוב'").
 
 ---
 
@@ -196,7 +197,7 @@ and is that thing still switched on?** (`*Control={false}`, `show*={false}`,
 
 ## Map z-index tokens
 
-The ledger is [rtl.md](./rtl.md) «Map z-index tokens», checked by
+The ledger is [rtl.md](./rtl.md) "Map z-index tokens", checked by
 `frontend/__tests__/ZTokenLedgerSync.test.js`. No arbitrary z-index on `/map`.
 
 ---
@@ -219,7 +220,7 @@ copy per screen size (`hidden lg:…` + `lg:hidden`) drifts.
   15/12).** Every change to `/`, `/producers`, `/map`, `/events`,
   `/experiences` or `/group-buys`, also at 768 and 1024. Same controls and
   words on every width, only the place changes; whatever is not on the
-  desktop row is inside «סינון»; no action shown twice.
+  desktop row is inside "סינון"; no action shown twice.
 
 ---
 
@@ -250,11 +251,11 @@ component under `app/[locale]/**/page` must be right on that second run, which e
   `components/RemountWhenShown.jsx`. Never wrap a form in it. A file that
   builds a map imports `lib/leaflet-zoom-teardown.js`: Leaflet 1.9.4 ends a
   zoom from a 250 ms timer that reads the removed pane after the map is gone
-  («e._leaflet_pos», MEH-4300; its test fails a file that does not).
-- **A form that shows a «sent» message in its place uses
+  ("e._leaflet_pos", MEH-4300; its test fails a file that does not).
+- **A form that shows a "sent" message in its place uses
   `useResetAfterSend`** (`lib/use-reset-after-send.js`), or the next visit opens
-  on the old message. Kept on purpose: a step she comes back to (a code, «check
-  your inbox») and a standing status (on a delivery waitlist, registered to an
+  on the old message. Kept on purpose: a step she comes back to (a code, "check
+  your inbox") and a standing status (on a delivery waitlist, registered to an
   event).
 - **"Now" in a component body is `useNow()` or `useIsraelToday()`**
   (`lib/use-israel-today.js`), never `new Date()` / `Date.now()`: a component
@@ -317,7 +318,7 @@ If the issue states no tier and the PR touches a business-facing tool →
 
 ## Dashboard placement (/producer/dashboard) — MEH-2885
 Every tool lives where its frequency says: daily → the dashboard home, weekly →
-a tab, one-time → «כלים» or «עריכה» (audit:
+a tab, one-time → "כלים" or "עריכה" (audit:
 `docs/audits/2026-11-dashboard-placement.md`). Two parts:
 
 - **Enforced:** `frontend/__tests__/DashboardPlacementGuard.test.js` (its
@@ -326,7 +327,7 @@ a tab, one-time → «כלים» or «עריכה» (audit:
   for a tool's landing page, `DASHBOARD_SUBPAGES` for a form or print view, or
   `DASHBOARD_PAGES_WITHOUT_ENTRY` with the reason.
 - **Reviewed:** a card for any PR that touches `/producer/dashboard` carries the
-  «מיקום בלוח הבקרה» block (template 06): tool · frequency · where · entry
+  "מיקום בלוח הבקרה" block (template 06): tool · frequency · where · entry
   (href) · taps from home at 390 · inbound links · empty state. The fresh
   reviewer (rule 5a) checks the block against what was built, and the PR body
   says where each changed surface landed.
@@ -345,7 +346,7 @@ Workflow rules that apply before UI code; numbers unchanged.
     it pushes down; (5) what comparable sites do, with sources; (6) earlier
     decisions on the same screen; (7) a recommendation. Sapir picks, then code. A
     PR that adds a part to an existing screen lists the whole screen's order in
-    its body, `Screen order:` (docs/DESIGN.md «Screen order», 23/12).
+    its body, `Screen order:` (docs/DESIGN.md "Screen order", 23/12).
     Post-launch, add a PostHog click event on the feature.
 
     ### 37b — big-sites check before code: every page, block, behaviour (Sapir 14/11, MEH-3110)
@@ -374,7 +375,7 @@ Workflow rules that apply before UI code; numbers unchanged.
 44. **Three first-frame questions before code that changes a public page
     (Sapir 30/11, MEH-4064).** For every part the card adds or changes on a
     page a visitor can open (a link, a chip, a row, a number, a card), the
-    card answers, in template 06's «הפריים הראשון» table: (1) what she sees in
+    card answers, in template 06's "הפריים הראשון" table: (1) what she sees in
     the first second, before the data arrives; (2) what she sees when she
     comes Back to the page; (3) where the datum comes from (the server with
     the page, the browser after load, browser storage). What the server knows

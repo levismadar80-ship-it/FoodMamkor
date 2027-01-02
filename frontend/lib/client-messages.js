@@ -228,7 +228,6 @@ export const ROUTE_NAMESPACES = {
   "help": ["group_buys", "help", "join", "rescue"],
   "delivery-waitlist/host-confirm": ["delivery_waitlist_host_confirm"],
   "delivery-waitlist/unsubscribe": ["delivery_waitlist_unsubscribe"],
-  "dev/components": ["common", "group_buys", "process", "rescue", "reviews", "time_of_day"],
   // MEH-4347: the home page with the iPhone viewport readout over it.
   "dev/viewport-home": [
     "badges",
@@ -319,7 +318,7 @@ export const ROUTE_NAMESPACES = {
   "order-destinations/verify": ["order_destination_verify", "newsletter_unsubscribe"],
   "newsletter/unsubscribe": ["newsletter_unsubscribe"],
   "order/handover": ["common", "map", "order_handover", "order_status"], // MEH-4232
-  "order/[id]": ["choice_disclosure", "common", "directory", "events", "favorites", "forms", "group_buys", "handover_choice", "map", "opening_hours", "order_again", "order_help", "order_repeat", "order_status", "phone_verify", "prepay", "process", "product_weekdays", "punch_card", "report", "rescue", "producer", "sweep_tail"],
+  "order/[id]": ["choice_disclosure", "common", "directory", "events", "favorites", "forms", "group_buys", "handover_choice", "map", "opening_hours", "order_again", "order_help", "order_repeat", "order_status", "phone_verify", "prepay", "process", "product_weekdays", "punch_card", "report", "rescue", "restock", "producer", "sweep_tail"],
   "organizers/[slug]": ["badges", "common", "events", "experiences", "favorites", "gallery", "group_buys", "handover_choice", "opening_hours", "product_price", "producer", "price_unit"],
   "owner-invite": ["auth", "claim", "forms", "owner_invite", "social_consent"],
   "producer/[id]": [
@@ -524,7 +523,8 @@ export const CORE_SUBTREES = {
   // itself renders on the server; the dashboard gets the whole namespace.
   pricing: ["link_footer", "link_full"],
   // MEH-4467: «איך מזמינים?», offered by the site assistant (lib/site-chat-prompts.js).
-  whatsapp: ["question_chips.ordering_q"],
+  // ordering_q: a site question. The other two: «ask directly» under an answer (MEH-4821).
+  whatsapp: ["question_chips.ordering_q", "question_chips.greeting_template", "question_chips.source_line"],
 };
 
 /** @param {any} tree @param {string[]} paths */

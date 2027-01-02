@@ -1,7 +1,7 @@
 # Mehamakor — Project Context
 
 **Single source of truth for AI assistants and human contributors.**
-**Last reviewed:** 2026-12-31 (MEH-4467 — §1–2 checked against ADR-048…050: the owner's word «חנות אונליין» added to §2 from ADR-049; ADR-048 touches only sign-in and ADR-050 was already in §5) · previously 2026-12-22 (MEH-4777 — §1–2 brought in line with ADR-047) · previously 2026-12-08 (MEH-4412 — §1–2 checked against ADR-044: catalog sync carries catalog and stock only, never orders, so «Magazine, not marketplace» stands unchanged) · previously 2026-11-18 (MEH-3407 — §2 checked against ADR-036…042; who-joins and licence lines brought in line with ADR-040 and the ADR-022 amendment) · **Format:** AGENTS.md / CONTEXT.md pattern (PrestaShop, March 2026)
+**Last reviewed:** 2026-12-31 (MEH-4467 — §1–2 checked against ADR-048…050: the owner's word "חנות אונליין" added to §2 from ADR-049; ADR-048 touches only sign-in and ADR-050 was already in §5) · previously 2026-12-22 (MEH-4777 — §1–2 brought in line with ADR-047) · previously 2026-12-08 (MEH-4412 — §1–2 checked against ADR-044: catalog sync carries catalog and stock only, never orders, so "Magazine, not marketplace" stands unchanged) · previously 2026-11-18 (MEH-3407 — §2 checked against ADR-036…042; who-joins and licence lines brought in line with ADR-040 and the ADR-022 amendment) · **Format:** AGENTS.md / CONTEXT.md pattern (PrestaShop, March 2026)
 
 > Tool-specific files (`CLAUDE.md`, the Claude project instructions in [`PROJECT_INSTRUCTIONS.md`](./PROJECT_INSTRUCTIONS.md), IDE-specific configs) are thin pointers to this file. When they disagree with this file, this file wins (see Truth Hierarchy below).
 
@@ -9,7 +9,7 @@
 
 ## 1 · What Mehamakor is
 
-Mehamakor (`mehamakor.co.il` — the canonical production origin, MEH-1322; staging is `staging.mehamakor.co.il` since MEH-3405) is a Hebrew-RTL editorial directory for Israeli local food businesses. In one sentence: «במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.» A marketplace is the goal, not the description of today (ADR-047). Licensing is two-tier (ADR-022, §2): the license decides the badge, not entry.
+Mehamakor (`mehamakor.co.il` — the canonical production origin, MEH-1322; staging is `staging.mehamakor.co.il` since MEH-3405) is a Hebrew-RTL editorial directory for Israeli local food businesses. In one sentence: "במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק." A marketplace is the goal, not the description of today (ADR-047). Licensing is two-tier (ADR-022, §2): the license decides the badge, not entry.
 
 **Founder + developer:** Sapir Schnapp (ספיר שנפ), the only founder (Sapir, 22/12/2026).
 
@@ -18,7 +18,7 @@ Mehamakor (`mehamakor.co.il` — the canonical production origin, MEH-1322; stag
 - **Buyers use the site free (B2C).** They find a business and order from it. The sale is between the buyer and the business: Mehamakor is not the seller and money never passes through it (`/terms` §1, §12). Consumer-protection duties toward the buyer fall on the business as the seller.
 - **A business can also be the buyer** (a restaurant or a kindergarten ordering in bulk, MEH-4439; MEH-1292). That sale is B2B between two businesses; it does not change the platform's model.
 
-A form that allows one answer: **B2B** for billing, payments, tax, CRM, contracts and anything about who pays Mehamakor; **B2C** for consumer advertising, social, app stores and audience analytics; **B2B2C** or «marketplace / two-sided» wherever offered (investors, startup directories). The word «marketplace» stays out of site copy until ADR-047 allows it.
+A form that allows one answer: **B2B** for billing, payments, tax, CRM, contracts and anything about who pays Mehamakor; **B2C** for consumer advertising, social, app stores and audience analytics; **B2B2C** or "marketplace / two-sided" wherever offered (investors, startup directories). The word "marketplace" stays out of site copy until ADR-047 allows it.
 
 **Site descriptor (locked, see ADR-043)** — what the site is, for search engines and AI (the shared-link card and the footer carry the brand sentence, the tagline has no site surface; table in BRAND.md §1b):
 > במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.
@@ -30,14 +30,14 @@ A form that allows one answer: **B2B** for billing, payments, tax, CRM, contract
 
 These rules pass through every product decision. If a design choice violates one, STOP and ask.
 
-- **Editorial choice, never bought.** A person decides who appears; money and sales volume never do. Every design decision passes through this test. Mehamakor is not a marketplace yet; becoming one (find, order and pay in one place) is the goal, and ADR-047 says when the word is used. «מגזין» is an internal word.
-- **Base page free; no place is sold today** (a paid one, if ever, is marked «ממומן»; badges and verification never, ADR-030 Amendment 23/12/2026). Prices are published from day one, a business is billed only after a results threshold, and booking commissions are allowed; no checkout — customer money does not pass through the site. (See ADR-042 and docs/PRICING.md.)
+- **Editorial choice, never bought.** A person decides who appears; money and sales volume never do. Every design decision passes through this test. Mehamakor is not a marketplace yet; becoming one (find, order and pay in one place) is the goal, and ADR-047 says when the word is used. "מגזין" is an internal word.
+- **Base page free; no place is sold today** (a paid one, if ever, is marked "ממומן"; badges and verification never, ADR-030 Amendment 23/12/2026). Prices are published from day one, a business is billed only after a results threshold, and booking commissions are allowed; no checkout — customer money does not pass through the site. (See ADR-042 and docs/PRICING.md.)
 - **Manual approval for every business.** No auto-approve at any scale.
 - **Who joins: making or growing what you sell is a preference, not an entry gate (ADR-040, BRAND.md §10).** Level 1 makes or grows what it sells; level 2 also sells others' products; level 3 sells only others' products (a shop, a deli, a restaurant) and joins case by case at Sapir's manual approval. Every level: no industrial brands, and never present others' products as the business's own. Never say or write "only producers / only businesses that make their own food" — a session did, 18/11 (MEH-3407).
 - **Two-tier licensing (ADR-022).** מאומת (license verified, gold badge, free forever) / מוצהר (binding declaration, legally exempt categories only — never negatively labeled). The license decides the badge, not entry: a business in a license-required category joins, is approved and stays listed without a license number, with the plain approve (ADR-022 amendments 22/10 and 21/11, MEH-3026); it shows without the מאומת badge. The same holds for a business that cooks to order: without a license it is approved without the מאומת badge (Sapir 17/11, confirmed 24/11, MEH-3743).
-- **No "שכנות מבשלות מהבית" / "מהמטבח של השכן"** in marketing copy. Ever. («אוכל ביתי» is allowed since 27/11/2026, Sapir, MEH-3951.)
+- **No "שכנות מבשלות מהבית" / "מהמטבח של השכן"** in marketing copy. Ever. ("אוכל ביתי" is allowed since 27/11/2026, Sapir, MEH-3951.)
 - **No "יצרן" / "יצרנית"** in UI — always "בית עסק" / "בעלת עסק".
-- **What we build for a business is «חנות אונליין» / «החנות שלכם» wherever its owner reads about it;** customers, the terms and a workshop host or organizer read «עמוד» (ADR-049, held by `owner-word-guard.sh`).
+- **What we build for a business is "חנות אונליין" / "החנות שלכם" wherever its owner reads about it;** customers, the terms and a workshop host or organizer read "עמוד" (ADR-049, held by `owner-word-guard.sh`).
 - **Reader address is gender-neutral on every surface (ADR-037).**
 
 ## 3 · Truth Hierarchy

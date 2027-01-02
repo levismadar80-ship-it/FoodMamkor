@@ -3,9 +3,9 @@ Module:   public_openapi (router)
 Purpose:  GET /openapi-public.json — an OpenAPI 3 description of the public,
           read-only catalog routes only, served to agents at
           https://mehamakor.co.il/openapi.json (frontend/app/openapi.json/
-          route.js). Built from the app's own schema, so it cannot drift from
-          the routes it describes.
-Touches:  the app's generated schema (request.app.openapi()); no DB.
+          route.js). Built from the committed copy of the app's schema, which
+          a required test holds equal to the routes it describes.
+Touches:  backend/openapi.json, the committed copy of the app's schema; no DB.
 Does NOT: describe admin, owner, auth or write routes (an allowlist, not a
           denylist: a new route is private until it is named here), or
           appear in the app's own schema (include_in_schema=False, so the
@@ -20,6 +20,9 @@ History:  MEH-2109 (ora score phase 1, 07/12/2026); MEH-2109 (OAuth
 from __future__ import annotations
 
 import copy
+import json
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Request
@@ -48,6 +51,7 @@ PUBLIC_GET_PATHS: tuple[str, ...] = (
     "/producers/{slug}/recipes/{recipe_id}",
 )
 
+_SPEC_FILE = Path(__file__).resolve().parents[2] / "openapi.json"
 _REF_PREFIX = "#/components/schemas/"
 
 # MEH-2109 (ora `oauth-scopes`, 09/12): the OAuth an agent uses to act for a
@@ -176,10 +180,22 @@ def build_public_spec(full: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+@lru_cache(maxsize=1)
+def _public_spec() -> dict[str, Any]:
+    """Built from the committed spec, which a required test holds equal to the
+    app's own (tests/test_openapi_contract_snapshot.py).
+
+    DO NOT call `app.openapi()` here: it takes seconds of CPU the first time,
+    and the site's build asks for this right after a deploy, so every other
+    request waited behind it (MEH-4467: 24.5 s on 02/01/2027)."""
+    return build_public_spec(json.loads(_SPEC_FILE.read_text("utf-8")))
+
+
 @router.get("/openapi-public.json", include_in_schema=False)
 # REUSES: backend/app/routers/mcp.py:33 — per-IP limit on a public read.
 @limiter.limit("60/minute")
 def public_openapi(request: Request) -> JSONResponse:
-    """The public spec; the app caches its own schema, so this is cheap."""
-    spec = build_public_spec(request.app.openapi())
-    return JSONResponse(spec, headers={"Cache-Control": "public, max-age=3600"})
+    """The public spec."""
+    return JSONResponse(
+        _public_spec(), headers={"Cache-Control": "public, max-age=3600"}
+    )

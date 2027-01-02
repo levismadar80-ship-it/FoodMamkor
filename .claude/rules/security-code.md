@@ -56,7 +56,7 @@ invariant needs a documented exception. Headers, CORS and the audit protocol:
   not pursued; a concrete need opens a new card
   ([investigation](../../docs/agent-permissions-investigation.md)).
 - **Workflow changes are ordinary PRs (Sapir 21/12/2026, MEH-4766; replaces the
-  MEH-2486 «human or Claude in Chrome commits» rule).** A thread pushes
+  MEH-2486 "human or Claude in Chrome commits" rule).** A thread pushes
   `.github/workflows/**` on a feature branch; never to staging or main
   directly, never through Sapir's Chrome, and never writes `.github/**` through
   the Contents API to get around a deny. The gate at merge time is `Workflow

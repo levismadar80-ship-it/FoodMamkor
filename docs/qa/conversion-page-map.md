@@ -218,7 +218,7 @@ Per page (sections · items · items with a matrix row · items without · destr
 
 | page | MT section (verbatim heading) | line | items | matrix coverage (rows / CONVERT / COVERED / STALE / other / uncovered) | destructive (from matrix) |
 |---|---|---|---|---|---|
-| /producer/dashboard/* | MEH-2138 chunk C — chip «חובה»/«רשות» בכותרת כל סקשן באקורדיון העריכה (21/08) | 51 | 5 | rows=0 · uncovered=5 | — |
+| /producer/dashboard/* | MEH-2138 chunk C — chip "חובה"/"רשות" בכותרת כל סקשן באקורדיון העריכה (21/08) | 51 | 5 | rows=0 · uncovered=5 | — |
 | /producer/dashboard/* | MEH-1872 — שינוי שם עסק עובר מודרציה חוזרת (09/08) | 101 | 7 | rows=0 · uncovered=7 | — |
 | /producer/dashboard/* | MEH-1884 — שעות פתיחה נספרות בהשלמת הפרופיל (04/08) | 135 | 7 | rows=0 · uncovered=7 | — |
 | /producer/dashboard/* | MEH-1599 — מסך "אין לך גישה" במקום הפניה שקטה (26/07) | 209 | 7 | rows=0 · uncovered=7 | — |
@@ -256,7 +256,7 @@ Per page (sections · items · items with a matrix row · items without · destr
 | /producer/dashboard/* | MEH-1870 — שעות פתיחה: כמה טווחים ביום (03/08) | 3210 | 8 | rows=0 · uncovered=8 | — |
 | /producer/dashboard/* | MEH-1898 — הטבה בניסוח חופשי (סוג חמישי) (04/08) | 3238 | 9 | rows=0 · uncovered=9 | — |
 | /producer/dashboard/* | MEH-1872 — שינוי שם עסק עם מודרציה חוזרת (11/08) | 3325 | 13 | rows=0 · uncovered=13 | — |
-| /producer/dashboard/* | MEH-2100 — טיוטה: באנר ההשלמה ו«שליחה לבדיקה» (16/08) | 3354 | 18 | rows=0 · uncovered=18 | — |
+| /producer/dashboard/* | MEH-2100 — טיוטה: באנר ההשלמה ו"שליחה לבדיקה" (16/08) | 3354 | 18 | rows=0 · uncovered=18 | — |
 
 ### /admin/* — chunk 12 (13 sections · 233 items)
 

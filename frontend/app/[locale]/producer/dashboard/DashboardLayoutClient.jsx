@@ -25,6 +25,7 @@
  */
 
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 // MEH-1165 item 6 (MEH-1157 residual): useRouter comes from the locale-aware
 // wrapper too — the boot-401 push("/login") was dropping an /en session onto
 // the default-locale page (same fix as edit/page.js:37).
@@ -38,7 +39,6 @@ import {
   PencilSimple,
   ChartLine,
   Wrench,
-  Eye,
   Storefront,
   CalendarBlank,
   Basket,
@@ -57,6 +57,9 @@ import { dashboardTabForHref } from "@/lib/business-features";
 import OwnerAssistant from "@/components/owner-assistant/OwnerAssistant";
 import { localePrefix } from "@/i18n/languages";
 import DashboardSearch from "@/components/producer/DashboardSearch";
+import ViewShopLink from "@/components/producer/ViewShopLink";
+import { HEADER_TABS_SLOT, ONE_BAR } from "@/lib/owner-bar";
+import { useMediaQuery } from "@/lib/use-client-store";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 
 // Tab order is the source of truth for the persistent nav (locked design
@@ -156,7 +159,7 @@ function DashboardChromeSkeleton({ label }) {
       <span className="sr-only">{label}</span>
       {/* Mirrors the real <nav> below: same sticky/solid/border and the same
           max-w-5xl px-4 container, so the tab row does not shift on swap. */}
-      <div data-top-bar="always" data-solid-under-header="" className="[container:dashboard-tabs/inline-size] sticky top-[calc(var(--chrome-top,82px)-max(0px,(1rem-20px)*999))] z-10 bg-background border-b border-border">
+      <div data-top-bar="always" data-solid-under-header="" className="xl:hidden [container:dashboard-tabs/inline-size] sticky top-[calc(var(--chrome-top,82px)-max(0px,(1rem-20px)*999))] z-10 bg-background border-b border-border">
         <div className={`max-w-5xl mx-auto px-2 sm:px-4 flex gap-1 ${WRAPS_AT_BIG_TEXT}`}>
           {TABS.map((tab) => (
             <div key={tab.key} className="flex-1 sm:flex-none flex justify-center sm:px-1 md:px-2.5 lg:px-4 pt-2 pb-2.5 sm:pt-3 sm:pb-3.5">
@@ -196,6 +199,11 @@ function TabIcon({ tab, active, count }) {
 // kept its own width and spacing and stood out from the tabs beside it.
 const ROW_ITEM = "inline-flex flex-auto sm:flex-none min-w-0 min-[360px]:min-w-11 flex-col sm:flex-row whitespace-nowrap items-center justify-center gap-0.5 sm:gap-1 md:gap-1.5 lg:gap-2 sm:px-1 md:px-2.5 lg:px-4 py-2 sm:py-3 text-compact max-[359px]:text-2xs sm:text-sm font-medium border-b-2 transition-colors focus-ring";
 const ROW_ITEM_QUIET = "border-transparent text-fg-muted hover:text-text";
+// From xl the tabs are in the site header itself, beside the logo (Sapir
+// 02/01/2027, as Airbnb's host bar): a filled shape for the open one, no line.
+const BAR_ITEM = "inline-flex min-h-touch items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-base transition-colors duration-fast ease-quart focus-ring";
+const BAR_ITEM_ON = "bg-green-50 font-semibold text-primary";
+const BAR_ITEM_QUIET = "text-text hover:text-primary";
 
 export default function ProducerDashboardLayout({ children }) {
   const t = useTranslations("dashboard.producer.nav");
@@ -208,6 +216,7 @@ export default function ProducerDashboardLayout({ children }) {
   const router = useRouter();
   const pathname = usePathname();
   const navRef = useHeightVar("--dash-nav-h");
+  const oneBar = useMediaQuery(ONE_BAR) === true;
   const markedPath = useMarkedPath(pathname, isOwnerDashboardRoute);
   const { user, loading: authLoading, authUnreachable } = useAuth();
   // MEH-3191: each screen gets its own <title> — the active tab's label.
@@ -310,12 +319,45 @@ export default function ProducerDashboardLayout({ children }) {
   // `dashboard.home`), not always «כלים». An organizer's tools are none of them.
   const newToolTabs = new Set(isOrganizer ? [] : [...newTools].map(dashboardTabForHref));
 
+  /** @param {string} item @param {string} on @param {string} quiet */
+  const tabLinks = (item, on, quiet) => tabs.map((tab) => (
+    <Link
+      key={tab.key}
+      href={tab.href}
+      aria-current={tabIsActive(tab, pathname) ? "page" : undefined}
+      data-testid={`dashboard-tab-${tab.key}`}
+      // Marked from the tap on; `aria-current` waits for the page itself.
+      className={`${item} ${tabIsActive(tab, markedPath) ? on : quiet}`}
+    >
+      <TabIcon tab={tab} active={tabIsActive(tab, markedPath)} count={tab.key === "orders" ? orders.pending : 0} />
+      <span className="inline-flex items-center gap-1">
+        {t(tab.key)}
+        {newToolTabs.has(tab.key) && (
+          <span data-testid="new-tool-dot" className="w-2 h-2 rounded-full bg-primary inline-block shrink-0">
+            <span className="sr-only">{" "}{tNewTool("dot")}</span>
+          </span>
+        )}
+      </span>
+    </Link>
+  ));
+  // MEH-3902: the dashboard assistant — the owner only (staff see one screen,
+  // and the route is require_producer). On a phone and from xl it draws itself
+  // in the site header.
+  const assistant = user.role === "producer" && user.producer_id
+    ? <OwnerAssistant className={isOrganizer ? "sm:ms-auto" : ""} /> : null;
+  const slot = oneBar ? document.getElementById(HEADER_TABS_SLOT) : null;
+
   return (
     // loader-instant: on the page she entered by, the page's own placeholder
     // takes over from DashboardChromeSkeleton, if she saw it.
     <div className={takesOver ? "loader-instant" : undefined}>
       {/* MEH-4467: one tab is no choice (order staff), so there is no row. */}
-      {tabs.length > 1 && (
+      {slot && tabs.length > 1 && createPortal(
+        <nav aria-label={t("aria")} className="ms-5 flex flex-wrap items-center gap-0.5">{tabLinks(BAR_ITEM, BAR_ITEM_ON, BAR_ITEM_QUIET)}</nav>,
+        slot,
+      )}
+      {slot && assistant}
+      {!slot && tabs.length > 1 && (
       <nav
         ref={navRef}
         aria-label={t("aria")}
@@ -327,7 +369,7 @@ export default function ProducerDashboardLayout({ children }) {
         // (WebKit bug 298709 — a blur in sticky chrome glitches on iPhone).
         data-top-bar="always"
         data-solid-under-header=""
-        className="[container:dashboard-tabs/inline-size] sticky top-[calc(var(--chrome-top,82px)-max(0px,(1rem-20px)*999))] z-10 bg-background border-b border-border"
+        className="xl:hidden [container:dashboard-tabs/inline-size] sticky top-[calc(var(--chrome-top,82px)-max(0px,(1rem-20px)*999))] z-10 bg-background border-b border-border"
       >
         {/* MEH-2429: at 375 the old scrolling row (MEH-964 1B) clipped the 4th
             tab and pushed "צפייה בדף" fully off-screen — measured on staging
@@ -335,33 +377,7 @@ export default function ProducerDashboardLayout({ children }) {
             stacked over the label, so all four + the view link fit without
             horizontal scroll. sm+ keeps the original inline row. */}
         <div className={`max-w-5xl mx-auto px-2 sm:px-4 flex gap-1 ${WRAPS_AT_BIG_TEXT}`}>
-          {tabs.map((tab) => {
-            // Marked from the tap on; `aria-current` waits for the page itself.
-            const active = tabIsActive(tab, markedPath);
-            return (
-              <Link
-                key={tab.key}
-                href={tab.href}
-                aria-current={tabIsActive(tab, pathname) ? "page" : undefined}
-                data-testid={`dashboard-tab-${tab.key}`}
-                className={`${ROW_ITEM} ${
-                  active
-                    ? "border-primary text-primary"
-                    : ROW_ITEM_QUIET
-                }`}
-              >
-                <TabIcon tab={tab} active={active} count={tab.key === "orders" ? orders.pending : 0} />
-                <span className="inline-flex items-center gap-1">
-                  {t(tab.key)}
-                  {newToolTabs.has(tab.key) && (
-                    <span data-testid="new-tool-dot" className="w-2 h-2 rounded-full bg-primary inline-block shrink-0">
-                      <span className="sr-only">{" "}{tNewTool("dot")}</span>
-                    </span>
-                  )}
-                </span>
-              </Link>
-            );
-          })}
+          {tabLinks(ROW_ITEM, "border-primary text-primary", ROW_ITEM_QUIET)}
           {/* MEH-1357: persistent "צפייה בדף" (GBP "See your profile") — replaces
               the removed tools-page הצגת-העסק card. NOT a tab (no active border):
               a quiet inline-end link. Targets the UUID route /producer/{id}, not
@@ -386,31 +402,12 @@ export default function ProducerDashboardLayout({ children }) {
               which fetches with her token on the client. `producer_status`
               already rides /auth/me (schemas.py, MEH-206), so this costs no
               extra request. */}
-          {user.producer_id && !isOrganizer && (
-            <Link
-              href={
-                user.producer_status === "approved"
-                  ? `/producer/${user.producer_id}`
-                  : "/producer/dashboard/preview"
-              }
-              aria-label={t("view_page")}
-              data-testid="dashboard-view-page"
-              // MEH-3745: below sm the label sits under the icon like the tabs
-              // beside it (MEH-2429 had dropped it; a bare eye was not read as
-              // "my page"). sm+ keeps the inline row.
-              className={`${ROW_ITEM} ${ROW_ITEM_QUIET} sm:ms-auto`}
-            >
-              <Eye size={18} aria-hidden="true" />
-              <span data-testid="dashboard-view-page-label">{t("view_page")}</span>
-            </Link>
-          )}
-          {/* MEH-3902: the dashboard assistant — the owner only (staff see one
-              screen, and the route is require_producer). From sm after «צפייה
-              בעמוד»; on a phone it sits in the site header, so six names share
-              the row and not seven. */}
-          {user.role === "producer" && user.producer_id && (
-            <OwnerAssistant className={isOrganizer ? "sm:ms-auto" : ""} />
-          )}
+          {/* MEH-3745: below sm the label sits under the icon like the tabs
+              beside it (MEH-2429 had dropped it; a bare eye was not read as
+              "my page"). sm+ keeps the inline row. From xl the link is beside
+              the home's title instead (page.js). */}
+          <ViewShopLink user={user} className={`${ROW_ITEM} ${ROW_ITEM_QUIET} sm:ms-auto`} />
+          {assistant}
         </div>
       </nav>
       )}

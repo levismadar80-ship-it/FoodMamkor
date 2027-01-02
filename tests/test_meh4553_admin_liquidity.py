@@ -12,6 +12,7 @@ from datetime import timedelta
 from app.models import ContactClick, ProducerPageView, ProducerWhatsAppClick
 from app.services.producer_insights import metric_count
 from app.utils.clock import utc_now
+from test_meh2541_admin_producers_query_count import _count_selects
 from tests.conftest import auth_header, make_producer, make_user
 
 URL = "/admin/analytics/liquidity"
@@ -93,3 +94,22 @@ def test_counts_windows_owner_and_order(client, db):
         "no_contacts": 1,
         "no_owner": 1,
     }
+
+
+def test_the_number_of_queries_does_not_grow_with_the_businesses(client, db):
+    """MEH-4467: it was six counts per business."""
+    admin = auth_header(make_user(db, role="admin"))
+
+    def selects():
+        client.get(
+            URL, headers=admin
+        )  # the first request after a commit re-reads the user
+        with _count_selects() as seen:
+            assert client.get(URL, headers=admin).status_code == 200
+        return len(seen)
+
+    make_producer(db, name="עסק אחד")
+    one = selects()
+    for n in range(3):
+        make_producer(db, name=f"עסק נוסף {n}")
+    assert selects() == one

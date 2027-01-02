@@ -22,9 +22,9 @@ rule (one sender at a time) still applies on top of this one.
 - `tabs_close_mcp` closes only the calling session's tabs. A thread that ends
   without closing leaves a window **no other thread can close**.
 - A dirty edit tab held a native dialog: `useUnsavedGuard`
-  (`frontend/hooks/useUnsavedGuard.js`) adds `beforeunload` («לעזוב את
-  האתר?») and a `window.confirm` on any link click. While it is open, every
-  mehamakor.co.il tab in that Chrome hangs on «בטעינה…» (one renderer), and
+  (`frontend/hooks/useUnsavedGuard.js`) adds `beforeunload` ("לעזוב את
+  האתר?") and a `window.confirm` on any link click. While it is open, every
+  mehamakor.co.il tab in that Chrome hangs on "בטעינה…" (one renderer), and
   `tabs_close_mcp` cannot close it. It froze Chrome again on 03/12, rule or
   no rule, so since MEH-4240 the admin edit page no longer uses it (the
   in-page list of unsaved sections stays). The owner's dashboard still does.
@@ -38,7 +38,7 @@ rule (one sender at a time) still applies on top of this one.
   not run in project thread sessions. Cause found 06/12 (MEH-4377): threads
   read no folder settings at all; since 07/12 the environment setup script
   installs them as managed settings, which threads do load (measured;
-  security.md «Runtime guardrails in threads»).
+  security.md "Runtime guardrails in threads").
 
 ## 1. Use her Chrome last
 
@@ -46,7 +46,7 @@ Pick the first that can do the job:
 
 1. API or connector (GitHub, Linear, Drive, Vercel, Railway, Graph API, prod
    `GET /api/*`). For prod `/admin` work this includes the admin connector
-   (`https://mehamakor.co.il/api/mcp/admin`, docs/MCP.md «The admin server»):
+   (`https://mehamakor.co.il/api/mcp/admin`, docs/MCP.md "The admin server"):
    reading the review queue, any business, leads, the audit log and the
    counters; adding and updating leads; making a prefill link; creating and
    editing a draft page with no owner (its details and order settings, adding
@@ -58,7 +58,7 @@ Pick the first that can do the job:
    something the connector would do once it is back, unless the task can't
    wait.
 2. Cloud Playwright in the sandbox: staging with the bypass and the demo
-   accounts (testing.md «Driving Playwright against staging»), prod public
+   accounts (testing.md "Driving Playwright against staging"), prod public
    pages.
 3. The built-in Claude Browser on her PC (`mcp__remote-devices__Claude_Browser__*`)
    for public sites and research.
@@ -79,7 +79,7 @@ Pick the first that can do the job:
 
 One thread, "Collect everything needing Sapir's Chrome" (since 22/12), is the
 only one that calls `mcp__claude-in-chrome__*` or drives her Chrome in any other
-way. Project memory (`chrome-keeper`) has its id. Other files say «שרשור הכרום».
+way. Project memory (`chrome-keeper`) has its id. Other files say "שרשור הכרום".
 
 - Any other thread sends the keeper the task with `message_thread`: the URL,
   what to do, what to read back. Then it waits for the answer. It never opens
@@ -89,8 +89,8 @@ way. Project memory (`chrome-keeper`) has its id. Other files say «שרשור �
 - WhatsApp sends go through the keeper too (memory `whatsapp-web-lock`).
   Since MEH-4377 the gate blocks typing a message on a messaging site until
   its text is in the approvals ledger. The thread that got Sapir's approval
-  records it (`agent_guardrails.py approve`, security.md «Runtime guardrails
-  in threads») before it hands the send to the keeper, and passes the exact
+  records it (`agent_guardrails.py approve`, security.md "Runtime guardrails
+  in threads") before it hands the send to the keeper, and passes the exact
   approved text; the keeper types that text unchanged. Navigate the tab
   first, so the gate knows its site.
 - If the keeper thread is closed, ask the coordinator who holds it now.
@@ -111,10 +111,10 @@ way. Project memory (`chrome-keeper`) has its id. Other files say «שרשור �
   on `/producer/dashboard/edit|offer` (staging demo owner; it still has the
   dialog) or `/admin/producers/<id>/edit` (no dialog since MEH-4240, but the
   edits are lost). Save
-  every section you touched (its own «שמירה», and «שמרו שינויים»), read the
+  every section you touched (its own "שמירה", and "שמרו שינויים"), read the
   saved value back, then leave.
-- To give up an edit, put the field back to its saved value first. If a dialog is already up, stop: the reply says «דיאלוג "לעזוב את
-  האתר?" פתוח בלשונית <id>», and the thread does not open another tab to get
+- To give up an edit, put the field back to its saved value first. If a dialog is already up, stop: the reply says "דיאלוג 'לעזוב את
+  האתר?' פתוח בלשונית <id>", and the thread does not open another tab to get
   around it.
 - Two admin clicks still open a native `confirm`: delete on `/admin/outreach`
   and save on `/admin/settings`. Click them only when that is the task, and
@@ -126,13 +126,13 @@ way. Project memory (`chrome-keeper`) has its id. Other files say «שרשור �
 ## 5. When Chrome is already stuck
 
 Don't open anything new and don't retry in a loop. Tell the coordinator,
-which tells Sapir in one line: which tab holds a dialog (click «עזיבה»), or,
+which tells Sapir in one line: which tab holds a dialog (click "עזיבה"), or,
 for orphan windows no thread can close, close the extra Chrome windows (or
 restart Chrome). This is the only browser step that is hers.
 
 ## Hooks in the keeper: probe before every send (20/12/2026)
 
-The keeper thread (started 06/12, the «sapir domains» environment) sent two
+The keeper thread (started 06/12, the "sapir domains" environment) sent two
 Instagram messages on 20/12 with no hook running: the probe in security.md
 printed, `/etc/claude-code/` and `/root/guardrails-setup.log` did not exist,
 and the audit log has no line from it, nor any `mcp__claude-in-chrome__*` call

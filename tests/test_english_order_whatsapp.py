@@ -13,6 +13,7 @@ History:  MEH-4467 (creation)
 """
 
 import re
+from datetime import timedelta
 
 import pytest
 
@@ -32,6 +33,7 @@ from _test_meh3263_order_route__common import (  # noqa: F401
     flag_on,
     sent,
 )
+from tests._test_order_messages__common import order_messages_on  # noqa: F401 — fixture
 from tests.test_english_order_emails import HEBREW, NAME, WAYS, _order
 from tests.test_meh3296_order_notifications import Wire, owe_now
 
@@ -44,10 +46,33 @@ KINDS = {
     "day_before": "confirmed",
     "ready": "ready",
     "closed": "cancelled",
+    "late": "confirmed",
+    "items_removed": "confirmed",
+    "edited": "ready",
+    "change_answered": "confirmed",
+    "shipped": "handed",
+    "review_request": "handed",
 }
+# A parcel and an open hour have no hour to be late for (NO_HOUR_DETAIL).
+NO_HOUR = {("late", "shipping"), ("late", "open hour")}
+
+
+@pytest.fixture(autouse=True)
+def _all_on(order_messages_on):  # noqa: F811
+    """Every template, those still switched off too (MEH-4467)."""
 
 
 def _send(db, order, kind):
+    if kind == "items_removed":  # none left off: nothing to tell (MEH-4467)
+        order.removed_items = [
+            {"name": "Sourdough", "variant_name": None, "qty": 1, "price_unit": "unit"}
+        ]
+    if kind == "late":  # no first hour: the delay is over (MEH-4467)
+        order.late_from_start = order.slot_start
+        order.handover_start = order.slot_start + timedelta(hours=1)
+        order.handover_end = order.slot_end + timedelta(hours=1)
+    if kind == "change_answered":
+        order.change_accepted = True
     row = owe_now(db, order, kind, "whatsapp")
     outbox.dispatch_due(db)
     db.refresh(row)
@@ -80,8 +105,10 @@ def _refusing(monkeypatch, refused, status=404):
     return tried
 
 
-@pytest.mark.parametrize("way", list(WAYS))
-@pytest.mark.parametrize("kind", list(KINDS))
+@pytest.mark.parametrize(
+    ("kind", "way"),
+    [(k, w) for k in KINDS for w in WAYS if (k, w) not in NO_HOUR],
+)
 def test_every_whatsapp_of_an_english_order_is_english(db, monkeypatch, kind, way):
     wire = Wire(monkeypatch)
     order = _order(db, KINDS[kind], **WAYS[way])

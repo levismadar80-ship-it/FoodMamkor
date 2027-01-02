@@ -52,14 +52,14 @@ stated?** If the answer is "they would have to argue for themselves", the case
 for ב has not been written yet. The test is deliberately about the reader and
 not about the author's intent: an author always believes they were fair.
 
-A second check, cheaper and almost as good: read only the «בעד» lines, with the
+A second check, cheaper and almost as good: read only the "בעד" lines, with the
 option names hidden. If the recommended one is obvious from the writing rather
 than from the substance, the others are underwritten.
 
 ### What it does NOT mean
 
 - **Not false balance.** When an option really is much worse, say so plainly in
-  its «נגד». The requirement is that its «בעד» be the strongest TRUE thing, not
+  its "נגד". The requirement is that its "בעד" be the strongest TRUE thing, not
   that it be flattering. An option with no honest case is reported as having
   none — and that sentence is itself useful.
 - **Not more length.** Two lines per option beats a page. Cutting the

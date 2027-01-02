@@ -1567,6 +1567,14 @@ jobs:
           DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
           DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
 
+      # The shared parts in every state, also the ones no page shows today.
+      - name: Open every story
+        timeout-minutes: 30
+        if: ${{ !cancelled() && steps.forms.outcome != 'skipped' }}
+        working-directory: frontend
+        run: npm run storybook:build && node ../scripts/qa/stories.mjs storybook-static
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:1
       # MEH-4821: a thread cannot download the report, and a test that passed on
       # retry leaves none in some jobs. What the page showed goes to the log.
       - name: Print what the failed pages showed

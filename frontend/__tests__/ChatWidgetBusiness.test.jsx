@@ -121,6 +121,7 @@ describe.each([["desktop", true], ["phone", false]])("business page chat (%s)", 
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
     expect(post).toHaveBeenCalledWith("/chat", {
       messages: [{ role: "user", content: B.prompts.delivery }],
+      locale: "he",
       producer_id: PRODUCER.id,
     }, { timeout: 60000 });
   });
@@ -222,6 +223,7 @@ describe("MEH-3505: the business's questions on the page itself", () => {
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
     expect(post).toHaveBeenCalledWith("/chat", {
       messages: [{ role: "user", content: B.prompts.delivery }],
+      locale: "he",
       producer_id: PRODUCER.id,
     }, { timeout: 60000 });
   });
@@ -281,6 +283,7 @@ describe("MEH-3505: the business's questions on the page itself", () => {
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
     expect(post).toHaveBeenCalledWith("/chat", {
       messages: [{ role: "user", content: "יש חניה ליד?" }],
+      locale: "he",
       producer_id: PRODUCER.id,
     }, { timeout: 60000 });
     expect(field).toHaveValue("");

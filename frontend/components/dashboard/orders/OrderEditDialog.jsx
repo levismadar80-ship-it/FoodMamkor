@@ -33,6 +33,7 @@ import { detailToMessage } from "@/lib/errors";
 import { FREE_QTY_MAX } from "@/lib/manual-free-lines";
 import { addableLines, editBody, editOrderLines, isChanged, isEmptied, loadAddable, loadFreeAbove, needsFinalPrice, startDraft, totalAfter } from "@/lib/order-edit";
 import { agorotFromInput, shekelsText, weighedAmount } from "@/lib/product-orders";
+import { siteTells, updatesLive } from "@/lib/order-updates";  // MEH-4467
 import { orderLineName } from "@/lib/product-variants";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { FreeLineForm } from "./FreeLines";
@@ -198,7 +199,7 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
             {t("total_after", { total: shekelsText(totalAfter(order, draft, products, freeAbove)) })}
           </p>
         )}
-        <p className="text-sm text-fg-muted">{emptied ? t("emptied") : t("no_message")}</p>
+        <p className="text-sm text-fg-muted">{emptied ? t("emptied") : t(siteTells(order) ? "will_tell" : updatesLive() ? "no_message_own" : "no_message")}</p>
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <ActionRow>
           <Button type="submit" loading={busy} disabled={emptied || !isChanged(order, draft)} data-testid="order-edit-save">{t("save")}</Button>

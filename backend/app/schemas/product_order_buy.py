@@ -15,14 +15,23 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-4296 (BulkActionIn /
 
 import re
 from datetime import datetime, time
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 from app.validation_messages import coded
 from app.api_errors import api_error_detail
 from app.constants import PICKUP_CODE_PATTERN  # MEH-4443
+from app.constants import TRACKING_NUMBER_PATTERN  # MEH-4467
 from app.limits import cap_list
 from app.models.product_orders import (
     PRODUCT_ORDER_CHANNELS,
@@ -313,6 +322,38 @@ class BuyerReportIn(BuyerRefIn):
     answer: BuyerAnswer
 
 
+class AskChangeIn(BuyerRefIn):
+    """MEH-4467: another time (one of ChangeOptionsOut.slots), another address
+    in the same city, or both."""
+
+    slot_start: AwareDatetime | None = None
+    delivery_address: str | None = Field(default=None, max_length=300)
+
+    @field_validator("delivery_address")
+    @classmethod
+    def _collapse_address(cls, value: str | None) -> str | None:
+        return _clean(value)
+
+
+class ChangeSlotOut(BaseModel):
+    start: datetime
+    end: datetime
+
+
+class ChangeOptionsOut(BaseModel):
+    slots: list[ChangeSlotOut]
+    address: bool
+
+
+class ChangeAnswerIn(BaseModel):
+    """MEH-4467: the business's answer to the request it saw."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    accept: bool
+    asked_at: AwareDatetime
+
+
 class OrderLineOut(BaseModel):
     # 26/12/2026: the line's id, which «עריכת ההזמנה» names to keep it.
     id: UUID | None = None
@@ -375,6 +416,7 @@ class _OrderOut(BaseModel):
     # MEH-4180: the pickup point or delivery zone, as it read at ordering.
     place_label: str | None = None
     customer_name: str
+    tracking_number: str | None = None  # MEH-4467, a parcel
     # MEH-4876: whom the gift is for; None = not a gift.
     gift_recipient_name: str | None = None
     note: str | None
@@ -383,6 +425,8 @@ class _OrderOut(BaseModel):
     expires_at: datetime | None
     # MEH-3933: set when the order belongs to a weekly repeat.
     repeat: Literal["active", "stopped"] | None = None
+    # The week the repeat counts from: this order's own day may have moved once.
+    repeat_slot_start: datetime | None = None
     # MEH-4390: a custom request («בקשה אישית»): no lines, priced by proposal.
     is_custom: bool = False
     guests: int | None = None
@@ -423,6 +467,27 @@ class RemovedItemOut(BaseModel):
     price_unit: str = "unit"
 
 
+class OwnChangeRequestOut(BaseModel):
+    """MEH-4467: the change this buyer asked for after the confirmation. The
+    address she typed is not repeated here: whoever holds the link sees the
+    page."""
+
+    status: Literal["waiting", "accepted", "declined"]
+    slot_start: datetime | None = None
+    slot_end: datetime | None = None
+    address: bool = False
+
+
+class ChangeRequestOut(BaseModel):
+    """MEH-4467: the buyer's request, for the business to answer. `asked_at`
+    goes back with the answer, so an old card cannot answer a newer request."""
+
+    asked_at: datetime
+    slot_start: datetime | None = None
+    slot_end: datetime | None = None
+    address: str | None = None
+
+
 class BuyerOrderOut(_OrderOut):
     producer_name: str
     # MEH-4066: the business's first photo, for the «ההזמנות שלי» row.
@@ -434,6 +499,9 @@ class BuyerOrderOut(_OrderOut):
     # MEH-3593: the «הוראות איסוף» of that place; never for an approximate
     # one (services/product_order_views._BuyerFacts.pickup_note).
     pickup_note: str | None = None
+    # MEH-4467: a home business's private address, once a person at the
+    # business confirmed this pickup (services/product_order_views.private_address).
+    pickup_private_address: str | None = None
     # An agreed (confirmed/ready) pickup at a still-published exact address;
     # display text is never a route.
     pickup_navigation_address: str | None = None
@@ -481,6 +549,9 @@ class BuyerOrderOut(_OrderOut):
     # MEH-4867: she can send the business a private thank-you, or already did.
     can_thank: bool = False
     thanked: bool = False
+    # MEH-4467: she may ask for another time or address, and what she asked.
+    can_ask_change: bool = False
+    change_request: OwnChangeRequestOut | None = None
     # Her card at this business; None when it has none.
     punch_card: BuyerPunchCardOut | None = None
 
@@ -508,6 +579,7 @@ class BusinessOrderOut(_OrderOut):
     delivery_address: str | None
     gift: GiftOut | None = None  # MEH-4876
     runs_out: str | None = None  # MEH-4875; None = take it off
+    change_request: ChangeRequestOut | None = None  # MEH-4467; None = none waits
     age_declared: bool
     has_estimate: bool
     # MEH-4038: the business's private note. Business view only — never on
@@ -599,6 +671,8 @@ class OrderHistoryEventOut(BaseModel):
     edit_note: str | None = None
     # MEH-4035: that change was a later hour, not the products.
     late: bool = False
+    # MEH-4467: that change was the one the buyer asked for.
+    moved: bool = False
 
 
 class OrderHistoryOut(BaseModel):
@@ -620,6 +694,12 @@ class CustomerMessageOut(BaseModel):
         "confirmed_email",
         "closed_email",
         "ready_email",  # MEH-4113
+        # MEH-4467: a changed order, and a parcel.
+        "late",
+        "items_removed",
+        "edited",
+        "change_answered",
+        "shipped",
         "ready",  # MEH-4113
     ]
     channel: Literal["whatsapp", "email"]
@@ -753,9 +833,37 @@ class ProposeChangeIn(BaseModel):
         return self
 
 
+TRACKING_DETAIL = api_error_detail(
+    "order_tracking_invalid",
+    "כתבו לפחות 4 תווים, רק אותיות באנגלית, ספרות או מקפים",
+)
+
+
+def _tracking_number(value: object) -> object:
+    if not isinstance(value, str):
+        return value
+    number = " ".join(value.split())
+    if number and not re.match(TRACKING_NUMBER_PATTERN, number):
+        raise coded(TRACKING_DETAIL)
+    return number or None
+
+
+TrackingNumber = Annotated[str | None, BeforeValidator(_tracking_number)]
+
+
 class HandedIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     # The four digits the buyer says at the counter. Optional: a delivery has
     # no counter, and a buyer who lost her code is known by name and phone.
     pickup_code: str | None = Field(default=None, pattern=PICKUP_CODE_PATTERN)
+    # MEH-4467: a parcel only. None = no number, or not yet.
+    tracking_number: TrackingNumber = None
+
+
+class TrackingIn(BaseModel):
+    """MEH-4467: the number of a parcel that already left; None takes it off."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    tracking_number: TrackingNumber

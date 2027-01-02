@@ -37,6 +37,7 @@ import { coordsNavLinks } from "@/lib/nav-links";
 import { eventWhen, addressNavLinks } from "@/lib/event-when";
 import { comingDate } from "@/lib/event-date-filter";
 import useIsraelToday from "@/lib/use-israel-today";
+import { useAssistantSubject, workshopSubject } from "@/lib/assistant-subject"; // MEH-4821
 import { SkeletonDetail } from "@/components/Skeleton";
 import { findExperienceCategory, OTHER_CATEGORY } from "@/lib/event-categories";
 import RegistrationCta from "@/components/RegistrationCta";
@@ -111,6 +112,20 @@ const takesSignUps = (/** @type {any} */ ex, /** @type {boolean} */ isPast, /** 
  * (the segment's not-found.js) the page loads client-side as before.
  * @param {{ initialExperience?: object | null }} props
  */
+/** Nobody can come any more: cancelled, or its one date or last meeting is past.
+ * @param {any} ex @param {any} today */
+function isOver(ex, today) {
+  if (!ex) return false;
+  if (ex.is_active === false) return true;
+  if (ex.is_recurring || ex.by_arrangement) return false; // guard-ok: the workshop's own field
+  const last = ex.course_meetings?.at(-1)?.date ?? ex.event_date;
+  return eventWhen(last, today) === "past";
+}
+
+/** A course under way takes no one new, though it is not over. */
+const hasBegun = (/** @type {any} */ ex, /** @type {any} */ today) =>
+  Boolean(ex?.course_meetings?.length) && eventWhen(ex.event_date, today) === "past";
+
 export default function ExperienceDetailClient({ initialExperience = null } = {}) {
   const t = useTranslations("experiences.detail");
   const cityLabel = useCityLabel();
@@ -171,6 +186,8 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
     // «לאדם»: the number alone reads as the price of the whole booking.
     return { price: formatPrice(item.price_per_person), note: tUnit("person") };
   };
+
+  useAssistantSubject(preview || notFound ? null : workshopSubject(ex, { over: isOver(ex, today) || hasBegun(ex, today) }));
 
   if (loading) {
     return (

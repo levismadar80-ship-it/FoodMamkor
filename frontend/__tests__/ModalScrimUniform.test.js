@@ -80,7 +80,8 @@ describe("MEH-1687 D — every modal scrim is bg-black/40", () => {
     // MEH-3096 moved the centred dialogs onto the one shell components/ui/Dialog.jsx,
     // so the raw count fell from ~23 to 11. The floor follows it, and the shared
     // shell itself must be among the scrims seen — that is the anchor now.
-    expect(scrims, "corpus control: scrims must be found").toBeGreaterThanOrEqual(8);
+    // MEH-4821: one lower for each phone sheet that moved onto the shell.
+    expect(scrims, "corpus control: scrims must be found").toBeGreaterThanOrEqual(7);
     expect(scrimFiles.has("components/ui/Dialog.jsx"), "anchor: the shared Dialog scrim is walked").toBe(true);
     expect([...exemptSeen].sort(), "positive control: every exempt surface seen").toEqual(Object.keys(EXEMPT).sort());
     expect(offenders).toEqual([]);

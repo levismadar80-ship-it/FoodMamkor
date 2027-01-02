@@ -56,6 +56,7 @@ import { formatDate } from "./format-date"; // MEH-4605
 import { formatTimeRange } from "./time-range"; // MEH-4605
 import { optimizeCloudinary, r2OgUrl } from "./cloudinary"; // MEH-4190: JSON-LD images and og:image from the R2 copies
 import { cityLabelFor } from "@/lib/city-label-server";
+import { deliversEverywhere } from "./featured-producer";
 export { SITE_URL };
 
 // HOT-006 (MEH-778): JSON-LD must declare the page's actual locale instead of
@@ -529,7 +530,8 @@ function productOffer(p) {
 /** MEH-3348: where a delivering business delivers — "Israel" when nationwide,
  *  else the distinct cities of its delivery_areas rows, else null. */
 function deliveryAreaServed(producer) {
-  if (producer.delivery_nationwide) return "Israel";
+  // MEH-4821: the field has no «except Eilat», so such a business claims nothing.
+  if (producer.delivery_nationwide) return deliversEverywhere(producer) ? "Israel" : null;
   const cities = [
     ...new Set((producer.delivery_areas || []).map((da) => da.city).filter(Boolean)),
   ];
@@ -640,7 +642,8 @@ export function buildJsonLd(producer, locale = "he", activities = null, category
       addressCountry: "IL",
     };
   } else if (producer.delivery_nationwide) {
-    business.areaServed = "Israel";
+    const served = deliveryAreaServed(producer);
+    if (served) business.areaServed = served;
   } else {
     // MEH-904: derive areaServed from the delivery_areas relation (the only
     // path the registration writer populates — the flat

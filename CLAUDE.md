@@ -26,7 +26,7 @@ Claude Code may name `main` as the base (GitHub issue #24516); use `staging`. Se
 ## Branch strategy
 `feature/* → staging → main`. Branch from `staging`. Hotfixes are back-merged to `staging` at once. Setup: `.claude/rules/deployment.md` + `docs/DEPLOYMENT.md`.
 - A PR description ends with `Closes MEH-XX` for Linear auto-close (`docs/CONTRIBUTING.md`).
-- staging → main happens only on Sapir's «go merge» ([docs/RELEASE_CHECKLIST.md](./docs/RELEASE_CHECKLIST.md)).
+- staging → main happens only on Sapir's "go merge" ([docs/RELEASE_CHECKLIST.md](./docs/RELEASE_CHECKLIST.md)).
 
 ## Which rules to read, and when
 Only this file, [core.md](./.claude/rules/core.md) and [security.md](./.claude/rules/security.md) load in every session. The rest of `.claude/rules/` loads when a matching file is read; a moment that touches no file needs a Read. **Read the file before the step, and again after `/compact`:**

@@ -104,6 +104,10 @@ PERSON_NAME = (
 )
 CITY_ETC = "a city from the list, a URL or a fixed value — not prose"
 ORDER_NOTE = "an order note, seen only by the buyer and the business"
+PRIVATE_PICKUP = (
+    "MEH-4467: a home address, seen only by a buyer the business confirmed "
+    "herself; kept away from the AI check on purpose"
+)
 SUGGEST = "the AI writes a suggestion; the owner's save is checked separately"
 PRODUCT_FIXED = "allergen codes (app/allergens.py) and the image URL"
 
@@ -216,6 +220,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "city order_cutoff_day order_cutoff_time pickup_days place_features",
             CITY_ETC,
         ),
+        d("not_content", "private_pickup_address", PRIVATE_PICKUP),
     ),
     "PUT /producers/me/locations/{location_id}": (
         d(
@@ -229,6 +234,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "city order_cutoff_day order_cutoff_time pickup_days place_features",
             CITY_ETC,
         ),
+        d("not_content", "private_pickup_address", PRIVATE_PICKUP),
     ),
     # ── products ───────────────────────────────────────────────────────
     "POST /producers/me/products": (
@@ -718,6 +724,10 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "the buyer's own upload, private to the business",
         ),
     ),
+    # MEH-4467: another address for a confirmed order; only the business reads it.
+    "POST /product-orders/status/ask-change": (
+        d("private", "delivery_address", ORDER_NOTE),
+    ),
     "POST /product-orders/quote": (
         d("private", "delivery_city items.note", ORDER_NOTE),
     ),
@@ -750,7 +760,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "order.customer_name order.delivery_address order.delivery_city "
             "order.delivery_zone_name order.gift.message "
             "order.gift.recipient_name order.gift.recipient_phone "
-            "order.items.note order.note steps.note",
+            "order.items.note order.note steps.note steps.tracking_number",
             ORDER_NOTE,
         ),
         d(
@@ -770,6 +780,14 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     ),
     "POST /producers/me/product-orders/{order_id}/propose-change": (
         d("private", "note", ORDER_NOTE),
+    ),
+    # MEH-4467: letters, digits and dashes only (TRACKING_NUMBER_PATTERN), so no
+    # words and no link; only the buyer of the order reads it.
+    "POST /producers/me/product-orders/{order_id}/handed": (
+        d("private", "tracking_number", ORDER_NOTE),
+    ),
+    "PUT /producers/me/product-orders/{order_id}/tracking": (
+        d("private", "tracking_number", ORDER_NOTE),
     ),
     "POST /producers/me/product-orders/{order_id}/ready": (
         d("private", "note", ORDER_NOTE),

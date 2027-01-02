@@ -25,7 +25,7 @@ test("every route gets exactly one role, and the discovery pages are public", ()
 test("one-time links are skipped with a reason; nothing public is", () => {
   assert.match(skipReason("/claim/[token]"), /one-time/);
   assert.match(skipReason("/newsletter/unsubscribe"), /email/);
-  assert.match(skipReason("/dev/components"), /developer/);
+  assert.match(skipReason("/dev/viewport"), /developer/);
   const skippedPublic = routes.filter((r) => roleFor(r) === "anon" && skipReason(r));
   // Every skip names a page no visitor browses to; derive the count, then read it.
   assert.ok(skippedPublic.length < 30, skippedPublic.join(" "));

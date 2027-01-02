@@ -21,13 +21,12 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import LandingListingPage from "@/components/landing/LandingListingPage";
 import { categoryLabel } from "@/lib/category-label";
 import { CATEGORIES_PAGE_PATH } from "@/lib/categories-page";
-import { fetchCategoryListing, fetchLandingCategories, landingMetadata, landingBodyLabels, landingJsonLd, siblingTotal } from "@/lib/landing-listing";
+import { categoryGateTotal, fetchLandingCategories, fetchListing, landingMetadata, landingBodyLabels, landingJsonLd, siblingCounts } from "@/lib/landing-listing";
 import {
   REGION_KEYS,
   REGION_PAGE_MIN,
   RESERVED_CATEGORY_SLUGS,
   categoryPagePath,
-  regionCitiesQuery,
   regionPagePath,
 } from "@/lib/region-pages";
 import { LISTING_PAGE_SIZE } from "@/lib/listing-page-size";
@@ -50,11 +49,10 @@ const resolveCategoryPage = cache(async function resolveCategoryPage(categorySlu
   const categories = await fetchLandingCategories();
   const category = categories.find((c) => c.slug === categorySlug);
   if (!category) return null;
-  // The count and first page have separate cache keys. Only the shared count
-  // may gate the route, so a directory link cannot disagree with this 404.
-  const { total: eligibilityTotal } = await fetchCategoryListing(category.id);
-  if (eligibilityTotal < REGION_PAGE_MIN) return null;
-  const { items, total } = await fetchCategoryListing(category.id, PER_PAGE);
+  // Only the shared count may gate the route, so a directory link cannot
+  // disagree with this 404.
+  if ((await categoryGateTotal(category.id)) < REGION_PAGE_MIN) return null;
+  const { items, total } = await fetchListing(`category=${encodeURIComponent(category.id)}`, PER_PAGE);
   return { category, categories, items, total };
 });
 
@@ -66,18 +64,10 @@ const resolveCategoryPage = cache(async function resolveCategoryPage(categorySlu
  * @param {{ id: number, slug: string }[]} categories
  */
 async function categoryPageSiblings(category, categories) {
-  const others = categories.filter((c) => c.id !== category.id);
-  const [regionTotals, categoryTotals] = await Promise.all([
-    Promise.all(
-      REGION_KEYS.map((key) =>
-        siblingTotal(`category=${encodeURIComponent(category.id)}&${regionCitiesQuery(key)}`, `${category.slug}/${key}`),
-      ),
-    ),
-    Promise.all(others.map((c) => siblingTotal(`category=${encodeURIComponent(c.id)}`, c.slug))),
-  ]);
+  const counts = await siblingCounts();
   return {
-    regions: REGION_KEYS.filter((_k, i) => regionTotals[i] >= REGION_PAGE_MIN),
-    categories: others.filter((_c, i) => categoryTotals[i] >= REGION_PAGE_MIN),
+    regions: REGION_KEYS.filter((key) => counts.cell(category.id, key) >= REGION_PAGE_MIN),
+    categories: categories.filter((c) => c.id !== category.id && counts.category(c.id) >= REGION_PAGE_MIN),
   };
 }
 

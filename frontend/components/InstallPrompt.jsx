@@ -83,7 +83,7 @@ export default function InstallPrompt() {
   return null;
 }
 
-export function InstallMenuAction({ className = "", iconClass = "" }) {
+export function InstallMenuAction({ className = "" }) {
   const t = useTranslations("modals.install_prompt");
   const hydrated = useHydrated();
   const deferred = useSyncExternalStore(subscribeToPrompt, () => nativePrompt, () => null);
@@ -110,11 +110,11 @@ export function InstallMenuAction({ className = "", iconClass = "" }) {
   };
 
   return (
-    <li className="border-b border-border last:border-b-0" data-testid="install-menu-action">
+    <li data-testid="install-menu-action">
       <Pressable type="button" className={className} onClick={start}
         aria-expanded={deferred ? undefined : showInstructions}
         aria-controls={!deferred && showInstructions ? "install-menu-instructions" : undefined}>
-        <DeviceMobile size={20} className={iconClass} aria-hidden="true" />
+        <DeviceMobile size={20} aria-hidden="true" />
         {t("title")}
       </Pressable>
       {showInstructions && !deferred && (

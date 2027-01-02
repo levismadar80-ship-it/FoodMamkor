@@ -2,6 +2,8 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Check } from "@phosphor-icons/react/ssr";
 import RememberGuide from "@/components/RememberGuide";
+import AssistantSubject from "@/components/AssistantSubject";
+import { guideSubject } from "@/lib/page-subject";
 import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
 import JoinLink from "@/components/join/JoinLink"; // MEH-4467
@@ -75,6 +77,8 @@ const ACTIONS = ["confirm", "propose", "decline"];
 // MEH-4432: staff with an account, a copy by WhatsApp or email, a courier.
 const MORE_WAYS = ["staff", "copy", "courier"];
 const AFTER_STEPS = ["approved", "day_before", "ready", "handed", "review"];
+// MEH-4467: a guest is asked for a review by WhatsApp only once that is on.
+const bodyKey = (/** @type {string} */ step) => (step === "review" && SHARED.order_review_whatsapp_live ? "body_review_whatsapp" : "body");
 // Steps that happen only for some orders: the reminder (approved at least 26 h
 // before the slot, outbox DAY_BEFORE_MIN_NOTICE), «ready» (pickup only), the review email (customers with an account).
 const SOMETIMES = ["day_before", "ready", "review"];
@@ -141,6 +145,7 @@ export default async function OrdersGuidePage({ params }) {
   return (
     <div className="min-h-svh bg-background text-text" data-testid="orders-guide-page">
       <RememberGuide href={ORDERS_GUIDE_PATH} />
+      <AssistantSubject subject={guideSubject("orders", t("h1"))} />
       <div className="read-lines mx-auto max-w-2xl px-4 pb-16 pt-12 sm:px-6 sm:pt-16">
         <header className="mb-8 sm:text-center">
           <SeedMark size={48} className="mb-4 hidden sm:mx-auto sm:block" />
@@ -247,7 +252,7 @@ export default async function OrdersGuidePage({ params }) {
           <Timeline testId="orders-guide-after-steps">
             {AFTER_STEPS.map((key) => (
               <TimelineStep key={key} title={t(`after_steps.${key}.title`)} side={SOMETIMES.includes(key)} testId="orders-guide-after-step">
-                <p className="text-sm leading-relaxed text-text/85">{t.rich(`after_steps.${key}.body`, { b: bold, ...labels, ...v })}</p>
+                <p className="text-sm leading-relaxed text-text/85">{t.rich(`after_steps.${key}.${bodyKey(key)}`, { b: bold, ...labels, ...v })}</p>
                 {key === "approved" ? <Message text={t("after_wa")} testId="orders-guide-customer-message" /> : null}
               </TimelineStep>
             ))}

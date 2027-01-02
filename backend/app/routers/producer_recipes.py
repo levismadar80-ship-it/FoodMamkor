@@ -29,6 +29,7 @@ from app.schemas.schemas import (
     ProducerRecipeCreate,
     ProducerRecipeOut,
     ProducerRecipeUpdate,
+    PublicRecipeRef,
     SeasonalRecipeOut,
 )
 from app.services import create_once
@@ -277,6 +278,24 @@ def list_in_season_recipes(
         }
         for recipe, slug, name in rows
     ]
+
+
+@router.get("/recipes/public", response_model=list[PublicRecipeRef])
+@limiter.limit("120/minute", key_func=public_read_key)
+def list_public_recipe_refs(
+    request: Request,
+    db: Session = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """Every published recipe, by address only: the site's sitemap. MEH-4467: it
+    asked /producers/{slug}/recipes once per business."""
+    rows = (
+        public_recipes_query(db)
+        .filter(Producer.slug.isnot(None))
+        .order_by(Producer.slug, ProducerRecipe.created_at.desc(), ProducerRecipe.id)
+        .with_entities(ProducerRecipe.id, Producer.slug)
+        .all()
+    )
+    return [{"id": recipe_id, "producer_slug": slug} for recipe_id, slug in rows]
 
 
 @router.get(

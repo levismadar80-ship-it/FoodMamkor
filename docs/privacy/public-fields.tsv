@@ -19,11 +19,13 @@ BuyerOrderOut.phone_masked	the buyer's own phone, last digits only, to the holde
 BuyerOrderOut.pickup_address	where the buyer collects this order; the order's own token is the key
 BuyerOrderOut.pickup_navigation_address	where the buyer collects this order; the order's own token is the key
 BuyerOrderOut.pickup_note	how to collect this order, as the business wrote it; the order's own token is the key
+BuyerOrderOut.pickup_private_address	where the buyer of a confirmed pickup order collects it, once a person at the business said yes; the order's own token is the key
 BuyerOrderOut.producer_name	the business's own public name, as on its page
 BuyerOrderOut.refund_note	what the business wrote to this buyer, to the holder of the order's token
 BuyerOrderOut.seller_id_number	the seller's number, for the buyer of this order; the order's own token is the key
 BuyerOrderOut.seller_address	the address the owner typed for «פרטי המוכר» (never the one saved on the shop); for the buyer of this order; the order's own token is the key
 BuyerOrderOut.whatsapp_off	a yes or no on the buyer's own order, to the holder of the order's token: our messages are stopped, so the answer shows on this page
+BuyerOrderOut.tracking_number	the number of the parcel sent to this buyer, to the holder of the order's token
 CardProductOut.name	not a person: a product, size, option or category
 CategoryHit.name	not a person: a product, size, option or category
 CategoryOut.name	not a person: a product, size, option or category
@@ -158,6 +160,8 @@ OrderCreatedOut.phone_masked	the buyer's own phone, last digits only, to the hol
 OrderCreatedOut.pickup_address	where the buyer collects this order; the order's own token is the key
 OrderCreatedOut.pickup_navigation_address	where the buyer collects this order; the order's own token is the key
 OrderCreatedOut.pickup_note	how to collect this order, as the business wrote it; the order's own token is the key
+OrderCreatedOut.pickup_private_address	where the buyer of a confirmed pickup order collects it, once a person at the business said yes; the order's own token is the key
+OrderCreatedOut.tracking_number	the same order view as after sending; always empty on a new order
 OrderCreatedOut.producer_name	the business's own public name, as on its page
 OrderCreatedOut.refund_note	what the business wrote to this buyer, to the holder of the order's token
 OrderCreatedOut.seller_id_number	the seller's number, for the buyer of this order; the order's own token is the key

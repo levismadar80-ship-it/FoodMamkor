@@ -238,6 +238,8 @@ UNMONITORED_SLUGS = frozenset(
         # MEH-4467: the daily «we deliver to your town now» catch-up. Same plan
         # limit (MEH-3332).
         "delivery-waitlist-daily",
+        # MEH-4467: the weekly count of people. Same plan limit (MEH-3332).
+        "people-count-weekly",
         # MEH-4467: staff invites that lapsed. Same plan limit (MEH-3332).
         "staff-invite-expiry-daily",
         # MEH-4821: a sheet that fails shows on its owner's dashboard.

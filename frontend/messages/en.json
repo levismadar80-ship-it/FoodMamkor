@@ -10,6 +10,10 @@
     "text_count": "{count} of {max} characters"
   },
   "nav": {
+    "to_site": "Go to site",
+    "to_dashboard": "Dashboard",
+    "brand_dashboard_aria": "Mehamakor: dashboard",
+    "orders_waiting": "{count, plural, one {1 order waiting} other {# orders waiting}}",
     "discover": "Discover",
     "map": "Map",
     "experiences": "Experiences",
@@ -524,7 +528,7 @@
     },
     "menu": {
       "settings": "Settings",
-      "dashboard": "My dashboard",
+      "dashboard": "Go to dashboard",
       "admin": "Admin panel",
       "aria": "Menu for {name}",
       "logout": "Sign out",
@@ -799,6 +803,12 @@
       "order_late_no_hour": "No time was set for this order, so there is no time to move",
       "order_late_not_later": "The new time has to be later than the set time",
       "order_late_other_day": "The new time has to be on the same day",
+      "order_ask_not_possible": "You can't ask to change this order right now. You can contact the business directly",
+      "order_ask_nothing": "You have not filled in what to change in the order",
+      "order_request_gone": "This request is no longer open. Refresh the page",
+      "order_request_passed": "The requested time has passed, so it can't be accepted",
+      "order_tracking_not_sent": "A tracking number can only be added to a nationwide delivery, after you marked it as sent",
+      "order_tracking_invalid": "Write at least 4 characters, only English letters, digits or dashes",
       "order_edit_closed": "The items in this order can't be changed right now",
       "order_edit_line_gone": "The order changed in the meantime. Refresh the page and try again",
       "order_edit_empty": "Keep at least one item. You can also cancel the whole order",
@@ -4297,6 +4307,8 @@
         "product_order_change": "Business asked to change an order",
         "product_order_change_waiting": "Reminder to answer a change to an order",
         "product_order_closed": "Order cancelled",
+        "product_order_updated": "Update to a confirmed order, to the customer",
+        "product_order_change_request": "Customer asks for another time or address, to the business",
         "product_order_declined": "Order not approved",
         "product_order_tomorrow": "Reminder of tomorrow's order",
         "product_order_confirmed_prepay": "Order confirmed, payment asked in advance",
@@ -4486,6 +4498,11 @@
         "order_closed": "Order closed",
         "order_no_show": "Order marked as a no-show",
         "order_items_removed": "Part of an order sold out and was removed",
+        "order_late": "A confirmed order got a later time, to the customer",
+        "order_edited": "The products or price of a confirmed order changed, to the customer",
+        "order_change_asked": "Customer asks for another time or address, to the business",
+        "order_answered": "The business answered a request to change the time or address, to the customer",
+        "order_shipped": "The parcel is on its way, to the customer",
         "order_sample": "Sample order, to the business's extra address",
         "review_request": "Review request after an order",
         "order_repeat_skipped_business": "Repeat order skipped, to the business",
@@ -4883,7 +4900,7 @@
       "site_orders_hint": "Orders customers sent in the last 30 days, and where each stands. Not counted: orders a business entered itself, and the test businesses.",
       "site_orders_empty": "No orders were sent in the last 30 days.",
       "site_orders_total": "{count, plural, one {1 order} other {# orders}} to {businesses, plural, one {1 business} other {# businesses}}",
-      "site_orders_handed": "Handed to the customer",
+      "site_orders_handed": "Handed or sent to the customer",
       "site_orders_open": "Still open",
       "site_orders_not_done": "Did not happen (declined, cancelled, customer did not come)",
       "site_orders_via_ai": "Of these, {count, plural, one {1 was} other {# were}} sent through an AI agent.",
@@ -7259,7 +7276,7 @@
           },
           "address": {
             "q": "We don't want to publish our address",
-            "a": "You can choose an approximate location. Then only the town and a pin in the area are shown, without the address."
+            "a": "Under \"Who sees the address?\" you can choose \"Only after a confirmed order\". Then the public sees only the town and the area on the map, without the address."
           },
           "workshops": {
             "q": "We run workshops and have no products. Does it fit?",
@@ -7523,7 +7540,7 @@
       },
       "home": {
         "q": "Working from home. Will my address show on the site?",
-        "a": "Not in your shop: it shows only the town. If you choose \"approximate\" in the location's \"Precision\" field, the map pin also shows only the area. A customer whose pickup order was confirmed gets the full address, or only the town if you chose \"approximate\". The address is visible to everyone on three pages: a surprise bag, an event where you wrote an address, and a group buy whose pickup point is not marked \"approximate\". Anyone who opens the seller details also sees an address, if you filled one in under your order settings."
+        "a": "Not in your shop: it shows only the town. Under the location's \"Who sees the address?\", only \"Everyone\" marks the address on the map. With \"Everyone\" or \"Only after a confirmed order\", a customer whose pickup order you confirmed gets the address. The address is visible to everyone on three pages: a surprise bag, an event where you wrote an address, and a group buy whose pickup point is set to \"Everyone\". Anyone who opens the seller details also sees an address, if you filled one in under your order settings."
       },
       "branches": {
         "q": "We have several branches. Do we need a shop for each?",
@@ -8337,7 +8354,7 @@
           "i2": "Under \"Pickup instructions\" write what customers need to know when they arrive, for example \"the boxes are in the fridge by the door\" or \"the third stall from the entrance\"."
         },
         "s4": "What your shop shows, and how to hide the exact address",
-        "s5": "Your shop shows only the town. Don't want a pin at the exact spot on the map? Under \"Precision\" choose \"Approximate\". Customers see the full address only after you confirm their order. Chose \"Approximate\"? Even then they see only the town.",
+        "s5": "Your shop shows only the town. In the location form, answer \"Who sees the address?\": \"Everyone\" for a place open to the public, or \"Only after a confirmed order\" for buyers who collect from you (for an order confirmed automatically, once you mark it ready).",
         "s6": "2. Days and hours for each point",
         "s7": {
           "i0": "In the \"Orders\" tab, on the \"When you hand over orders\" card, there is a row for each day. Tap a day and \"Add hours\", choose \"Pickup\" or \"Delivery\", and set when it starts and when it ends.",
@@ -9033,6 +9050,7 @@
       },
       "holiday_catalog_cta": "Update the catalog",
       "holiday_workshop_cta": "Add a workshop",
+      "holiday_group_buy_cta": "Open a group buy for the holiday",
       "availability": {
         "heading": "Current status",
         "intro": "Taking a break? Mark it here and pick a return date, or say there is no date yet. Until then customers see in your shop that you are on a break.",
@@ -10554,6 +10572,7 @@
           "confirmed": "Confirmed",
           "ready": "Ready for pickup",
           "handed": "Handed over",
+          "parcel_left": "Parcel sent",
           "declined": "Declined",
           "cancelled": "Cancelled",
           "expired": "Cancelled, not answered in time",
@@ -10686,7 +10705,9 @@
           "asked_yes_label": "Remove {name} from the order of {customer}",
           "marked": "{name} is now marked \"sold out\" on the site. When it is back in stock, mark it available again in the products list.",
           "not_marked": "{name} can still be ordered on the site. The business owner can mark it \"sold out\" in the products list.",
+          "tell_title_own": "{count, plural, one {An order you added yourself changed. The site sends no message about it, so let the customer know on WhatsApp:} other {# orders you added yourself changed. The site sends no message about them, so let the customers know on WhatsApp:}}",
           "tell_title": "{count, plural, one {An order you already confirmed changed. Let the customer know on WhatsApp:} other {Orders you already confirmed changed. Let the customers know on WhatsApp:}}",
+          "told": "{count, plural, one {One customer gets a message from the site about the change.} other {# customers get a message from the site about the change.}}",
           "emailed": "{count, plural, one {One customer also gets an email from the site about it.} other {# customers also get an email from the site about it.}}",
           "tell_link": "WhatsApp {name}",
           "tell_text": "Hi {name}, sorry, {product} has sold out, so we removed it from your order for {day}. The new total to pay: {total} ₪. If you would like something else instead, write to us."
@@ -10884,6 +10905,7 @@
           "who_system": "Automatic",
           "empty": "No changes on this order yet",
           "failed": "We couldn't load the history.",
+          "moved": "Changed at the customer's request",
           "edited": "Items changed",
           "late": "Time updated"
         },
@@ -10963,13 +10985,21 @@
               "title": "The order is ready",
               "when": "When you tap \"Ready for pickup\""
             },
+            "shipped": {
+              "title": "The parcel goes out",
+              "when": "When you tap “Parcel sent”"
+            },
             "review_request": {
-              "title": "The day after hand-over",
+              "title": "The day after the order reaches the customer",
               "when": "A request to write a review, sent automatically"
             },
             "change_proposed": {
               "title": "You suggest a change",
               "when": "Another time or price. The customer accepts or not"
+            },
+            "changed": {
+              "title": "A confirmed order changes",
+              "when": "When you set a new time, mark a product as sold out or edit the products"
             },
             "closed": {
               "title": "The order doesn't go ahead",
@@ -10981,6 +11011,7 @@
             "whatsapp": "WhatsApp",
             "email": "Email"
           },
+          "footnote_review_whatsapp": "Email goes only to customers with an account on the site. They get “order sent” and the review request by email, and others get them on WhatsApp. The other WhatsApp messages go to everyone.",
           "footnote": "Email goes only to customers with an account on the site. They get “order sent” by email, and others get it on WhatsApp. The other WhatsApp messages go to everyone.",
           "failed": "We couldn't load the messages."
         },
@@ -11018,6 +11049,18 @@
           "customer_label": "Note about the customer (only you see it)",
           "placeholder": "For example: nut allergy, regular customer",
           "saved": "Note saved"
+        },
+        "change_request": {
+          "title": "The customer asks for another time or address",
+          "time": "Requested time: {when}",
+          "address": "Requested address: {address}",
+          "accept": "Approve the change",
+          "decline": "Keep it as it was",
+          "tells": "The customer gets a message with your answer.",
+          "filter": "Change requests ({count})",
+          "mark": "Change requested",
+          "accepted": "Change approved. The customer gets a message",
+          "declined": "The order stays as it was. The customer gets a message"
         },
         "past_due": {
           "filter": "Past due ({count})",
@@ -11123,7 +11166,9 @@
           "total_after": "To pay after the change: ₪{total}",
           "final_price": "New final price, without delivery",
           "final_price_help": "One item has an estimated price. How much do all the items cost now?",
+          "no_message_own": "The site won't update the customer, because you added this order yourself.",
           "no_message": "The customer is not notified of the change. After saving you can send them a ready WhatsApp message.",
+          "will_tell": "After saving, the site sends the customer a message about the change.",
           "emptied": "Keep at least one item. To cancel the whole order, go back to the card and press “Cancel the order”.",
           "save": "Save the change",
           "saved": "The order was updated. The total is now ₪{after} instead of ₪{before}.",
@@ -11133,6 +11178,14 @@
           "tell_no_phone": "The customer was not notified.",
           "message": "Hello {name}, we updated your order for {day}:\n{items}\nTo pay: ₪{total}",
           "message_paid": "Hello {name}, we updated your order for {day}:\n{items}\nTotal: ₪{total}"
+        },
+        "site_tells": "The customer gets a message from the site about the change.",
+        "tracking": {
+          "label": "Tracking number",
+          "add": "Add a tracking number",
+          "change": "Change the tracking number",
+          "lead": "The customer gets a message that the parcel is on its way.",
+          "help": "The customer sees the number on the order page."
         },
         "rows": {
           "taking": "Taking orders",
@@ -11512,7 +11565,6 @@
       "error_max_participants_min": "Max participants must be at least 1",
       "pending_success_title": "The event was created successfully",
       "pending_success_hint": "The event will be shown to the public once the business is approved",
-      "pending_success_dashboard": "Back to business management",
       "crumb_dashboard": "Business management",
       "field_title_placeholder": "For example: an open day at the dairy",
       "field_description_full_placeholder": "Describe what will happen: what's included, who it suits and what to bring.",
@@ -11533,6 +11585,7 @@
     "common": {
       "page_heading": "Account settings",
       "loading": "Loading…",
+      "display_heading": "Language and appearance",
       "tabs_aria": "Tabs",
       "tab_profile": "Profile",
       "tab_emails": "Emails",
@@ -12168,7 +12221,7 @@
         "label_label": "Name",
         "label_hint": "The name customers see next to the point",
         "label_hint_days": "The name customers see next to the point. The day and the city have their own fields.",
-        "pickup_note_hint": "Shown to anyone collecting here, for example on a surprise bag's page and in the email after ordering. Not shown for an approximate point. You can leave it empty.",
+        "pickup_note_hint": "Shown to anyone collecting here, for example on a surprise bag's page and in the email after ordering. Shown only when everyone sees the address. You can leave it empty.",
         "pickup_note_placeholder": "For example: come in through the back door and say the code at the counter",
         "label_placeholder": "e.g. The stall at Hanamal Market",
         "city_label": "City",
@@ -12181,8 +12234,9 @@
         "address_town_moved": "The town changed. To update the pin, choose an address from the list.",
         "address_pin_adjusted": "Location adjusted manually on the map",
         "address_pin_drag_hint": "You can drag the pin to fine-tune the location",
-        "place_hint_exact": "Your shop shows the town, and the map shows the exact location. On a surprise bag, customers also see the full address. Right for a place open to the public.",
-        "place_hint_approximate": "The shop shows the town, and the map pin shows the area only. The full address is not shown, not even after a pickup order. Right if you work from home.",
+        "place_hint_exact": "Your address is marked on the map, and people can navigate to it.",
+        "place_hint_approximate": "The map shows the area only. The address is not sent to anyone.",
+        "place_hint_confirmed": "The map shows the area only. The address goes to a buyer whose pickup you confirmed. For an order confirmed automatically, once you mark it ready.",
         "lat_label": "Latitude",
         "lng_label": "Longitude",
         "more_summary": "More details: name, phone, hours",
@@ -12194,9 +12248,9 @@
         "hours_where_pickup": "Shown in your shop next to this point, under \"Self pickup\"",
         "hours_where_map": "Shown in your shop, in this point's map popup",
         "phone_label": "Phone",
-        "precision_label": "Precision",
-        "precision_exact": "Exact",
-        "precision_approximate": "Approximate",
+        "precision_label": "Who sees the address?",
+        "precision_confirmed": "Only after a confirmed order",
+        "precision_exact": "Everyone",
         "primary_label": "Primary location",
         "hours_copy_all": "Same hours for all open days",
         "pickup_days_label": "Pickup days",
@@ -12552,6 +12606,37 @@
     "source_collectivecrop": "CollectiveCrop: Fresh-Picked vs Supermarket Produce"
   },
   "chat": {
+    "subject": {
+      "ask_about": "Ask about {name}",
+      "guide_title": "Ask the AI assistant about this guide",
+      "opening": {
+        "event": "I'm Mehamakor's AI assistant. You can ask me about {name}: when, where, how much and how to sign up. I answer only from the details on the site.",
+        "group_buy": "I'm Mehamakor's AI assistant. You can ask me about {name}: the price, the last day to join and how you get your order. I answer only from the details on the site.",
+        "rescue_bag": "I'm Mehamakor's AI assistant. You can ask me about {name}: the price, when to pick it up and how late you can cancel. I answer only from the details on the site.",
+        "organizer": "I'm Mehamakor's AI assistant. You can ask me about {name} and their upcoming events. I answer only from the details on the site.",
+        "guide": "I'm Mehamakor's AI assistant. You can ask me about the guide \"{name}\". I answer only from what is written in it."
+      },
+      "prompts": {
+        "places": "Are there places left?",
+        "sign_up": "How do I sign up?",
+        "what_happens": "What will happen at the event?",
+        "next_date": "When is the next event?",
+        "included": "What is included in the price?",
+        "bring": "What should I bring or know?",
+        "allergens": "What allergens does it contain?",
+        "join_until": "What is the last day to join?",
+        "receive": "How do I get my order?",
+        "pickup": "When is the pickup?",
+        "cancel_until": "How late can I cancel?",
+        "guide_main": "What matters most in this guide?"
+      }
+    },
+    "helped": {
+      "question": "Was this helpful?",
+      "yes": "Yes",
+      "no": "No",
+      "thanks": "Thanks, noted."
+    },
     "opening": "Hi, I'm Mehamakor's AI assistant. You can ask me how to register or how to find businesses. What would you like to know?",
     "prompts": {
       "register": "How do I register as a business?",
@@ -12599,7 +12684,7 @@
       "page_other": "Write your own question…",
       "ask_business": "Ask {name} directly",
       "ask_business_aria": "Ask {name} directly (opens in a new tab)",
-      "opening": "I'm an AI. You can ask me about {name}: opening hours, delivery, products and allergens. I answer only from what is written on the business's page.",
+      "opening": "I'm Mehamakor's AI assistant. You can ask me about {name}: opening hours, delivery, products and allergens. I answer only from what is written on the business's page.",
       "prompts": {
         "hours": "When is the business open?",
         "delivery": "Where do they deliver?",
@@ -13087,7 +13172,7 @@
       "items_saved": "Saved.",
       "leftover_hint": "Instead of throwing them away, you can give them away free.",
       "leftover_link": "Facebook group",
-      "needs_address": "To publish bags you need an exact pickup address. In the location editor, open \"More details\" and choose \"Precision: exact\".",
+      "needs_address": "To publish bags you need a pickup address everyone can see. In the location editor, under \"Who sees the address?\", choose \"Everyone\".",
       "needs_address_privacy": "The address shows on the bag, so customers know where to come.",
       "needs_address_cta": "Edit the location",
       "leftover_title": "{count, plural, one {Not collected today: one bag} other {Not collected today: # bags}}",
@@ -13141,6 +13226,7 @@
       "footer": "Payment at the counter, at the price on the reservation. Questions: contact us."
     },
     "offer_page": {
+      "assistant_name": "the surprise bag from {business}",
       "cta": "Reserve a bag",
       "pay_cancel_until": "You pay the business. Free cancellation until {time}.",
       "pay_no_cancel": "You pay the business. If you reserve now, you can't cancel on the site.",
@@ -14327,6 +14413,7 @@
       },
       "review": {
         "title": "The day after",
+        "body_review_whatsapp": "A customer with an account on the site gets an email inviting them to write a review. A customer without one gets a WhatsApp message that leads to “{write_review}” on their order page. For nationwide shipping, the invitation goes out after the parcel should have arrived.",
         "body": "A customer with an account on the site gets an email inviting them to write a review. A customer without one sees “{write_review}” on their order page."
       }
     },
@@ -14419,7 +14506,7 @@
     "setup_title": "Getting started: 3 steps",
     "setup_lead": "Sign in, open \"Tools\" and then \"Surprise bags\".",
     "setup_1": "Check you have an exact pickup address",
-    "setup_1_body": "If an address is missing, the screen tells you and shows an “Edit the location” button. There, pick “Precision: exact”.",
+    "setup_1_body": "If an address is missing, the screen tells you and shows an \"Edit the location\" button. There, under \"Who sees the address?\", pick \"Everyone\".",
     "setup_2": "Write what is usually in the bag",
     "setup_2_body": "For example: breads, pastries, a cake. You can also mark allergens. This is what customers see before they reserve.",
     "setup_3": "Post for today or tomorrow",
@@ -14601,6 +14688,15 @@
     "expired": "The request was not approved in time",
     "expired_body": "The request was cancelled. You were not charged.",
     "handed": "Handed over. Enjoy.",
+    "parcel_left": "The parcel is on its way",
+    "tracking": "Tracking number: {number}",
+    "tracking_copy": {
+      "copy": "Copy number",
+      "copied": "Number copied",
+      "failed": "Could not copy. You can select the number and copy it by hand."
+    },
+    "placed": "Ordered: {day}",
+    "line_price": "₪{price}",
     "no_show": "The business marked the order as not handed over",
     "no_show_ask": "The business marked that you didn't come to receive the order.",
     "thanks": {
@@ -14695,7 +14791,23 @@
     "cancelled_by_business": "The business cancelled the order",
     "day_at": "{day} at {time}",
     "cant_come": "You wrote that you can't come, and we told the business. You can contact it to arrange another time.",
-    "return_terms": "Even after you receive the order, you can cancel the purchase of a packaged product that keeps, by writing to the business, up to 14 days after you receive the product or the written order details, whichever is later. A person with a disability, a senior citizen and a new immigrant have four months, if the purchase included a conversation with the business, messages included. Fresh food or a made-for-you product can't be returned once received, unless it arrived damaged or different from what you ordered."
+    "return_terms": "Even after you receive the order, you can cancel the purchase of a packaged product that keeps, by writing to the business, up to 14 days after you receive the product or the written order details, whichever is later. A person with a disability, a senior citizen and a new immigrant have four months, if the purchase included a conversation with the business, messages included. Fresh food or a made-for-you product can't be returned once received, unless it arrived damaged or different from what you ordered.",
+    "ask_change": {
+      "both": "Ask for another time or address",
+      "only_time": "Ask for another time",
+      "only_address": "Ask for another address",
+      "lead": "The request goes to the business. Until they answer, your order stays as it is.",
+      "time": "Another time",
+      "address": "Another address",
+      "hour_kept": "The hour you agreed on stays.",
+      "same_city": "The address has to be in {city}. For another town, contact the business.",
+      "send": "Send request",
+      "waiting": "Your request was sent to the business. Your order stays as it is until they answer.",
+      "asked_time": "You asked for: {when}",
+      "asked_address": "You asked for another address",
+      "accepted": "The business approved the change you asked for.",
+      "declined": "The business can't change the order. It stays as it was."
+    }
   },
   "order_help": {
     "write": "Message the business",
@@ -14860,6 +14972,7 @@
   "my_orders": {
     "title": "My orders",
     "title_business": "My purchases",
+    "received_elsewhere": "Looking for orders you received? <link>They are in the dashboard</link>",
     "items_more": "{name} and {count} more",
     "empty": "You haven't ordered through Mehamakor yet",
     "empty_cta": "Browse businesses",
@@ -14870,6 +14983,7 @@
       "confirmed": "Confirmed",
       "ready": "Ready",
       "handed": "Handed over",
+      "parcel_left": "On its way",
       "declined": "Not accepted",
       "cancelled": "Cancelled",
       "expired": "No reply in time",
@@ -15016,8 +15130,8 @@
         "price_per_unit_regular": "Regular price in ₪",
         "value_min_ils": "Bag worth in ₪",
         "value_max_ils": "Bag worth in ₪, up to",
-        "final_total_agorot": "Final total in ₪",
-        "total_agorot": "Order total in ₪",
+        "final_total_agorot": "Final total for the products, without delivery, in ₪",
+        "total_agorot": "New total for the products, without delivery, in ₪",
         "payment": "Payment details",
         "phone": "Phone",
         "secondary_phone": "Second phone",
@@ -15081,7 +15195,7 @@
         "edit_order_items": "Change the products in a customer's order",
         "update_order_status": "Update an order's status",
         "update_order_status_ready": "Mark an order ready for pickup",
-        "update_order_status_handed": "Mark an order handed over",
+        "update_order_status_handed": "Mark an order handed over or sent",
         "update_order_status_paid": "Mark an order paid",
         "update_order_status_unpaid": "Take back the paid mark",
         "update_order_status_no_show": "Mark that the customer did not come",
@@ -15153,16 +15267,16 @@
   },
   "order_repeat": {
     "sheet_label": "Order this again every week",
-    "sheet_hint": "Every {day} at {time}, at that week's price. You can stop any time.",
-    "sheet_hint_no_slot": "Once you pick a time, the same order is sent again every week on the same day and time.",
-    "status_active": "Weekly order: every {day} at {time}. The next order is sent to the business after this week's pickup or delivery.",
+    "sheet_hint": "Every {day}{hour, select, open {} other { at {time}}}, at that week's price. You can stop any time.",
+    "sheet_hint_no_slot": "Once you pick a {hour, select, open {day} other {time}}, the same order is sent again every week on the same day{hour, select, open {} other { and time}}.",
+    "status_active": "Weekly order: every {day}{hour, select, open {} other { at {time}}}. The next order is sent to the business after this week's pickup or delivery.",
     "status_stopped": "The weekly order was stopped. No new order will be sent from it.",
     "stop": "Stop the weekly order",
     "stop_confirm": "Stop the weekly order? Orders already sent stay as they are.",
     "stop_yes": "Yes, stop it",
     "badge": "Weekly order",
     "badge_stopped": "Stopped weekly order",
-    "business_line": "Repeats every {day} at {time}. The next order arrives after this week's pickup or delivery.",
+    "business_line": "Repeats every {day}{hour, select, open {} other { at {time}}}. The next order arrives after this week's pickup or delivery.",
     "failed": "We couldn't stop it. Please try again."
   },
   "listing_questions": {

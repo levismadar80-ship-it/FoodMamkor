@@ -27,7 +27,7 @@
 |---|---|
 | Pages look or behave wrong; the API answers correctly | frontend only |
 | The API errors or answers wrong; `/api/health` shows the new `git_sha` | backend |
-| Right answers, only slow, and `/health/readiness` slowed down too | the machine: redeploy the same release first (`docs/SLO.md` «After a release») |
+| Right answers, only slow, and `/health/readiness` slowed down too | the machine: redeploy the same release first (`docs/SLO.md` "After a release") |
 | The backend fails on a column or table | schema |
 | Rows are wrong or missing | data |
 
@@ -37,7 +37,7 @@
 - **How:** Vercel → project `food-mamkor` → Deployments → the recorded production deployment (`dpl_…`) → **Promote** (preferred, by that exact id) or **Instant Rollback**. There is no rebuild.
 - **Plan:** Pro since 10/11/2026 (HANDOFF), so any earlier production deployment can be the target. On Hobby, Instant Rollback reaches only the previous one.
 - **Verify:** the page shows the old behaviour, and the deployment's commit SHA in Vercel is the recorded one.
-- **Afterwards:** after an Instant Rollback, Vercel **stops assigning the production domain automatically**. The fix merged to `main` later will build but **will not go live** until someone promotes it. See «After any rollback».
+- **Afterwards:** after an Instant Rollback, Vercel **stops assigning the production domain automatically**. The fix merged to `main` later will build but **will not go live** until someone promotes it. See "After any rollback".
 
 ## 2 · Backend (Railway): depends on whether the release added a revision
 
@@ -61,7 +61,7 @@ The schema has to go back **before** the old image can boot. That means data los
 3. Downgrade production from inside the **running** container: `railway ssh` into the FoodMamkor production service, then `cd /app && alembic downgrade <recorded head> && alembic current`. (`railway run` / `railway shell` run on your own machine, where the internal `DATABASE_URL` does not resolve.)
 4. **Immediately** roll the backend back (2a). Any restart of the newer container before then re-applies the revision, because its boot runs `upgrade head`.
 5. Verify as in 2a. Also: `version.alembic_head` equals the recorded head.
-6. **Rolling back past `e0436e1e20e3` (MEH-3624) without step 3:** first run `UPDATE product_order_notifications SET outcome = 'skipped', last_error = 'rollback' WHERE kind = 'review_request' AND outcome = 'pending'`. The older dispatcher has no branch for that kind and would send each buyer the «ההזמנה נסגרה» WhatsApp instead. The downgrade in step 3 deletes those rows itself. That value is read once at boot (`startup.py`), so only trust it on the rolled-back container. Right after step 3, trust `alembic current`.
+6. **Rolling back past `e0436e1e20e3` (MEH-3624) without step 3:** first run `UPDATE product_order_notifications SET outcome = 'skipped', last_error = 'rollback' WHERE kind = 'review_request' AND outcome = 'pending'`. The older dispatcher has no branch for that kind and would send each buyer the "ההזמנה נסגרה" WhatsApp instead. The downgrade in step 3 deletes those rows itself. That value is read once at boot (`startup.py`), so only trust it on the rolled-back container. Right after step 3, trust `alembic current`.
 
 7. **Downgrading past `e5b7c3d9a1f4` (MEH-4182) deletes every report on a recipe, experience, event or group buy** (`target_kind <> 'business'`): the old one-report-per-business constraint cannot come back while they exist. Before step 3, export them if they are still open: `SELECT * FROM reports WHERE target_kind <> 'business' AND status = 'open'`.
 
@@ -161,7 +161,7 @@ Anchor plan §A.4 step 3, run on staging only (MEH-2892). The staging domain is 
 
 Total time on the older frontend: 19 s. No E2E job was running against staging (PR runs use their own local stack; checked in the Actions list first).
 
-What this proves: a frontend rollback by deployment id takes effect within seconds and is undone the same way. What it does not prove: the production promote path (§1, Vercel «Promote» / Instant Rollback, which also stops auto-assigning the domain), which stays Sapir's.
+What this proves: a frontend rollback by deployment id takes effect within seconds and is undone the same way. What it does not prove: the production promote path (§1, Vercel "Promote" / Instant Rollback, which also stops auto-assigning the domain), which stays Sapir's.
 
 **On production use the dashboard steps of §1, not `assign_alias`:** an alias assigned by hand is overwritten by the next production deployment, while Instant Rollback pins the domain until someone promotes.
 
@@ -184,7 +184,7 @@ What this proves: a frontend rollback by deployment id takes effect within secon
 
 A production release can also be rolled back **automatically**: `post-deploy-checks.yml` runs `scripts/checks/render_smoke.mjs` on 3 business pages and, when a page renders wrong twice (a section stays invisible or the body is nearly empty; an HTTP error does not count), `scripts/checks/vercel_rollback.mjs --rollback` goes back to the deployment that was live before the release, unless production was already changed by hand (MEH-4134, `docs/ci/render-smoke-rollback.patch.md`). Its error line names both deployments. Everything below still applies to it.
 
-1. Write what was rolled back, when and why into the release record, under a «Rollback» heading.
+1. Write what was rolled back, when and why into the release record, under a "Rollback" heading.
 2. Open a card for the root cause.
 3. Verify that production serves the rollback target, then use the read-only smoke checks in [release checklist §ו](../RELEASE_CHECKLIST.md) and check production monitoring. Reuse automated results only if they apply to the active rollback target. Check workflows that write data on staging (§ב).
 4. **When the fix ships:**

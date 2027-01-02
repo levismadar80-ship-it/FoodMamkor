@@ -45,6 +45,7 @@ same	backend/app/schemas/menu_import.py DietLabel	1	stood before the check
 same	backend/app/schemas/menu_import.py UncertainField	1	stood before the check
 same	backend/app/schemas/producer_faqs.py status	1	stood before the check
 same	backend/app/schemas/product_order_buy.py BuyerAnswer	1	stood before the check
+near	backend/app/schemas/product_order_buy.py kind	1	what the page is told it may get: the WhatsApp kinds and the three emails shown beside them
 same	backend/app/schemas/product_order_payments.py PaymentMethod	1	stood before the check
 same	backend/app/schemas/rescue.py RescueOrderStatus	1	stood before the check
 same	backend/app/schemas/schemas.py PAYMENT_METHODS	1	stood before the check
@@ -160,7 +161,6 @@ near	frontend/lib/category-registry.js GROUP_LEGEND_SLUG	1	stood before the chec
 near	frontend/lib/category-taxonomy.js CATEGORY_GROUPS	1	stood before the check
 near	frontend/lib/channel-icons.js CHANNEL_ICONS	1	stood before the check
 near	frontend/lib/chat-knowledge.js PRICE_COPY	1	which price texts the assistant reads, in pairs
-near	frontend/lib/customer-message-steps.js MESSAGE_STEPS.key	1	stood before the check
 near	frontend/lib/dashboard-edit-anchors.js KEY_TO_ANCHOR	1	stood before the check
 near	frontend/lib/dashboard-edit-anchors.js KEY_TO_GROUP	1	stood before the check
 near	frontend/lib/diet-from-text.js DECLARED_AGAINST	1	stood before the check

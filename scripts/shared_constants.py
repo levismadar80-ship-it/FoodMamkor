@@ -133,12 +133,14 @@ def build() -> dict[str, object]:
         product_daily_stock,
         product_order_copy,
         product_order_create,
+        product_order_handed_message,
         product_order_no_show,
         product_order_custom,
         product_order_outbox,
         product_order_paid,
         product_order_repeat,
         product_order_search,
+        product_order_update_message,
         request_photos,
         rescue_no_show,
         one_time_secret,
@@ -252,6 +254,11 @@ def build() -> dict[str, object]:
         # which wording was on the screen (MEH-3180).
         "receipt_consent_version": pricing.RECEIPT_CONSENT_VERSION,
         "buyer_reports_open": pricing.BUYER_REPORTS_OPEN,
+        # New order messages (MEH-4467): no screen says a message goes out while
+        # its switch is off.
+        "order_shipped_live": product_order_handed_message.SHIPPED_MESSAGES_LIVE,
+        "order_review_whatsapp_live": product_order_handed_message.REVIEW_WHATSAPP_LIVE,
+        "order_updates_live": product_order_update_message.ORDER_UPDATES_LIVE,
         # Business terms §4 «unpaid»: days to settle after the reminder (MEH-4467).
         "unpaid_settle_days": constants.UNPAID_SETTLE_DAYS,
         # Delivery 422s the dashboard resolves to its own copy: code → the
@@ -302,6 +309,7 @@ def build() -> dict[str, object]:
         "order_line_note_max": product_orders.LINE_NOTE_MAX,
         "order_owner_note_max": product_order_notes.OWNER_NOTE_MAX,
         "order_note_max": product_order_buy.ORDER_NOTE_MAX,
+        "tracking_number_max": product_orders.TRACKING_NUMBER_MAX,
         # The letters a name on an order must have (count_letters).
         "order_name_min_letters": product_order_buy._MIN_NAME_LETTERS,
         # MEH-4876: an order sent as a gift.
@@ -572,7 +580,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
             "gluten_detail",
             "nuts_detail",
         ),
-        "ProducerLocationCreate": ("label",),
+        "ProducerLocationCreate": ("label", "private_pickup_address"),
     },
     "app.schemas.admin_on_behalf": {"AdminOrdersOnBehalfIn": ("business_id_number",)},
 }

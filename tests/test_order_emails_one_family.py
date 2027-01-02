@@ -21,9 +21,15 @@ from app.services.product_order_customer_messages import customer_messages
 from app.services.cart_reminder import Reminder, render_reminder
 from app.services.email_layout import INLINE_URL_LABEL, text_to_html
 from app.utils.clock import utc_now
+from tests._test_order_messages__common import order_messages_on  # noqa: F401 — fixture
 from tests.conftest import make_user
 from tests.test_meh3263_order_route import Shop
 from tests.test_meh3296_order_notifications import due_order, owe_now
+
+@pytest.fixture(autouse=True)
+def _all_on(order_messages_on):  # noqa: F811
+    """Also the messages whose switch is off (MEH-4467): their texts hold too."""
+
 
 # Every email of one order, with the status it goes out in. `review_request`
 # is left out: it opens the review page, not the order.
@@ -36,6 +42,9 @@ BUYER = {
     "no_show_email": "no_show",
     "late_email": "confirmed",
     "items_removed": "confirmed",
+    "edited_email": "confirmed",
+    "answered_email": "confirmed",
+    "shipped": "handed",
 }
 BUSINESS = {
     "new_order": "pending",
@@ -43,6 +52,7 @@ BUSINESS = {
     "buyer_cancelled": "cancelled",
     "buyer_cant_come": "confirmed",
     "buyer_thanks": "handed",
+    "change_asked": "confirmed",
     "change_accepted": "confirmed",
     "change_unanswered": "expired",
     "expired": "expired",
@@ -79,7 +89,16 @@ def _send(db, monkeypatch, kind, **over):
         over.setdefault("thanked_at", utc_now())
     if kind == "buyer_cant_come":
         over["arrival_cant_at"] = utc_now()  # taken back: not sent (MEH-4467)
+    if kind == "change_asked":  # MEH-4467: no request waits, no email
+        over.setdefault("change_asked_at", utc_now())
+        over.setdefault("asked_address", "הרצל 5")
+    if kind == "answered_email":
+        over.setdefault("change_accepted", True)
     order = due_order(db, Shop(db), status, user_id=buyer.id, **over)
+    if kind == "items_removed":  # none left off: nothing to tell (MEH-4467)
+        order.removed_items = [
+            {"name": "פיתה", "variant_name": None, "qty": 1, "price_unit": "unit"}
+        ]
     if kind == "late_email":  # MEH-4035: an hour later than it was
         order.late_from_start = order.slot_start
         order.handover_start = order.slot_start + timedelta(hours=1)

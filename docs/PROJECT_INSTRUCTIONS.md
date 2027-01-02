@@ -16,8 +16,8 @@ and cannot be checked.
 - **At most 35 lines, and no value that has a home elsewhere:** no price, percentage,
   colour, screen width or ADR rule (`project-instructions-pointers-guard.sh`,
   blocking). Until 30/12/2026 the block repeated about 20 rules, and it still
-  gave an old screenshot rule after the repo had changed. What stays under «מה
-  שתקף עוד לפני הקריאה» must hold even in a chat that never opens the repo.
+  gave an old screenshot rule after the repo had changed. What stays under "מה
+  שתקף עוד לפני הקריאה" must hold even in a chat that never opens the repo.
 - **After a change here merges,** a thread asks the project's main chat to put the
   block, word for word, in the project settings; Sapir does not paste by hand.
   The `Last reviewed:` date above is watched by `doc-freshness-guard.sh` (MEH-2346).
@@ -51,8 +51,8 @@ written for the old claude.ai project).
 
 מה שתקף עוד לפני הקריאה:
 - צעד שאי אפשר לבטל, הודעה או פוסט החוצה, קופי חדש ומשתנה סביבה חדש: רק אחרי
-  אישור שלי («go», «מאשרת» או «כן»). החריגים כתובים בריפו.
-- Chrome שלי: רק השרשור «Collect everything needing Sapir's Chrome» משתמש בו.
+  אישור שלי ("go", "מאשרת" או "כן"). החריגים כתובים בריפו.
+- Chrome שלי: רק השרשור "Collect everything needing Sapir's Chrome" משתמש בו.
 - חיסכון בטוקנים: לא בודקים CI שוב ושוב, לא שולחים הודעות ביניים, לא קוראים קובץ
   שלם כשמספיק חלק, ולא חוזרים על עבודה שנעשתה.
 - אין לי רואה חשבון. שאלות מס וחוק בודקים מול מקורות רשמיים, ואומרים מה לא אומת.

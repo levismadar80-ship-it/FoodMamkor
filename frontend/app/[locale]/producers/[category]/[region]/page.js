@@ -23,7 +23,7 @@ import BusinessCardGrid from "@/components/BusinessCardGrid";
 import BusinessListBar from "@/components/BusinessListBar";
 import ProducerCard from "@/components/ProducerCard";
 import Breadcrumb from "@/components/Breadcrumb";
-import { fetchLandingCategories, fetchListing, landingMetadata } from "@/lib/landing-listing";
+import { fetchLandingCategories, fetchListing, landingMetadata, siblingCounts } from "@/lib/landing-listing";
 import {
   REGION_KEYS,
   REGION_PAGE_MIN,
@@ -81,39 +81,16 @@ async function resolveCell(categorySlug, regionKey) {
  * a cell that itself passes the gate — a chip to a sub-threshold page is a
  * link to a 404, which §B calls out explicitly.
  *
- * Fails OPEN (chip omitted) when a sibling's count cannot be read, with a
- * line naming which one: losing an internal link is cosmetic, whereas
- * throwing would 500 this page over an unrelated sibling's wobble. Distinct
- * from the page's own fetch, which must throw — there the answer IS the page.
- *
- * COST: at most (regions − 1) + (categories − 1) counts, each `limit=1`, all
- * concurrent, behind `revalidate: 60`. With 7 regions and 18 categories that
- * is 23 reads against a 120/minute endpoint. The sitemap, which would
- * otherwise walk all 126 cells, prunes first — see sitemap.js.
+ * Fails OPEN (chips omitted) when the catalog cannot be read: losing an
+ * internal link is cosmetic, whereas throwing would 500 this page over an
+ * unrelated sibling. Distinct from the page's own fetch, which must throw —
+ * there the answer IS the page.
  */
 async function fetchServableSiblings(category, regionKey, categories) {
-  const countOf = (cat, region) =>
-    fetchCell(cat.id, region, 1)
-      .then((r) => r.total)
-      .catch((err) => {
-        console.warn(
-          `[region-page] sibling count failed for category=${cat.slug} region=${region} — chip omitted (fail-open):`,
-          err,
-        );
-        return 0;
-      });
-
-  const otherRegions = REGION_KEYS.filter((key) => key !== regionKey);
-  const otherCategories = categories.filter((c) => c.id !== category.id);
-
-  const [regionTotals, categoryTotals] = await Promise.all([
-    Promise.all(otherRegions.map((key) => countOf(category, key))),
-    Promise.all(otherCategories.map((cat) => countOf(cat, regionKey))),
-  ]);
-
+  const counts = await siblingCounts();
   return {
-    sameCategory: otherRegions.filter((_key, i) => regionTotals[i] >= REGION_PAGE_MIN),
-    sameRegion: otherCategories.filter((_cat, i) => categoryTotals[i] >= REGION_PAGE_MIN),
+    sameCategory: REGION_KEYS.filter((key) => key !== regionKey && counts.cell(category.id, key) >= REGION_PAGE_MIN),
+    sameRegion: categories.filter((c) => c.id !== category.id && counts.cell(c.id, regionKey) >= REGION_PAGE_MIN),
   };
 }
 

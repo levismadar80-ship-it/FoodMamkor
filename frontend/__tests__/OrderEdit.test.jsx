@@ -19,6 +19,7 @@ import { loadMenuForOwner } from "@/lib/product-orders";
 import { addableLines, changeAgorot, needsFinalPrice, startDraft, totalAfter } from "@/lib/order-edit";
 import { forgetKeptDrafts } from "@/lib/kept-drafts";
 import OrderCard from "@/components/dashboard/orders/OrderCard";
+import { orderMessagesOn } from "./helpers/order-messages-on";
 
 const E = he.dashboard.producer.orders.edit;
 const line = (id, name, over = {}) => ({
@@ -193,6 +194,31 @@ describe("after the save", () => {
     expect(within(result).getByTestId("order-edit-tell-whatsapp")).toBeTruthy();
     fireEvent.click(screen.getByTestId("order-edit-result-close"));
     expect(screen.queryByTestId("order-edit-result")).toBeNull();
+  });
+
+  it("says before the save that the site tells nobody", () => {
+    show({ source: "site" });
+    expect(openForm().textContent).toContain(E.no_message);
+  });
+
+  describe("with the messages on (MEH-4467)", () => {
+    orderMessagesOn();
+
+    it("an order from the site: the site tells the customer, and there is nothing to send", async () => {
+      const result = await save({ source: "site" }, { source: "site", estimated_total_agorot: 8000 });
+      expect(result.textContent).toContain(he.dashboard.producer.orders.site_tells);
+      expect(within(result).queryByTestId("order-edit-tell-whatsapp")).toBeNull();
+    });
+
+    it("an order she added: the message is hers to send", async () => {
+      const result = await save({ source: "owner" }, { source: "owner", estimated_total_agorot: 8000 });
+      expect(within(result).getByTestId("order-edit-tell-whatsapp")).toBeTruthy();
+    });
+
+    it.each([["site", "will_tell"], ["owner", "no_message_own"]])("before the save, an order of the %s: %s", (source, key) => {
+      show({ source });
+      expect(openForm().textContent).toContain(E[key]);
+    });
   });
 
   it("with no phone there is nobody to write to", async () => {

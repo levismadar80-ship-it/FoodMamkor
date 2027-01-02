@@ -59,3 +59,6 @@ const InlineMessage = forwardRef(function InlineMessage(/** @type {InlineMessage
 });
 
 export default InlineMessage;
+
+// The stories draw every key, so a new look shows up there by itself.
+export { COLOR as MESSAGE_TONES, SIZE as MESSAGE_SIZES };

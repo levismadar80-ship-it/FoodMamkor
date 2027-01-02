@@ -37,13 +37,14 @@ from app.rate_limit import limiter
 
 # MEH-460 Pkg 4: schemas relocated to app.schemas.schemas per ADR-006 R1.
 from app.schemas.schemas import ChatRequest, ChatResponse
-from app.schemas.site import ChatLink
+from app.schemas.site import ChatGuide, ChatLink, ChatSubject
 from app.services import (
     ai_budget,
     ai_text,
     chat_business_context,
     chat_business_extras,
     chat_intent_router,
+    chat_page_subject,  # MEH-4821
     chat_public_tools,
     chat_shared,
     producer_faqs,  # MEH-3506
@@ -261,10 +262,45 @@ def _card_facts(db: Session, producer: Any) -> dict[str, Any] | None:
         return None
 
 
+def _page_subject(
+    db: Session, ref: ChatSubject | ChatGuide | None
+) -> chat_page_subject.Subject | None:
+    """MEH-4821: what the page the chat was opened on is about.
+    Never 500s the widget: on a failure it answers as on any other page."""
+    if ref is None or not isinstance(db, Session):
+        return None
+    try:
+        return chat_page_subject.read_subject(db, ref)
+    except Exception as e:  # noqa: BLE001 — same fail-open as the live hop
+        logger.warning("chat page-subject hop failed: %s", type(e).__name__)
+        return None
+    finally:
+        db.rollback()  # no pooled connection through a model call (MEH-2886)
+
+
+def _topic_business(
+    subject: chat_page_subject.Subject | None, business: _BusinessContext | None
+) -> _BusinessContext | None:
+    """Whose unanswered topic it is. On an event's page with another business
+    named, «יש חניה?» may be about either, so nobody's count goes up."""
+    if business and subject and business.producer_id != subject.business_id:
+        return None
+    return business
+
+
+def _subject_prompt(subject: chat_page_subject.Subject, *, counted: bool) -> str:
+    payload = json.dumps(subject.facts, ensure_ascii=False, default=str)
+    fenced = _fence_live_data(payload, chat_page_subject.TAG)
+    topics = chat_page_subject.TOPICS_TOO if counted else ""
+    return f"{subject.preamble}{topics}\n{fenced}"
+
+
 def _business_context(
     db: Session,
     api_messages: list[dict[str, Any]],
     page_producer_id: UUID | None = None,
+    *,
+    own_page: bool = True,
 ) -> _BusinessContext | None:
     """The facts of the one business the visitor's latest questions name,
     fenced like the live data: business-written text is data, never an
@@ -295,7 +331,9 @@ def _business_context(
             also_on_page=also_on_page,
             # MEH-3584: opened from this business's own page.
             # str(): a Column comparison is typed as SQL, not bool (mypy).
-            on_its_page=page_producer_id is not None
+            # MEH-4821: an event's page is not its business's page.
+            on_its_page=own_page
+            and page_producer_id is not None
             and str(producer.id) == str(page_producer_id),
         )
     finally:
@@ -311,16 +349,22 @@ def _business_context(
 
 
 def _reply_without_topic(
-    db: Session, request: Request, response: Any, business: _BusinessContext | None
+    db: Session,
+    request: Request,
+    response: Any,
+    business: _BusinessContext | None,
+    *,
+    about_site: bool,
 ) -> str:
     """MEH-3506: before anything else touches the text, take out the line that
     says which topic the page does not answer. Taken out always, counted only
-    for the business this answer was about, or for the site (MEH-4821)."""
+    for the business this answer was about, or for the site (MEH-4821). On the
+    page of an organizer's event it is neither, and nobody's count goes up."""
     if business is None:
         reply, topic = unanswered_topics.split_marker(
             _reply_text(response), unanswered_topics.SITE_TOPICS
         )
-        if topic:
+        if topic and about_site:
             unanswered_topics.record_site_topic(db, limiter, request, topic)
         return reply
     reply, topic = unanswered_topics.split_marker(_reply_text(response))
@@ -375,6 +419,58 @@ COMPLETION_FAILURE_REPLY = (
 )
 
 
+UNCLEAR_REPLY = "לא הצלחתי להבין את השאלה. אפשר לנסות לנסח אותה מחדש?"
+
+# MEH-4821: the same three answers on the English site.
+_ENGLISH = {
+    OFFLINE_REPLY: (
+        "The assistant isn't available right now. Try again in a few moments, "
+        "or write to us with the contact form at /contact."
+    ),
+    COMPLETION_FAILURE_REPLY: (
+        "Something went wrong on our side. Try again in a moment. If it keeps "
+        "happening, let us know with the contact form."
+    ),
+    UNCLEAR_REPLY: "I couldn't understand the question. Could you put it another way?",
+}
+
+# Goes last, after the cached Hebrew knowledge, so both languages share one
+# cache entry. DO NOT translate the knowledge itself: two copies would drift.
+ENGLISH_PROMPT = (
+    "The visitor is on the English version of the site. Answer in simple, "
+    "everyday English, although the information above is in Hebrew and says to "
+    "answer in Hebrew. If their last message is in Hebrew, answer in Hebrew. "
+    "Every other rule above still holds. Write the names of businesses and "
+    "products exactly as they appear above, and page addresses such as /contact "
+    "unchanged."
+)
+
+
+def _live_prompt(
+    found: _LiveData | None,
+    business: _BusinessContext | None,
+    subject_prompt: str | None,
+    *,
+    about_site: bool,
+    locale: str,
+) -> str:
+    """What is added to the fixed knowledge for this one question."""
+    blocks = [part.prompt for part in (found, business) if part]
+    if subject_prompt:
+        blocks.append(subject_prompt)  # after the rest: what the page is about
+    if about_site:
+        bags = chat_shared._rescue_knowledge() is not None
+        blocks.append(unanswered_topics.site_prompt(bags=bags))  # MEH-4821
+    if locale == "en":
+        blocks.append(ENGLISH_PROMPT)
+    return "\n\n".join(blocks)
+
+
+def _fixed_reply(reply: str, locale: str) -> ChatResponse:
+    """An answer written here, not by the model, in the page's language."""
+    return ChatResponse(reply=_ENGLISH[reply] if locale == "en" else reply)
+
+
 # ---------- endpoint ----------
 
 
@@ -389,7 +485,7 @@ def chat(
     client = chat_shared._get_client()
     if client is None:
         # Fail-open friendly message — UI keeps working.
-        return ChatResponse(reply=OFFLINE_REPLY)
+        return _fixed_reply(OFFLINE_REPLY, body.locale)
     # MEH-3010: the chat's own site-wide daily cap; MEH-3498: the AI ceiling
     # shared with the owner tools (ai_budget logs its own refusal). This is
     # the unit for the reply call; the intent call spends a second one in
@@ -401,7 +497,7 @@ def chat(
         or not ai_budget.allow("fast")
     ):
         logger.warning("chat daily cap reached (chat %s)", GLOBAL_DAILY_LIMIT)
-        return ChatResponse(reply=OFFLINE_REPLY)
+        return _fixed_reply(OFFLINE_REPLY, body.locale)
 
     # Trim to the last MAX_HISTORY_TURNS turns. A "turn" here = one
     # message regardless of role (the API just wants alternation, and
@@ -418,24 +514,38 @@ def chat(
     # MEH-3481: a question that names one business gets that business's public
     # facts beside the live block. Read first, so the DB connection is back in
     # the pool before any model call. Never 500s the widget.
+    subject = _page_subject(db, body.subject)
+    page_business = subject.business_id if subject else body.producer_id
     try:
-        business = _business_context(db, api_messages, body.producer_id)
+        business = _business_context(
+            db, api_messages, page_business, own_page=subject is None
+        )
     except Exception as e:  # noqa: BLE001 — same fail-open as the live hop
         logger.warning("chat business-context hop failed: %s", e)
         business = None
     try:
         found = _live_data_context(
-            client, request, api_messages, db, one_business=business is not None
+            client,
+            request,
+            api_messages,
+            db,
+            one_business=business is not None or subject is not None,
         )
     except Exception as e:  # noqa: BLE001 — the hybrid hop never 500s the widget
         # The type only: a database error can carry what the visitor typed.
         logger.warning("chat live-data hop failed: %s", type(e).__name__)
         found = None
-    blocks = [part.prompt for part in (found, business) if part]
-    if business is None:
-        bags = chat_shared._rescue_knowledge() is not None
-        blocks.append(unanswered_topics.site_prompt(bags=bags))  # MEH-4821
-    live = "\n\n".join(blocks)
+    asked_about = _topic_business(subject, business)
+    subject_prompt = (
+        _subject_prompt(subject, counted=asked_about is not None) if subject else None
+    )
+    # A page whose subject could not be read is still not about the site.
+    about_site = business is None and (
+        subject.about_site if subject else body.subject is None
+    )
+    live = _live_prompt(
+        found, business, subject_prompt, about_site=about_site, locale=body.locale
+    )
 
     try:
         response = client.messages.create(
@@ -446,10 +556,16 @@ def chat(
         )
     except Exception as e:  # pragma: no cover — network/quota
         logger.warning("chat completion failed: %s", e)
-        return ChatResponse(reply=COMPLETION_FAILURE_REPLY)
+        return _fixed_reply(COMPLETION_FAILURE_REPLY, body.locale)
     log_cache_usage("chat", response)
 
-    reply = _reply_without_topic(db, request, response, business)
+    reply = _reply_without_topic(
+        db,
+        request,
+        response,
+        asked_about,
+        about_site=about_site,
+    )
 
     # MEH-31/32: strip any leftover markdown so the UI (which doesn't
     # parse it) doesn't render literal asterisks / underscores.
@@ -460,11 +576,11 @@ def chat(
     ):
         # A clipped answer without a usable complete prefix is a temporary
         # generation failure, not evidence the visitor's question was unclear.
-        return ChatResponse(reply=COMPLETION_FAILURE_REPLY)
+        return _fixed_reply(COMPLETION_FAILURE_REPLY, body.locale)
     if not reply:
         # Empty response (or one made only of emoji) is not expected but
         # handle it gracefully. Checked after stripping, so it can't be "".
-        reply = "לא הצלחתי להבין את השאלה. אפשר לנסות לנסח אותה מחדש?"
+        return _fixed_reply(UNCLEAR_REPLY, body.locale)
 
     pages = found.pages if found else {}  # MEH-4467
     links = [ChatLink(**link) for link in chat_public_tools.links(pages, reply)]

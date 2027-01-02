@@ -31,8 +31,14 @@ _NOT_KEPT = "none: answered on the spot and not kept"
 _BUYER_PAGE = "frontend/app/[locale]/order/[id]/OrderStatusClient.jsx"
 _QUOTE = dict.fromkeys(("delivery_city", "free_items.name", "items.note"), _NOT_KEPT)
 _PRACTICE = dict.fromkeys(
-    [*(f"order.{field}" for field in _ORDER_SEEN), "steps.note"], _NOT_KEPT
+    [
+        *(f"order.{field}" for field in _ORDER_SEEN),
+        "steps.note",
+        "steps.tracking_number",
+    ],
+    _NOT_KEPT,
 )
+_TRACKING = {"tracking_number": f"{_BUYER_PAGE}::view.tracking"}
 _CLOSING_NOTE = {"note": f"{_BUYER_PAGE}::order.business_note"}
 _CHAT = {"messages.content": _NOT_KEPT, "section": _NOT_KEPT}
 _SEARCH = {
@@ -74,6 +80,9 @@ SEEN_AT: dict[str, dict[str, str]] = {
     },
     "POST /product-orders": _ORDER_SEEN,
     "POST /product-orders/custom": _ORDER_SEEN,
+    "POST /product-orders/status/ask-change": {
+        "delivery_address": f"{_ORDERS}/OrderChangeRequest.jsx::asked.address"
+    },
     f"POST {_OWN_ORDERS}/manual": _ORDER_SEEN,
     f"PUT {_OWN_ORDERS}/{{order_id}}/lines": _ORDER_SEEN,
     "POST /product-orders/quote": _QUOTE,
@@ -83,6 +92,8 @@ SEEN_AT: dict[str, dict[str, str]] = {
     f"POST {_OWN_ORDERS}/{{order_id}}/ready": {
         "note": 'none: no screen sends one with "ready", and the buyer is not shown it'
     },
+    f"POST {_OWN_ORDERS}/{{order_id}}/handed": _TRACKING,
+    f"PUT {_OWN_ORDERS}/{{order_id}}/tracking": _TRACKING,
     f"POST {_OWN_ORDERS}/{{order_id}}/cancel": _CLOSING_NOTE,
     f"POST {_OWN_ORDERS}/{{order_id}}/decline": _CLOSING_NOTE,
     f"POST {_OWN_ORDERS}/{{order_id}}/propose-change": {
@@ -141,6 +152,8 @@ OWN_WORDS: dict[str, str] = {
     "word when a town gets delivery; no order to talk about yet",
     "PUT /producers/{producer_id}/slot-alert": "none: asks only for word when "
     "an hour frees up",
+    "POST /product-orders/status/ask-change": "none: picks a time or an address; "
+    "the page has the business's contact button for anything else",
     "POST /product-orders/status/report": "none: answers one question, "
     "whether the order arrived; the page has the business's WhatsApp",
     "POST /product-orders/quote": "none: reads the price while she fills the "

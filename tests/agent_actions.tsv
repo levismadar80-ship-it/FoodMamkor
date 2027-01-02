@@ -255,6 +255,7 @@ POST /producers/me/product-orders/practice/quote	owner	no: a practice order she 
 POST /producers/me/product-orders/seen	owner	no: the dashboard sends it when the owner's own screen showed the order; an agent reading the list is not her seeing it
 POST /producers/me/product-orders/sold-out	owner	tool: sold_out_for_day
 POST /producers/me/product-orders/{order_id}/cancel	owner	tool: update_order_status — action=cancel
+POST /producers/me/product-orders/{order_id}/change-request/answer	owner	no: a yes moves a confirmed order, so the owner answers on the order card, where the request and the day are seen together
 POST /producers/me/product-orders/{order_id}/confirm	owner	tool: confirm_order
 POST /producers/me/product-orders/{order_id}/decline	owner	tool: decline_order
 POST /producers/me/product-orders/{order_id}/handed	owner	tool: update_order_status — action=handed
@@ -298,7 +299,9 @@ POST /product-orders/phone-known	customer	no: signing in, signing up or proving 
 POST /product-orders/quote	customer	tool: quote_order
 POST /product-orders/status	customer	tool: get_my_order
 POST /product-orders/status/accept-change	customer	tool: accept_order_change
+POST /product-orders/status/ask-change	customer	no: she picks one of the times open to this order, on the order page; an agent gives her the link to it
 POST /product-orders/status/cancel	customer	tool: cancel_my_order
+POST /product-orders/status/change-options	customer	no: only reads the times she can ask for
 POST /product-orders/status/repeat/stop	customer	todo: stop her repeating order
 POST /product-orders/status/report	customer	todo: report a problem with her order to the business
 POST /product-orders/status/thank	customer	no: the customer's own thank-you to the business; an agent writing it sends thanks nobody said
@@ -356,6 +359,7 @@ PUT /producers/me/product-order	owner	tool: arrange_products
 PUT /producers/me/product-orders/customers/note	owner	no: a note about one named person, and the names stay in the dashboard (Sapir 27/12)
 PUT /producers/me/product-orders/{order_id}/lines	owner	tool: edit_order_items
 PUT /producers/me/product-orders/{order_id}/owner-note	owner	todo: her private note on an order
+PUT /producers/me/product-orders/{order_id}/tracking	owner	tool: update_order_status
 PUT /producers/me/product-prices	owner	no: changes many prices at once after she reads each old and new price on the screen; an agent changes one price at a time with update_product
 PUT /producers/me/products/{product_id}	owner	tool: update_product, update_product_settings — photo and the health and kashrut claims stay in the dashboard
 PUT /producers/me/products/{product_id}/group	owner	tool: arrange_products

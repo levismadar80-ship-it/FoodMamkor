@@ -41,7 +41,7 @@ left in v1" vs "what's planned for v2".
 | `/producers/region/[region]` | SEO landing page: businesses located in one region, from 5 (MEH-4406) |
 | `/producers/diet/[dietSlug]` | SEO landing page: businesses by diet (vegan, gluten-free …) |
 | `/producers/holiday/[holidaySlug]` | SEO landing page per holiday, same URL every year (MEH-4285) |
-| `/producers/season` | «מה בעונה עכשיו»: in-season businesses, recipes, every holiday page, the owners' guide (MEH-4406) |
+| `/producers/season` | "מה בעונה עכשיו": in-season businesses, recipes, every holiday page, the owners' guide (MEH-4406) |
 | `/[slug]` | Business page (canonical vanity URL): products, about, order/contact, delivery checker, reviews, events, recipes, mini-map |
 | `/[slug]/recipes/[recipe_id]` | A business's recipe, with servings scaler and ingredient checklist |
 | `/producer/[id]` | Business page by id (legacy entry; same component as `/[slug]`). A business with a slug answers a 308 to `/{slug}` (MEH-3708); `?preview=1` keeps the id page |
@@ -53,10 +53,10 @@ left in v1" vs "what's planned for v2".
 | `/experiences/[id]` | Experience page |
 | `/rescue` | Surprise bags (food rescue) hub tab: reserve a bag, pickup window. No bags: the alert line, then businesses to visit |
 | `/rescue/[offerId]` | One surprise bag: price vs worth, pickup window, map, what is usually inside, allergens, how pickup works, cancellation, reserve (MEH-3586) |
-| `/group-buys` | Group buys hub tab: join a group, progress to target. No groups: the alert line, then «עכשיו בעונה» businesses |
+| `/group-buys` | Group buys hub tab: join a group, progress to target. No groups: the alert line, then "עכשיו בעונה" businesses |
 | `/group-buys/[id]` | Group buy page |
 | `/organizers/[slug]` | Public page of a markets / events organizer and their events |
-| `/recommend` | «המליצו על בית עסק» — suggest a business (goes to the outreach pipeline) |
+| `/recommend` | "המליצו על בית עסק" — suggest a business (goes to the outreach pipeline) |
 | `/categories` | All categories in one grid, tiles with a business count (MEH-4615) |
 
 ### Visitors — account
@@ -71,9 +71,9 @@ left in v1" vs "what's planned for v2".
 | `/account-deleted` | Landing after an account is deleted (MEH-3248) |
 | `/favorites` | Saved businesses and items, with alert preferences (new events, group buys, rescue bags). Signed out: the businesses saved in this browser, moved to the account on sign-in (MEH-4785) |
 | `/favorites/shared/[token]` | MEH-4783: the live, view-only list of businesses behind a shared favourites link; no sign-in, no owner name, noindex |
-| `/cart` | MEH-4069 follow-up (14/12/2026): «העגלות שלי», every business cart saved in this browser, one card per business (the business's logo and name linking to its page, a bin that asks «לרוקן את העגלה של …?» before emptying it, each line's photo, price with its unit and an outlined − n + stepper, a «סה״כ» row, how much is missing to the business's minimum, a full-width «להמשך ההזמנה» to the business page with the order sheet open (`?order=open`, MEH-4821); 22/12/2026 design pass). Reached from the shopping-bag icon in the header on desktop (count badge), and on a phone from the round cart button at the end of the bottom bar (MEH-4821, 25/12); a business page has no bottom bar, so there the header keeps the icon on a phone too; the owner dashboard and the admin show the account there, not a cart; noindex With no cart: «צפית לאחרונה» (from 3 views in this browser) and the businesses that take orders on the site (23/12/2026) |
+| `/cart` | MEH-4069 follow-up (14/12/2026): "העגלות שלי", every business cart saved in this browser, one card per business (the business's logo and name linking to its page, a bin that asks "לרוקן את העגלה של …?" before emptying it, each line's photo, price with its unit and an outlined − n + stepper, a "סה״כ" row, how much is missing to the business's minimum, a full-width "להמשך ההזמנה" to the business page with the order sheet open (`?order=open`, MEH-4821); 22/12/2026 design pass). Reached from the shopping-bag icon in the header on desktop (count badge), and on a phone from the round cart button at the end of the bottom bar (MEH-4821, 25/12); a business page has no bottom bar, so there the header keeps the icon on a phone too; the owner dashboard and the admin show the account there, not a cart; noindex With no cart: "צפית לאחרונה" (from 3 views in this browser) and the businesses that take orders on the site (23/12/2026) |
 | `/my-group-buys` | MEH-3609 page; since MEH-3698 a redirect to `/my-orders`, where group buys are listed. Not in the menus |
-| `/my-orders` | MEH-3525 · MEH-3698: one list of the signed-in buyer's product orders, group buys and surprise bags, «פעילות» then «קודמות»; each row shows the business's photo, what was ordered, business and date, a kind tag and a status pill (MEH-4066); each row opens that item's page. In the account menus only for someone with at least one |
+| `/my-orders` | MEH-3525 · MEH-3698: one list of the signed-in buyer's product orders, group buys and surprise bags, "פעילות" then "קודמות"; each row shows the business's photo, what was ordered, business and date, a kind tag and a status pill (MEH-4066); each row opens that item's page. In the account menus only for someone with at least one |
 | `/messages` | Redirect to the shopper FAQ on `/about#faq`; the site has no inbox (23/12/2026) |
 | `/settings` | Profile, security, notifications, delete account |
 | `/registration/[token]` | Cancel an event registration from the confirmation email (noindex) |
@@ -85,8 +85,8 @@ left in v1" vs "what's planned for v2".
 | `/order-destinations/verify` | The email address a business added confirms it wants the business's new orders; a button click, never on open (MEH-4432) |
 | `/unsubscribe/cart-reminders` | Stop the email about an order you didn't send (Refs MEH-4069) |
 | `/unsubscribe/order-copies` | Stop a business's order copies to this inbox (MEH-4429) |
-| `/freshness/confirm` | «כן, הכול נכון» landing from the monthly owner freshness email (MEH-3393) |
-| `/holiday-hours/confirm` | Landing for the pre-holiday hours email: «פתוחים כרגיל» / «סגורים בחג» / stop the reminder (MEH-4568) |
+| `/freshness/confirm` | "כן, הכול נכון" landing from the monthly owner freshness email (MEH-3393) |
+| `/holiday-hours/confirm` | Landing for the pre-holiday hours email: "פתוחים כרגיל" / "סגורים בחג" / stop the reminder (MEH-4568) |
 | `/draft-preview/[token]` | Token link: an owner previews her draft business page and consents to publish (MEH-3377) |
 | `/v/[token]` | Short token link (`mehamakor.co.il/v/<12 characters>`) to the same draft preview; the new form of `/draft-preview/[token]` (MEH-3896) |
 | `/c/[token]` | Short token link (`mehamakor.co.il/c/<12 characters>`) to the owner-claim page; the new form of `/claim/[token]` (MEH-3896) |
@@ -109,7 +109,7 @@ left in v1" vs "what's planned for v2".
 | `/claim` | Claim an existing business page (after the token step) |
 | `/claim/[token]` | Claim link landing; moves the token to sessionStorage |
 | `/oauth/authorize` | Owner MCP: the consent page where a business owner approves connecting Claude / ChatGPT to her page |
-| `/order/[id]` | A buyer's on-site order: status (follows the business by itself while the order is open, and the logo's flower opens once right after sending, 23/12/2026), the time she asked for while pending (MEH-3960), who got the request while it is pending (contact name and owner photo, MEH-4859), hand-over time and place, pickup code, what to pay, cancel or accept a proposed change, «הוספה ליומן» once confirmed or ready (MEH-3616). The business name links to its page, with its contact button, and a confirmed pickup gets Waze / Google Maps to the address (MEH-3755). «להזמין שוב» once finished (MEH-3764: the items still on the menu go back in the cart on the business page, the rest are named). The link in every order message, token after `#t=`; noindex, no-referrer; 404 while `PRODUCT_ORDERS_ENABLED` is off (MEH-3216 stage 5a) |
+| `/order/[id]` | A buyer's on-site order: status (follows the business by itself while the order is open, and the logo's flower opens once right after sending, 23/12/2026), the time she asked for while pending (MEH-3960), who got the request while it is pending (contact name and owner photo, MEH-4859), hand-over time and place, pickup code, what to pay, cancel or accept a proposed change, "הוספה ליומן" once confirmed or ready (MEH-3616). The business name links to its page, with its contact button, and a confirmed pickup gets Waze / Google Maps to the address (MEH-3755). "להזמין שוב" once finished (MEH-3764: the items still on the menu go back in the cart on the business page, the rest are named). The link in every order message, token after `#t=`; noindex, no-referrer; 404 while `PRODUCT_ORDERS_ENABLED` is off (MEH-3216 stage 5a) |
 | `/owner-invite` | Accept an invite to co-manage a business (after the token step) |
 | `/owner-invite/[token]` | Owner-invite link landing |
 | `/staff-invite` | Accept an invite to handle a business's orders (MEH-3526, after the token step) |
@@ -117,22 +117,22 @@ left in v1" vs "what's planned for v2".
 | `/producer/dashboard` | Dashboard home: status, next steps, availability, daily actions |
 | `/producer/dashboard/edit` | Edit the business page (details, photos, products, locations, delivery, payment methods, hours) |
 | `/producer/dashboard/preview` | See the page before approval |
-| `/producer/dashboard/orders/preview` | «צפייה בטופס ההזמנה»: her business page in preview mode with her own order menu, so she sees the order form a buyer gets (slots, cancel line, minimum) even before ordering is on; sending makes a practice order with no WhatsApp code (MEH-3746, MEH-4882) |
-| `/producer/dashboard/orders/practice` | «הזמנת ניסיון»: the order the owner sent from her own preview, on her side and on the customer's, up to «נמסרה» or a decline; nothing is saved and nothing is sent; a reload goes back to the form (MEH-4882) |
-| `/producer/dashboard/orders/day` | The day sheet: one order day (`?d=YYYY-MM-DD`) with what to pack, the pickups by place and the deliveries in driving order with Waze and a call button; prints on its own. Entry: «כל ההזמנות של …» under «מה להכין» (MEH-4201) |
-| `/producer/dashboard/orders/new` | «הוספת הזמנה»: a compact list of the products open for ordering with the same order form (MEH-3816; was the whole business page), where the owner adds an order she took by phone, WhatsApp or at the stall; it is sent to `POST /producers/me/product-orders/manual` with no code, born confirmed, and the site sends no message about it (MEH-4200) |
+| `/producer/dashboard/orders/preview` | "צפייה בטופס ההזמנה": her business page in preview mode with her own order menu, so she sees the order form a buyer gets (slots, cancel line, minimum) even before ordering is on; sending makes a practice order with no WhatsApp code (MEH-3746, MEH-4882) |
+| `/producer/dashboard/orders/practice` | "הזמנת ניסיון": the order the owner sent from her own preview, on her side and on the customer's, up to "נמסרה" or a decline; nothing is saved and nothing is sent; a reload goes back to the form (MEH-4882) |
+| `/producer/dashboard/orders/day` | The day sheet: one order day (`?d=YYYY-MM-DD`) with what to pack, the pickups by place and the deliveries in driving order with Waze and a call button; prints on its own. Entry: "כל ההזמנות של …" under "מה להכין" (MEH-4201) |
+| `/producer/dashboard/orders/new` | "הוספת הזמנה": a compact list of the products open for ordering with the same order form (MEH-3816; was the whole business page), where the owner adds an order she took by phone, WhatsApp or at the stall; it is sent to `POST /producers/me/product-orders/manual` with no code, born confirmed, and the site sends no message about it (MEH-4200) |
 | `/producer/dashboard/insights` | Views, WhatsApp clicks, searches, cities, followers |
-| `/producer/dashboard/orders` | «הזמנות» on-site orders: four lists and every action, each product's «פתוח להזמנה באתר» / «אזל כרגע» switches and «כמה אפשר להזמין ליום» (per size too; daily stock, 27/11), «מה להכין» above the lists for each pickup day of the coming week (confirmed apart from waiting, against the day's limit), «וואטסאפ ללקוח» on each card, ordering settings with one cap per slot, weekly hand-over hours (both folded once ordering is on with a window); a tab with a waiting-count. Exists only while the server has `PRODUCT_ORDERS_ENABLED` (its settings route 404 → no tab, page 404) (MEH-3316) |
-| `/producer/dashboard/whats-new` | «מה חדש» release notes for business owners |
+| `/producer/dashboard/orders` | "הזמנות" on-site orders: four lists and every action, each product's "פתוח להזמנה באתר" / "אזל כרגע" switches and "כמה אפשר להזמין ליום" (per size too; daily stock, 27/11), "מה להכין" above the lists for each pickup day of the coming week (confirmed apart from waiting, against the day's limit), "וואטסאפ ללקוח" on each card, ordering settings with one cap per slot, weekly hand-over hours (both folded once ordering is on with a window); a tab with a waiting-count. Exists only while the server has `PRODUCT_ORDERS_ENABLED` (its settings route 404 → no tab, page 404) (MEH-3316) |
+| `/producer/dashboard/whats-new` | "מה חדש" release notes for business owners |
 | `/producer/dashboard/followers` | Redirect stub to the insights followers section |
 | `/producer/dashboard/reviews` | Read and reply to reviews; ask for reviews |
-| `/producer/dashboard/tools` | «כלים» tab: tools grouped by task (offer to customers, reviews, bring in customers, content); «אירועים» and «הזדמנויות» open in place (MEH-3669); «שיתוף» is one tile to its own page (MEH-3749), in its own group «להביא לקוחות» (MEH-3787) |
-| `/producer/dashboard/share` | «שיתוף»: three tabs, «קישור ו־QR» · «פוסטים מוכנים» · «ביקורות» (`?tab=` opens one, MEH-4467); approved business only, opened from «כלים» (MEH-3749) |
+| `/producer/dashboard/tools` | "כלים" tab: tools grouped by task (offer to customers, reviews, bring in customers, content); "אירועים" and "הזדמנויות" open in place (MEH-3669); "שיתוף" is one tile to its own page (MEH-3749), in its own group "להביא לקוחות" (MEH-3787) |
+| `/producer/dashboard/share` | "שיתוף": three tabs, "קישור ו־QR" · "פוסטים מוכנים" · "ביקורות" (`?tab=` opens one, MEH-4467); approved business only, opened from "כלים" (MEH-3749) |
 | `/producer/dashboard/qr-card` | Printable QR kit: A6 counter card, A4 poster, folded table sign, sheet of 12 stickers (MEH-3557) |
-| `/producer/dashboard/billing` | «המסלול שלכם»: before a billing notice it says everything is free; while one runs the business chooses a track and approves the payment terms (a launch joiner only approves); after it, the track that runs, or, with no approval, that paid orders stopped and the form that opens them again. Opened from the home's «מה ממתין לטיפול» row and the notice email (MEH-3180) |
-| `/producer/dashboard/offer` | «הטבה»: the business's one offer to customers, from «כלים» › «מבצעים והטבות» (MEH-3785; was a card in the edit tab) |
-| `/producer/dashboard/punch-card` | «כרטיסייה ללקוחות»: a gift for a customer after a number of handed site orders, from «כלים» › «מבצעים והטבות» |
-| `/producer/dashboard/google-profile` | «הפרופיל שלכם בגוגל»: Google Business Profile guide, owner self-link of the profile, live check that name, phone and website match (MEH-3641) |
+| `/producer/dashboard/billing` | "המסלול שלכם": before a billing notice it says everything is free; while one runs the business chooses a track and approves the payment terms (a launch joiner only approves); after it, the track that runs, or, with no approval, that paid orders stopped and the form that opens them again. Opened from the home's "מה ממתין לטיפול" row and the notice email (MEH-3180) |
+| `/producer/dashboard/offer` | "הטבה": the business's one offer to customers, from "כלים" › "מבצעים והטבות" (MEH-3785; was a card in the edit tab) |
+| `/producer/dashboard/punch-card` | "כרטיסייה ללקוחות": a gift for a customer after a number of handed site orders, from "כלים" › "מבצעים והטבות" |
+| `/producer/dashboard/google-profile` | "הפרופיל שלכם בגוגל": Google Business Profile guide, owner self-link of the profile, live check that name, phone and website match (MEH-3641) |
 | `/producer/dashboard/events` | Manage events |
 | `/producer/dashboard/events/new` | Create an event |
 | `/producer/dashboard/events/[id]/edit` | Edit an event |
@@ -185,7 +185,7 @@ left in v1" vs "what's planned for v2".
 
 | Route | What it is |
 |---|---|
-| `/admin` | «מה מחכה לטיפול»: how many decisions wait, the most urgent one, «להתחיל», and a row for each kind |
+| `/admin` | "מה מחכה לטיפול": how many decisions wait, the most urgent one, "להתחיל", and a row for each kind |
 | `/admin/approvals` | Everything that waits for a decision, one item on the screen at a time, from the most urgent: approve, reject, ask for a fix, skip, undo. `?kind=` starts with one kind (MEH-2359) |
 | `/admin/billing` | Billing: per-business results against the ADR-042 threshold (MEH-3180); a list of what is worth a look, shown once billing notices open |
 | `/admin/audit-log` | Admin audit log: who changed what in the admin area (MEH-3306, #4771) |
@@ -196,7 +196,7 @@ left in v1" vs "what's planned for v2".
 | `/admin/producers/new` | Add a business by hand |
 | `/admin/producers/[id]/edit` | Edit a business |
 | `/admin/name-change-requests` | Business name changes the AI did not approve, or of a business with a checked document |
-| `/admin/requests` | What people wrote to us and waits for an answer by hand, with «נענה» (MEH-4467) |
+| `/admin/requests` | What people wrote to us and waits for an answer by hand, with "נענה" (MEH-4467) |
 | `/admin/testimonials` | Customer-praise screenshots waiting for approval (MEH-4271) |
 | `/admin/videos` | Videos sent before 30/12/2026 that wait for approval; new ones show at once (MEH-339) |
 | `/admin/category-requests` | New category requests |
@@ -213,13 +213,12 @@ left in v1" vs "what's planned for v2".
 | `/admin/analytics` | Site analytics |
 | `/admin/social-posts` | Posts queued for Mehamakor's Instagram and Facebook, one per newly approved business that agreed; mark published / failed / skipped (MEH-3327) |
 | `/admin/settings` | Settings |
-| `/admin/help` | «איך עושים…» — searchable admin how-to |
+| `/admin/help` | "איך עושים…" — searchable admin how-to |
 
 ### Developer only
 
 | Route | What it is |
 |---|---|
-| `/dev/components` | Component gallery; 404 in production |
 | `/dev/viewport` | iPhone viewport readout for the bottom-nav drift (MEH-4347); 404 on the production deployment |
 | `/dev/viewport-home` | Home page with the same readout floated over it (MEH-4347); 404 on the production deployment |
 
@@ -279,7 +278,7 @@ left in v1" vs "what's planned for v2".
 | ✅ | v1 | Producer dashboard (`/producer/dashboard`) — availability + favorites + quick links | `frontend/app/[locale]/producer/dashboard/page.js` |
 | ✅ | v1 | Toggle "available today" | `backend/app/routers/producer_me.py` |
 | ✅ | v1 | Add event from dashboard | `frontend/app/[locale]/producer/dashboard/events/new/page.js` |
-| ✅ | v1.5.1 | «מה חדש» for business owners (MEH-3200): a top card on the dashboard home while the newest release is unseen, a fixed row above «צריכים עזרה?», and an archive page (the three newest updates with a title and a link to the tool, the rest folded by month and grouped by area; the card shows three lines and a link to all, MEH-4467); plus a one-time welcome card for a business ≤ 30 days old (its «שאלה?» line opens the shared support sheet — WhatsApp · email · form, `frontend/components/SupportContactSheet.jsx`, MEH-3720). Part 2: a «חדש» pill on a new «כלים» tile + a dot on the tab for 14 days, and once-only first-moment cards (first review / WhatsApp click / 100 views / first follower). Seen state in localStorage | `frontend/lib/whats-new.js`, `frontend/components/producer/WhatsNew*.jsx`, `frontend/app/[locale]/producer/dashboard/whats-new/page.js` |
+| ✅ | v1.5.1 | "מה חדש" for business owners (MEH-3200): a top card on the dashboard home while the newest release is unseen, a fixed row above "צריכים עזרה?", and an archive page (the three newest updates with a title and a link to the tool, the rest folded by month and grouped by area; the card shows three lines and a link to all, MEH-4467); plus a one-time welcome card for a business ≤ 30 days old (its "שאלה?" line opens the shared support sheet — WhatsApp · email · form, `frontend/components/SupportContactSheet.jsx`, MEH-3720). Part 2: a "חדש" pill on a new "כלים" tile + a dot on the tab for 14 days, and once-only first-moment cards (first review / WhatsApp click / 100 views / first follower). Seen state in localStorage | `frontend/lib/whats-new.js`, `frontend/components/producer/WhatsNew*.jsx`, `frontend/app/[locale]/producer/dashboard/whats-new/page.js` |
 | ❌ | v1 | Follow / unfollow producers — button removed (MEH-1363), endpoints removed (MEH-2370); interest is a favorite. `producer_followers` table dropped (MEH-2392) | — |
 
 ### Home cooks (`/neighbor`)
@@ -291,7 +290,7 @@ left in v1" vs "what's planned for v2".
 | Status | Version | Feature | Where |
 |---|---|---|---|
 | ✅ | v1 | Experiences moderation: Claude Haiku pre-check + admin approval gate | `backend/app/services/experience_moderation.py`, `backend/app/routers/admin_experiences.py` |
-| ✅ | v1 | Approved-business edit check (MEH-3261): changed description / tagline / owner story and product name / description / ingredients / storage («אחסון ותוקף», MEH-3444) / cereal and nut detail (MEH-3442) go through the AI check (REJECTED → 422, nothing saved; fail-open saves); an admin email only when the AI FLAGGED the text (MEH-3995) | `backend/app/services/approved_edit_moderation.py`, `backend/app/routers/producer_me.py` |
+| ✅ | v1 | Approved-business edit check (MEH-3261): changed description / tagline / owner story and product name / description / ingredients / storage ("אחסון ותוקף", MEH-3444) / cereal and nut detail (MEH-3442) go through the AI check (REJECTED → 422, nothing saved; fail-open saves); an admin email only when the AI FLAGGED the text (MEH-3995) | `backend/app/services/approved_edit_moderation.py`, `backend/app/routers/producer_me.py` |
 | ✅ | v1 | `/admin/experiences` queue with tabs, approve / request-changes / reject + feedback modal | `frontend/app/[locale]/admin/experiences/page.js` |
 | ✅ | v1 | Address autocomplete via Nominatim (street + house number) | `frontend/components/AddressSearch.jsx` |
 
@@ -301,8 +300,8 @@ left in v1" vs "what's planned for v2".
 |---|---|---|---|
 | ✅ | v1 | AI Q&A chat widget (Hebrew, claude-haiku-5-5 via `AI_FAST_MODEL`, desktop + mobile — mobile icon-only and always shown above the BottomNav (hid on scroll-down under MEH-2499 until 4/11/2026, MEH-2664)) | `backend/app/routers/chat.py`, `frontend/components/ChatWidget.jsx` |
 | ✅ | v1 | Upload a menu → product rows (MEH-3430): the owner photographs her menu or uploads a PDF, an Excel file, a CSV or a Google Sheets link on the products card (MEH-4821; `frontend/components/ListSources.jsx`, shared with sign-up), Opus 5.5 reads it (`AI_MENU_MODEL`), she checks and publishes. No key → 503 and she adds by hand. Also from screenshots of a Wolt store or a whole WhatsApp catalog (MEH-4590): products already on the page are offered as an update, delivery rows go to the delivery card | `backend/app/routers/menu_import.py`, `frontend/components/MenuImport.jsx` |
-| ✅ | v1 | Import products from a sheet (MEH-4425): after products were imported from a Google Sheet, the products card offers to connect it (MEH-4821; no row of its own); new items go live once the AI approves them (a doubt waits for the admin), products from the list get price and stock, a missing one is marked sold out. Updates on «עדכון עכשיו» or a new file (no nightly run yet) | `backend/app/routers/catalog_connections.py`, `frontend/components/CatalogSync.jsx` |
-| ✅ | v1 | Fill the page from free text (MEH-3483): «ספרו לנו על העסק» at the top of the edit hub (and the admin edit page). The owner writes about her business; Claude drafts description, categories, delivery cities, hours and contact details from the text only; she ticks what to keep and it saves through the normal edit routes. No key → 503 and she fills by hand | `backend/app/routers/page_fill.py`, `frontend/components/PageFillPanel.jsx` |
+| ✅ | v1 | Import products from a sheet (MEH-4425): after products were imported from a Google Sheet, the products card offers to connect it (MEH-4821; no row of its own); new items go live once the AI approves them (a doubt waits for the admin), products from the list get price and stock, a missing one is marked sold out. Updates on "עדכון עכשיו" or a new file (no nightly run yet) | `backend/app/routers/catalog_connections.py`, `frontend/components/CatalogSync.jsx` |
+| ✅ | v1 | Fill the page from free text (MEH-3483): "ספרו לנו על העסק" at the top of the edit hub (and the admin edit page). The owner writes about her business; Claude drafts description, categories, delivery cities, hours and contact details from the text only; she ticks what to keep and it saves through the normal edit routes. No key → 503 and she fills by hand | `backend/app/routers/page_fill.py`, `frontend/components/PageFillPanel.jsx` |
 | 📋 | v2 | AI search agent — natural-language search ("בשר grass-fed בחיפה") | [ROADMAP.md](./ROADMAP.md) |
 | 📋 | v2 | Migrate chat widget to `claude-agent-sdk` with tool use | [ROADMAP.md](./ROADMAP.md) |
 | 📋 | v2 | Migrate moderation pipeline to agent loop with follow-up tools | [ROADMAP.md](./ROADMAP.md) |
@@ -323,7 +322,7 @@ left in v1" vs "what's planned for v2".
 | 🚧 | v1 | MEH-51: Kashrut badge review queue (`/admin/kashrut`) — approve/reject with notes | `frontend/app/[locale]/admin/kashrut/page.js`, `backend/app/routers/admin_kashrut.py` |
 | 🚧 | v1 | MEH-51: 5-tier Trust Ladder — real-time computed, TrustBadge.jsx + KashrutBadgeStrip.jsx | `backend/app/services/trust_tier.py`, `frontend/components/TrustBadge.jsx` |
 | 🚧 | v1 | MEH-51: Phone verification via WhatsApp OTP (step 4 of producer registration) | `backend/app/routers/producer_me_review.py`, `frontend/app/[locale]/register/producer/page.js` |
-| 🚧 | v2 | MEH-3216: on-site ordering («בקשת הזמנה») — server stages only so far, dark behind `PRODUCT_ORDERS_ENABLED`: order tables + status rules + business settings (MEH-3218), weekly hand-over windows + order menu (MEH-3262), the order itself: phone code, sending, buyer status by token, business actions (MEH-3263), messages to business and buyer + the expiry timer, Shabbat-aware (MEH-3296). No screen yet | `backend/app/routers/product_orders.py`, `product_order_offer.py`, `product_order_buyer.py`, `product_order_business.py`, `backend/app/services/product_order_state.py`, `product_order_slots.py`, `product_order_create.py`, `product_order_actions.py` |
+| 🚧 | v2 | MEH-3216: on-site ordering ("בקשת הזמנה") — server stages only so far, dark behind `PRODUCT_ORDERS_ENABLED`: order tables + status rules + business settings (MEH-3218), weekly hand-over windows + order menu (MEH-3262), the order itself: phone code, sending, buyer status by token, business actions (MEH-3263), messages to business and buyer + the expiry timer, Shabbat-aware (MEH-3296). No screen yet | `backend/app/routers/product_orders.py`, `product_order_offer.py`, `product_order_buyer.py`, `product_order_business.py`, `backend/app/services/product_order_state.py`, `product_order_slots.py`, `product_order_create.py`, `product_order_actions.py` |
 
 Detail: [ADMIN.md](./ADMIN.md)
 
@@ -354,7 +353,7 @@ stored.
 | Status | Version | Feature | Where |
 |---|---|---|---|
 | ✅ | v1 | PWA: manifest with map and favorites shortcuts, install row in the account menu, offline page (MEH-4793) | `frontend/public/manifest.json` (/en: `frontend/public/manifest-en.json`, MEH-4380), `frontend/components/InstallPrompt.jsx`, `frontend/public/sw.js` (push + offline page, registered by `frontend/components/ServiceWorkerRegister.jsx`), `frontend/public/offline.html`, `frontend/public/offline-en.html` |
-| ✅ | v1 | Responsive bottom navigation: home, map and account in a floating pill, and the cart in a circle of its own beside it (MEH-4821, MEH-4467), the same on every page. «הזדמנויות» (events, experiences, group buys, surprise bags) joins after the map by itself once three businesses have something open, and stays (`opportunities_tab_shown` in `backend/app/services/offer_supply.py`). Above each list of businesses: `BusinessListBar.jsx`, with two cards in a row or one large card | `frontend/components/BottomNav.jsx` · `frontend/components/BottomNavCart.jsx` |
+| ✅ | v1 | Responsive bottom navigation: home, map and account in a floating pill, and the cart in a circle of its own beside it (MEH-4821, MEH-4467), the same on every page. "הזדמנויות" (events, experiences, group buys, surprise bags) joins after the map by itself once three businesses have something open, and stays (`opportunities_tab_shown` in `backend/app/services/offer_supply.py`). Above each list of businesses: `BusinessListBar.jsx`, with two cards in a row or one large card | `frontend/components/BottomNav.jsx` · `frontend/components/BottomNavCart.jsx` |
 | ✅ | v1 | Toast system (`role="status" aria-live="polite"`) | `frontend/lib/toast.js`, `Toaster.jsx` |
 | ✅ | v1 | Cookie banner | `frontend/components/CookieBanner.jsx` |
 | ✅ | v1 | Open Graph + Twitter metadata on all pages | `frontend/app/[locale]/layout.js` + each `page.js` |
@@ -408,7 +407,7 @@ column and use staging's `SECTIONS`-array layout with `font-headline` + `site-te
 | Status | Version | Feature | Notes |
 |---|---|---|---|
 | 🚧 | v1 | GitHub branch protection rules (`main`, `staging`) | Manual UI setup — see [DEPLOYMENT.md](./DEPLOYMENT.md) §C |
-| 🚧 | v1 | «המליצו על בית עסק» — community business suggestions (`/recommend` → `outreach_leads` with `source="community"`, admin badge + «שליחת תודה») | MEH-2633. Publishes nothing: the business still registers itself and passes manual approval + the licence check. PII retention is MEH-2638 |
+| 🚧 | v1 | "המליצו על בית עסק" — community business suggestions (`/recommend` → `outreach_leads` with `source="community"`, admin badge + "שליחת תודה") | MEH-2633. Publishes nothing: the business still registers itself and passes manual approval + the licence check. PII retention is MEH-2638 |
 | 🚧 | v1 | Real Lighthouse run against production domain | Sandbox can't run Chrome — must run from a dev machine. See [TESTING.md](./TESTING.md) |
 | 🚧 | v1 | Railway `staging` environment + Vercel `staging.mehamakor.co.il` domain | Manual UI setup — see [DEPLOYMENT.md](./DEPLOYMENT.md) §A + §B |
 | 📋 | v1 | User testing (5 consumers + 3 producers per [LAUNCH_CHECKLIST.md](./archive/LAUNCH_CHECKLIST.md)) | Manual, not in scope for code |
@@ -416,7 +415,7 @@ column and use staging's `SECTIONS`-array layout with `font-headline` + `site-te
 | 📋 | v1 | Sentry DSN hooked up in production | Scaffolding ready, just needs the env var |
 | 📋 | v1 | `whatsapp_clicks_week` real tracking on producer dashboard | Hardcoded to `0` — needs `producer_whatsapp_clicks` table |
 | 📋 | v1 | Smart cross-field search (name + category + city + product) | Currently the hero search routes the query as `delivery_city`, hack-tier |
-| ✅ | v1 | Producer page extras: opening hours, mini-map, share button | Shipped (verified in code 14/11: `opening_hours`, `MiniMap.jsx`, `ShareButton.jsx`). The «→ חזרה» back link was removed on 15/12/2026 (Sapir, MEH-3080); «חזרה למפה» stays. The same day the trail «בית › קטגוריה» came back on a computer only (`Breadcrumb.jsx`, the business name for screen readers only). "Similar businesses" not built |
+| ✅ | v1 | Producer page extras: opening hours, mini-map, share button | Shipped (verified in code 14/11: `opening_hours`, `MiniMap.jsx`, `ShareButton.jsx`). The "→ חזרה" back link was removed on 15/12/2026 (Sapir, MEH-3080); "חזרה למפה" stays. The same day the trail "בית › קטגוריה" came back on a computer only (`Breadcrumb.jsx`, the business name for screen readers only). "Similar businesses" not built |
 | 📋 | v1 | Calendar view for `/events` (currently grid only) | — |
 
 ---

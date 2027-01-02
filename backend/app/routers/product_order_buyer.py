@@ -3,7 +3,8 @@ Module:   product_order_buyer
 Purpose:  The buyer's side of on-site ordering: ask for a phone code, send an
           order, read its status, cancel it, accept a change the business
           proposed, thank the business privately once the order was handed
-          over, and list one's own orders when logged in.
+          over, ask for another time or address after the confirmation
+          (MEH-4467), and list one's own orders when logged in.
 Touches:  DB through the product_order_* services. Sends ONE outbound
           message: the WhatsApp authentication template with the phone code.
 Does NOT: take the status token in a URL — it travels in the POST body, and
@@ -33,10 +34,12 @@ from app.models.models import Producer, User
 from app.models.product_orders import ProductOrder
 from app.rate_limit import limiter
 from app.schemas.product_order_buy import (
+    AskChangeIn,
     BuyerOrderOut,
     BuyerOrdersOut,
     BuyerRefIn,
     BuyerReportIn,
+    ChangeOptionsOut,
     OrderCreatedOut,
     OrderCreateIn,
     OrderQuoteIn,
@@ -55,6 +58,10 @@ from app.services.human_check import require_human  # MEH-4467
 from app.services.one_time_secret import token_hash
 from app.services.phone_code_send import _otp_test_code_for, _send_whatsapp_otp
 from app.services.product_order_buyer_answer import record_answer  # MEH-3180
+from app.services.product_order_move_request import (  # MEH-4467
+    ask_change,
+    change_options,
+)
 from app.services.product_order_buyer_scope import (
     listed_clause,
     own_orders_clause,
@@ -336,6 +343,46 @@ def accept_proposed_change(
 ) -> Any:
     order = _own_order(db, body, user)
     order = actions.buyer_accept_change(db, order, _buyer(order))
+    db.commit()
+    _private(response)
+    return buyer_view(db, order)
+
+
+@router.post(
+    "/product-orders/status/change-options",
+    response_model=ChangeOptionsOut,
+    dependencies=_GATE,
+)
+@limiter.limit("60/hour")
+def own_change_options(
+    request: Request,
+    response: Response,
+    body: BuyerRefIn,
+    user: User | None = Depends(get_current_user_optional),
+    db: Session = Depends(get_db),
+) -> Any:
+    """MEH-4467: what this buyer can ask to change in a confirmed order."""
+    order = _own_order(db, body, user)
+    _private(response)
+    return change_options(db, order)
+
+
+@router.post(
+    "/product-orders/status/ask-change",
+    response_model=BuyerOrderOut,
+    dependencies=_GATE,
+)
+@limiter.limit("30/hour")
+def ask_to_change_own_order(
+    request: Request,
+    response: Response,
+    body: AskChangeIn,
+    user: User | None = Depends(get_current_user_optional),
+    db: Session = Depends(get_db),
+) -> Any:
+    """MEH-4467: the order stays as it is until the business answers."""
+    order = _own_order(db, body, user)
+    order = ask_change(db, order.id, body.slot_start, body.delivery_address)
     db.commit()
     _private(response)
     return buyer_view(db, order)

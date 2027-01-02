@@ -68,10 +68,10 @@ Outside these cases, always use logical properties.
 tiles:0 → markers:400 → tooltips:500 → bottom-sheet:600 →
 legend:800 → controls/zoom/search:1000 → BottomNav pill:1000 →
 address suggestions:1010 → global header/nav (+ account dropdown):1050 →
-cookie banner:1100 → account scrim + sheet:1110–1111 →
+cookie banner:1100 →
 product sheet:1120 → filter-sheet:1200 → Toaster (toast stack):2000 →
 modals:9000 → interrupt modals:9500 → toasts over a window:9600 → chat panel + desktop FAB / tooltips:9999 →
-skip link / «sign in again» cover:10000 → custom cursor dot:10001 (top, MEH-2300)
+skip link / "sign in again" cover:10000 → custom cursor dot:10001 (top, MEH-2300)
 ```
 
 ### The full live table (MEH-2093 chunk C · MEH-3169 names)
@@ -107,12 +107,10 @@ phantom owner. Why a tier is where it is:
 | `alerts-sheet` | 1150 | 3 | `favorites/FavoritesClient.jsx` · `producer/[id]/components/ProducerHeader.jsx` | /favorites + business-page alerts sheet and its scrim (scrim first, so DOM order lifts the sheet) |
 | `minimap-fullscreen` | 1150 | 1 | `components/MiniMap.jsx` | MiniMap fullscreen overlay, a sibling of the isolated map wrapper |
 | `product-sheet` | 1120 | 1 | `components/public/ProductSheet.jsx` | product sheet, above the cookie banner |
-| `account-sheet` | 1111 | 1 | `components/AccountSheet.jsx` | account sheet panel — above the cookie banner, which covered «התנתקות» (23/12) |
-| `account-scrim` | 1110 | 1 | `components/AccountSheet.jsx` | account sheet overlay; covers the header and the nav-progress bar like any modal sheet |
 | `cookie-banner` | 1100 | 4 | `components/CookieBanner.jsx`, `app/[locale]/dev/viewport/ViewportProbe.jsx` (×2, dev-only, MEH-4347) · `lib/panel-position.js` | cookie banner |
 | `reading-progress` | 1054 | 1 | `components/ReadingProgress.jsx` | the reading line on an article: above the header, under the navigation bar |
 | `nav-progress` | 1055 | 1 | `components/NavigationProgress.jsx` | top bar from a link click until the next page is on screen: above the header, below every sheet or modal |
-| `header` | 1050 | 6 | `components/Header.jsx` · `home/HomeHero.jsx` (docked searches) · `lib/panel-position.js` | global sticky header, **its own stacking context**. It carries no `transform` (MEH-4059); a sheet or menu that must cover the page is portalled out of it (`HeaderPointerEvents.test.jsx`). The assistant button lives in it at every width: no launcher floats in a corner, so a new one gets no tier here (`docs/DESIGN.md` «One place per button») |
+| `header` | 1050 | 6 | `components/Header.jsx` · `home/HomeHero.jsx` (docked searches) · `lib/panel-position.js` | global sticky header, **its own stacking context**. It carries no `transform` (MEH-4059); a sheet or menu that must cover the page is portalled out of it (`HeaderPointerEvents.test.jsx`). The assistant button lives in it at every width: no launcher floats in a corner, so a new one gets no tier here (`docs/DESIGN.md` "One place per button") |
 | `autocomplete` | 1010 | 3 | `components/AddressSearch.jsx` · `CitiesAutocomplete.jsx` · `CitySearch.jsx` | suggestion lists: above Leaflet panes (400), controls (1000) and attribution (1001); below the header |
 | `user-menu` | 1001 | 1 | `components/Header.jsx` | UserMenu dropdown — capped at the header's page-level tier |
 | `map-attribution` | 1001 | 1 | `app/globals.css` `.leaflet-control-attribution` | Leaflet attribution — see the MEH-1365 note below; do not touch |
@@ -126,7 +124,7 @@ phantom owner. Why a tier is where it is:
 | `row-menu` | 800 | 1 | `components/admin/AdminRowMenu.jsx` | admin table row menu |
 | `popover` | 800 | 2 | `components/ui/Popover.jsx` | Popover desktop panel (fixed and absolute forms) |
 | `map-sheet` | 600 | 1 | `components/MapBottomSheet.jsx` | map bottom sheet |
-| `sticky-bar` | 598 | 5 | `producer/[id]/components/StickyContactBar.jsx` · `components/RegistrationOverlays.jsx` · `components/public/OrderBar.jsx` · `home/HomeOrderAgain.jsx` | sticky contact bar — just under the sheet; the event / workshop sign-up bar (above the BottomNav pill by place, not by z); the order bar, which replaces the contact bar once a product is picked; the home page's «הזמנה פעילה» bar; `app/globals.css` lifts the cart above whichever of these shows |
+| `sticky-bar` | 598 | 5 | `producer/[id]/components/StickyContactBar.jsx` · `components/RegistrationOverlays.jsx` · `components/public/OrderBar.jsx` · `home/HomeOrderAgain.jsx` | sticky contact bar — just under the sheet; the event / workshop sign-up bar (above the BottomNav pill by place, not by z); the order bar, which replaces the contact bar once a product is picked; the home page's "הזמנה פעילה" bar; `app/globals.css` lifts the cart above whichever of these shows |
 | `map-picked-card` | 598 | 1 | `map/components/MobileSheetSelectedCard.jsx` | phone map: picked-business card above the sheet's top edge — under the sheet (600), above the markers (400) |
 | `orders-lists` | 9 | 1 | `components/dashboard/orders/OrdersBoard.jsx` | the orders screen's pinned lists, under the tabs |
 | `decor` | 1 | 4 | `PolicyNotice.jsx` · `about/AboutClient.jsx` · `about/process/AboutProcessClient.jsx` · `globals.css` (photo shade under business actions) | decorative overlay, or one step above a photo |

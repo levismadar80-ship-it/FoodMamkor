@@ -29,7 +29,6 @@ const NEXT_STEP = new Set([
   "app/[locale]/about/AboutClient.jsx", // photo credits, far below the first screen
   "app/[locale]/admin/producers/AdminViewLink.jsx",
   "app/[locale]/cart/CartBusinessCard.jsx",
-  "app/[locale]/order/[id]/OrderBusinessLinks.jsx",
   "app/[locale]/stories/[slug]/page.js",
   "components/public/RecipeDetail.jsx",
 ]);

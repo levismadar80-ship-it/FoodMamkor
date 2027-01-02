@@ -15,7 +15,9 @@ import AccountSheet from "@/components/AccountSheet";
 vi.mock("next-intl", () => ({
   useTranslations: () => (key) => key,
 }));
+vi.mock("@/components/WaitingOrdersCount", () => ({ default: () => null }));
 vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => "/",
   Link: ({ children, href, ...props }) => (
     <a href={href} {...props}>
       {children}
@@ -38,31 +40,22 @@ const renderSheet = () =>
   render(<AccountSheet open onClose={vi.fn()} user={user} logout={vi.fn()} />);
 
 describe("AccountSheet layer and surface", () => {
-  it("panel and scrim paint above the header, where the assistant button is", () => {
-    renderSheet();
-    const panel = screen.getByRole("dialog");
-    const scrim = panel.previousElementSibling;
-    const header = Number(Z.header);
-    expect(header).toBeGreaterThan(0); // control: the header token resolves
-    expect(zOf(scrim)).toBeGreaterThan(header);
-    expect(zOf(panel)).toBeGreaterThan(zOf(scrim));
-  });
-
   // 23/12: with the cookie question unanswered, the banner covered «התנתקות».
-  it("panel and scrim paint above the cookie banner", () => {
+  it("the window paints above the header and the cookie banner", () => {
     renderSheet();
-    const panel = screen.getByRole("dialog");
-    const banner = Number(Z["cookie-banner"]);
-    expect(banner).toBeGreaterThan(0); // control: the banner token resolves
-    expect(Number(Z["account-scrim"])).toBeGreaterThan(banner);
-    expect(zOf(panel)).toBeGreaterThan(banner);
-    expect(Number(Z["product-sheet"])).toBeGreaterThan(banner); // it covered the order button there
+    const overlay = screen.getByRole("presentation");
+    for (const below of ["header", "cookie-banner"]) {
+      expect(Number(Z[below])).toBeGreaterThan(0); // control: the token resolves
+      expect(zOf(overlay)).toBeGreaterThan(Number(Z[below]));
+    }
+    expect(overlay).toContainElement(screen.getByRole("dialog"));
+    expect(Number(Z["product-sheet"])).toBeGreaterThan(Number(Z["cookie-banner"])); // it covered the order button there
   });
 
-  it("panel is the site's light card, not the dark green surface", () => {
+  it("panel is the site's light surface, not the dark green one", () => {
     renderSheet();
     const panel = screen.getByRole("dialog");
-    expect(panel.classList.contains("bg-surface-card")).toBe(true);
+    expect(panel.classList.contains("bg-surface")).toBe(true);
     expect([...panel.classList].some((c) => c.startsWith("bg-green-9"))).toBe(false);
   });
 

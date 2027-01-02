@@ -217,22 +217,24 @@ export function rangeEnds(startIso, endIso) {
 /**
  * MEH-4012: when an order is handed over. A day order («השעה בתיאום») gets
  * its hour when the business confirms it; until then `open` is true and only
- * the day is known (the slot is the day's span, never shown as an hour).
- * @param {{ slot_start: string, slot_end: string, time_coordinated?: boolean, handover_start?: string | null, handover_end?: string | null }} order
+ * the day is known (the slot is the day's span, never shown as an hour). An
+ * hour that is only proposed is not agreed yet (MEH-4821); the proposal shows it.
+ * @param {{ status?: string, slot_start: string, slot_end: string, time_coordinated?: boolean, handover_start?: string | null, handover_end?: string | null }} order
  * @returns {{ start: string, end: string, open: boolean }}
  */
 export function handoverOf(order) {
+  const agreed = order.status === "change_proposed" ? null : order.handover_start;
   return {
-    start: order.handover_start ?? order.slot_start,
-    end: order.handover_end ?? order.slot_end,
-    open: Boolean(order.time_coordinated && !order.handover_start),
+    start: agreed ?? order.slot_start,
+    end: (agreed && order.handover_end) ?? order.slot_end,
+    open: Boolean(order.time_coordinated && !agreed),
   };
 }
 
 /**
  * An order that has a day and no hour to show: a parcel (MEH-4293; its slot is
  * the whole working day) or a day order whose hour is not agreed yet (MEH-4012).
- * @param {{ fulfilment?: string, slot_start: string, slot_end: string, time_coordinated?: boolean, handover_start?: string | null }} order
+ * @param {{ status?: string, fulfilment?: string, slot_start: string, slot_end: string, time_coordinated?: boolean, handover_start?: string | null }} order
  */
 export const hasNoHour = (order) => order.fulfilment === "shipping" || handoverOf(order).open;
 
@@ -377,9 +379,9 @@ async function allPages(query, maxPages = MAX_OPEN_PAGES) {
   return orders;
 }
 
-/** MEH-3964: the first page of orders waiting for an answer — the open board's one-request check. */
+/** MEH-3964: the first page of what waits for an answer (a new order, a request to move one), the open board's one-request check. */
 export async function loadPendingPage() {
-  return ordersPage({ status: "pending", limit: PAGE_LIMIT });
+  return ordersPage({ to_answer: true, limit: PAGE_LIMIT });
 }
 
 /**

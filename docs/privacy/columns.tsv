@@ -638,6 +638,7 @@ producer_locations.phone	business	a business's branch or pickup point
 producer_locations.pickup_days	business	a business's branch or pickup point
 producer_locations.pickup_note	business	a business's branch or pickup point
 producer_locations.place_features	business	a business's branch or pickup point
+producer_locations.private_pickup_address	business	a home business's pickup address, shown only to a buyer with a confirmed order
 producer_locations.producer_id	business	a business's branch or pickup point
 producer_locations.rescue_schedule	business	a business's branch or pickup point
 producer_locations.updated_at	business	a business's branch or pickup point
@@ -1583,3 +1584,10 @@ site_unanswered_topics_monthly.topic	not-personal	monthly count of a fixed topic
 site_unanswered_topics_monthly.asked	not-personal	monthly count of a fixed topic the chat could not answer about the site, no question text or person (MEH-4821)
 site_unanswered_topics_monthly.created_at	not-personal	monthly count of a fixed topic the chat could not answer about the site, no question text or person (MEH-4821)
 site_unanswered_topics_monthly.updated_at	not-personal	monthly count of a fixed topic the chat could not answer about the site, no question text or person (MEH-4821)
+product_orders.tracking_number	orders	the tracking number of the parcel sent to her, as the business wrote it (MEH-4467)
+product_orders.asked_slot_start	orders	the time she asks to move a confirmed order to (MEH-4467)
+product_orders.asked_slot_end	orders	the time she asks to move a confirmed order to (MEH-4467)
+product_orders.asked_address	orders	the address she asks to move a delivery to; cleared once the business answers (MEH-4467)
+product_orders.change_asked_at	orders	when she asked to move the order (MEH-4467)
+product_orders.change_accepted	orders	what the business answered to it (MEH-4467)
+product_orders.change_asks	orders	how many times she asked, to cap it (MEH-4467)

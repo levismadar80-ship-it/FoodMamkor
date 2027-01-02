@@ -6,7 +6,7 @@
 **This repo is public, so this file holds names and dates only** (Sapir
 30/12/2026). Which login holds an account, IDs, permissions, plans, balances and
 open items live in one place: `ACCESS.md` in the private Drive folder
-«מהמקור · מסמכים פרטיים», subfolder «3 · חשבונות וגישות». A fact is written in one
+"מהמקור · מסמכים פרטיים", subfolder "3 · חשבונות וגישות". A fact is written in one
 of the two, never in both. `scripts/checks/private-docs-guard.sh` checks this
 file for IDs and addresses.
 
@@ -72,7 +72,7 @@ GitHub Actions variables (Settings → Variables; not secret, set by hand). Held
 
 | Variable | Used for | Set |
 |---|---|---|
-| `CI_MODE` | `private` moves the jobs to the self-hosted runner (ci-and-merge.md «Two CI modes», MEH-3453) | unchecked |
+| `CI_MODE` | `private` moves the jobs to the self-hosted runner (ci-and-merge.md "Two CI modes", MEH-3453) | unchecked |
 | `BATCH_FULL_TESTS` | `off` keeps a merge-queue batch on the paths filter (`pr-checks.yml`, MEH-4467) | unchecked |
 | `RAILWAY_SERVICE_NAME` | The Railway service `deploy.yml` and `staging-smoke.yml` wait for; `FoodMamkor` when unset | unchecked |
 
@@ -161,7 +161,7 @@ workflow without an entry. `scripts/check_env_drift.sh` still checks only the
 ## 6. Quarterly review (≈15 minutes, Claude in Chrome)
 
 The prompt is in §6 of the Drive copy, because it compares that copy with the
-live settings pages. Every row checked gets today's date in its «Last checked»
+live settings pages. Every row checked gets today's date in its "Last checked"
 cell here; a row nobody could check keeps `unchecked`. Then Claude Code updates
 this file (a docs-only PR), including `Last reviewed:`.
 
@@ -201,12 +201,11 @@ When an item is renewed, change its date here in a docs-only PR.
 | `RESEND_API_KEY` (Railway; MEH-4132) | none (does not expire; can be revoked) | Sapir (resend.com → API Keys) | Create a key, replace it in Railway. `/api/health/email` answers `token_invalid` if it is revoked |
 | Fine-grained token `uptime-probe` (GitHub, for the Worker) | 2027-12-15 | Sapir | Regenerate, then replace the Worker's secret `GITHUB_TOKEN` (`infra/cloudflare/uptime-probe/README.md`) |
 | Meta business assets, re-check (MEH-3710) | 2027-03-16 | Claude (Chrome keeper) | Quarterly, with the §6 review: compare the Drive copy with the screen, then move this date three months on |
-| `SENTRY_RELEASE_READ_TOKEN` (§4) | none (Sentry shows «Expires: Never», 23/12/2026; it can be revoked) | Sapir | Only if it leaks: create a new token, replace the Actions secret, revoke the old one. A dead token opens an issue within the hour |
+| `SENTRY_RELEASE_READ_TOKEN` (§4) | none (Sentry shows "Expires: Never", 23/12/2026; it can be revoked) | Sapir | Only if it leaks: create a new token, replace the Actions secret, revoke the old one. A dead token opens an issue within the hour |
 | `META_PUBLISH_TOKEN` (Railway production; system-user token, 16/12/2026) | none (a system-user token does not expire; it can be revoked) | Sapir | Regenerate and replace it in Railway only if it leaks. Never put the value in the repo |
 | Anthropic plan credit, the site | 2026-12-29 | Sapir (claude.ai → Billing) | The site's AI fails open without it. Check the balance in the Console |
 | Anthropic plan credit, second account | 2027-01-16 | Sapir | See the Drive copy |
-| WhatsApp API version `v21.0` (`backend/app/config.py` `whatsapp_api_version`, and `WHATSAPP_API_VERSION` in Railway, which wins over it; production called `v21.0` on 30/12/2026 by its own log) | 2027-01-21 (from vendor calendars, 30/12/2026; Meta's own page was not reachable) | Claude | Move both to the version `services/social_publisher.py` uses, staging first, and the webhook version in the Meta App Dashboard, which is set apart; send one message of each kind on staging, then put the new version and its end date here. After the date Meta answers with the next version by itself |
-| Graph API version `v26.0` of the social posts (`services/social_publisher.py` `GRAPH`) | unknown: Meta had not set an end date for it (30/12/2026) | Claude | Read Meta's version table each quarter and write the date here once it exists |
+| Graph API version of every Meta call (WhatsApp sends, its probe, social posts): `GRAPH_VERSION` in `backend/app/services/whatsapp.py`, `v26.0` since MEH-4467 (01/01/2027). Production asks `v21.0` (Railway `WHATSAPP_API_VERSION`, no longer read) until the first release that carries the change | 2027-01-21: `v21.0` ends (vendor calendars, 30/12/2026), so that release goes out before it. `v26.0` has no end date yet (Meta, 30/12/2026) | Claude | Before the release: one message of each kind on staging, and the webhook version in the Meta App Dashboard, which is set apart. After it: `/health/whatsapp` answers `ok` without `version_moved`. Each quarter read Meta's version table and write `v26.0`'s end date here; the weekly `scripts/ops/graph_version_behind.py` warns when it is four versions behind |
 | Gemini model `gemini-2.5-flash-lite` (`services/ai_visibility_runner.py`, the AI-visibility test an admin starts) | no date announced (Google's deprecations page, read 01/01/2027) | Claude | The one Flash model whose free tier still has Google Search (500 a day). Open only to keys that used Gemini 2.5 before. When Google sets a date: no newer model has free Google Search, so the Gemini half needs another free way or stays off (the check stays free) |
 | Gemini model `gemini-embedding-001` (`services/semantic_search.py`, search by meaning) | 2028-05-14 (the earliest date, from vendor calendars, 30/12/2026) | Claude | Move `MODEL` to `gemini-embedding-2` and rebuild every stored embedding; the two do not mix |
 | Claude model `claude-haiku-5-5` (`AI_FAST_MODEL` in `config.py`) | 2027-10-07 (the earliest date, platform.claude.com model deprecations, 30/12/2026) | Claude | Anthropic gives at least 60 days' notice; move to the replacement it names. A retired model answers 404 and the AI features fail open |
@@ -219,7 +218,7 @@ When an item is renewed, change its date here in a docs-only PR.
 | Python 3.12 (`Dockerfile`, workflows) | 2028-10-31 (PEP 693: October 2028) | Claude | Move the Dockerfile and workflows together |
 <!-- expiry-register:end -->
 
-## 10. How this file stays current (20/12/2026, Sapir: «שנהיה בבקרה על זה»)
+## 10. How this file stays current (20/12/2026, Sapir: "שנהיה בבקרה על זה")
 
 Three layers, all free. Same idea as GitLab's single `tech_stack.yml` and a
 quarterly access review: one list, a machine check where the code can see the
@@ -228,11 +227,11 @@ thing, a person where it cannot.
 | Layer | What it catches | Where |
 |---|---|---|
 | **PR guard** (blocking) | A workflow that reads a GitHub secret or variable, a new Worker under `infra/cloudflare/` or a secret or binding it reads, a new `infra/apps-script/*.gs` or a Script property it reads, or a vendor config file (Mergify, Dependabot, Vercel, Sentry …) with no entry in a table row here; and a §4 secret row that no workflow reads any more | `scripts/checks/access-register-guard.sh` (Repo guards). It prints the file and line and the name to add |
-| **Weekly issue** (warning) | A row in §2 or §5 whose «Last checked» is `unchecked` or older than 120 days | `scripts/checks/access-staleness.sh`: on the Monday run of `recurring-checks.yml` it prints WARNING, and the job files it in the issue «בדיקה שבועית: אזהרות בריפו». On a PR it only prints counts |
+| **Weekly issue** (warning) | A row in §2 or §5 whose "Last checked" is `unchecked` or older than 120 days | `scripts/checks/access-staleness.sh`: on the Monday run of `recurring-checks.yml` it prints WARNING, and the job files it in the issue "בדיקה שבועית: אזהרות בריפו". On a PR it only prints counts |
 | **Quarterly review** (person + Claude in Chrome) | What leaves no trace in the repo: an app installed by hand, a connector, a collaborator, a token | §6 |
 
 **When you add something** (a session or Sapir by hand): add its row the same
-day, in the section it belongs to, with the date in «Last checked». Names only,
+day, in the section it belongs to, with the date in "Last checked". Names only,
 never a value. Details (which login, IDs, scopes, plan, balance) go in the Drive
 copy, never here. A secret's value lives in the platform that uses it, nowhere
 else (OWASP Secrets Management Cheat Sheet).

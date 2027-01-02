@@ -40,6 +40,7 @@ from app.utils.clock import utc_now
 from tests import test_meh3933_order_repeats as repeats
 from tests import test_meh4390_custom_requests as custom_route
 from tests._test_meh3263_order_route__common import flag_on, send, sent  # noqa: F401
+from tests._test_order_messages__common import order_messages_on  # noqa: F401 — fixture
 from tests.conftest import make_user
 from tests.test_meh3263_order_route import Shop
 from tests.test_meh3296_order_notifications import due_order, owe_now
@@ -65,6 +66,11 @@ WAYS = {
 CUSTOM = {"is_custom": True, "guests": 12, "note": "A cake", "time_coordinated": True}
 # Every email of one order to its buyer, with the status it goes out in.
 TO_BUYER = {**BUYER, "review_request": "handed"}
+
+
+@pytest.fixture(autouse=True)
+def _all_on(order_messages_on):  # noqa: F811
+    """Also the messages whose switch is off (MEH-4467): their texts hold too."""
 
 
 @pytest.fixture
@@ -111,10 +117,16 @@ def _email(db, mail, order, kind):
     mail.clear()
     if kind == "buyer_thanks":  # MEH-4867: not sent once the thank-you is erased
         order.thanked_at = order.thanked_at or utc_now()
+    if kind == "answered_email":
+        order.change_accepted = True
     if kind == "late_email":  # MEH-4035: an hour later than it was
         order.late_from_start = order.slot_start
         order.handover_start = order.slot_start + timedelta(hours=1)
         order.handover_end = order.slot_end + timedelta(hours=1)
+    if kind == "items_removed":  # none left off: nothing to tell (MEH-4467)
+        order.removed_items = [
+            {"name": "Challah", "variant_name": None, "qty": 1, "price_unit": "unit"}
+        ]
     db.commit()
     row = owe_now(db, order, kind, "email")
     outbox.dispatch_due(db)
@@ -250,6 +262,8 @@ def test_the_business_reads_hebrew_about_an_english_order(db, mail, kind):
     """The same email, to the letter, as for an order from the Hebrew site."""
     # MEH-4467: this email goes only while she still can't come.
     cant = {"arrival_cant_at": utc_now()} if kind == "buyer_cant_come" else {}
+    if kind == "change_asked":  # MEH-4467: it goes only while the request waits
+        cant = {"change_asked_at": utc_now(), "asked_address": "הרצל 5"}
     order = _order(db, BUSINESS[kind], **cant)
     english_order = _email(db, mail, order, kind)
     order.buyer_locale = None
@@ -308,12 +322,21 @@ def test_no_buyer_text_is_missing(locale):
         "BUSINESS_SUBJECT",
         "MARK_REMINDER_SUBJECT",
         "MARK_REMINDER_BODY",
+        # MEH-4467: the buyer's request to move an order; the business reads it.
+        "ASKED_DAY",
+        "ASKED_ADDRESS",
+        "ASKED_SHIP_ADDRESS",
+        "CHANGE_ASKED_SUBJECT",
+        "CHANGE_ASKED_BODY",
+        "CHANGE_ASKED_ADDRESS_LINE",
         "REPEAT_PRICE_BUSINESS",
         "REPEAT_PRICE_WHY_WAITING",
         "CUSTOM_NEW_SUBJECT",
         "CUSTOM_NEW_BODY",
         "CUSTOM_WAITING_SUBJECT",
         "CUSTOM_WAITING_BODY",
+        # The note of an edit in the order's history, which the business reads.
+        "PRICE_CHANGED_NOTE",
         # Numbers and separators, with no words in them.
         "GRAMS_PER_STEP",
         "GRAMS_PER_KG",

@@ -362,6 +362,7 @@ files = [
     "app/services/email_layout.py",
     "app/site_pages.py",
     "app/services/chat_site_knowledge.py",
+    "app/services/chat_page_subject.py",
     "app/allergens.py",
     "app/diet_tags.py",  # MEH-4237
     "app/services/product_tags.py",  # MEH-4237
@@ -604,6 +605,7 @@ files = [
     "app/services/signup_fill_digest.py",
     "app/services/password_policy.py",
     "app/services/pending_nudge.py",
+    "app/services/people_count_alert.py",
     "app/services/phone_reverify.py",
     "app/services/producer_approval.py",
     "app/services/producer_duplicates.py",

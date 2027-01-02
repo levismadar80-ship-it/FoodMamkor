@@ -175,7 +175,7 @@ Add a parallel `staging` environment that deploys from the `staging` branch.
    | `WHATSAPP_PHONE_NUMBER_ID` | Phone Number ID from Meta WhatsApp Manager (see HANDOFF.md → "WhatsApp Cloud API"). Use staging value or leave unset to skip WhatsApp sends on staging. Outside production the backend sends WhatsApp only to `ADMIN_WHATSAPP_TO` and `OTP_TEST_NUMBERS` whatever is configured here (MEH-3402); prefer Meta's free test number for staging (MEH-3405). And even to those numbers, a template whose Meta-registered text links to `mehamakor.co.il` is not sent outside production (MEH-3414 — the link would open production); only templates marked `sends_outside_production` (today: the OTP) go. The matching email still arrives, with staging's own link. Replaces `TWILIO_WHATSAPP_FROM` (MEH-508). |
    | `WHATSAPP_ACCESS_TOKEN` | Never-expiring System User token from Meta Business Suite. Store in Railway variables, never in `.env` files. |
    | `WHATSAPP_BUSINESS_ID` | WhatsApp Business Account ID (WABA). |
-   | `WHATSAPP_API_VERSION` | `v21.0` (hardcoded fallback; override only to pin a different Graph version). |
+   | `WHATSAPP_API_VERSION` | Not read since MEH-4467 (01/01/2027). The Graph version of every Meta call is `GRAPH_VERSION` in `backend/app/services/whatsapp.py`; change it there, in a PR. |
    | `OTP_TEST_NUMBERS` | **Staging only, optional.** Comma-separated `producer.phone` values (exact match) that receive a fixed OTP instead of a WhatsApp send; also the only numbers, with `ADMIN_WHATSAPP_TO`, that any WhatsApp from staging may reach (MEH-3402 — digits compared, `0…` = `972…`), so a harness can pass the `phone_verified` gate (MEH-2231). Empty = feature OFF. Refused outright when `ENV=production`, and on a remote DB host unless `RAILWAY_ENVIRONMENT=staging` — set the values in Railway variables, never in a committed file. |
    | `OTP_TEST_CODE` | Exactly 6 digits; the fixed code handed to the numbers above. Anything else turns the feature OFF rather than half-on. Every issue is logged at WARNING with the producer id (never the phone or the code). |
    | `GOOGLE_CLIENT_ID` / `APPLE_CLIENT_ID` | Same client IDs, but add `staging.mehamakor.co.il` to the OAuth app's authorized origins/redirect URIs in the Google + Apple consoles first. |
@@ -207,7 +207,7 @@ Steps:
      (MEH-4467): a short address for business owners. The app itself answers it
      (`frontend/lib/business-host.js`, called from `frontend/middleware.js`):
      `/` → 307 to `/join`, any other page path → 307 to the same path on
-     `mehamakor.co.il`. Its CNAME goes in Cloudflare as «DNS only». Add both
+     `mehamakor.co.il`. Its CNAME goes in Cloudflare as "DNS only". Add both
      only after the code is on production; before that the host would show a
      second copy of the site. To undo: remove the DNS record.
    - `admin.mehamakor.co.il` → **Production**, the same way (MEH-4467). It serves
@@ -215,9 +215,9 @@ Steps:
      the main domain (`frontend/lib/admin-host.js`). The order matters, because a
      step skipped can lock the admin out:
      1. The code is on production.
-     2. Cloudflare CNAME «DNS only» + the Vercel domain.
-     3. `https://admin.mehamakor.co.il` is added in the Google client («Authorized
-        JavaScript origins»), as a referrer of the Google Maps browser key (without
+     2. Cloudflare CNAME "DNS only" + the Vercel domain.
+     3. `https://admin.mehamakor.co.il` is added in the Google client ("Authorized
+        JavaScript origins"), as a referrer of the Google Maps browser key (without
         it the address field shows no suggestions there) and, if Apple sign-in is
         on, in the Apple Services ID. `NEXT_PUBLIC_APPLE_REDIRECT_URI`, when set, is
         one address, so Apple sign-in may work only on the main domain.
@@ -358,8 +358,8 @@ app, mode `exempt`; no person is on the list. Nobody recorded who added it or wh
 
 - **What it does.** Only Mergify can move `staging`, so every PR passes the
   queue's full E2E on the current tip. A direct merge (`PUT pulls/N/merge`,
-  GitHub auto-merge, the green button) answers 405 «Cannot update this
-  protected ref». The way in is the `merge-queue` label.
+  GitHub auto-merge, the green button) answers 405 "Cannot update this
+  protected ref". The way in is the `merge-queue` label.
 - **Keep it on.** It is the setup Mergify documents for a queue-only branch
   (docs.mergify.com/merge-queue/github-rulesets). Do not add a person or role to
   the bypass list: the threads work through the owner's GitHub account, so they
@@ -370,7 +370,7 @@ app, mode `exempt`; no person is on the list. Nobody recorded who added it or wh
   skips no test: the draft still needs `CI gate`, `Deploy gate` and `E2E gate`
   green.
 - **After the fix merged.** Staging's own run takes about 35 minutes. Since
-  30/12/2026 (Sapir's card «כן, לבדוק מראש») PRs are tested in that time:
+  30/12/2026 (Sapir's card "כן, לבדוק מראש") PRs are tested in that time:
   `Staging health` is `pending` while a newer staging run is going with no failed
   job, and the queue takes such a PR. A batch reads `pending`, never `failure`, on
   a red staging, so it waits and is not thrown out. Only `success` merges
@@ -612,9 +612,9 @@ Both Places keys — the browser's `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` (address
 autocomplete in registration and the dashboard) and the server's
 `GOOGLE_PLACES_API_KEY` (the Google-rating line, MEH-1490) — live in ONE Google
 Cloud project, **`mehamakor`** (project number `591935721343`, the same one
-that holds the «Sign in with Google» OAuth client), on the billing account
-**«Mehamkor»**. Look it up by that id, never by name: the same Google login
-also owns several projects called «My First Project», and one of them holds
+that holds the "Sign in with Google" OAuth client), on the billing account
+**"Mehamkor"**. Look it up by that id, never by name: the same Google login
+also owns several projects called "My First Project", and one of them holds
 a key named `mehamakor-backend-places` on an ended free trial. That key was
 put in Railway on 20/11/2026 and turned `/api/health/places` red within a
 minute (MEH-3517). When that
@@ -623,7 +623,7 @@ account stops (trial ended, card declined, budget cap), **every** lookup answers
 
 **What breaks, measured 28/10/2026:** address search returns no suggestions;
 a business that gave only a town used to get no coordinates at all, so
-«שליחה לבדיקה» stayed locked for every new registration. MEH-2480 made the
+"שליחה לבדיקה" stayed locked for every new registration. MEH-2480 made the
 town's seeded centre an acceptable approximate point, so registration survives
 a Google outage — but address search itself is still Google's.
 
@@ -638,7 +638,7 @@ a Google outage — but address search itself is still Google's.
 2. [Billing overview](https://console.cloud.google.com/billing) — is the
    account active, and is the project linked to it?
 3. [Places API (New)](https://console.cloud.google.com/apis/library/places-backend.googleapis.com)
-   — «API enabled».
+   — "API enabled".
 4. [Credentials](https://console.cloud.google.com/apis/credentials) → the key →
    *API restrictions* must list Places API (New); *Website restrictions* on the
    browser key must cover `mehamakor.co.il/*` and `staging.mehamakor.co.il/*`.
@@ -670,7 +670,7 @@ AI fails open: chat, moderation, bio writing, menu reading and risk scoring go "
 WhatsApp and email fail open: a dead key makes `send_*` return False and log an ERROR, and no business is told its order never arrived. `GET /api/health/whatsapp` reads our own phone-number object from Graph (`?fields=id`), and `GET /api/health/email` lists Resend domains. Neither sends anything. Each is cached 10 minutes per process, and a failure goes to Sentry once per code.
 
 - `200 {"status":"ok"}` — the key works. `200 {"status":"disabled"}` — not configured, outside production only.
-- `200 code=version_moved` (WhatsApp only) — Meta retired the version in `WHATSAPP_API_VERSION` and answers with `served`. Messages still go out. Move the variable to a current version and test a send.
+- `200 code=version_moved` (WhatsApp only) — Meta answered with `served`, not the `GRAPH_VERSION` we ask (`backend/app/services/whatsapp.py`). Messages still go out. Move `GRAPH_VERSION` to a current version in a PR, send one message of each kind on staging, then release.
 - `503 code=missing_config` — production is missing `WHATSAPP_PHONE_NUMBER_ID` / `WHATSAPP_ACCESS_TOKEN`, or `RESEND_API_KEY`. Set it in Railway.
 - `503 code=token_invalid` — the token expired or was revoked (Graph code 190; Resend 401/403). Issue a new system-user token in Meta Business Manager, or a new Resend key, and replace it in Railway.
 - `503 code=graph_<n>` / `http_<n>` / `graph_unknown` / `not_json` / an exception name — the provider answered something else, or did not answer. Check status.fb.com or resend-status.com first.
@@ -728,7 +728,7 @@ python scripts/check_api_contract.py --probe "$BACKEND"
    only runs on push to the protected branches) or `success` (since the
    change of 26/12/2026: every service is up on that commit)?
 4. If it is red, its log names the service and the reason. Railway → the
-   service → Ctrl+K → «Deploy Latest Commit» deploys the branch by hand.
+   service → Ctrl+K → "Deploy Latest Commit" deploys the branch by hand.
 5. See `docs/INCIDENTS/2026-04-staging-deploy-drift.md` for a full
    diagnostic walkthrough.
 
@@ -741,8 +741,8 @@ Moved to [docs/RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) on 2026-11-07 (MEH-
 
 ## Testing workflow — Vercel preview URLs
 
-> **14/11/2026 (MEH-3151): nobody tests by hand.** Sapir's decision: «לא עושים
-> בדיקות ידניות יותר». Everything below that once said "the user tests on a
+> **14/11/2026 (MEH-3151): nobody tests by hand.** Sapir's decision: "לא עושים
+> בדיקות ידניות יותר". Everything below that once said "the user tests on a
 > phone" is done by the thread: screenshots of the preview at 390×844 WebKit +
 > 1280 Chromium that the thread reads itself (workflow rule 38), 375/1440 linked from
 > the PR, never committed (rule 23, MEH-3534), and the release-time rows in
@@ -845,7 +845,7 @@ service that got none is told to deploy exactly that commit
 last deployment, so the old commit: that is why the step before 26/12/2026 did
 not help. If the branch has moved on, nothing is asked: an older commit never
 replaces a newer one. By hand, the same is Railway → the service → Ctrl+K →
-«Deploy Latest Commit». Two jobs, gated by branch: production and staging each
+"Deploy Latest Commit". Two jobs, gated by branch: production and staging each
 have **their own environment-scoped Railway token** (`RAILWAY_PRODUCTION_TOKEN`
 and `RAILWAY_STAGING_TOKEN`). This workflow does **not** touch Vercel.
 
@@ -1001,7 +1001,7 @@ on each job.
   name, Railway outage, network failure) is tried again for up to eight
   minutes. A service that is still not up on the commit by then, or whose build
   failed, ends the job red with the reason. Re-running does not rebuild a
-  failed build: fix it and use «Deploy Latest Commit», or push the fix.
+  failed build: fix it and use "Deploy Latest Commit", or push the fix.
 - **Branch gating.** Each job has an `if: github.ref == 'refs/heads/<branch>'`
   guard. A push to `main` runs only the production job; a push to
   `staging` runs only the staging job. The other job is skipped — no
@@ -1030,7 +1030,7 @@ on each job.
   back-to-back same-branch deploys now queue serially instead of
   cancelling the in-flight one.
 - **No manual trigger.** "Run workflow" skips both deploy jobs: they run only
-  on a push. To deploy by hand use «Deploy Latest Commit» in Railway, or
+  on a push. To deploy by hand use "Deploy Latest Commit" in Railway, or
   re-run the job of the push itself.
 - **`--yes` flag** is passed to `railway redeploy` to skip the
   interactive confirmation prompt. Without it the CLI hangs in CI
@@ -1123,7 +1123,7 @@ as `localhost` and passes the host check — never point a local
 `DATABASE_URL` at a tunnel and run this.
 
 The last step copies the published businesses from the live site's public pages
-(docs/SEED_COVERAGE.md «Copies of the published businesses»). When the live site
+(docs/SEED_COVERAGE.md "Copies of the published businesses"). When the live site
 does not answer, the reset still ends well, with the demo businesses alone.
 
 Before the first `--confirm`, take a backup of staging (`docs/BACKUPS.md`).
@@ -1462,7 +1462,7 @@ with no `options` of its own: `alembic/env.py` sends `-c lock_timeout=5s`
 refuse. **A boot can now fail with `canceling statement due to lock timeout`**:
 a migration waited more than 5 s for a table lock. Railway keeps the previous
 deployment serving and retries the boot (`.railway/railway.ts`, up to 10 times); the
-fix for a revision that must wait is in docs/MIGRATIONS.md «נעילות». The SQL for the role is printed by
+fix for a revision that must wait is in docs/MIGRATIONS.md "נעילות". The SQL for the role is printed by
 `python backend/scripts/app_runtime_role.py`; `tests/test_meh3307_app_runtime_role.py`
 runs that same SQL on a database migrated to head and checks that the role
 writes rows and that every kind of DDL is refused.

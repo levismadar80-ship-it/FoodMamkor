@@ -271,6 +271,22 @@
     "nav.cart_items": {
       "text": "{count, plural, one {, פריט אחד} two {, שני פריטים} other {, # פריטים}}",
       "approved": "#7802: spoken count of the cart, generic UI copy (Sapir 09/12)"
+    },
+    "nav.to_site": {
+      "text": "מעבר לאתר",
+      "approved": "Sapir 02/01/2027, on a card with the picture that shows it: «1. בשורה אחת עם הכפתורים»"
+    },
+    "nav.to_dashboard": {
+      "text": "ניהול העסק",
+      "approved": "Sapir 02/01/2027, on a card: «ניהול העסק»"
+    },
+    "nav.brand_dashboard_aria": {
+      "text": "מהמקור: ניהול העסק",
+      "approved": "not asked word for word: read only by a screen reader, built from «ניהול העסק», which Sapir picked on a card 02/01/2027"
+    },
+    "nav.orders_waiting": {
+      "text": "{count, plural, one {הזמנה אחת ממתינה} two {שתי הזמנות ממתינות} other {# הזמנות ממתינות}}",
+      "approved": "not asked word for word: read only by a screen reader beside the number, added 02/01/2027"
     }
   },
   "footerOrder": [
