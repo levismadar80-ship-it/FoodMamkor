@@ -148,7 +148,7 @@ OrderWindowIn	weekday,start_time,end_time	held	tests/test_meh3262_order_windows.
 OrderWindowIn	fulfilment	held	tests/test_meh3970_delivery_needs_fee.py::test_delivery_switched_off_offers_pickup_only	
 OrderWindowIn	location_id	held	tests/test_meh4180_slot_places.py::test_a_point_with_no_slot_at_that_hour_is_refused	
 OrderWindowIn	zone_name	held	tests/test_order_cutoffs.py::test_a_zone_with_its_own_hours_closes_at_its_cutoff	
-PrepDoneIn	day	internal	-	the day of a line the business marked as ready on its own prep list
+PrepDoneIn	day,key,qty	internal	-	a line the business marked as ready on its own prep list, its day and how many
 PunchCardIn	active,needed	held	tests/test_punch_card.py::test_one_stamp_a_day_from_the_day_it_was_switched_on	
 PunchCardIn	reward	held	tests/test_punch_card.py::test_a_full_card_keeps_the_gift_it_was_promised	the business sees a gift is owed on the order itself (OrderPunchGift.jsx)
 ExperienceUpdate	title,description,category,city,address,image_url,lat,lng,location_type,duration_minutes,requirements,included,allergens	text	-	what the workshop is and where
