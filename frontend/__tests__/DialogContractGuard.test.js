@@ -204,3 +204,64 @@ describe("MEH-3096 — centred modals use ui/Dialog", () => {
     expect(offenders).toEqual([]);
   }, 60_000); // walks every file in app/ + components/; timed out at 5 s on a loaded CI shard
 });
+
+/**
+ * MEH-4821 (Sapir 2/1/2027): on a phone a window opens from the bottom, and nine
+ * of them drew it by hand: three grounds, two corner sizes, some floating, and
+ * six that did not close on a pull. The guard above let them through: it looks
+ * for a box in the middle. A new one is <Dialog mobileSheet>.
+ * Cannot see: a panel placed by a class built in another file.
+ */
+const MOVES_TO_DIALOG = [
+  "app/[locale]/favorites/FavoritesClient.jsx",
+  "app/[locale]/producer/[id]/components/ProducerHeader.jsx",
+  "components/ChatWidget.jsx",
+  "components/FilterSheet.jsx",
+  "components/LocationModal.jsx",
+  "components/owner-assistant/OwnerAssistantPanel.jsx",
+  "components/public/ProductSheet.jsx",
+];
+const BOTTOM_OWNERS = {
+  "components/ui/Dialog.jsx": "the shell itself",
+  "components/ui/Popover.jsx": "the bubble, which is a sheet on a phone",
+  "components/MapBottomSheet.jsx": "the map's list: part of the page, with three heights",
+};
+
+/** Lines that draw a panel on the bottom edge: a class string, or an inline style with `bottom`. */
+export function bottomWindows(src) {
+  const hits = [];
+  src.split("\n").forEach((line, i) => {
+    if (/^\s*(\*|\/\/|\/\*|\{\/\*)/.test(line)) return;
+    for (const m of line.matchAll(/["'`]([^"'`]*)["'`]/g)) {
+      const has = (re) => m[1].split(/\s+/).some((c) => re.test(c));
+      if (!has(/^fixed$/)) continue;
+      const onEdge = has(/^-?bottom-/) && has(/^inset-x-/);
+      const panel = has(/^(enter-(sheet|popover)|rounded-t-|max-h-)/);
+      if ((onEdge && panel) || (has(/^inset-0$/) && has(/^items-end$/))) hits.push(i + 1);
+    }
+    if (/position: ["']fixed["']/.test(line) && /role="dialog"/.test(src) && /\bbottom:/.test(src)) hits.push(i + 1);
+  });
+  return hits;
+}
+
+describe("MEH-4821 — a phone window opens from ui/Dialog mobileSheet", () => {
+  it("self-test", () => {
+    // the account sheet, the alerts panel and the product sheet as they were on 2/1/2027
+    expect(bottomWindows('<div className="vv-pin enter-popover fixed inset-x-4 bottom-[calc(1px)] z-modal rounded-xl">')).toEqual([1]);
+    expect(bottomWindows('<div className="fixed inset-x-0 bottom-0 rounded-t-xl bg-background">')).toEqual([1]);
+    expect(bottomWindows('<div className="fixed inset-0 flex items-end justify-center">')).toEqual([1]);
+    expect(bottomWindows('const s = {\n position: "fixed",\n bottom: 0 };\n<div role="dialog" style={s} />')).toEqual([2]);
+    // a bar is not a window, and a box in the middle is the guard above
+    expect(bottomWindows('<div className="fixed bottom-0 inset-x-0 flex justify-center">')).toEqual([]);
+    expect(bottomWindows('<div className="fixed inset-0 flex items-center">')).toEqual([]);
+  });
+
+  it("no new one, and a file that moved leaves the list", () => {
+    const found = ["app", "components"]
+      .flatMap((d) => walk(path.join(ROOT, d)))
+      .filter((f) => bottomWindows(fs.readFileSync(f, "utf8")).length > 0)
+      .map((f) => path.relative(ROOT, f).split(path.sep).join("/"))
+      .sort();
+    expect(found).toEqual([...MOVES_TO_DIALOG, ...Object.keys(BOTTOM_OWNERS)].sort());
+  }, 60_000);
+});

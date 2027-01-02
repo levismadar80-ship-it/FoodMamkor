@@ -69,9 +69,6 @@
           "file": "frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx"
         },
         {
-          "file": "frontend/components/AccountSheet.jsx"
-        },
-        {
           "file": "frontend/components/FilterSheet.jsx"
         },
         {

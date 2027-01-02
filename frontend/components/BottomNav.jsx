@@ -22,7 +22,7 @@ import { User } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth-context";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 import { useTranslations } from "next-intl";
-import AccountSheet from "@/components/AccountSheet";
+import AccountSheet from "@/components/AccountSheetLazy";
 import { itemsForSurface } from "@/lib/nav-registry";
 import { useMainLinks } from "@/lib/use-main-links";
 import { useFill, useFingerMark, useTappedPlace } from "@/lib/use-bar-mark";
@@ -34,7 +34,6 @@ import BottomNavCart from "@/components/BottomNavCart"; // MEH-4821
 import FloatingShape from "@/components/ui/FloatingShadow";
 import Pressable from "@/components/ui/Pressable";
 
-// Loaded for an owner only: it brings the orders client with it.
 
 // MEH-2490: what the routes with a nav of their own (lib/bottom-nav-routes.js) publish instead of removing the var.
 const NO_PILL_CLEARANCE = "calc(env(safe-area-inset-bottom, 0px) + 12px)";

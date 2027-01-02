@@ -17,7 +17,7 @@ import { useCallback, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 
-import AccountSheet from "@/components/AccountSheet";
+import AccountSheet from "@/components/AccountSheetLazy";
 import Avatar from "@/components/ui/Avatar";
 import Pressable from "@/components/ui/Pressable";
 

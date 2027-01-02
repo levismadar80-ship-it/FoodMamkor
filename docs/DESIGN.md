@@ -1881,9 +1881,20 @@ second overlay in a file whose first one has it.
 `md` / `lg` widths, `max-h-[90dvh]` scroll), the focus contract above, a body
 scroll lock, backdrop + Escape dismiss unless `dismissible={false}` (pass it
 while a request is in flight), and `as="form"` for a dialog that submits. The
-guard fails on a new hand-built centred overlay; Lightbox and the phone bottom
-sheets stay on their own shell, with the reason in `OVERLAY_OWNERS`. The
+guard fails on a new hand-built centred overlay, Lightbox aside. The
 sign-in prompt passes `interrupt`: drawn on `<body>`, above an ordinary dialog.
+
+**A window on a phone opens from the bottom, in the same shell (Sapir 2/1/2027).**
+`<Dialog mobileSheet>`: on the bottom edge and the full width, `rounded-t-xl`,
+`bg-surface`, a handle that pulls it closed, and the X of `ui/WindowHead`. None
+floats, and none draws its own ground or corners. The guard fails on a new
+bottom panel drawn by hand; `MOVES_TO_DIALOG` lists the older ones and only gets
+shorter. The map's list is part of the page and stays as it is.
+
+**Menu rows (Sapir 2/1/2027).** Every row of a menu is `ui/MenuRow` in a
+`MenuList`: 52px, 16px text, a green icon, a count when something waits, and a
+caret on a row that opens a page. The way to the business is such a row, first,
+and not a framed button among lines.
 
 **A dialog does not open a dialog (27/12/2026).** The smaller step happens inside
 the open one: a field, a row that opens, or a second view with a way back. Four

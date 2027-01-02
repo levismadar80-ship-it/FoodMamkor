@@ -90,13 +90,13 @@ describe("AccountSheet", () => {
   });
 
   // MEH-4821: a dir="rtl" of its own mirrored the whole sheet on /en.
-  it("takes its direction from the page, and points the business arrow outward there", () => {
+  it("takes its direction from the page, and its arrows point onward there", () => {
     render(<div dir="ltr" data-testid="page"><AccountSheet {...baseProps()} /></div>);
     const sheet = screen.getByRole("dialog");
     const nearestDir = queryAllByAttribute("dir", document.body, /^/).filter((el) => el.contains(sheet)).at(-1);
     expect(nearestDir).toBe(screen.getByTestId("page"));
     const business = screen.getByRole("link", { name: "account.sheet.biz_cta" });
-    expect(queryAllByAttribute("class", business, /(^| )ltr:-scale-x-100( |$)/)).toHaveLength(1);
+    expect(queryAllByAttribute("class", business, /(^| )ltr:rotate-180( |$)/)).toHaveLength(1);
   });
 
   it("guest state: shows the login row and hides logout", () => {
@@ -222,7 +222,7 @@ describe("AccountSheet", () => {
     rerender(<AccountSheet {...baseProps()} user={{ name: "דנה", role: "consumer" }} />);
     const consumer = screen.getByRole("link", { name: "account.sheet.add_business" });
     expect(consumer).toHaveAttribute("href", "/register/producer");
-    expect(consumer.querySelectorAll("svg")).toHaveLength(1);
+    expect(consumer.querySelectorAll("svg")).toHaveLength(2);
   });
 
   const linkPaths = () => screen.getAllByRole("link").map((el) => el.getAttribute("href"));
@@ -272,12 +272,31 @@ describe("AccountSheet", () => {
   it("scrim click closes the sheet", () => {
     const onClose = vi.fn();
     render(<AccountSheet {...baseProps()} onClose={onClose} />);
-    // MEH-3271: the visible ✕ carries the same label; the scrim is the
-    // first of the two in DOM order.
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "nav.menu_close" })[0],
-    );
+    fireEvent.click(screen.getByRole("presentation"));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Sapir 2/1/2027: a framed button among plain lines looked like a fault.
+describe("AccountSheet is one window and one kind of row (MEH-4821)", () => {
+  const looksOf = (user) => {
+    const view = render(<AccountSheet {...baseProps()} user={user} />);
+    const looks = screen.getAllByRole("link").map((el) => el.className);
+    view.unmount();
+    return looks;
+  };
+  it.each([
+    ["a guest", null],
+    ["a customer", { name: "דנה", role: "consumer" }],
+    ["an owner", { name: "דנה", role: "producer", producer_id: "p1", producer_status: "approved" }],
+  ])("%s: every link is drawn the same", (_, user) => {
+    const looks = looksOf(user);
+    expect(looks.length).toBeGreaterThan(1);
+    expect(new Set(looks).size).toBe(1);
+  });
+  it("opens from the bottom edge, with the handle every phone sheet has", () => {
+    render(<AccountSheet {...baseProps()} />);
+    expect(screen.getByTestId("dialog-sheet-handle")).toBeInTheDocument();
   });
 });
 

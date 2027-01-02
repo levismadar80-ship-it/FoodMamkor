@@ -12,9 +12,13 @@ const CHROME = [
   "components/BottomNav.jsx",
   "components/Footer.jsx",
   "components/AccountSheet.jsx",
+  "components/ui/MenuRow.jsx", // draws the account sheet's links
   "components/DashboardFooter.jsx",
   "components/CookieBanner.jsx",
 ];
+
+// Draws no link of its own: its rows are ui/MenuRow.
+const NO_LINK_OF_ITS_OWN = ["components/AccountSheet.jsx"];
 
 const NEXT_LINK = /from\s+["']next\/link["']/;
 const INTL_LINK = /import\s*\{[^}]*\bLink\b[^}]*\}\s*from\s+["']@\/i18n\/navigation["']/;
@@ -29,7 +33,8 @@ describe("MEH-2578 chrome links keep the /en prefix", () => {
       expect(src()).not.toMatch(NEXT_LINK);
     });
     it(`${rel} imports Link from @/i18n/navigation`, () => {
-      expect(src()).toMatch(INTL_LINK);
+      if (NO_LINK_OF_ITS_OWN.includes(rel)) expect(src()).not.toMatch(/<(Link|a)\b/);
+      else expect(src()).toMatch(INTL_LINK);
     });
     // A router.push("/x") from next/navigation drops /en the same way.
     it(`${rel} does not take useRouter from next/navigation`, () => {

@@ -843,7 +843,7 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
 
   it.each(["/producer/dashboard", "/producer/dashboard/products", "/admin", "/admin/producers"])(
     "%s on a phone: the account in the header, not a cart (MEH-4821)",
-    (path) => {
+    async (path) => {
       pathnameRef.current = path;
       userRef.current = { id: "u-1", name: "דנה כהן", role: "producer", producer_id: "p-1" };
       render(<Header />);
@@ -856,7 +856,7 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
       expect(account).toHaveAttribute("aria-expanded", "false");
       fireEvent.click(account);
       expect(account).toHaveAttribute("aria-expanded", "true");
-      const sheet = screen.getByRole("dialog");
+      const sheet = await screen.findByRole("dialog");
       // Inside the sticky header the cookie banner would cover its last rows.
       expect(screen.getByRole("banner")).not.toContainElement(sheet);
     },
