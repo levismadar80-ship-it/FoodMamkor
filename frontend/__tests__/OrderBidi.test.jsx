@@ -93,6 +93,13 @@ describe("the buyer's page", () => {
     wrap("en", en, <OrderStatusView order={order({ status: "confirmed", fulfilment: "pickup", pickup_address: "הרצל 12" })} onChange={() => {}} refOf={() => ({ token: "t" })} />);
     expect(screen.getByTestId("order-when").textContent).toContain(`${FSI}הרצל 12${PDI}`);
   });
+
+  it("names the private address in place of the town once the business confirmed (MEH-4467)", () => {
+    wrap("en", en, <OrderStatusView order={order({ status: "confirmed", fulfilment: "pickup", pickup_address: "רחובות", pickup_private_address: "הרצל 12, רחובות" })} onChange={() => {}} refOf={() => ({ token: "t" })} />);
+    const line = screen.getByTestId("order-when").textContent;
+    expect(line).toContain(`${FSI}הרצל 12, רחובות${PDI}`);
+    expect(line).not.toContain(`${FSI}רחובות${PDI}`);
+  });
 });
 
 describe("the customers card in English", () => {

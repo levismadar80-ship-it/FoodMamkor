@@ -212,9 +212,15 @@ def pickup_facts(db: Session, order: ProductOrder, words: ModuleType = hebrew) -
     """MEH-3593: order_facts with the place and its «הוראות איסוף», and for
     a live pickup order the number to say."""
     # import cycle
-    from app.services.product_order_views import _picks_up, order_pickup_note
+    from app.services.product_order_views import (
+        _picks_up,
+        order_pickup_note,
+        order_private_pickup_address,
+    )
 
-    place = pickup_place(db, order)
+    # MEH-4467 (Sapir's card 02/01/2027): a home business's own address in
+    # place of the town, once she confirmed; emails only, never WhatsApp.
+    place = one_line(order_private_pickup_address(db, order)) or pickup_place(db, order)
     note = order_pickup_note(db, order) if place else None
     # MEH-4467: the number she says at the counter, so she need not open the
     # order page there. First: it is what she looks for when she arrives.

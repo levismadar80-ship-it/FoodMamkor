@@ -186,3 +186,42 @@ def test_the_order_page_route_carries_it(client, db, monkeypatch):
     assert res.status_code == 200, res.text
     assert res.json()["pickup_private_address"] == SECRET
     assert res.json()["pickup_address"] == "רחובות"
+
+
+def _dispatch(db, monkeypatch, kind, channel, actor):
+    from app.services import product_order_outbox as outbox
+    from tests.conftest import make_user
+    from tests.test_meh3296_order_notifications import Wire, outcome_of, owe_now
+
+    wire = Wire(monkeypatch)
+    shop = Shop(db, home=False)
+    _home(db, shop)
+    buyer = make_user(db, email=f"{kind}-{channel}-4467@example.com")
+    status = "ready" if kind.startswith("ready") else "confirmed"
+    order = due_order(db, shop, status, user_id=buyer.id, fulfilment="pickup")
+    if actor:
+        _confirmed_by(db, order, actor)
+    row = owe_now(db, order, kind, channel)
+    outbox.dispatch_due(db)
+    assert outcome_of(db, row) == ("sent", None, 0)
+    return wire
+
+
+@pytest.mark.parametrize("kind", ["confirmed", "ready_email"])
+def test_the_email_names_the_address_in_place_of_the_town(db, monkeypatch, kind):
+    wire = _dispatch(db, monkeypatch, kind, "email", "business")
+    ((_, _, body, _),) = wire.mail
+    assert f"\nכתובת לאיסוף: {SECRET}\n" in body
+
+
+def test_an_automatic_confirmation_email_keeps_the_town(db, monkeypatch):
+    wire = _dispatch(db, monkeypatch, "confirmed", "email", "system")
+    ((_, _, body, _),) = wire.mail
+    assert "\nכתובת לאיסוף: רחובות\n" in body
+    assert SECRET not in body
+
+
+def test_the_whatsapp_keeps_the_town(db, monkeypatch):
+    wire = _dispatch(db, monkeypatch, "confirmed", "whatsapp", "business")
+    ((_, template, _),) = wire.wa
+    assert SECRET not in str(template)
