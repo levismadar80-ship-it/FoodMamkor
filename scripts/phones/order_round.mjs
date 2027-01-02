@@ -170,6 +170,9 @@ const watch = () => js(`if (window.__seen) return; const seen = (window.__seen =
   addEventListener("error", (e) => note("error " + e.message), true);
   addEventListener("unhandledrejection", (e) => note("rejected " + (e.reason?.message ?? e.reason)));`);
 async function tell() {
+  console.log("page is:", await js(`const n = performance.getEntriesByType("navigation")[0];
+    return [location.pathname, document.readyState, "load " + Math.round(n?.loadEventEnd ?? -1) + "ms",
+      ...[...document.images].filter((i) => !i.complete).slice(0, 5).map((i) => "waits for " + (i.currentSrc || i.src).slice(0, 120))].join(" · ")`).catch((e) => e.message));
   console.log("page saw:", await js(`return [navigator.userAgent.match(/(Chrome|Version)\\/[0-9.]+/)?.[0], ...(window.__seen ?? [])].join(" · ")`).catch((e) => e.message));
   console.log("requests:", await js(`return performance.getEntriesByType("resource").filter((e) => e.name.includes("/api/")).slice(-8).map((e) => new URL(e.name).pathname.replace("/api", "") + " " + e.responseStatus + " " + Math.round(e.duration) + "ms").join(" · ")`).catch((e) => e.message));
 }
@@ -219,6 +222,7 @@ async function part(name, work) {
     await work();
   } catch (error) {
     problems.push(`stopped at «${name}»: ${error.message}`);
+    console.log(problems.at(-1)); // now: a walk that runs out of time never reaches its summary
     await tell();
     await look("stopped").catch(() => {});
     console.log("messages:", await js("return [...document.querySelectorAll('[role=alert], [role=status]')].map((e) => e.innerText.trim()).filter(Boolean).join(' | ')").catch(() => ""));
@@ -413,7 +417,8 @@ try {
   await part("the registration form with the keyboard", async () => {
     await go("/events");
     await go("/events/" + (await first("/api/events")));
-    await tap(`${at("registration-bar")} button`);
+    // The bar stands only while the card's own button is out of sight (RegistrationCta showBar).
+    await tap(`${at("registration-open")}, ${at("registration-bar-action")}`);
     await seen(at("registration-sheet"));
     const field = `${at("registration-sheet")} input:not([type=checkbox]):not([type=hidden])`;
     const label = await js("return document.querySelector(arguments[0])?.labels?.[0]?.innerText.trim().split(/\\n/)[0].replace(/\\s*\\*$/, '') ?? ''", field);
