@@ -290,6 +290,25 @@ function PriceParts({ order }) {
   );
 }
 
+/**
+ * What she pays, and what is left of it once the business logged a payment
+ * (order.left_to_pay_agorot, the server's answer: MEH-4821).
+ * @param {{ order: any }} props
+ */
+function ToPay({ order }) {
+  const t = useTranslations("order_status");
+  const total = toPayAgorot(order);
+  const words = totalWords(order);
+  const left = words === "total_sum" ? 0 : order.left_to_pay_agorot ?? total;
+  const settled = left === 0 && total > 0;
+  return (
+    <div className="border-t border-border pt-3 font-semibold text-text" data-testid="order-total">
+      {(settled || left !== total) && <p>{t("total_sum", { total: shekelsText(total) })}</p>}
+      {!settled && <p>{t(words, { total: shekelsText(left) })}</p>}
+    </div>
+  );
+}
+
 /** @param {{ order: any, busy: boolean, onAccept: () => void, onCancel: () => void }} props */
 function Proposal({ order, busy, onAccept, onCancel }) {
   const t = useTranslations("order_status");
@@ -669,11 +688,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
         {/* MEH-4467: what the business marked «נגמר» after she ordered. */}
         <OrderRemovedItems items={order.removed_items} />
         {view.toPay && <PriceParts order={order} />}
-        {view.toPay && (
-          <p className="border-t border-border pt-3 font-semibold text-text" data-testid="order-total">
-            {t(totalWords(order), { total: shekelsText(toPayAgorot(order)) })}
-          </p>
-        )}
+        {view.toPay && <ToPay order={order} />}
         {/* MEH-4199: the business's own prepay link, while the order is owed for
             at its final amount (the server decides: product_order_views.order_prepay_link). */}
         {order.prepay_link && (

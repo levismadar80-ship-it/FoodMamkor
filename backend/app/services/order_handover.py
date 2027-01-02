@@ -45,7 +45,7 @@ from app.services.one_time_secret import new_token, token_hash
 from app.services.order_date_filter import _day_bounds_utc
 from app.services.product_order_feed import first_name, order_window
 from app.services.product_order_gift import is_gift  # MEH-4876
-from app.services.product_order_paid import is_owed, to_pay_agorot
+from app.services.product_order_paid import is_owed, left_agorot
 from app.services.product_order_payments import payments_by_order
 from app.utils.clock import utc_now
 
@@ -201,7 +201,7 @@ def _collect(
     estimate = order.final_total_agorot is None and (
         bool(order.is_custom) or any(line.price_is_estimate for line in order.items)
     )
-    left = to_pay_agorot(order) - sum(int(p["amount_agorot"]) for p in logged)
+    left = left_agorot(order, sum(int(p["amount_agorot"]) for p in logged))
     return (left, estimate) if left > 0 else (None, False)
 
 

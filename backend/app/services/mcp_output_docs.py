@@ -260,13 +260,16 @@ _BUYER_ORDER_FIELDS: Docs = {
         "True when the price depends on weight; the business sets the final price."
     ),
     "items[].note": "Her note on this item.",
-    "total": f"What she pays in all, the delivery fee included, as text with a {_CUR} sign: the final one once set, else the estimate.",
+    "total": f"What she pays in all, the delivery fee included, as text with a {_CUR} sign: the final one once set, else the estimate. Null on a custom request with no price agreed yet.",
     "total_agorot": f"The same total as a number, in agorot (1 {_CUR} = 100).",
     "goods": "The products alone, without the delivery fee.",
     "goods_agorot": "The same, in agorot.",
     "delivery_fee": f'The delivery fee, already in total, as text with a {_CUR} sign; null or "0 {_CUR}" for a pickup.',
     "delivery_fee_agorot": "The same, in agorot.",
     "prepay_link": "The business's own link to pay ahead; null when it takes no payment ahead.",
+    "is_custom": 'True for a custom request ("בקשה אישית"): no lines; the business answers with a price.',
+    "left_to_pay": f'What is left to pay, less any payment the business logged, as text with a {_CUR} sign; "0 {_CUR}" once it marked the order paid. Null when the order is closed or has no price yet.',
+    "left_to_pay_agorot": "The same, in agorot.",
     "prepay_timing": "advance (pay all ahead) or deposit (a part ahead); null without a link.",
     "can_cancel": (
         "True while she can still cancel: always while it waits for the "
@@ -327,7 +330,7 @@ _OWNER_ORDER_FIELDS: Docs = {
         " similar) or ask (speak to them first); null: take it off the order."
     ),
     "gift_message": "The greeting the customer wrote for the gift; null when none, hidden like customer_name.",
-    "total": f"What the customer pays in all, the delivery fee included, as text with a {_CUR} sign: final once set, else the estimate.",
+    "total": f"What the customer pays in all, the delivery fee included, as text with a {_CUR} sign: final once set, else the estimate. Null on a custom request with no price agreed yet.",
     "total_agorot": f"The same total as a number, in agorot (1 {_CUR} = 100).",
     "goods": "The products alone, without the delivery fee. A new final total or offer is set in these terms.",
     "goods_agorot": "The same, in agorot.",
@@ -352,7 +355,7 @@ _OWNER_ORDER_FIELDS: Docs = {
         '(qty 3 = 300 g), so say the weight, never "3 ×".'
     ),
     "items[].note": "The customer's note on this item.",
-    "estimated_total": f"The products at ordering time, before delivery, as text with a {_CUR} sign.",
+    "estimated_total": f"The products at ordering time, before delivery, as text with a {_CUR} sign; null for a custom request, which had no price then.",
     "estimated_total_agorot": "The same, in agorot.",
     "final_total": f"The products total you set, before delivery, as text with a {_CUR} sign; null until set.",
     "final_total_agorot": "The same, in agorot; null until set.",

@@ -59,7 +59,7 @@ from app.services.order_access import OrderAccess, visible_orders
 from app.services.product_order_punch import owner_cards
 from app.services.product_order_copy import order_item_text
 from app.services.product_order_handover import hour_agreed
-from app.services.product_order_paid import to_pay_agorot
+from app.services.product_order_paid import is_unpriced, to_pay_agorot
 from app.services.product_order_parcel import PARCEL_LEFT_TEXT_OWNER, is_parcel
 from app.services.product_order_state import Actor
 from app.utils.money import shekels_text
@@ -159,7 +159,10 @@ def _agorot(value: Any) -> int | None:
 
 
 def _order_summary(order: ProductOrder) -> dict[str, Any]:
-    total, fee = to_pay_agorot(order), int(order.delivery_fee_agorot or 0)
+    fee = int(order.delivery_fee_agorot or 0)
+    # MEH-4821: a custom request with no price yet has no sum to say.
+    total = None if is_unpriced(order) else to_pay_agorot(order)
+    goods = None if total is None else total - fee
     return {
         "id": str(order.id),
         "status": order.status,
@@ -179,8 +182,8 @@ def _order_summary(order: ProductOrder) -> dict[str, Any]:
         "total": _shekels(total),
         "total_agorot": total,
         # What final_total_agorot replaces: the fee is added to it.
-        "goods": _shekels(total - fee),
-        "goods_agorot": total - fee,
+        "goods": _shekels(goods),
+        "goods_agorot": goods,
         "delivery_fee": _shekels(order.delivery_fee_agorot),
         "delivery_fee_agorot": _agorot(order.delivery_fee_agorot),
         "is_custom": bool(order.is_custom),
@@ -257,8 +260,13 @@ def _order_detail(order: ProductOrder) -> dict[str, Any]:
             }
             for line in order.items
         ],
-        "estimated_total": _shekels(order.estimated_total_agorot),
-        "estimated_total_agorot": _agorot(order.estimated_total_agorot),
+        # A custom request had no price when it was sent (MEH-4821).
+        "estimated_total": None
+        if order.is_custom
+        else _shekels(order.estimated_total_agorot),
+        "estimated_total_agorot": None
+        if order.is_custom
+        else _agorot(order.estimated_total_agorot),
         "final_total": _shekels(order.final_total_agorot),
         "final_total_agorot": _agorot(order.final_total_agorot),
         "guests": order.guests,

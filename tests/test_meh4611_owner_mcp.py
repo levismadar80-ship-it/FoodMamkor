@@ -202,9 +202,9 @@ def test_the_order_shows_hebrew_status_agorot_and_the_missing_fields(
     order = stored_order(db, shop, pickup_code="1234", is_custom=True, guests=12)
     body = _ok(_call(client, token, "get_order", {"order_id": str(order.id)}))
     assert body["status_text"] == "חדשה"
-    assert body["total_agorot"] == 5600
-    assert body["estimated_total_agorot"] == 5600
-    assert body["final_total_agorot"] is None
+    # MEH-4821: no price is agreed yet, so no sum is said, 0 included.
+    for sum_ in ("total_agorot", "estimated_total_agorot", "final_total_agorot"):
+        assert body[sum_] is None, sum_
     assert body["paid"] is False
     assert body["is_custom"] is True and body["guests"] == 12
     assert body["pickup_code_required"] is True
@@ -213,7 +213,16 @@ def test_the_order_shows_hebrew_status_agorot_and_the_missing_fields(
     assert not re.search(r"(?<![\w-])1234(?![\w-])", json.dumps(body))
     assert body["agreed_start"] is None and body["time_coordinated"] is False
     listed = _ok(_call(client, token, "list_orders"))["orders"][0]
-    assert listed["status_text"] == "חדשה" and listed["total_agorot"] == 5600
+    assert listed["status_text"] == "חדשה" and listed.get("total_agorot") is None
+
+
+def test_an_ordinary_order_says_its_sums_in_agorot(client, db, flag_on):
+    shop, token = _shop_and_token(client, db)
+    order = stored_order(db, shop)
+    body = _ok(_call(client, token, "get_order", {"order_id": str(order.id)}))
+    assert body["total_agorot"] == 5600
+    assert body["estimated_total_agorot"] == 5600
+    assert body["final_total_agorot"] is None
 
 
 def test_status_words_are_the_dashboards(client, db):

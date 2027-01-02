@@ -51,7 +51,7 @@ beforeEach(() => {
 
 describe("«בחירת כמה הזמנות»", () => {
   it("a logged deposit: the row's «לתשלום» is what is left (MEH-4467)", () => {
-    const owed = { ...order("confirmed", "דנה"), owed: true, estimated_total_agorot: 32000, paid_agorot: 10000 };
+    const owed = { ...order("confirmed", "דנה"), owed: true, estimated_total_agorot: 32000, paid_agorot: 10000, left_to_pay_agorot: 22000 };
     wrap(<OrdersBulkSelect list="confirmed" orders={[owed, order("confirmed", "רון")]} onChanged={() => {}}><p /></OrdersBulkSelect>);
     openMode();
     expect(screen.getAllByTestId("orders-bulk-row")[0].textContent).toMatch(/לתשלום: 220\s₪/);

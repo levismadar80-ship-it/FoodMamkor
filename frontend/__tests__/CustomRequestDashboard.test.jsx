@@ -48,6 +48,8 @@ function order(over = {}) {
     age_declared: false,
     has_estimate: true,
     is_custom: true,
+    // As the server says it (product_order_paid.is_unpriced).
+    unpriced: over.is_custom !== false && (over.final_total_agorot ?? null) === null,
     guests: 40,
     inspiration_image_url: null,
     ...over,

@@ -18,12 +18,17 @@ from pathlib import Path
 import pytest
 
 from app.models.catalog import DeliveryArea, ProducerOffer
-from app.models.product_orders import ProductOrder, ProductOrderNotification
+from app.models.product_orders import (
+    ProductOrder,
+    ProductOrderItem,
+    ProductOrderNotification,
+)
 from app.services import mcp_orders, whatsapp
 from app.services import product_order_copy as words
 from app.services.mcp_directory import ToolInputError
 from app.services.owner_tomorrow_email import OWED, TOTAL, build_tomorrow_email
 from app.services.product_order_business_text import buyer_cancelled
+from app.services.product_order_facts import order_facts
 from app.services.product_order_payments import paid_by_order
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 from app.utils.money import shekels_text
@@ -154,6 +159,13 @@ class Everywhere:
             goods = view["final_total_agorot"]
             goods = view["estimated_total_agorot"] if goods is None else goods
             out[place] = goods + view["delivery_fee_agorot"]
+        for name, row in self.ai_rows(order_id):
+            out[name] = row["total_agorot"]
+            assert row["total"].split()[0] == shekels_text(row["total_agorot"])
+        return out
+
+    def ai_rows(self, order_id):
+        """The order as each AI app gets it, alone and in the list."""
         one = {"order_id": order_id}
         for who, call, token, get, many in (
             ("her AI app", buyer_call, self.hers, "get_my_order", "list_my_orders"),
@@ -162,10 +174,7 @@ class Everywhere:
             single = _ok(call(self.client, token, get, one))
             listed = _ok(call(self.client, token, many))["orders"][0]
             for name, row in ((who, single), (f"{who}, the list", listed)):
-                row = row.get("order", row)
-                out[name] = row["total_agorot"]
-                assert row["total"].split()[0] == shekels_text(row["total_agorot"])
-        return out
+                yield name, row.get("order", row)
 
     def owner_sums(self, order_id):
         """The owner's sums over orders: with one order, that order's."""
@@ -182,7 +191,8 @@ class Everywhere:
         }
 
     def left(self, order_id):
-        """What is still to be paid: the driver's list, owner_orders_tomorrow."""
+        """What is still to be paid: the driver's list, owner_orders_tomorrow,
+        both order views, her AI app and an email that says «לתשלום»."""
         order = self.db.get(ProductOrder, order_id)
         day = order.slot_start.astimezone(ISRAEL_TZ).date().isoformat()
         wanted = {"day": day, "fulfilment": order.fulfilment}
@@ -199,6 +209,17 @@ class Everywhere:
             "tomorrow's email": _said(OWED, "owed", mail),
         }
         assert _said(TOTAL, "total", mail) == self.totals(order_id)["the order page"]
+        for place, view in self.views(order_id).items():
+            out[place] = view["left_to_pay_agorot"]
+        hers = _ok(
+            buyer_call(self.client, self.hers, "get_my_order", {"order_id": order_id})
+        )
+        out["her AI app"] = hers["left_to_pay_agorot"]
+        assert hers["left_to_pay"].split()[0] == shekels_text(out["her AI app"])
+        text = order_facts(order, words=words)
+        out["an email to her"] = _said(words.TOTAL_LINE, "total", text)
+        confirmed = outbox._buyer_template("confirmed", order, "המאפייה", "link")
+        out["the WhatsApp"] = round(float(confirmed.total.replace(",", "")) * 100)
         return out
 
     def texts(self):
@@ -307,6 +328,42 @@ def test_the_sum_in_every_place_from_the_cart_to_the_month(everywhere, case):
     assert left == _all(left, total - DEPOSIT)
     totals = at.totals(order_id)
     assert totals == _all(totals, total)  # a deposit does not change the price
+    at.texts()
+    if case.get("delivery") is None:
+        at.owner_does(order_id, "ready")
+        assert at.messages() == [total - DEPOSIT]
+
+    at.owner_does(order_id, "payments", amount_agorot=total - DEPOSIT, method="bit")
+    for place, view in at.views(order_id).items():
+        assert view["left_to_pay_agorot"] == 0, place
+    assert "לתשלום" not in order_facts(at.db.get(ProductOrder, order_id))
+
+
+def test_a_custom_request_has_no_sum_anywhere_until_a_price_is_agreed(everywhere):
+    at = everywhere({"qty": 1})
+    order_id = at.order().json()["id"]
+    at.db.query(ProductOrderItem).filter_by(order_id=order_id).delete()
+    at.db.query(ProductOrder).update(
+        {"is_custom": True, "guests": 20, "estimated_total_agorot": 0}
+    )
+    at.db.commit()
+    for place, view in at.views(order_id).items():
+        assert view["unpriced"] is True, place
+    for place, row in at.ai_rows(order_id):
+        sums = ("total", "total_agorot", "goods", "left_to_pay")
+        assert [row.get(key) for key in sums] == [None] * 4, place
+        assert row["is_custom"] is True, place
+    at.owner_does(order_id, "propose-change", total_agorot=7000, note="עוגה")
+    done = at.client.post(
+        "/product-orders/status/accept-change",
+        json={"order_id": order_id},
+        headers=auth_header(at.buyer),
+    )
+    assert done.status_code == 200, done.text
+    for place, view in at.views(order_id).items():
+        assert (view["unpriced"], view["left_to_pay_agorot"]) == (False, 7000), place
+    for place, row in at.ai_rows(order_id):
+        assert row["total_agorot"] == 7000, place
 
 
 @_by_name(REFUSED)

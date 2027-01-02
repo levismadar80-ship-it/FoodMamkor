@@ -6516,6 +6516,17 @@
               }
             ]
           },
+          "left_to_pay_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left To Pay Agorot"
+          },
           "margin": {
             "anyOf": [
               {
@@ -6726,6 +6737,11 @@
               }
             ],
             "title": "Tracking Number"
+          },
+          "unpriced": {
+            "default": false,
+            "title": "Unpriced",
+            "type": "boolean"
           },
           "via_app": {
             "anyOf": [
@@ -7253,6 +7269,17 @@
               }
             ]
           },
+          "left_to_pay_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left To Pay Agorot"
+          },
           "note": {
             "anyOf": [
               {
@@ -7519,6 +7546,11 @@
               }
             ],
             "title": "Tracking Number"
+          },
+          "unpriced": {
+            "default": false,
+            "title": "Unpriced",
+            "type": "boolean"
           },
           "whatsapp_off": {
             "default": false,
@@ -19367,6 +19399,17 @@
               }
             ]
           },
+          "left_to_pay_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left To Pay Agorot"
+          },
           "note": {
             "anyOf": [
               {
@@ -19637,6 +19680,11 @@
               }
             ],
             "title": "Tracking Number"
+          },
+          "unpriced": {
+            "default": false,
+            "title": "Unpriced",
+            "type": "boolean"
           },
           "whatsapp_off": {
             "default": false,
@@ -23544,6 +23592,17 @@
               }
             ]
           },
+          "left_to_pay_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left To Pay Agorot"
+          },
           "margin": {
             "anyOf": [
               {
@@ -23758,6 +23817,11 @@
               }
             ],
             "title": "Tracking Number"
+          },
+          "unpriced": {
+            "default": false,
+            "title": "Unpriced",
+            "type": "boolean"
           },
           "via_app": {
             "anyOf": [

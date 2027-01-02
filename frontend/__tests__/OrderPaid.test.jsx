@@ -85,7 +85,7 @@ describe("the order card", () => {
   });
 
   it("a logged deposit: the reminder asks for what is left (MEH-4467)", () => {
-    wrap(<ul><OrderCard order={owed({ estimated_total_agorot: 32000, paid_agorot: 10000 })} onChanged={vi.fn()} /></ul>);
+    wrap(<ul><OrderCard order={owed({ estimated_total_agorot: 32000, paid_agorot: 10000, left_to_pay_agorot: 22000 })} onChanged={vi.fn()} /></ul>);
     const open = vi.spyOn(window, "open").mockImplementation(() => null);
     fireEvent.click(screen.getByTestId("order-paid-remind"));
     const text = decodeURIComponent(open.mock.calls[0][0]);
@@ -95,7 +95,7 @@ describe("the order card", () => {
   });
 
   it("owed on paper with nothing left to pay (the mark was taken back): no reminder", () => {
-    wrap(<ul><OrderCard order={owed({ paid_agorot: 5600 })} onChanged={vi.fn()} /></ul>);
+    wrap(<ul><OrderCard order={owed({ paid_agorot: 5600, left_to_pay_agorot: 0 })} onChanged={vi.fn()} /></ul>);
     expect(screen.queryByTestId("order-paid-remind")).toBeNull();
   });
 

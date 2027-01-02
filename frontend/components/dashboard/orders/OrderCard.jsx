@@ -62,6 +62,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import OrderPaidControl, { hasPayment } from "./OrderPaidControl";  // MEH-3962
 import OrderPunchGift from "./OrderPunchGift";
 import { isOwed } from "@/lib/order-paid";  // MEH-3962
+import { leftAgorot } from "@/lib/order-payments";  // MEH-4821
 import { isParcel, statusWord } from "@/lib/parcel";  // MEH-4467
 import { REPEAT_FROM } from "@/lib/order-customers";  // Refs MEH-3962
 import OrderMarginLine from "./OrderMarginLine";  // MEH-3962
@@ -161,22 +162,19 @@ function ItemLines({ order, onEdit }) {
   );
 }
 
-/** MEH-4389: a custom request owes nothing until a price: «0 ₪» would mislead. @param {any} order */
-export function isUnpriced(order) {
-  return order.is_custom && order.status === "pending";
-}
-
 /** MEH-4518: the total, at the end of the name row. @param {{ order: any }} props */
 function OrderTotal({ order }) {
   const t = useTranslations("dashboard.producer.orders.card");
-  if (isUnpriced(order) || nothingOwed(order)) return null;
-  const fee = order.delivery_fee_agorot ?? 0;
   // MEH-4389: a proposed custom price is shown until the buyer accepts it.
-  const proposed = order.is_custom && order.status === "change_proposed" ? order.proposal?.total_agorot ?? null : null;
+  const proposed = order.unpriced && order.status === "change_proposed" ? order.proposal?.total_agorot ?? null : null;
+  // Before one there is no sum: «0 ₪» would mislead (order.unpriced, the server's word).
+  if ((order.unpriced && proposed === null) || nothingOwed(order)) return null;
+  const fee = order.delivery_fee_agorot ?? 0;
+  const key = totalKey(order);
   return (
     <p className="max-w-full font-bold text-text" data-testid="order-total">
       {/* MEH-4467: where nothing is owed it is the order's sum, not «לתשלום». */}
-      {t(totalKey(order), { total: shekelsText(proposed !== null ? proposed + fee : toPayAgorot(order)) })}
+      {t(key, { total: shekelsText(proposed !== null ? proposed + fee : key === "total" ? leftAgorot(order) : toPayAgorot(order)) })}
     </p>
   );
 }
@@ -188,7 +186,7 @@ function OrderFacts({ order }) {
   return (
     <div className="text-sm text-fg-muted space-y-1 empty:hidden">
       {/* MEH-4389: the one thing she has to do, in a warm strip of its own. */}
-      {isUnpriced(order) && (
+      {order.unpriced && order.status === "pending" && (
         <p className="inline-flex rounded-md bg-warning-50 px-2.5 py-1 font-semibold text-warning-800" data-testid="order-total">
           {t("custom_no_price")}
         </p>

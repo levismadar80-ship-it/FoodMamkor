@@ -21,8 +21,12 @@ import { toPayAgorot } from "@/lib/product-orders";
 /** What the logged payments came to. */
 export const paidAgorot = (/** @type {any} */ order) => order?.paid_agorot ?? 0;
 
-/** What is left to pay, never below zero. */
-export const leftAgorot = (/** @type {any} */ order) => Math.max(0, toPayAgorot(order) - paidAgorot(order));
+/**
+ * What is left to pay. The server decides (services/product_order_paid.py
+ * left_agorot), for the business and the buyer alike; an order it was not
+ * asked about, as in the practice order, owes all of it.
+ */
+export const leftAgorot = (/** @type {any} */ order) => order.left_to_pay_agorot ?? toPayAgorot(order);
 
 /**
  * @param {string} orderId

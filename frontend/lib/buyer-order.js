@@ -204,7 +204,7 @@ export function statusView(order, now = new Date()) {
     // A proposal shows its own total; a second, older one beside it would
     // leave her guessing which to pay.
     // MEH-4389: a custom request has no amount until she accepts a price.
-    toPay: ((open && order.status !== "change_proposed") || order.status === "handed") && !(order.is_custom && order.status === "pending"),
+    toPay: ((open && order.status !== "change_proposed") || order.status === "handed") && !order.unpriced,
     cancel,
   };
 }

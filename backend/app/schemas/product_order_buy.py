@@ -429,6 +429,9 @@ class _OrderOut(BaseModel):
     repeat_slot_start: datetime | None = None
     # MEH-4390: a custom request («בקשה אישית»): no lines, priced by proposal.
     is_custom: bool = False
+    # MEH-4821: a custom request with no price agreed yet: there is no sum to
+    # show (services/product_order_paid.is_unpriced).
+    unpriced: bool = False
     guests: int | None = None
     inspiration_image_url: str | None = None
 
@@ -537,6 +540,10 @@ class BuyerOrderOut(_OrderOut):
     # MEH-4467: what a friend who collects it pays there; None when paid,
     # partly paid, asked for ahead or not final (product_order_paid.due_at_pickup).
     due_at_pickup_agorot: int | None = None
+    # MEH-4821: what she still has to pay, less what the business logged; 0
+    # once it marked the order paid. None on a closed order and before a price
+    # (product_order_paid.left_agorot). The log itself stays the business's.
+    left_to_pay_agorot: int | None = None
     # MEH-4199: the business's prepay link while this order is owed for at
     # its final amount (product_order_views.order_prepay_link); None otherwise.
     prepay_link: str | None = None
@@ -620,6 +627,8 @@ class BusinessOrderOut(_OrderOut):
     # its sum. None on a shape that does not load it.
     payments: list[OrderPaymentOut] | None = None
     paid_agorot: int | None = None
+    # MEH-4821: the price less that sum, 0 once marked paid.
+    left_to_pay_agorot: int | None = None
     # MEH-3962: «נשאר לכם» — the goods total less what the lines cost the
     # business (services/product_order_margin.py). None when a line has no
     # cost, is a size or weighed, or the final price is not set yet.

@@ -79,7 +79,7 @@ from app.services.product_order_news import (
     still_relevant,
 )
 from app.services.product_order_handover import agreed_end, agreed_start
-from app.services.product_order_paid import to_pay_agorot
+from app.services.product_order_paid import left_agorot, logged_sum
 from app.schemas.payment_link import refund_timing
 from app.services.prepay_copy import (
     CUSTOMER_CANCEL_DEPOSIT,
@@ -578,7 +578,7 @@ def _confirmed(
         day=_when_day(order, words),
         starts=_hhmm(agreed_start(order)),
         ends=_hhmm(agreed_end(order)),
-        total=shekels_text(to_pay_agorot(order)),
+        total=shekels_text(left_agorot(order, logged_sum(order))),
         link=link,
     )
 

@@ -65,6 +65,8 @@ from app.services.product_order_paid import (
     cancelled_after_paying,
     due_at_pickup,
     is_owed,
+    is_unpriced,
+    left_agorot,
     with_logged_payment,
 )
 from app.services.product_order_gift import gift_view  # MEH-4876
@@ -188,6 +190,7 @@ def _common(order: ProductOrder) -> dict[str, Any]:
         else None,
         # MEH-4390: a custom request, its guests and the buyer's own photo.
         "is_custom": bool(order.is_custom),
+        "unpriced": is_unpriced(order),
         "guests": order.guests,
         "tracking_number": order.tracking_number,  # MEH-4467, a parcel
         "inspiration_image_url": order.inspiration_image_url,
@@ -403,7 +406,7 @@ class _BuyerFacts:
     primary: dict[Any, ProducerLocation]
     points: dict[Any, ProducerLocation]
     closing: dict[Any, ProductOrderEvent]  # the newest event into its status
-    logged: set[Any]  # orders the business logged a payment on
+    logged: dict[Any, int]  # what the business logged on an order
     punch: dict[Any, PunchRules]  # «כרטיסייה ללקוחות» of each business
     cards: dict[tuple[Any, str], Card]  # each buyer's card there
     whatsapp_off: set[Any]  # open orders whose number asked us to stop
@@ -430,7 +433,7 @@ class _BuyerFacts:
             primary=_primaries(db, pick_ids) if "primary" in parts else {},
             points=_points(db, orders) if "points" in parts else {},
             closing=_closing_events(db, orders) if "closing" in parts else {},
-            logged=with_logged_payment(db, orders) if "closing" in parts else set(),
+            logged=with_logged_payment(db, orders) if "closing" in parts else {},
             punch=punch,
             cards=punch_cards(db, punch, (str(o.customer_phone) for o in proved)),
             whatsapp_off=_whatsapp_off(db, orders)
@@ -619,6 +622,11 @@ class _BuyerFacts:
             )
             if order.fulfilment == "pickup"
             else None,
+            # MEH-4821: a deposit she paid is not asked for again. None once
+            # the order is closed: then nothing here says what is still owed.
+            "left_to_pay_agorot": left_agorot(order, self.logged.get(order.id, 0))
+            if order.status in PRODUCT_ORDER_OPEN_STATUSES and not is_unpriced(order)
+            else None,
             "prepay_link": link,  # MEH-4199
             "prepay_timing": prepay_timing(producer.payment_info)
             if link and producer
@@ -784,6 +792,7 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
     if not_reached is None:
         not_reached = buyers_not_reached(db, [order], utc_now())
     logged = payments.get(str(order.id), [])
+    paid = sum(p["amount_agorot"] for p in logged)
     return {
         **_common(order),
         # MEH-4205: not the business's one place of that kind, so the order
@@ -835,7 +844,8 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
         "punch_gift_at": _aware(order.punch_gift_at),  # type: ignore[arg-type]
         # MEH-3962: the business's payment log (a deposit, the balance).
         "payments": logged,
-        "paid_agorot": sum(p["amount_agorot"] for p in logged),
+        "paid_agorot": paid,
+        "left_to_pay_agorot": left_agorot(order, paid),
         "margin": order_margin(order) if owner else None,  # MEH-3962: «נשאר לכם»
         # MEH-4572 chunk E: a decline may mark the menu «אזל»; the menu is the
         # owner's, so a staff view does not offer it.

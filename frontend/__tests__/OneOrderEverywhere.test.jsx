@@ -44,12 +44,14 @@ const order = (row, over = {}) => ({
   owed: true,
   payments: [],
   paid_agorot: 0,
+  left_to_pay_agorot: row.goods + row.fee,
   ...over,
 });
-const paidPart = {
+const paidPart = (row) => ({
   payments: [{ id: "0b000000-0000-4000-8000-000000000001", amount_agorot: DEPOSIT, method: "bit", paid_on: "2099-11-19" }],
   paid_agorot: DEPOSIT,
-};
+  left_to_pay_agorot: row.goods + row.fee - DEPOSIT,
+});
 
 /** Every sum the screen shows, in the site's own writing. */
 let shown = null;
@@ -95,17 +97,34 @@ describe.each(wholeOrderCases.filter((row) => !row.refused))("$name", (row) => {
   });
 
   it("a price the business changed is said with the delivery too", () => {
-    const changed = order(row, { final_total_agorot: row.goods + 700 });
+    const changed = order(row, { final_total_agorot: row.goods + 700, left_to_pay_agorot: total + 700 });
     for (const show of Object.values(TOTAL)) {
       expect(sumsOn(...show(changed))).toContain(shekelsText(total + 700));
     }
   });
 
-  it("after a deposit, the business's screens say what is left", () => {
-    const part = order(row, paidPart);
+  it("after a deposit, the buyer's page and the business's screens say what is left", () => {
+    const part = order(row, paidPart(row));
     const left = shekelsText(total - DEPOSIT);
     expect(sumsOn(<OrderPayments order={part} onChanged={noop} />)).toEqual(expect.arrayContaining([left, shekelsText(total)]));
     expect(sumsOn(<OrderDayRow order={part} />)).toContain(left);
     expect(sumsOn(...bulk(part))).toContain(left);
+    expect(sumsOn(...TOTAL["the business's card"](part))).toContain(left);
+    expect(sumsOn(...TOTAL["the order page"](part))).toContain(left);
+    expect(screen.getByTestId("order-total").textContent.replaceAll("\u00a0", " ")).toBe(
+      `סה״כ: ${shekelsText(total)} ₪לתשלום לבית העסק: ${left} ₪`,
+    );
   });
+
+  it("once the business marked it paid, the order page asks for nothing", () => {
+    sumsOn(...TOTAL["the order page"](order(row, { left_to_pay_agorot: 0 })));
+    expect(screen.getByTestId("order-total").textContent).not.toContain("לתשלום");
+  });
+});
+
+it("a custom request with no price says no sum, on the buyer's page and the business's card", () => {
+  const asked = { items: [], is_custom: true, unpriced: true, guests: 20, status: "pending", estimated_total_agorot: 0, delivery_fee_agorot: 0, left_to_pay_agorot: null };
+  const row = { goods: 0, fee: 0, qty: 0 };
+  expect(sumsOn(...TOTAL["the order page"](order(row, asked)))).toEqual([]);
+  expect(sumsOn(...TOTAL["the business's card"](order(row, asked)))).toEqual([]);
 });

@@ -158,7 +158,10 @@ def _order_out(
     each `view` from buyer_views (MEH-4126)."""
     if view is None:
         view = buyer_view(db, order)
-    total, fee = to_pay_agorot(order), int(order.delivery_fee_agorot or 0)
+    fee = int(order.delivery_fee_agorot or 0)
+    # MEH-4821: no price agreed yet is no sum; «0» read as a free order.
+    total = None if view["unpriced"] else to_pay_agorot(order)
+    goods = None if total is None else total - fee
     proposal = view.get("proposal")
     return {
         "id": str(order.id),
@@ -193,10 +196,14 @@ def _order_out(
         ],
         "total": _shekels(total),
         "total_agorot": total,
-        "goods": _shekels(total - fee),
-        "goods_agorot": total - fee,
+        "goods": _shekels(goods),
+        "goods_agorot": goods,
         "delivery_fee": _shekels(view["delivery_fee_agorot"]),
         "delivery_fee_agorot": view["delivery_fee_agorot"],
+        "is_custom": view["is_custom"],
+        # What is left after what the business logged, as her order page says.
+        "left_to_pay": _shekels(view["left_to_pay_agorot"]),
+        "left_to_pay_agorot": view["left_to_pay_agorot"],
         # MEH-4620: the business's own pay-ahead link, as her orders page shows.
         "prepay_link": view.get("prepay_link"),
         "prepay_timing": view.get("prepay_timing"),

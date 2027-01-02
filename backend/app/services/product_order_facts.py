@@ -33,7 +33,7 @@ from app.services.product_order_copy import (
     order_item_text,
 )
 from app.services.product_order_handover import agreed_end, agreed_start, hour_agreed
-from app.services.product_order_paid import to_pay_agorot
+from app.services.product_order_paid import left_agorot, logged_sum, to_pay_agorot
 from app.utils.clock import ISRAEL_TZ
 from app.utils.money import shekels_text
 from app.utils.phone import local_digits
@@ -273,14 +273,15 @@ def order_facts(
         hours = words.HOURS_LINE.format(hours=value)
     day = _when_day(order, words) if _shipping(order) else _day(order.slot_start, words)
     # No sum once the business marked the order paid (MEH-3962 lets it from
-    # «אושרה» on): «לתשלום» would ask for money already taken.
-    total = (
-        (total_line or words.TOTAL_LINE).format(
-            total=shekels_text(to_pay_agorot(order))
-        )
-        if order.paid_at is None
-        else ""
-    )
+    # «אושרה» on): «לתשלום» would ask for money already taken. A deposit it
+    # logged is taken off for the same reason (MEH-4821); `total_line` names
+    # the order's whole sum.
+    total = ""
+    if order.paid_at is None:
+        line, sum_ = total_line, to_pay_agorot(order)
+        if line is None:
+            line, sum_ = words.TOTAL_LINE, left_agorot(order, logged_sum(order))
+        total = line.format(total=shekels_text(sum_))
     return str(
         words.DAY_LINE.format(day=day)
         + hours

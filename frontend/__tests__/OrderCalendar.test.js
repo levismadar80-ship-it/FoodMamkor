@@ -83,7 +83,7 @@ describe("summary", () => {
   });
 
   it("a logged deposit is not still to collect (MEH-4467)", () => {
-    const s = summary([order({ status: "confirmed", owed: true, estimated_total_agorot: 32000, paid_agorot: 10000 })]);
+    const s = summary([order({ status: "confirmed", owed: true, estimated_total_agorot: 32000, paid_agorot: 10000, left_to_pay_agorot: 22000 })]);
     expect(s).toEqual({ count: 1, totalAgorot: 32000, toCollectAgorot: 22000 });
   });
 

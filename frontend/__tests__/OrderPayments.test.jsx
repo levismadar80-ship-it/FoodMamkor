@@ -76,7 +76,7 @@ describe("the payment log", () => {
   });
 
   it("one deposit shows what was paid and the balance by the pickup day", () => {
-    wrap(<OrderPayments order={order({ payments: [pay(1, 10000)], paid_agorot: 10000 })} onChanged={vi.fn()} />);
+    wrap(<OrderPayments order={order({ payments: [pay(1, 10000)], paid_agorot: 10000, left_to_pay_agorot: 22000 })} onChanged={vi.fn()} />);
     expect(screen.getByTestId("order-payments-progress").textContent).toContain("שולמו 100\u00A0₪ מתוך 320\u00A0₪");
     const left = screen.getByTestId("order-payments-left").textContent;
     expect(left).toContain("יתרה לתשלום: 220\u00A0₪, עד");
@@ -86,7 +86,7 @@ describe("the payment log", () => {
 
   it("many payments each get a row; a past pickup day drops «עד»", () => {
     const payments = [pay(1, 5000), pay(2, 6000, "cash", "2026-12-09")];
-    wrap(<OrderPayments order={order({ slot_start: "2026-12-01T07:00:00Z", payments, paid_agorot: 11000 })} onChanged={vi.fn()} />);
+    wrap(<OrderPayments order={order({ slot_start: "2026-12-01T07:00:00Z", payments, paid_agorot: 11000, left_to_pay_agorot: 21000 })} onChanged={vi.fn()} />);
     const rows = screen.getAllByTestId("order-payment-row");
     expect(rows.map((r) => r.textContent)).toEqual(["50\u00A0₪ · ביט · 8.12", "60\u00A0₪ · מזומן · 9.12"]);
     expect(screen.getByTestId("order-payments-left").textContent).toBe("יתרה לתשלום: 210\u00A0₪");
@@ -140,7 +140,7 @@ describe("the payment log", () => {
     fireEvent.change(screen.getByTestId("order-payment-amount"), { target: { value: "150" } });
     fireEvent.click(screen.getByTestId("order-payment-save"));
     await screen.findByText(T.no_answer);
-    rerender(intl(<OrderPayments order={order({ payments: [pay(1, 15000)], paid_agorot: 15000 })} onChanged={vi.fn()} />));
+    rerender(intl(<OrderPayments order={order({ payments: [pay(1, 15000)], paid_agorot: 15000, left_to_pay_agorot: 17000 })} onChanged={vi.fn()} />));
     fireEvent.change(screen.getByTestId("order-payment-amount"), { target: { value: "150" } });
     fireEvent.click(screen.getByTestId("order-payment-save"));
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
@@ -196,7 +196,7 @@ describe("the payment log", () => {
   it("delete calls the server and hands back the order", async () => {
     const onChanged = vi.fn();
     api.delete.mockResolvedValue({ data: answer({ payments: [], paid_agorot: 0 }) });
-    wrap(<OrderPayments order={order({ payments: [pay(1, 10000)], paid_agorot: 10000 })} onChanged={onChanged} />);
+    wrap(<OrderPayments order={order({ payments: [pay(1, 10000)], paid_agorot: 10000, left_to_pay_agorot: 22000 })} onChanged={onChanged} />);
     fireEvent.click(screen.getByRole("button", { name: T.delete }));
     confirmAsked(api.delete);
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
@@ -212,13 +212,13 @@ describe("the payment log", () => {
   });
 
   it("marked paid by hand with less logged shows no balance line", () => {
-    wrap(<OrderPayments order={order({ paid_at: "2026-12-09T08:00:00Z", payments: [pay(1, 10000)], paid_agorot: 10000 })} onChanged={vi.fn()} />);
+    wrap(<OrderPayments order={order({ paid_at: "2026-12-09T08:00:00Z", payments: [pay(1, 10000)], paid_agorot: 10000, left_to_pay_agorot: 22000 })} onChanged={vi.fn()} />);
     expect(screen.getByTestId("order-payments-progress")).toBeTruthy();
     expect(screen.queryByTestId("order-payments-left")).toBeNull();
   });
 
   it("one payment with the form open keeps the row and offers the balance", () => {
-    wrap(<OrderPayments order={order({ payments: [pay(1, 10000)], paid_agorot: 10000 })} onChanged={vi.fn()} />);
+    wrap(<OrderPayments order={order({ payments: [pay(1, 10000)], paid_agorot: 10000, left_to_pay_agorot: 22000 })} onChanged={vi.fn()} />);
     fireEvent.click(screen.getByTestId("order-payment-add"));
     expect(screen.getAllByTestId("order-payment-row")).toHaveLength(1);
     expect(screen.getByTestId("order-payment-amount").value).toBe("220");
@@ -226,14 +226,14 @@ describe("the payment log", () => {
   });
 
   it("many payments with the form open keep every row", () => {
-    wrap(<OrderPayments order={order({ payments: [pay(1, 5000), pay(2, 6000)], paid_agorot: 11000 })} onChanged={vi.fn()} />);
+    wrap(<OrderPayments order={order({ payments: [pay(1, 5000), pay(2, 6000)], paid_agorot: 11000, left_to_pay_agorot: 21000 })} onChanged={vi.fn()} />);
     fireEvent.click(screen.getByTestId("order-payment-add"));
     expect(screen.getAllByTestId("order-payment-row")).toHaveLength(2);
     expect(screen.getByTestId("order-payment-amount").value).toBe("210");
   });
 
   it("a pickup today keeps «עד»", () => {
-    wrap(<OrderPayments order={order({ slot_start: "2026-12-09T15:00:00Z", payments: [pay(1, 10000)], paid_agorot: 10000 })} onChanged={vi.fn()} />);
+    wrap(<OrderPayments order={order({ slot_start: "2026-12-09T15:00:00Z", payments: [pay(1, 10000)], paid_agorot: 10000, left_to_pay_agorot: 22000 })} onChanged={vi.fn()} />);
     expect(screen.getByTestId("order-payments-left").textContent).toContain("עד");
   });
 
@@ -256,7 +256,7 @@ describe("the log on the order card", () => {
   });
 
   it("a cancelled order with a deposit keeps its log, with no mark and no add", () => {
-    wrap(<OrderPaidControl order={order({ status: "cancelled", payments: [pay(1, 10000)], paid_agorot: 10000 })} onChanged={vi.fn()} />);
+    wrap(<OrderPaidControl order={order({ status: "cancelled", payments: [pay(1, 10000)], paid_agorot: 10000, left_to_pay_agorot: 22000 })} onChanged={vi.fn()} />);
     expect(screen.getAllByTestId("order-payment-row")).toHaveLength(1);
     expect(screen.queryByTestId("order-paid-mark")).toBeNull();
     expect(screen.queryByTestId("order-payment-add")).toBeNull();

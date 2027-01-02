@@ -71,7 +71,9 @@ function orderRow(o) {
   return {
     kind: "order", id: o.id, href: `/order/${o.id}`, business: o.producer_name,
     what: orderWhat(o.items), image: o.producer_image_url ?? null,
-    status: statusWord(o), when: at, sortAt: at.getTime(), active,
+    // MEH-4821: she did not answer a change the business offered, so it was
+    // cancelled. «לא נענתה בזמן» would say the business did not answer her.
+    status: o.lapsed_proposal ? "cancelled" : statusWord(o), when: at, sortAt: at.getTime(), active,
   };
 }
 

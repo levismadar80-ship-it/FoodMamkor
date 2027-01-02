@@ -285,7 +285,7 @@ describe("custom-request helpers", () => {
 });
 
 describe("the status page of a custom request", () => {
-  const base = { status: "pending", fulfilment: "pickup", is_custom: true, can_cancel: true };
+  const base = { status: "pending", fulfilment: "pickup", is_custom: true, unpriced: true, can_cancel: true };
 
   it("says the business will send a price, and shows no amount while pending", () => {
     const view = statusView(base);
@@ -294,11 +294,11 @@ describe("the status page of a custom request", () => {
   });
 
   it("shows the amount once she accepted a price", () => {
-    expect(statusView({ ...base, status: "confirmed" }).toPay).toBe(true);
+    expect(statusView({ ...base, status: "confirmed", unpriced: false }).toPay).toBe(true);
   });
 
   it("leaves an ordinary order as it was", () => {
-    const view = statusView({ ...base, is_custom: false });
+    const view = statusView({ ...base, is_custom: false, unpriced: false });
     expect(view.headline).toBe("sent");
     expect(view.toPay).toBe(true);
   });

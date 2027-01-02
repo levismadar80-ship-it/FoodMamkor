@@ -35,6 +35,13 @@ describe("one answer for every order status", () => {
     expect(new Set(headlines).size).toBe(ORDER_STATUSES.length);
   });
 
+  it("a change the buyer left unanswered is not «לא נענתה», which blames the business", () => {
+    const lapsed = { ...order("expired"), lapsed_proposal: true };
+    const row = mergeMyOrders({ orders: [lapsed], groupBuys: [], bags: [] }).past[0];
+    expect(row.status).toBe("cancelled");
+    expect(statusView(lapsed).headline).toBe("expired_proposal");
+  });
+
   it("a status added after this tab was opened is still running, not cancelled", () => {
     expect(running("on_the_way")).toEqual(same(true));
     expect(statusView(order("on_the_way")).headline).toBe("title");

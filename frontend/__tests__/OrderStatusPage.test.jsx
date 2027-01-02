@@ -858,7 +858,7 @@ describe("each dish opens its product in the shop", () => {
 });
 
 describe("a custom request (MEH-4389)", () => {
-  const custom = (over = {}) => order({ items: [], estimated_total_agorot: 0, is_custom: true, guests: 40, note: "עוגת שוקולד ליום הולדת", time_coordinated: true, ...over });
+  const custom = (over = {}) => order({ items: [], estimated_total_agorot: 0, is_custom: true, unpriced: (over.final_total_agorot ?? null) === null, guests: 40, note: "עוגת שוקולד ליום הולדת", time_coordinated: true, ...over });
 
   it("while pending: says a price is coming, shows guests and the request, and no amount", () => {
     show(custom());

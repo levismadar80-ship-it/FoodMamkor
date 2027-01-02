@@ -23,7 +23,6 @@ from datetime import date
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
@@ -36,6 +35,7 @@ from app.services.product_order_actions import NOT_FOUND_DETAIL
 from app.services.product_order_paid import (
     NOT_PAYABLE_DETAIL,
     PAYABLE_STATUSES,
+    logged_sums,
     to_pay_agorot,
 )
 from app.utils.clock import israel_today, utc_now
@@ -50,19 +50,8 @@ FUTURE_DAY_DETAIL = api_error_detail(
 )
 
 
-def left_agorot(order: ProductOrder, paid: int) -> int:
-    """What is left to pay once `paid` was logged, never below zero (the
-    dashboard's leftAgorot in frontend/lib/order-payments.js)."""
-    return max(0, to_pay_agorot(order) - paid)
-
-
 def _paid_sum(db: Session, order_id: Any) -> int:
-    total = (
-        db.query(func.coalesce(func.sum(ProductOrderPayment.amount_agorot), 0))
-        .filter(ProductOrderPayment.order_id == order_id)
-        .scalar()
-    )
-    return int(total or 0)
+    return logged_sums(db, [order_id]).get(order_id, 0)
 
 
 def _locked_order(db: Session, order_id: Any) -> ProductOrder:

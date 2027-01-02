@@ -125,7 +125,7 @@ describe("how many wait × what is open", () => {
 
 describe("rows of other kinds of business", () => {
   it("a custom request says its guests and that it waits for a price, never «0 ₪»", () => {
-    draw([order(1), order(2, { is_custom: true, items: [], guests: 12, estimated_total_agorot: 0 })]);
+    draw([order(1), order(2, { is_custom: true, unpriced: true, items: [], guests: 12, estimated_total_agorot: 0 })]);
     expect(rows()[0]).toHaveTextContent("בקשה אישית ל-12 מוזמנים");
     expect(rows()[0]).toHaveTextContent("מחכה למחיר שלכם");
     expect(rows()[0]).not.toHaveTextContent("₪");

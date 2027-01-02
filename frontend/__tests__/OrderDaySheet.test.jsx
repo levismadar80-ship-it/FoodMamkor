@@ -140,7 +140,7 @@ describe("DaySheetClient", () => {
   });
 
   it("a logged deposit: the row says what is left to collect (MEH-4467)", async () => {
-    accepted.mockResolvedValue([order({ owed: true, estimated_total_agorot: 32000, paid_agorot: 10000 })]);
+    accepted.mockResolvedValue([order({ owed: true, estimated_total_agorot: 32000, paid_agorot: 10000, left_to_pay_agorot: 22000 })]);
     show();
     await screen.findByTestId("order-day-sheet");
     expect(screen.getByTestId("order-day-to-pay")).toHaveTextContent("לתשלום: 220 ₪");

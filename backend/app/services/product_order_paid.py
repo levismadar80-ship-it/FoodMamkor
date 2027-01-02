@@ -19,8 +19,8 @@ from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import and_, or_
-from sqlalchemy.orm import Query, Session
+from sqlalchemy import and_, func, or_
+from sqlalchemy.orm import Query, Session, object_session
 
 from app.api_errors import api_error_detail
 from app.models.product_order_payments import ProductOrderPayment
@@ -58,6 +58,45 @@ def to_pay_agorot(order: ProductOrder) -> int:
     if goods is None:
         goods = order.estimated_total_agorot
     return int(goods) + int(order.delivery_fee_agorot or 0)
+
+
+def is_unpriced(order: ProductOrder) -> bool:
+    """A custom request no price was agreed for: it has no sum to say, and
+    a zero would read as one (MEH-4389). The one definition: the order views,
+    both AI apps and the site's screens read it from here (`unpriced`)."""
+    return bool(order.is_custom) and order.final_total_agorot is None
+
+
+def left_agorot(order: ProductOrder, logged: int) -> int:
+    """What is left to pay once `logged` was paid: nothing when the business
+    marked the order paid, and never below zero. The one answer for the
+    buyer's page and messages, the driver's list, the owner's screens and
+    email (`left_to_pay_agorot` in both order views)."""
+    if order.paid_at is not None:
+        return 0
+    return max(0, to_pay_agorot(order) - logged)
+
+
+def logged_sum(order: ProductOrder) -> int:
+    """What the business logged on this one order; 0 for the sample order of
+    the previews, which is in no database. A list reads logged_sums once."""
+    db = object_session(order) if isinstance(order, ProductOrder) else None
+    return 0 if db is None else logged_sums(db, [order.id]).get(order.id, 0)
+
+
+def logged_sums(db: Session, ids: Iterable[Any]) -> dict[Any, int]:
+    """The logged sum of each of these orders that has a payment, in one query."""
+    wanted = list(ids)
+    if not wanted:
+        return {}
+    rows = (
+        db.query(
+            ProductOrderPayment.order_id, func.sum(ProductOrderPayment.amount_agorot)
+        )
+        .filter(ProductOrderPayment.order_id.in_(wanted))
+        .group_by(ProductOrderPayment.order_id)
+    )
+    return {order_id: int(total or 0) for order_id, total in rows}
 
 
 def is_owed(order: ProductOrder) -> bool:
@@ -112,18 +151,12 @@ def only_unpaid(query: "Query[ProductOrder]") -> "Query[ProductOrder]":
     )
 
 
-def with_logged_payment(db: Session, orders: Iterable[ProductOrder]) -> set[Any]:
-    """The orders among `orders` with a payment the business logged, of those
-    whose buyer is told about money by it: cancelled (a refund) and taken on
-    (due_at_pickup). One query for a whole list."""
+def with_logged_payment(db: Session, orders: Iterable[ProductOrder]) -> dict[Any, int]:
+    """What the business logged on each of `orders` that has a payment, of
+    those whose buyer is told about money by it: cancelled (a refund) and taken
+    on (due_at_pickup, what is left). One query for a whole list."""
     told = ("cancelled", *OPEN_OWED_STATUSES)
-    ids = [o.id for o in orders if o.status in told]
-    if not ids:
-        return set()
-    rows = db.query(ProductOrderPayment.order_id).filter(
-        ProductOrderPayment.order_id.in_(ids)
-    )
-    return {order_id for (order_id,) in rows}
+    return logged_sums(db, [o.id for o in orders if o.status in told])
 
 
 def due_at_pickup(order: ProductOrder, info: Any, logged: bool) -> int | None:
