@@ -76,12 +76,12 @@ export const GUIDE_CLAIMS = {
   },
   "about_business.faq.home.q": { sha: "33377091f0e3", noClaim: "a question; its answer carries the claims" },
   "about_business.faq.home.a": {
-    sha: "d026b9f0d867",
+    sha: "1df1874e31b0",
     claims: [
       { says: "the business page shows the town, never the street", check: "pytest:tests/test_meh1509_pickup_serialization.py::test_by_slug_never_leaks_pickup_street_address" },
-      { says: "\"משוער\" is a choice in the location's \"דיוק\" field", check: () => {
+      { says: "\"רק אחרי אישור הזמנה\" is an answer to \"מי רואה את הכתובת?\"", check: () => {
         const f = he.settings.locations.form;
-        return hasFeature("map_precision") && f.precision_label === "דיוק" && f.precision_approximate === "משוער";
+        return hasFeature("map_precision") && f.precision_label === "מי רואה את הכתובת?" && f.precision_confirmed === "רק אחרי אישור הזמנה";
       } },
       { says: "an approximate point keeps its street and its exact pin off the page", check: "pytest:tests/test_meh3610_group_buy_bag_parity.py::test_an_approximate_branch_keeps_its_street_and_pin_off_the_page" },
       { says: "a buyer whose pickup was confirmed gets the full address", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_a_confirmed_pickup_names_the_public_address" },
@@ -91,6 +91,7 @@ export const GUIDE_CLAIMS = {
       { says: "second: an event page shows the address written in it", check: "vitest:__tests__/EventDetailRedesign.test.jsx::no map point → Waze + Google built from place and city" },
       { says: "third: a group buy page shows an exact pickup point's address", check: "pytest:tests/test_meh3610_group_buy_bag_parity.py::test_create_with_allergens_and_own_branch_shows_both" },
       { says: "\"פרטי המוכר\" shows the address typed for it in the order settings, never a saved home address", check: "pytest:tests/test_meh4467_seller_details.py::test_a_saved_home_address_is_never_the_sellers_address" },
+      { says: "a confirmed buyer of an area point gets the address the owner chose to send", check: "pytest:tests/test_meh4467_private_pickup_address.py::test_a_buyer_the_business_confirmed_gets_the_address" },
     ],
   },
   "about_business.faq.branches.q": { sha: "7a38a86706f6", noClaim: "a question; its answer carries the claims" },
@@ -671,14 +672,15 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "guides.delivery_days.body.s5": {
-    sha: "bbaed082a708",
+    sha: "dd56d50add54",
     claims: [
       { says: "the public page payload carries no street address", check: "pytest:tests/test_meh1509_pickup_serialization.py::test_by_slug_never_leaks_pickup_street_address" },
-      { says: "the field is \"דיוק\" with the value \"משוער\"", check: () => he.settings.locations.form.precision_label === "דיוק" && he.settings.locations.form.precision_approximate === "משוער" },
+      { says: "the question and its two answers carry the names the step quotes", check: () => ["precision_label", "precision_exact", "precision_confirmed"].every((k) => he.guides.delivery_days.body.s5.includes(`"${he.settings.locations.form[k]}"`)) },
       { says: "an approximate location keeps its street and pin off the page", check: "pytest:tests/test_meh3610_group_buy_bag_parity.py::test_an_approximate_branch_keeps_its_street_and_pin_off_the_page" },
       { says: "no address before the order is confirmed", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_no_address_before_confirmation_or_for_a_delivery" },
       { says: "after confirmation the customer sees the address", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_the_status_page_carries_the_address_once_confirmed" },
-      { says: "an approximate location gives the town only, even after confirmation", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_an_approximate_location_gives_the_city_only" },
+      { says: "with «רק אחרי אישור הזמנה» a confirmed buyer gets the address", check: "pytest:tests/test_meh4467_private_pickup_address.py::test_a_buyer_the_business_confirmed_gets_the_address" },
+      { says: "an automatic confirmation does not send it", check: "pytest:tests/test_meh4467_private_pickup_address.py::test_an_order_confirmed_automatically_does_not_get_it" },
     ],
   },
   "guides.delivery_days.body.s14": {
@@ -969,9 +971,9 @@ export const GUIDE_CLAIMS = {
   "rescue_guide.setup_title": { sha: "4592dd322141", noClaim: "a heading" },
   "rescue_guide.setup_option": { sha: "d798add0afc1", noClaim: "a question that heads the optional step" },
   "rescue_guide.setup_1_body": {
-    sha: "d61186e8a666",
+    sha: "9973259d6b4b",
     claims: [
-      { says: "the button and the field carry the names the step quotes", check: () => [he.rescue.dashboard.needs_address_cta, `${he.settings.locations.form.precision_label}: ${he.settings.locations.form.precision_exact}`].every((label) => he.rescue_guide.setup_1_body.includes(`"${label}"`)) },
+      { says: "the button and the field carry the names the step quotes", check: () => [he.rescue.dashboard.needs_address_cta, he.settings.locations.form.precision_label, he.settings.locations.form.precision_exact].every((label) => he.rescue_guide.setup_1_body.includes(`"${label}"`)) },
       { says: "a shop with no exact address is told so, with the link", check: "vitest:__tests__/RescueSchedule.test.jsx::no points: says an exact address is needed, with the link" },
     ],
   },

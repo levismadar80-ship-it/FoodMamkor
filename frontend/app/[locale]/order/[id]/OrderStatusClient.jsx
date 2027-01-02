@@ -589,10 +589,11 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
             <p className="font-semibold text-text" data-testid="order-cant-come">{t("cant_come")}</p>
           )}
           {view.when && (
-            <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.when} address={order.pickup_address} open={handoverOf(order).open} />
+            <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.when} address={order.pickup_private_address || order.pickup_address} open={handoverOf(order).open} />
           )}
           {/* MEH-4467: what she asked to change, right under the time it is about. */}
           <ChangeRequestNote order={order} sentNow={state.asked} />
+          {/* MEH-4467 (Sapir 02/01/2027): a home business's own address replaces the town once she confirmed. */}
           {/* MEH-3593: the place's «הוראות איסוף», under the line that names it (the API sends none for an approximate place). */}
           {view.when === "when_pickup" && order.pickup_address && order.pickup_note && (
             <p className="text-fg-muted" data-testid="order-pickup-note">{t("pickup_note", { note: isolate(order.pickup_note) })}</p>

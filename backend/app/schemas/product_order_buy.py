@@ -499,6 +499,9 @@ class BuyerOrderOut(_OrderOut):
     # MEH-3593: the «הוראות איסוף» of that place; never for an approximate
     # one (services/product_order_views._BuyerFacts.pickup_note).
     pickup_note: str | None = None
+    # MEH-4467: a home business's private address, once a person at the
+    # business confirmed this pickup (services/product_order_views.private_address).
+    pickup_private_address: str | None = None
     # An agreed (confirmed/ready) pickup at a still-published exact address;
     # display text is never a route.
     pickup_navigation_address: str | None = None

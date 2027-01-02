@@ -27,7 +27,11 @@ from app.schemas.schemas import (
     ProducerLocationUpdate,
 )
 from app.services import approved_edit_moderation, pickup_schedule
-from app.services.city_centroid import city_centroid, follow_town
+from app.services.city_centroid import (
+    city_centroid,
+    drop_old_private_address,
+    follow_town,
+)
 from app.services.edit_conflict import LOCATION_LINKED, merge_row_edit
 from app.services.order_places import pickup_spots, tell_pickups_moved
 from app.services.order_scope import forget_point
@@ -440,6 +444,8 @@ def edit_location(
     the fields this save changes, before anything is written."""
     producer_id = cast(UUID, loc.producer_id)
     says_how = live_and_says_how(db, loc.producer)  # MEH-4467
+    # Before the merge, which leaves out a field that did not change.
+    private_given = "private_pickup_address" in data.model_fields_set
     data = merge_row_edit(  # MEH-3625
         db, loc, data, ProducerLocationOwnerOut, linked=LOCATION_LINKED
     )
@@ -471,6 +477,8 @@ def edit_location(
     town_before, point_before = loc.city, (loc.lat, loc.lng)
     for field, value in patch.items():
         setattr(loc, field, value)
+    if not private_given:
+        drop_old_private_address(loc, town_before)  # type: ignore[arg-type]
     follow_town(db, loc, town_before, point_before)  # type: ignore[arg-type]
     pickup_schedule.settle(loc)  # MEH-3512
     _fill_centroid_when_unpinned(db, loc)

@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models.catalog import ProducerLocation
@@ -212,6 +213,12 @@ def order_pickup_note(db: Session, order: ProductOrder) -> str | None:
     return facts.pickup_note(order)
 
 
+def order_private_pickup_address(db: Session, order: ProductOrder) -> str | None:
+    """MEH-4467: for the buyer's email once a person confirmed the order."""
+    parts = ("primary", "points", "private")
+    return _BuyerFacts.load(db, [order], parts=parts).private_address(order)
+
+
 def pickup_place_on_map(db: Session, order: ProductOrder) -> ProducerLocation | None:
     """MEH-4467: the place the order page's navigation leads to, or None."""
     facts = _BuyerFacts.load(db, [order], parts=("producers", "primary", "points"))
@@ -314,6 +321,61 @@ BUYER_VIEW_LOADS = (
 )
 
 
+# MEH-4467 (Sapir's card 02/01/2027 11:15 IL): the private pickup address of a
+# home business (an approximate point), for a buyer whose pickup order a
+# person at the business confirmed. The business page, the map, menus, the
+# owner's preview, WhatsApp and every AI tool keep the town (_location_text).
+# DO NOT add "system": an order confirmed automatically was seen by nobody,
+# and a stranger would get a home address by ordering (coordinator's choice
+# 02/01, hers to change).
+_CONFIRMING_PEOPLE = ("business", "admin")
+# The moves that say yes to this buyer: confirming, proposing a change she then
+# accepts, marking ready. DO NOT widen it to any event of the business: an edit
+# and «late» are logged from a status to the same one, and a reopened no-show
+# comes back from no_show. None of them is a yes to an automatic order.
+_YES_FROM = ("pending", "confirmed")
+_YES_TO = ("change_proposed", *PRODUCT_ORDER_ACCEPTED_STATUSES)
+
+
+def confirmed_by_a_person(db: Session, orders: Sequence[ProductOrder]) -> set[Any]:
+    """Ids of the accepted orders a person at the business confirmed."""
+    ids = [o.id for o in orders if o.status in PRODUCT_ORDER_ACCEPTED_STATUSES]
+    if not ids:
+        return set()
+    rows = db.execute(
+        select(ProductOrderEvent.order_id).where(
+            ProductOrderEvent.order_id.in_(ids),
+            ProductOrderEvent.from_status.in_(_YES_FROM),
+            ProductOrderEvent.to_status.in_(_YES_TO),
+            ProductOrderEvent.from_status != ProductOrderEvent.to_status,
+            ProductOrderEvent.actor.in_(_CONFIRMING_PEOPLE),
+        )
+    )
+    return {r[0] for r in rows}
+
+
+def private_address(
+    order: ProductOrder, loc: ProducerLocation | None, confirmed: set[Any]
+) -> str | None:
+    """The address she wrote for the order's point, or None. An exact point
+    shows its street publicly, so it has nothing private to add."""
+    if (
+        order.fulfilment != "pickup"
+        or order.status not in PRODUCT_ORDER_ACCEPTED_STATUSES
+        or order.id not in confirmed
+        or loc is None
+        or loc.producer_id != order.producer_id
+        or loc.location_precision == "exact"
+    ):
+        return None
+    text: str | None = loc.private_pickup_address  # type: ignore[assignment]
+    if not text or not text.strip():
+        return None
+    # It stands in place of the town, so it says the town itself.
+    city: str | None = loc.city  # type: ignore[assignment]
+    return address_line(text, city)
+
+
 _ALL_PARTS = (
     "producers",
     "settings",
@@ -322,6 +384,7 @@ _ALL_PARTS = (
     "closing",
     "punch",
     "whatsapp_off",
+    "private",
 )
 
 
@@ -342,6 +405,7 @@ class _BuyerFacts:
     punch: dict[Any, PunchRules]  # «כרטיסייה ללקוחות» of each business
     cards: dict[tuple[Any, str], Card]  # each buyer's card there
     whatsapp_off: set[Any]  # open orders whose number asked us to stop
+    confirmed: set[Any]  # MEH-4467: accepted orders a person confirmed
 
     @classmethod
     def load(
@@ -370,6 +434,9 @@ class _BuyerFacts:
             whatsapp_off=_whatsapp_off(db, orders)
             if "whatsapp_off" in parts
             else set(),
+            confirmed=confirmed_by_a_person(db, orders)
+            if "private" in parts
+            else set(),
         )
 
     def pickup_address(self, order: ProductOrder) -> str | None:
@@ -393,6 +460,15 @@ class _BuyerFacts:
 
     def pickup_note(self, order: ProductOrder) -> str | None:
         """MEH-3593: the same place as pickup_address, its note only if exact."""
+        loc = self.pickup_row(order)
+        if loc is None or loc.location_precision != "exact":
+            return None
+        note: str | None = loc.pickup_note  # type: ignore[assignment]
+        return " ".join(note.split()) if note and note.strip() else None
+
+    def pickup_row(self, order: ProductOrder) -> ProducerLocation | None:
+        """The business's own row the order is picked up at, or None (a
+        removed point's saved text names no row)."""
         if not _picks_up(order):
             return None
         loc = None
@@ -400,14 +476,13 @@ class _BuyerFacts:
             loc = self.points.get(order.pickup_location_id)
             if loc is not None and loc.producer_id != order.producer_id:
                 loc = None
-        if loc is None:
-            if order.place_label:
-                return None  # a removed point's saved text has no note
+        if loc is None and not order.place_label:
             loc = self.primary.get(order.producer_id)
-        if loc is None or loc.location_precision != "exact":
-            return None
-        note: str | None = loc.pickup_note  # type: ignore[assignment]
-        return " ".join(note.split()) if note and note.strip() else None
+        return loc
+
+    def private_address(self, order: ProductOrder) -> str | None:
+        """MEH-4467: a home business's address, once she confirmed herself."""
+        return private_address(order, self.pickup_row(order), self.confirmed)
 
     def pickup_navigation_address(self, order: ProductOrder) -> str | None:
         return _location_text(self.pickup_navigation_place(order))
@@ -498,6 +573,8 @@ class _BuyerFacts:
             # MEH-3593: under the address on the order page, so a buyer
             # without an account (WhatsApp only) gets it too.
             "pickup_note": self.pickup_note(order),
+            # MEH-4467: never in the customer MCP view (mcp_customer_orders).
+            "pickup_private_address": self.private_address(order),
             "pickup_navigation_address": self.pickup_navigation_address(order),
             "phone_masked": mask_phone(str(order.customer_phone)),
             "pickup_code": order.pickup_code if usable else None,

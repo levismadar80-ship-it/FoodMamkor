@@ -104,6 +104,10 @@ PERSON_NAME = (
 )
 CITY_ETC = "a city from the list, a URL or a fixed value — not prose"
 ORDER_NOTE = "an order note, seen only by the buyer and the business"
+PRIVATE_PICKUP = (
+    "MEH-4467: a home address, seen only by a buyer the business confirmed "
+    "herself; kept away from the AI check on purpose"
+)
 SUGGEST = "the AI writes a suggestion; the owner's save is checked separately"
 PRODUCT_FIXED = "allergen codes (app/allergens.py) and the image URL"
 
@@ -216,6 +220,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "city order_cutoff_day order_cutoff_time pickup_days place_features",
             CITY_ETC,
         ),
+        d("not_content", "private_pickup_address", PRIVATE_PICKUP),
     ),
     "PUT /producers/me/locations/{location_id}": (
         d(
@@ -229,6 +234,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "city order_cutoff_day order_cutoff_time pickup_days place_features",
             CITY_ETC,
         ),
+        d("not_content", "private_pickup_address", PRIVATE_PICKUP),
     ),
     # ── products ───────────────────────────────────────────────────────
     "POST /producers/me/products": (
