@@ -59,16 +59,16 @@ describe("the buyer's page", () => {
   });
 
   // docs/page-skeletons/order.md: what is happening, what she needs now, what she ordered, the business, what next.
-  const after = (first, second) => expect(screen.getByTestId(first).compareDocumentPosition(screen.getByTestId(second)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const isBefore = (first, second) => Boolean(screen.getByTestId(first).compareDocumentPosition(screen.getByTestId(second)) & Node.DOCUMENT_POSITION_FOLLOWING);
   const real = [{ product_id: "p", name: "עוגיות", qty: 1, unit_price_agorot: 5000, price_unit: "unit", price_is_estimate: false, contains_alcohol: false }];
 
   it("on its way: the number can be copied, and ordering again waits under the business", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
     show({ tracking_number: NUMBER, items: real });
-    after("order-progress-handed", "order-parcel");
-    after("order-parcel", "order-summary");
-    after("order-summary", "order-again");
+    expect(isBefore("order-progress-handed", "order-parcel")).toBe(true);
+    expect(isBefore("order-parcel", "order-summary")).toBe(true);
+    expect(isBefore("order-summary", "order-again")).toBe(true);
     fireEvent.click(screen.getByTestId("order-tracking-copy"));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(NUMBER));
     vi.unstubAllGlobals();
@@ -76,7 +76,7 @@ describe("the buyer's page", () => {
 
   it.each([["a parcel that arrived", { review_url: "https://mehamakor.co.il/r" }], ["a pickup", { fulfilment: "pickup" }]])("%s: ordering again is at the top", (_, over) => {
     show({ items: real, ...over });
-    after("order-again", "order-summary");
+    expect(isBefore("order-again", "order-summary")).toBe(true);
   });
 
   it.each(["pickup", "delivery"])("a %s that was handed over reads as before", (fulfilment) => {
@@ -104,7 +104,7 @@ describe("the owner's card", () => {
   }
   const show = (over) => draw(<Held first={order(over)} />);
   const field = (dialog) => within(dialog).getByRole("textbox");
-  const submit = (dialog) => fireEvent.submit(dialog.closest("form") ?? dialog.querySelector("form"));
+  const submit = (dialog) => fireEvent.submit(field(dialog).form);
 
   it.each([
     ["with a number", ` ${NUMBER} `, { tracking_number: NUMBER }],

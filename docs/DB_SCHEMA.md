@@ -2702,7 +2702,7 @@
 | `asked_slot_end` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `asked_address` | `VARCHAR(300)` | yes |  |  | orders |
 | `change_asked_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
-| `change_accepted` | `BOOLEAN` | yes |  |  | orders |
+| `change_answer` | `VARCHAR(10)` | yes |  |  | orders |
 | `change_asks` | `SMALLINT` | NOT NULL | server: `0`<br>app: `0` |  | orders |
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
 | `customer_name` | `VARCHAR(200)` | NOT NULL |  |  | orders |
@@ -2722,6 +2722,7 @@
 - `product_orders_buyer_answer_check`: `buyer_answer IN ('came', 'received', 'not_received', 'paid_more')`
 - `product_orders_buyer_answer_dated`: `(buyer_answer IS NULL) = (buyer_answer_at IS NULL)`
 - `product_orders_buyer_locale_check`: `buyer_locale ~ '^[a-z]{2}$'`
+- `product_orders_change_answer_check`: `change_answer IN ('accepted', 'declined')`
 - `product_orders_channel_check`: `channel IN ('qr', 'wa', 'ig', 'fb')`
 - `product_orders_custom_guests_check`: `(is_custom AND guests IS NOT NULL AND guests BETWEEN 1 AND 500) OR (NOT is_custom AND guests IS NULL)`
 - `product_orders_fulfilment_check`: `fulfilment IN ('pickup', 'delivery', 'shipping')`

@@ -10,9 +10,11 @@ Related:  app/models/product_orders.py, which is near the file-size limit.
 History:  MEH-4467 (creation).
 """
 
-from sqlalchemy import Boolean, Column, SmallInteger, String, text
+from sqlalchemy import Column, SmallInteger, String, text
 
 from app.models.utc_datetime import UtcDateTime
+
+PRODUCT_ORDER_CHANGE_ANSWERS = ("accepted", "declined")
 
 
 class OrderMoveColumns:
@@ -25,8 +27,9 @@ class OrderMoveColumns:
     asked_slot_end = Column(UtcDateTime, nullable=True)
     asked_address = Column(String(300), nullable=True)
     change_asked_at = Column(UtcDateTime, nullable=True)
-    # What the business answered to the last request; NULL = none yet.
-    change_accepted = Column(Boolean, nullable=True)
+    # What the business answered to the last request, one of
+    # PRODUCT_ORDER_CHANGE_ANSWERS; NULL = none yet.
+    change_answer = Column(String(10), nullable=True)
     change_asks = Column(
         SmallInteger, default=0, nullable=False, server_default=text("0")
     )

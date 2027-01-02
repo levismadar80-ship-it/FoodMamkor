@@ -522,6 +522,8 @@ DEMO_LOCATIONS = [
         "lng": 34.9502,
         "is_primary": False,
         "location_precision": "approximate",
+        # MEH-4467: what a buyer gets once the business confirmed the order.
+        "private_pickup_address": "רחוב הדוגמה 12, קומה 2",
     },
     {
         "kind": "pickup",

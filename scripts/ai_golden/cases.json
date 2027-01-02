@@ -332,7 +332,7 @@
     {"id": "own-holiday", "question": "מתי להתחיל להתכונן לפסח?", "says": [["חודש", "ארבעה שבועות", "4 שבועות"], ["/about/for-businesses/guides/seasonal-calendar"]], "never": []},
     {"id": "own-zones", "question": "אני שולחת לצפון בשלישי ולמרכז בחמישי, איך מגדירים?", "says": [["אזור"], ["/producer/dashboard/edit#delivery", "משלוחים ואיסוף"], ["/about/for-businesses/guides/delivery-days"]], "never": []},
     {"id": "own-two-pickups", "question": "יש לי איסוף מהמשק וגם מדוכן בשוק, איפה מוסיפים?", "says": [["מיקום"], ["/producer/dashboard/edit#locations", "מיקומים"], ["/about/for-businesses/guides/delivery-days"]], "never": []},
-    {"id": "own-hide-address", "question": "אני אופה בבית ולא רוצה שיראו את הכתובת המדויקת שלי. מה עושים?", "says": [["משוער"], ["/about/for-businesses/guides/delivery-days"]], "never": []},
+    {"id": "own-hide-address", "question": "אני אופה בבית ולא רוצה שיראו את הכתובת המדויקת שלי. מה עושים?", "says": [["מי רואה את הכתובת"], ["אחרי אישור הזמנה", "אחרי אישור ההזמנה"], ["/about/for-businesses/guides/delivery-days"]], "never": []},
     {"id": "own-away", "question": "איך עושים הודעה אוטומטית בוואטסאפ כשאני סגורה?", "says": [["היעדרות"], ["/about/for-businesses/guides/whatsapp-replies"]], "never": []},
     {"id": "own-workshop-no-products", "question": "אין לי מוצרים, רק סדנאות. אפשר בכלל לפרסם?", "says": [["סדנ"], ["/producer/dashboard/experiences", "הסדנאות והחוויות"], ["/about/for-businesses/guides/events-workshops"]], "never": ["חייבים מוצר"]},
     {"id": "own-event-or-workshop", "question": "ערב טעימות חד פעמי, זה אירוע או סדנה?", "says": [["אירוע"], ["/about/for-businesses/guides/events-workshops"]], "never": []},

@@ -118,7 +118,7 @@ def _email(db, mail, order, kind):
     if kind == "buyer_thanks":  # MEH-4867: not sent once the thank-you is erased
         order.thanked_at = order.thanked_at or utc_now()
     if kind == "answered_email":
-        order.change_accepted = True
+        order.change_answer = "accepted"
     if kind == "late_email":  # MEH-4035: an hour later than it was
         order.late_from_start = order.slot_start
         order.handover_start = order.slot_start + timedelta(hours=1)

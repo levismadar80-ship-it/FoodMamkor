@@ -75,18 +75,16 @@ describe("an owner who looks here for an order she received (Sapir 02/01/2027)",
   const WAY = "הן בניהול העסק";
   it("has the way to them, also with nothing bought; a shopper and an organizer do not", async () => {
     serve();
-    for (const [user, shown] of [
-      [{ id: "u1", producer_id: "p-1", producer_status: "approved" }, true],
-      [{ id: "u1", producer_id: "p-1", producer_status: "pending" }, false],
-      [{ id: "u1" }, false],
-      [{ id: "u1", producer_id: "p-1", producer_status: "approved", producer_kind: "organizer" }, false],
+    for (const [user, hrefs] of [
+      [{ id: "u1", producer_id: "p-1", producer_status: "approved" }, ["/producer/dashboard/orders"]],
+      [{ id: "u1", producer_id: "p-1", producer_status: "pending" }, []],
+      [{ id: "u1" }, []],
+      [{ id: "u1", producer_id: "p-1", producer_status: "approved", producer_kind: "organizer" }, []],
     ]) {
       authRef.current = { user, loading: false };
       const view = mount();
       await screen.findByText(copy.empty);
-      const link = screen.queryByRole("link", { name: WAY });
-      if (shown) expect(link).toHaveAttribute("href", "/producer/dashboard/orders");
-      else expect(link).toBeNull();
+      expect(screen.queryAllByRole("link", { name: WAY }).map((link) => link.getAttribute("href"))).toEqual(hrefs);
       view.unmount();
     }
     authRef.current = { user: { id: "u1" }, loading: false };

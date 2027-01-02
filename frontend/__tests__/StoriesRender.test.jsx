@@ -33,9 +33,9 @@ describe("every Storybook story draws its parts", () => {
 
   it.each(stories)("%s", (_, about, story) => {
     const complaints = vi.spyOn(console, "error").mockImplementation(() => {});
-    const { container } = render(<NextIntlClientProvider locale="he" messages={messages} timeZone="Asia/Jerusalem">{story.render()}</NextIntlClientProvider>);
+    render(<NextIntlClientProvider locale="he" messages={messages} timeZone="Asia/Jerusalem">{story.render()}</NextIntlClientProvider>);
     expect(about.title).toBeTruthy();
-    const drawn = [...container.querySelectorAll("[data-state] > div, [data-ground]"), ...screen.queryAllByRole("dialog")];
+    const drawn = [...screen.queryAllByTestId("story-part"), ...screen.queryAllByRole("dialog")];
     expect(drawn.length).toBeGreaterThan(0);
     for (const box of drawn) expect(box).not.toBeEmptyDOMElement();
     for (const dialog of screen.queryAllByRole("dialog")) expect(dialog).toHaveAccessibleName();

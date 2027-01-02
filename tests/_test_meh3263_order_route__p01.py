@@ -97,6 +97,11 @@ def test_every_route_is_404_while_the_flag_is_off(client, db):
         ),
         client.post("/product-orders/status/thank", json=ref),  # MEH-4867
         client.post("/product-orders/status/accept-change", json=ref),
+        client.post("/product-orders/status/change-options", json=ref),  # MEH-4467
+        client.post(  # MEH-4467
+            "/product-orders/status/ask-change",
+            json={**ref, "slot_start": "2030-01-01T10:00:00Z"},
+        ),
         client.post("/product-orders/status/repeat/stop", json=ref),  # MEH-3933
         client.get("/users/me/product-orders", headers=shop.headers),
         client.get("/producers/me/product-orders", headers=shop.headers),

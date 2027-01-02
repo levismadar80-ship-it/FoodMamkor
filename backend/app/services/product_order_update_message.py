@@ -191,7 +191,7 @@ def write_edited(
 def answered(
     order: ProductOrder, name: str, link: str, _place: str | None, words: ModuleType
 ) -> wt.WhatsAppTemplate:
-    update = words.ORDER_UPDATE_ANSWERED[bool(order.change_accepted)]
+    update = words.ORDER_UPDATE_ANSWERED[order.change_answer == "accepted"]
     return wt.ProductOrderUpdatedV1(business_name=name, update=update, link=link)
 
 
@@ -202,7 +202,7 @@ def write_answered(
     address, link = outbox._buyer_address(buyer), facts.buyer_link(order)
     if address is None or link is None:
         return "no_address"
-    words, accepted = buyer_words(order), bool(order.change_accepted)
+    words, accepted = buyer_words(order), order.change_answer == "accepted"
     name = facts.wa_param(str(producer.name))
     body = words.ANSWERED_BODY.format(
         update=words.ORDER_UPDATE_ANSWERED[accepted],

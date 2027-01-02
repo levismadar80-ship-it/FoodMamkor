@@ -163,7 +163,7 @@ async function resolveDietPage(slug) {
  */
 async function fetchServableSiblings(currentSlug) {
   const counts = await siblingCounts();
-  return BACKED_DIET_PAGES.filter((p) => p.slug !== currentSlug && counts.diet(p.attribute) >= DIET_PAGE_MIN);
+  return BACKED_DIET_PAGES.filter((p) => p.slug !== currentSlug && counts.diet(/** @type {any} */ (p.attribute)) >= DIET_PAGE_MIN);
 }
 
 export async function generateMetadata({ params }) {

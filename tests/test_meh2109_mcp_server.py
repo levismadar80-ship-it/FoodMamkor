@@ -247,9 +247,9 @@ def test_non_object_body_and_non_object_arguments_are_refused(client):
         "/mcp", content=b"null", headers={"content-type": "application/json"}
     )
     # The SDK answers a body that is no JSON-RPC message with 400 and an
-    # error object (it names it invalid params, -32602).
+    # error object (since mcp 2.4: an invalid request, -32600, as JSON-RPC does).
     assert resp.status_code == 400
-    assert resp.json()["error"]["code"] == -32602
+    assert resp.json()["error"]["code"] == -32600
     reply = _rpc(client, "tools/call", {"name": "list_categories", "arguments": [1]})
     assert reply["error"]["code"] == -32602
 

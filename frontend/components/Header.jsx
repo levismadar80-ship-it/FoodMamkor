@@ -28,8 +28,6 @@ import { useTranslations, useLocale } from "next-intl";
 import { useHydrated } from "@/lib/use-client-store";
 import SideSwitch, { TO_OWNER_SIDE, useCountOnAvatar } from "@/components/HeaderSideSwitch";
 import WaitingOrdersCount from "@/components/WaitingOrdersCountLazy";
-import LogoLockup from "@/components/brand/LogoLockup";
-import SeedMark from "@/components/brand/SeedMark";
 import DiscoverySearchBar, { SearchPillContent } from "@/components/DiscoverySearchBar";
 import { requestDiscoveryLocation, useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { asksForSearch, headerPartsOf, headerSearchLabels } from "@/lib/header-parts";
@@ -39,10 +37,10 @@ import "@/lib/use-back-closes"; // its popstate listener has to be added before 
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor, orderedForSurface } from "@/lib/nav-registry";
+import HeaderLogo from "@/components/HeaderLogo";
 import HeaderPageLinks from "@/components/HeaderPageLinks";
 import HeaderAccountButton from "@/components/HeaderAccountButton";
 import AssistantButton from "@/components/AssistantButton";
-import { FLOATING_ICON, FLOATING_PRESS } from "@/components/ui/FloatingShadow";
 import { openSiteChat } from "@/lib/business-chat";
 import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
 import { HEADER_TABS_SLOT } from "@/lib/owner-bar";
@@ -54,7 +52,7 @@ import { buttonLook } from "@/components/ui/Button";
 import dynamic from "next/dynamic";
 import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 import { optionalChunk } from "@/lib/optional-chunk";
-import { isDefaultLocale, localePrefix } from "@/i18n/languages";
+import { localePrefix } from "@/i18n/languages";
 import { useDismiss } from "@/lib/use-dismiss";
 // MEH-3080: the search sheet (HeroSearch + its suggestions) loads on first open.
 // optionalChunk (MEH-3946): if the chunk fails to load, the header stays and
@@ -218,7 +216,6 @@ export default function Header() {
   // MEH-4321: the homepage trust strip is gone — its "personal introduction" claim was
   // no longer true. locale now only picks the /en login link below.
   const locale = useLocale();
-  const markOnly = !isDefaultLocale(locale);
   const pathname = useHistoryChromePath(usePathname());
   const fromHome = pathname === "/";
   // One mobile shell. Routes can supply search scope and optional actions,
@@ -234,10 +231,8 @@ export default function Header() {
     mobileSearchName,
     mobileSearchScope,
   } = headerSearchLabels(pathname, mobileToolbar, t, user);
-  const intent = useIntentPrefetch(); // MEH-3628
   const inWorkArea = isWorkArea(pathname);
   const ownerBar = isOwnerDashboardRoute(pathname);
-  const homeHref = ownerBar ? "/producer/dashboard" : "/";
   // The assistant is here on every shopper page, at every width (Sapir 29/12:
   // one fixed place, nothing floating in a corner). On a phone home draws its
   // own, in the search row that docks here (HomeHero).
@@ -367,17 +362,8 @@ export default function Header() {
   // was removed from the Header — see the action-cluster comment below. The
   // server guard at auth.py:432 remains the authority for /register/producer.
 
-  const isHomepage = pathname === "/";
   // MEH-732: hide the guest login link on /login (locale-stripped pathname).
   const isLoginPage = pathname === "/login";
-
-  // MEH-900: same-route home click ("/" while already on "/") is a Next.js
-  // Link no-op — no navigation event, no scroll-restore — so the logo and
-  // «גלו» scroll to the top themselves.
-  const handleHomeClick = () => {
-    if (!isHomepage) return;
-    window.scrollTo({ top: 0, behavior: "auto" });
-  };
 
   // A page with a panel for «סינון» gets it in the search box, also without a city (a shop, MEH-4467).
   const barInBox = (hasDiscoveryArea || Boolean(mobileToolbar?.onOpen)) && !noShopperSearch;
@@ -551,31 +537,7 @@ export default function Header() {
           {/* LOGO, and from md the page links beside it — start of the row
               (visual right in RTL), the grid's first column. */}
           <div className={`flex items-center ${ownerBar ? "max-xl:shrink-0 xl:min-w-0" : `shrink-0 ${logoSide}`} md:justify-self-start`}>
-            {/* In the dashboard the logo stays in it; the way out is the switch. */}
-            <Link prefetch={false} href={homeHref} {...intent(homeHref)} onClick={handleHomeClick} className={`group logo-glow shrink-0 inline-flex items-center min-h-touch w-touch justify-center ${markOnly ? "" : "lg:w-auto"} ${FLOATING_PRESS}`} data-cursor-plain="" aria-label={t(ownerBar ? "nav.brand_dashboard_aria" : "nav.footer.brand_aria")}>
-              {/* MEH-4419 (small delight 11): hover / keyboard focus lights the
-                  seeds (.logo-glow, globals.css); data-cursor-plain keeps the
-                  custom cursor dot small here so it does not cover the glow. */}
-              {/* MEH-3412: the link carries the localized name (he «מהמקור — דף הבית»,
-                  en «Mehamakor — Home page», same key as the Footer), so the
-                  lockup is decorative. MEH-4380: the lockup follows the site
-                  language — on /he the seeds + «מהמקור» in Rubik 800, live
-                  text since MEH-3080; seeds + «Mehamakor» on /en. MEH-1103 size: 111×42. */}
-              {/* MEH-3200 (Sapir 12/12): on a phone the five-seed mark alone,
-                  32px — the 111×42 lockup took a third of the bar beside the
-                  search. The mark is the logo (never recoloured: the light
-                  set on cream, the on-dark set in dark mode); the link's
-                  aria-label still names the brand. The full lockup from lg:
-                  on a tablet the page links need its room (Sapir 31/12), and in
-                  English, whose words are longer, at every width (02/01/2027). */}
-              <span className={`inline-flex items-center justify-center ${markOnly ? "" : "lg:hidden"} ${FLOATING_ICON}`} data-testid="header-home-mobile-symbol">
-                <SeedMark size={32} className="theme-light-only" />
-                <SeedMark size={32} variant="dark" className="theme-dark-only" />
-              </span>
-              {!markOnly && <span className="hidden lg:inline-flex items-center" data-testid="header-logo-lockup">
-                <LogoLockup locale={locale} width={111} height={42} />
-              </span>}
-            </Link>
+            <HeaderLogo ownerBar={ownerBar} pathname={pathname} />
             {!ownerBar && <HeaderPageLinks user={user} pathname={pathname} />}
             {/* The owner's tabs from xl (DashboardLayoutClient portals them in). */}
             <div id={HEADER_TABS_SLOT} className="contents" />

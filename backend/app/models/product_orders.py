@@ -46,7 +46,10 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import declared_attr, relationship
 
 from app.database import Base
-from app.models.product_order_move_columns import OrderMoveColumns
+from app.models.product_order_move_columns import (
+    PRODUCT_ORDER_CHANGE_ANSWERS,
+    OrderMoveColumns,
+)
 from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime, check_in
 from app.utils.clock import utc_now
 
@@ -582,6 +585,10 @@ class ProductOrder(OrderMoveColumns, OrderBuyerColumns, Base):
         CheckConstraint(
             check_in("buyer_answer", PRODUCT_ORDER_BUYER_ANSWERS),
             name="product_orders_buyer_answer_check",
+        ),
+        CheckConstraint(
+            check_in("change_answer", PRODUCT_ORDER_CHANGE_ANSWERS),
+            name="product_orders_change_answer_check",
         ),
         CheckConstraint(
             "(buyer_answer IS NULL) = (buyer_answer_at IS NULL)",

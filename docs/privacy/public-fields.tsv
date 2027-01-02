@@ -32,6 +32,7 @@ CategoryOut.name	not a person: a product, size, option or category
 CategoryRequestOut.admin_notes	always empty in this answer: the request was just made; the admin reads and writes it
 CategoryRequestOut.requested_name	the category name the caller just typed, sent back
 CeremonyOptions.options	a passkey challenge made by the WebAuthn library; the same shape for everyone
+ChangeOptionsOut.address	not an address: a yes or no, whether this buyer may ask for another delivery address; to the holder of the order's token
 CityPoint.lat	not personal: the middle of a town
 CityPoint.lng	not personal: the middle of a town
 DeliveryAreaOut.zone_name	not personal: a delivery area the business named
@@ -195,6 +196,7 @@ OrganizerSlugOut.name	the organizer's public name, the title of the page
 OutreachPrefillResponse.instagram	the business details we already hold, to the holder of the link we sent that business
 OutreachPrefillResponse.name	the business details we already hold, to the holder of the link we sent that business
 OutreachPrefillResponse.phone	the business details we already hold, to the holder of the link we sent that business
+OwnChangeRequestOut.address	not an address: a yes or no, that the buyer asked for another one; the one she typed is never sent back; to the holder of the order's token
 OwnerInvitePublicOut.email	the whole address the invite was sent to, unmasked, to the holder of the invite's token
 OwnerInvitePublicOut.producer_name	the business's own public name, as on its page
 OwnershipCodeOut.token	the invite to a shop with no owner yet, to whoever typed the code sent to the phone saved on it; not a person's details

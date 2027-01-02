@@ -435,6 +435,39 @@ function CancelDialog({ onConfirm, onClose, busy, error, headline }) {
   );
 }
 
+/** The words beside the sum of the order. @param {any} order */
+function totalWords(order) {
+  // MEH-4467: once handed over the site cannot know it is still owed.
+  if (order.status === "handed") return "total_sum";
+  // MEH-3974: until the business sets the final price, the amount is the most she pays.
+  return estimateKind(order.items) && (order.final_total_agorot ?? null) === null ? "to_pay_estimate" : "to_pay";
+}
+
+/**
+ * The hand-over, for her calendar. Not for a parcel: its day is when it leaves, not a meeting (MEH-4293).
+ * @param {{ order: any, when: string }} props
+ */
+function HandoverCalendar({ order, when }) {
+  const t = useTranslations("order_status");
+  if (order.cant_come || !order.slot_start || !order.slot_end || order.fulfilment === "shipping") return null;
+  const pickup = when === "when_pickup";
+  return (
+    <AddToCalendarButton
+      testId="order-add-to-calendar"
+      slot={{
+        uid: `order-${order.id}`,
+        // MEH-4012: the agreed hour of a day order.
+        start: handoverOf(order).start,
+        end: handoverOf(order).end,
+        title: t(pickup ? "calendar_pickup" : "calendar_delivery", { business_name: order.producer_name }),
+        location: pickup ? order.pickup_address : null,
+        // No URL on purpose: the page opens only with the #t= token, and a
+        // calendar file is not a place to keep that secret.
+      }}
+    />
+  );
+}
+
 /** @param {{ order: any, onChange: (order: any) => void, refOf: () => object, business?: any, practice?: boolean }} props */
 export function OrderStatusView({ order, onChange, refOf, business = null, practice = false }) {
   const t = useTranslations("order_status");
@@ -608,22 +641,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
           )}
           {/* One pair under the code, one width (Sapir 29/12/2026). Alone on a computer, a button keeps its own width. */}
           <ActionRow className="empty:hidden sm:w-full sm:[&>:only-child]:justify-self-start" data-testid="order-pickup-actions">
-            {/* MEH-4293: a parcel's day is when it leaves, not a meeting, so no calendar entry. */}
-            {view.when && !order.cant_come && order.slot_start && order.slot_end && order.fulfilment !== "shipping" && (
-              <AddToCalendarButton
-                testId="order-add-to-calendar"
-                slot={{
-                  uid: `order-${order.id}`,
-                  // MEH-4012: the agreed hour of a day order.
-                  start: handoverOf(order).start,
-                  end: handoverOf(order).end,
-                  title: t(view.when === "when_pickup" ? "calendar_pickup" : "calendar_delivery", { business_name: order.producer_name }),
-                  location: view.when === "when_pickup" ? order.pickup_address : null,
-                  // No URL on purpose: the page opens only with the #t= token, and a
-                  // calendar file is not a place to keep that secret.
-                }}
-              />
-            )}
+            {view.when && <HandoverCalendar order={order} when={view.when} />}
             {/* MEH-4467: someone else collects it: the code and the details, ready to send. Not in the
                 owner's practice: its code is made up. */}
             {!practice && <OrderSharePickup order={order} />}
@@ -653,11 +671,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
         {view.toPay && <PriceParts order={order} />}
         {view.toPay && (
           <p className="border-t border-border pt-3 font-semibold text-text" data-testid="order-total">
-            {/* MEH-3974: until the business sets the final price, the amount is the most she pays. */}
-            {/* MEH-4467: once handed over the site cannot know it is still owed. */}
-            {t(order.status === "handed" ? "total_sum" : estimateKind(order.items) && (order.final_total_agorot ?? null) === null ? "to_pay_estimate" : "to_pay", {
-              total: shekelsText(toPayAgorot(order)),
-            })}
+            {t(totalWords(order), { total: shekelsText(toPayAgorot(order)) })}
           </p>
         )}
         {/* MEH-4199: the business's own prepay link, while the order is owed for

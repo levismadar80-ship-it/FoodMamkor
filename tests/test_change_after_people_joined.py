@@ -170,9 +170,12 @@ PLACE = {
     "order_cutoff_day": ("שני", SHOP_PAGE, {"order_cutoff_time": "12:00"}),
     "order_cutoff_time": ("14:00", SHOP_PAGE, {"order_cutoff_day": "שני"}),
     "pickup_note": ("הכניסה מהחצר", "how to find the door at the same address"),
+    "private_pickup_address": ("הדקל 3", "an exact place shows its street to all"),
     "place_features": ([], SHOP_PAGE),
 }
 ORDER_PLACE = {name: PLACE[name] for name in ("city", "address", "pickup_days")}
+# A home business: the site shows the town, a confirmed buyer the private street.
+HOME_PLACE = {"private_pickup_address": ("הדקל 3", TOLD)}
 STAYS = "changes the routine; a bag already published stays as it is (MEH-3703)"
 HOURS = {"pickup_start": "09:00", "pickup_end": "20:30", "cancel_minutes": 30}
 MONEY = {"price_agorot": 3900, "value_min_agorot": 5000, "value_max_agorot": 9000}
@@ -267,13 +270,16 @@ def _bag(url, **body):
     return enter
 
 
-def _order(action, **body):
+def _order(action, place=None, **body):
     def enter(db, client, _shop):
         shop = Shop(db)
         buyer = make_user(db, email=HER)
         status = "pending" if action else "confirmed"
         order = stored_order(db, shop, status, user_id=buyer.id)
         main = db.query(ProducerLocation).filter_by(producer_id=shop.producer.id).one()
+        for name, value in (place or {}).items():
+            setattr(main, name, value)
+        db.commit()
         if not action:
             where = f"/producers/me/locations/{main.id}"
             return Joined("PUT", where, shop.owner, main, order)
@@ -296,6 +302,7 @@ A_ROUTINE = _bag(
     **{"qty": 4, "price_agorot": 1500},
 )
 CONTENTS = _bag("rescue/typical-items", items=["לחם"])
+AT_HOME = {"location_precision": "approximate", "private_pickup_address": "האורן 7"}
 
 # name → (edit schema, table, how one person gets in)
 EDITS: dict[str, tuple[type[BaseModel], dict, Any]] = {
@@ -310,6 +317,7 @@ EDITS: dict[str, tuple[type[BaseModel], dict, Any]] = {
     "bag-routine": (RescueScheduleEditIn, ROUTINE, A_ROUTINE),
     "bag-contents": (RescueTypicalItemsIn, BAG_CONTENTS, CONTENTS),
     "order-place": (ProducerLocationUpdate, ORDER_PLACE, _order(None)),
+    "order-home": (ProducerLocationUpdate, HOME_PLACE, _order(None, AT_HOME)),
     "order-propose": (ProposeChangeIn, PROPOSE, _order("propose-change", note="שינוי")),
     "order-confirm": (ConfirmIn, CONFIRM, _order("confirm")),
 }

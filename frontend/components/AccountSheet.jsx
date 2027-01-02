@@ -1,26 +1,6 @@
 // @ts-check
 "use client";
 
-import WaitingOrdersCount from "@/components/WaitingOrdersCountLazy";
-import { usePathname } from "@/i18n/navigation";
-import { answersOrders } from "@/lib/owner-bar";
-import { isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
-import JoinLink from "@/components/join/JoinLink";
-import { House, User } from "@phosphor-icons/react";
-import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
-import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
-import { useTranslations } from "next-intl";
-import LanguageToggle from "@/components/LanguageToggle";
-import ThemePicker, { ThemeIcon } from "@/components/ThemePicker";
-import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
-import { loginLinkBackHere } from "@/lib/safe-redirect";
-import Avatar from "@/components/ui/Avatar";
-import Dialog from "@/components/ui/Dialog";
-import MenuRow, { MenuList, menuRowLook } from "@/components/ui/MenuRow";
-import { InstallMenuAction } from "@/components/InstallPrompt";
-import { useHydrated } from "@/lib/use-client-store";
-import WindowHead from "@/components/ui/WindowHead";
-
 /**
  * Module:   AccountSheet
  * Purpose:  MEH-789 (Phase 6 "Cream Signature" nav system) account
@@ -59,6 +39,27 @@ import WindowHead from "@/components/ui/WindowHead";
  *           `mobileSheet`, on the bottom edge with a handle, and one kind of
  *           row, ui/MenuRow, the way to the business included).
  */
+
+import WaitingOrdersCount from "@/components/WaitingOrdersCountLazy";
+import { usePathname } from "@/i18n/navigation";
+import { answersOrders } from "@/lib/owner-bar";
+import { isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
+import JoinLink from "@/components/join/JoinLink";
+import { House, User } from "@phosphor-icons/react";
+import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
+import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
+import { useTranslations } from "next-intl";
+import LanguageToggle from "@/components/LanguageToggle";
+import ThemePicker, { ThemeIcon } from "@/components/ThemePicker";
+import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
+import { loginLinkBackHere } from "@/lib/safe-redirect";
+import Avatar from "@/components/ui/Avatar";
+import Dialog from "@/components/ui/Dialog";
+import MenuRow, { MenuList, menuRowLook } from "@/components/ui/MenuRow";
+import { InstallMenuAction } from "@/components/InstallPrompt";
+import { useHydrated } from "@/lib/use-client-store";
+import WindowHead from "@/components/ui/WindowHead";
+
 /** MEH-4315: the row's icon from the one map the desktop menu reads too. */
 function Icon({ id, ...props }) {
   const C = ACCOUNT_MENU_ICONS[id];

@@ -4,27 +4,28 @@ import { expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key, useLocale: () => "he", useMessages: () => ({}) }));
-vi.mock("@/i18n/navigation", () => ({
+vi.mock("@/i18n/navigation", async () => ({
   usePathname: () => "/", useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-  Link: ({ children, href, prefetch: _p, ...props }) => <a href={href} {...props}>{children}</a>,
+  Link: (await import("./helpers/plain-link")).PlainLink,
 }));
 vi.mock("@/lib/use-my-orders-nav-gate", () => ({ useMyOrdersNavGate: () => false }));
 
 import AccountSheet from "@/components/AccountSheet";
 import DisplaySettingsCard from "@/components/DisplaySettingsCard";
 
-const both = (n) => {
-  expect(screen.queryAllByTestId("language-toggle")).toHaveLength(n);
-  expect(screen.queryAllByTestId("theme-picker")).toHaveLength(n);
-};
+/** How many of each are drawn: the language, the appearance. */
+const drawn = () => ["language-toggle", "theme-picker"].map((id) => screen.queryAllByTestId(id).length);
 
-it("the settings have both", () => { render(<DisplaySettingsCard />); both(1); });
+it("the settings have both", () => {
+  render(<DisplaySettingsCard />);
+  expect(drawn()).toEqual([1, 1]);
+});
 it("a guest's sheet has both, a signed-in one has neither", () => {
   const props = { open: true, onClose: () => {}, logout: () => {} };
-  const guest = render(<AccountSheet {...props} user={null} />);
-  both(1);
-  guest.unmount();
+  const { unmount } = render(<AccountSheet {...props} user={null} />);
+  expect(drawn()).toEqual([1, 1]);
+  unmount();
   render(<AccountSheet {...props} user={{ name: "דנה", role: "user" }} />);
-  both(0);
+  expect(drawn()).toEqual([0, 0]);
   expect(screen.getByRole("link", { name: "account.menu.settings" })).toHaveAttribute("href", "/settings");
 });

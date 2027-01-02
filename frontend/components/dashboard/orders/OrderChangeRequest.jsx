@@ -19,6 +19,7 @@ import { useLocale, useTranslations } from "next-intl";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Notice from "@/components/ui/Notice";
 import { showToast } from "@/lib/toast";
 import { addressLine } from "@/lib/address-line";
 import { isolate } from "@/lib/bidi";
@@ -50,19 +51,21 @@ export default function OrderChangeRequest({ order, onChanged }) {
   };
   const time = requestedTime(order, asked, locale);
   return (
-    <div className="space-y-3 rounded-md bg-warning-50 p-3 text-sm text-text" data-testid="order-change-request">
-      <div className="space-y-1">
-        <p className="font-semibold text-warning-800">{t("title")}</p>
-        {time && <p>{t("time", { when: time })}</p>}
-        {asked.address && <p className="break-words">{t("address", { address: isolate(addressLine(asked.address, order.delivery_city)) })}</p>}
+    <Notice tone="warning" data-testid="order-change-request">
+      <div className="space-y-3">
+        <div className="space-y-1">
+          <p className="font-semibold text-warning-800">{t("title")}</p>
+          {time && <p>{t("time", { when: time })}</p>}
+          {asked.address && <p className="break-words">{t("address", { address: isolate(addressLine(asked.address, order.delivery_city)) })}</p>}
+        </div>
+        {error && <InlineMessage tone="error">{error}</InlineMessage>}
+        <ActionRow>
+          {/* Not filled: the card's one filled button is its next step. */}
+          <Button size="sm" variant="outlined" onClick={() => answer(true)} loading={busy === "yes"} disabled={busy === "no"} data-testid="order-change-request-yes">{t("accept")}</Button>
+          <Button size="sm" variant="outlined" onClick={() => answer(false)} loading={busy === "no"} disabled={busy === "yes"} data-testid="order-change-request-no">{t("decline")}</Button>
+        </ActionRow>
+        <p className="text-xs text-fg-muted">{t("tells")}</p>
       </div>
-      {error && <InlineMessage tone="error">{error}</InlineMessage>}
-      <ActionRow>
-        {/* Not filled: the card's one filled button is its next step. */}
-        <Button size="sm" variant="outlined" onClick={() => answer(true)} loading={busy === "yes"} disabled={busy === "no"} data-testid="order-change-request-yes">{t("accept")}</Button>
-        <Button size="sm" variant="outlined" onClick={() => answer(false)} loading={busy === "no"} disabled={busy === "yes"} data-testid="order-change-request-no">{t("decline")}</Button>
-      </ActionRow>
-      <p className="text-xs text-fg-muted">{t("tells")}</p>
-    </div>
+    </Notice>
   );
 }

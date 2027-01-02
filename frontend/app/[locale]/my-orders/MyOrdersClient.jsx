@@ -115,6 +115,9 @@ function PunchCards({ orders }) {
   );
 }
 
+/** Approved only: before that no order could have come in. @param {any} user */
+const isOpenShop = (user) => user?.producer_status === "approved" && user.producer_kind !== "organizer";
+
 export default function MyOrdersClient() {
   const t = useTranslations("my_orders");
   const tRoot = useTranslations();
@@ -139,8 +142,7 @@ export default function MyOrdersClient() {
   const allFailed = state?.failed === SOURCES.length;
   const now = useNow();
   const merged = state && !allFailed ? mergeMyOrders(state.lists, { now, today: israelToday(now) }) : null;
-  // Approved only: before that no order could have come in.
-  const sellsHere = user?.producer_status === "approved" && user.producer_kind !== "organizer";
+  const sellsHere = isOpenShop(user);
   const empty = merged && merged.active.length === 0 && merged.past.length === 0;
 
   if (!authLoading && !user && authUnreachable) return <AuthUnreachableState />;

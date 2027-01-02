@@ -132,6 +132,12 @@ phantom owner. Why a tier is where it is:
 Counts are occurrence counts, not file counts; the number of rows is derived by
 the sync test, never written here.
 
+**The account sheet has no row of its own** (02/01/2027, MEH-4821): its panel
+(1111) and scrim (1110) are gone, because `AccountSheet.jsx` is `ui/Dialog`
+with `mobileSheet`, in the modal tier. It still covers the cookie banner, the
+header and the nav-progress bar like any modal sheet; do not give a menu a tier
+between them again.
+
 **The custom cursor dot sits above every row** (10001). `__tests__/CustomCursorZOrder.test.js` holds it; a new value at or
 above 10001 reds it — raise the cursor with it.
 

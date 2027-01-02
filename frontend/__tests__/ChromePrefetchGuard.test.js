@@ -17,6 +17,7 @@ import path from "node:path";
 
 const FILES = [
   "components/Header.jsx",
+  "components/HeaderLogo.jsx",
   "components/BottomNav.jsx",
   "components/CookieBanner.jsx",
   "components/Footer.jsx",

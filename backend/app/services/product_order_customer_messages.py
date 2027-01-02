@@ -130,7 +130,7 @@ def _with_the_news(order: ProductOrder) -> ProductOrder:
     order.handover_end = end + _SAMPLE_LATE  # type: ignore[assignment]  # legacy Column annotation
     removed: Any = [{"name": _SAMPLE_PRODUCT}]
     order.removed_items = removed
-    order.change_accepted = True  # type: ignore[assignment]  # legacy Column annotation
+    order.change_answer = "accepted"  # type: ignore[assignment]  # legacy Column annotation
     return order
 
 

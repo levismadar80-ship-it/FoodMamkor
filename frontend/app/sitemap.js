@@ -117,7 +117,7 @@ const READS_BUDGET_MS = 40_000;
 async function countedLandingPages(catalog, readInTime) {
   if (!catalog) return [];
   const counts = countCatalog(catalog);
-  const diets = BACKED_DIET_PAGES.filter((page) => counts.diet(page.attribute) >= DIET_PAGE_MIN).flatMap((page) =>
+  const diets = BACKED_DIET_PAGES.filter((page) => counts.diet(/** @type {any} */ (page.attribute)) >= DIET_PAGE_MIN).flatMap((page) =>
     localizeEntry(dietPagePath(page.slug), { priority: 0.8, changeFrequency: "weekly" }),
   );
   let categories;

@@ -192,6 +192,7 @@ def _location(w: "World") -> dict[str, Any]:
         "order_cutoff_day": "שישי",
         "order_cutoff_time": "12:00",
         "pickup_note": "הכניסה מאחור",
+        "private_pickup_address": "הדקל 3, דלת 2",
         "place_features": ["takeaway"],
     }
 

@@ -2,7 +2,7 @@
 // One «תפריט» button, drawn into the site header, opens the sidebar's grouped list.
 // Cells: queues 0 / many × menu closed / open.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, act, fireEvent } from "@testing-library/react";
+import { render, screen, act, fireEvent, within } from "@testing-library/react";
 import { QUEUES } from "@/app/[locale]/admin/queues";
 
 const ZERO = Object.fromEntries(QUEUES.flatMap((q) => [q.stat, q.alsoStat]).filter(Boolean).map((key) => [key, 0]));
@@ -43,8 +43,8 @@ async function renderAt(pathname, stats) {
   return { ...view, AdminLayout };
 }
 const open = () => act(async () => fireEvent.click(screen.getByTestId("admin-menu-toggle")));
-const hrefs = () =>
-  Array.from(screen.getByTestId("admin-menu").querySelectorAll("a")).map((a) => a.getAttribute("href"));
+const rows = () => within(screen.getByTestId("admin-menu")).getAllByRole("link");
+const hrefs = () => rows().map((a) => a.getAttribute("href"));
 
 describe("admin phone menu", () => {
   beforeEach(() => apiMock.get.mockReset());
@@ -66,9 +66,9 @@ describe("admin phone menu", () => {
   it("open: the rows' words start under the title, their padding is pulled out of the list", async () => {
     await renderAt("/admin", ZERO);
     await open();
-    const list = screen.getByTestId("admin-menu").querySelector("nav");
+    const list = within(screen.getByTestId("admin-menu")).getByRole("navigation");
     expect(list).toHaveClass("-mx-3");
-    expect(list.querySelector("a")).toHaveClass("px-3");
+    expect(within(list).getAllByRole("link")[0]).toHaveClass("px-3");
   });
 
   it("open, every queue with items: all of them are listed", async () => {
@@ -85,7 +85,7 @@ describe("admin phone menu", () => {
   it("a pick of the screen she is on closes it too", async () => {
     await renderAt("/admin/users", ZERO);
     await open();
-    await act(async () => fireEvent.click(screen.getByTestId("admin-menu").querySelector('a[href="/admin/users"]')));
+    await act(async () => fireEvent.click(rows().find((a) => a.getAttribute("href") === "/admin/users")));
     expect(screen.queryByTestId("admin-menu")).toBeNull();
   });
 

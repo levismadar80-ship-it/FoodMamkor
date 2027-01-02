@@ -198,7 +198,9 @@ def _workshop_subject(db: Session, experience_id: UUID) -> Subject | None:
     owner = ex.host.producer
     shown = _serialize_list(ex)
     method = str(shown["registration_method"])
-    repeats = bool(ex.is_recurring or ex.by_arrangement)  # guard-ok: the workshop's own field, not a shop's
+    repeats = bool(
+        ex.is_recurring or ex.by_arrangement
+    )  # guard-ok: the workshop's own field, not a shop's
     status = _status(ex, never_over=repeats)
     full = _is_full(method, shown["spots_left"], shown["sessions"])
     interest = takes_interest(ex)
@@ -222,9 +224,13 @@ def _workshop_subject(db: Session, experience_id: UUID) -> Subject | None:
             "fewest_participants_to_run": ex.min_participants,
             "included": _page_text(owner, ex.included),
             "what_to_bring_or_know": _page_text(owner, ex.requirements),
-            "allergens_on_page": list(ex.allergens or []),  # guard-ok: a workshop has one list; _allergen_rule says what it does not say
+            "allergens_on_page": list(
+                ex.allergens or []
+            ),  # guard-ok: a workshop has one list; _allergen_rule says what it does not say
             # No date yet = an expression of interest, not a place.
-            **({} if interest else extras._workshop_places(shown, paid_stopped(db, ex))),
+            **(
+                {} if interest else extras._workshop_places(shown, paid_stopped(db, ex))
+            ),
             "sign_up": sign_up,
         },
     )
@@ -264,7 +270,9 @@ def _group_buy_subject(db: Session, group_buy_id: UUID) -> Subject | None:
     gb: Any = public_group_buys_query(db).filter(GroupBuy.id == group_buy_id).first()
     if gb is None:
         return None
-    row = _page_row(_group_buy_row(gb, ()))  # a business that stopped orders: the next line
+    row = _page_row(
+        _group_buy_row(gb, ())
+    )  # a business that stopped orders: the next line
     closed = row.pop("joins_closed") or capabilities.orders_stopped(db, gb.producer_id)
     return _as_subject(
         gb.producer,
