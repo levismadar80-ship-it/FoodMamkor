@@ -71,6 +71,7 @@ const VISITOR: WindowEntry[] = [
   { file: "components/HostAddCta.jsx", role: "guest", at: "/events", open: ["#events-add-cta"], is: "#host-gate" },
   { file: "app/[locale]/map/components/VisitRouteDialog.jsx", role: "guest", at: "/map", open: ["משק הבקר של הראל", "#map-route-tile", "#map-route-pill"], is: "#map-route-dialog" },
   { file: "app/[locale]/cart/CartClearDialog.jsx", role: "guest", at: "/order-journey-demo", open: ["#order-add", "/cart", "#cart-clear"], is: "#cart-clear-dialog" },
+  { file: "components/AlertPrefsWindow.jsx", role: "consumer", at: "/favorites", open: ["#favorites-bell"], is: "#favorites-alerts", only: "phone" },
   { file: "app/[locale]/favorites/FavoritesShare.jsx", role: "consumer", at: "/favorites", open: ["#favorites-share-open"], is: "#favorites-share-panel" },
   { file: "components/BadgeRow.jsx", role: "guest", at: "/[slug]", open: ["בית עסק מאומת"], is: "#badge-tooltip-verified" },
   { file: "components/KashrutBadgeStrip.jsx", role: "guest", at: "/[slug]", open: ["#kashrut-cert-trigger-badatz"], is: "#kashrut-cert-modal" },

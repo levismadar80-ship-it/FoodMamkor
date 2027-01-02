@@ -1,17 +1,16 @@
 // @ts-check
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Clock, MapPin, Star, StarOfDavid } from "@phosphor-icons/react";
 
-import AlertPrefsPanel from "@/components/AlertPrefsPanel";
+import AlertPrefsWindow from "@/components/AlertPrefsWindow";
 import BadgeRow from "@/components/BadgeRow";
 import { GoogleRatingChip, GoogleRatingChipSlot, useGoogleRatingState } from "@/components/GoogleRatingLine";
 import KashrutBadgeStrip from "@/components/KashrutBadgeStrip";
 import { SupervisedBy, SupervisionSentence } from "@/components/KashrutSupervision"; // MEH-4467
 import OfferBadge from "@/components/OfferBadge";
 import { useAuth } from "@/lib/auth-context";
-import { useBackClosesBelow } from "@/lib/use-back-closes";
 import { watchFavorited } from "@/lib/watch-favorited";
 import { allBadges, isKashrutCurrent } from "@/lib/badges";
 import { getOrderWindowStatus } from "@/lib/order-window-status";
@@ -41,8 +40,6 @@ import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { catInk } from "@/lib/category-ink";
 import { languageOf } from "@/i18n/languages";
-import { useDismiss } from "@/lib/use-dismiss";
-import { currentOpener } from "@/lib/opener";
 import BusinessTagline from "./BusinessTagline";
 import DotFacts from "@/components/ui/DotFacts";
 import { KASHRUT_KITCHENS } from "@/lib/server-lists";
@@ -209,28 +206,6 @@ export default function ProducerHeader({
   }, [favorited, onCloseAlerts]);
 
   const showAlerts = Boolean(favorited && user);
-
-  // MEH-2770: a floating panel needs a way out that an in-flow one did not —
-  // the same Esc + outside-click contract as the /favorites bell panel
-  // (MEH-1359). Esc hands focus back to whatever opened the panel. A tap on
-  // the bell itself counts as outside: the bell is a toggle and keeps its own
-  // click (it re-opens the panel when updates go on without a channel).
-  const alertsPanelRef = useRef(null);
-  const alertsOpener = useRef(null);
-  const panelVisible = showAlerts && alertsOpen;
-  useEffect(() => {
-    if (panelVisible) alertsOpener.current = currentOpener();
-  }, [panelVisible]);
-  // A press, never touchstart: a swipe back that starts on the scrim closed the
-  // panel before the phone's Back arrived, and Back then left the page.
-  useDismiss(panelVisible, [alertsPanelRef], (why) => {
-    onCloseAlerts?.();
-    if (why === "escape") alertsOpener.current?.focus?.();
-  });
-
-  // MEH-4467: below lg the panel is a sheet over a dimmed page, so the phone's
-  // Back closes it. From lg it is a menu under its button.
-  useBackClosesBelow(1024, panelVisible, onCloseAlerts);
 
   // MEH-2759: «עמוס השבוע» no longer closes the page — the availability
   // choice is pause-only, so the status is vacation or the order window.
@@ -591,31 +566,18 @@ export default function ProducerHeader({
           opening it no longer pushes the page down (Sapir picked option א׳,
           https://claude.ai/artifact/YEJXmQBcycfCg5MMx5aG2T — the YouTube /
           GitHub bell-menu shape). lg+ → absolute, dropping from under the
-          circles on the photo, 320px wide, on their side. Below lg → the same floating
-          sheet above BottomNav that /favorites uses (FavoritesClient.jsx,
-          MEH-1359), with a scrim, because the mobile bell sits on the hero
-          and an in-flow panel under the title opened far from the thumb. The
-          scrim shares the panel's z token; DOM order puts the panel on top. */}
+          circles on the photo, 320px wide, on their side. Below lg → the
+          site's one bottom sheet (MEH-4821). */}
       {showAlerts && alertsOpen && (
-        <>
-          <div
-            aria-hidden="true"
-            data-testid="alerts-panel-scrim"
-            className="fixed inset-0 z-alerts-sheet bg-black/40 enter-scrim lg:hidden"
-          />
-          <div
-            ref={alertsPanelRef}
-            data-testid="alerts-reentry-panel"
-            className={`vv-pin enter-popover origin-bottom ltr:lg:origin-top-right rtl:lg:origin-top-left fixed inset-x-3 bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+8px)] z-alerts-sheet lg:absolute lg:inset-x-auto lg:bottom-auto lg:w-80 ${hasImages ? "lg:top-[calc(4rem-var(--cover-h,20rem))] lg:end-[max(1rem,calc(50%-35rem))]" : "lg:top-2 lg:end-4"}`}
-          >
-            <AlertPrefsPanel
-              key={panelKey}
-              producerId={producer.id}
-              producerName={producer.name}
-              onClose={onCloseAlerts}
-            />
-          </div>
-        </>
+        <AlertPrefsWindow
+          key={panelKey}
+          from={1024}
+          place={`ltr:origin-top-right rtl:origin-top-left w-80 ${hasImages ? "top-[calc(4rem-var(--cover-h,20rem))] end-[max(1rem,calc(50%-35rem))]" : "top-2 end-4"}`}
+          testId="alerts-reentry-panel"
+          producerId={producer.id}
+          producerName={producer.name}
+          onClose={onCloseAlerts}
+        />
       )}
 
       {/* MEH-2759: the MEH-291 full_this_week «slow response» box is gone

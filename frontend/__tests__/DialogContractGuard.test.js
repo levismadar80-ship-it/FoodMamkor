@@ -212,18 +212,17 @@ describe("MEH-3096 — centred modals use ui/Dialog", () => {
  * for a box in the middle. A new one is <Dialog mobileSheet>.
  * Cannot see: a panel placed by a class built in another file.
  */
-const MOVES_TO_DIALOG = [
-  "app/[locale]/favorites/FavoritesClient.jsx",
-  "app/[locale]/producer/[id]/components/ProducerHeader.jsx",
-  "components/ChatWidget.jsx",
-  "components/FilterSheet.jsx",
-  "components/LocationModal.jsx",
-  "components/owner-assistant/OwnerAssistantPanel.jsx",
-  "components/public/ProductSheet.jsx",
-];
+// Their inside is their own, so they take only the frame: PHONE_SHEET and
+// SheetHandle of ui/phone-sheet.jsx, with no ground, corner or handle of theirs.
+const FRAME_ONLY = {
+  "components/ChatWidget.jsx": "the assistant leaves the page lit and pressable",
+  "components/owner-assistant/OwnerAssistantPanel.jsx": "the same, for the owner",
+  "components/FilterSheet.jsx": "title and buttons stand still; from lg a panel under its button",
+  "components/public/ProductSheet.jsx": "the photo reaches the edges; pages between products",
+  "components/ui/Popover.jsx": "the bubble, which is a sheet on a phone",
+};
 const BOTTOM_OWNERS = {
   "components/ui/Dialog.jsx": "the shell itself",
-  "components/ui/Popover.jsx": "the bubble, which is a sheet on a phone",
   "components/MapBottomSheet.jsx": "the map's list: part of the page, with three heights",
 };
 
@@ -262,6 +261,22 @@ describe("MEH-4821 — a phone window opens from ui/Dialog mobileSheet", () => {
       .filter((f) => bottomWindows(fs.readFileSync(f, "utf8")).length > 0)
       .map((f) => path.relative(ROOT, f).split(path.sep).join("/"))
       .sort();
-    expect(found).toEqual([...MOVES_TO_DIALOG, ...Object.keys(BOTTOM_OWNERS)].sort());
+    expect(found).toEqual([...Object.keys(FRAME_ONLY), ...Object.keys(BOTTOM_OWNERS)].sort());
   }, 60_000);
+
+  const users = ["app", "components"]
+    .flatMap((d) => walk(path.join(ROOT, d)))
+    .filter((f) => /from "@\/components\/ui\/phone-sheet"/.test(fs.readFileSync(f, "utf8")))
+    .map((f) => path.relative(ROOT, f).split(path.sep).join("/"));
+
+  it("the frame is taken whole, and only by a window with a reason", () => {
+    expect(users.sort()).toEqual([...Object.keys(FRAME_ONLY), "components/ui/Dialog.jsx"].sort());
+    for (const f of users) {
+      const src = fs.readFileSync(path.join(ROOT, f), "utf8");
+      expect(src, f).toMatch(/\$\{PHONE_SHEET\}/);
+      expect(src, f).toMatch(/<SheetHandle\b/);
+      // a handle of its own (the 44x5 line)
+      expect(src, f).not.toMatch(/h-\[5px\]/);
+    }
+  });
 });

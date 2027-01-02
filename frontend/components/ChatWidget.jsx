@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { X, PaperPlaneTilt } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import useBackCloses from "@/lib/use-back-closes";
+import useDragToClose from "@/lib/use-drag-to-close";
+import { PHONE_SHEET, SheetHandle } from "@/components/ui/phone-sheet";
 import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
 import { useMediaQuery } from "@/lib/use-client-store";
 import api from "@/lib/api";
@@ -107,6 +109,7 @@ export default function ChatWidget() {
   const [error, setError] = useState("");
   const scrollRef = useRef(null);
   const panelRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const dragHandle = useDragToClose({ panelRef, onClose: () => setOpen(false) });
   const keyboard = useKeyboardRoom(open);
   const inputRef = useRef(null);
 
@@ -262,21 +265,15 @@ export default function ChatWidget() {
 
   const handleSubmit = (e) => { e.preventDefault(); sendMessage(input); };
 
-  // ── Positioning (all inline — no Tailwind specificity fights) ──
+  // ── Positioning: a phone takes the site's sheet, the corner box is inline ──
   // MEH-1135: logical inline-end, so the panel tracks the corner per locale.
   // MEH-4282: above the cookie banner; the var is 0 once the banner is gone.
   const DESKTOP_BOTTOM = "calc(24px + var(--cookie-banner-h, 0px))";
-  // From md up a 360px box in the bottom-END corner; a phone gets it full
-  // width (both inline insets 0).
+  // From md up a 360px box in the bottom-END corner.
   /** @type {import("react").CSSProperties} */
   const panelStyle = {
     position: "fixed", zIndex: "var(--z-chat)",
-    bottom: isDesktop ? DESKTOP_BOTTOM : 0,
-    insetInlineEnd: isDesktop ? 24 : 0,
-    insetInlineStart: isDesktop ? "auto" : 0,
-    width: isDesktop ? 360 : "100%",
-    maxHeight: isDesktop ? "min(560px, 80vh)" : "80vh",
-    borderRadius: isDesktop ? 16 : "16px 16px 0 0",
+    ...(isDesktop ? { bottom: DESKTOP_BOTTOM, insetInlineEnd: 24, insetInlineStart: "auto", width: 360, maxHeight: "min(560px, 80vh)", borderRadius: 16 } : {}),
   };
 
   if (!viewportKnown || !open) return null;
@@ -284,7 +281,7 @@ export default function ChatWidget() {
   return (
     <div
       style={{ ...panelStyle, ...keyboard?.panel }}
-      className="vv-pin print:hidden flex flex-col bg-background border border-border shadow-lg overflow-hidden"
+      className={`${isDesktop ? "vv-pin bg-background border border-border shadow-lg" : `${PHONE_SHEET} inset-x-0 bottom-0 max-h-[80vh]`} print:hidden flex flex-col overflow-hidden`}
       role="dialog"
       ref={panelRef}
       aria-modal="false"
@@ -292,8 +289,9 @@ export default function ChatWidget() {
       data-clarity-mask="true"
       aria-label={business ? tBusiness("page_title", { name: business.name }) : t("panel_title")}
     >
+      {!isDesktop && <SheetHandle drag={dragHandle} until="always" testId="chat-handle" className="pt-3 pb-1" />}
       {/* Header */}
-      <div className="flex items-center gap-3 border-b border-border bg-surface px-4 pb-3 pt-4">
+      <div className={`flex items-center gap-3 border-b border-border bg-surface px-4 pb-3 ${isDesktop ? "pt-4" : "pt-1"}`}>
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-background"><SeedMark size={32} /></span>
         <p className="m-0 min-w-0 flex-1 line-clamp-2 text-lg font-bold leading-snug text-text">{business ? tBusiness("page_title", { name: business.name }) : t("panel_title")}</p>
         <Pressable type="button" onClick={() => setOpen(false)} aria-label={t("panel_close_label")}

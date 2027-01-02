@@ -15,6 +15,8 @@ import { X } from "@phosphor-icons/react";
 import { boundaryRect, clamp } from "@/lib/panel-position";
 import { keepTabInside } from "@/lib/tab-stops";
 import useBackCloses from "@/lib/use-back-closes";
+import useDragToClose from "@/lib/use-drag-to-close";
+import { PHONE_SHEET, SheetHandle } from "@/components/ui/phone-sheet";
 import { useDismiss } from "@/lib/use-dismiss";
 
 /**
@@ -273,6 +275,14 @@ export default function Popover({
     triggerRef.current?.focus();
   });
 
+  const dragHandle = useDragToClose({
+    panelRef,
+    onClose: () => {
+      setOpen(false);
+      triggerRef.current?.focus();
+    },
+  });
+
   // Sheet mode: move focus INTO the sheet on open so the trap has a subject;
   // Esc (above) returns it to the trigger.
   useEffect(() => {
@@ -355,7 +365,7 @@ export default function Popover({
             // whole screen in the blue selection tint (Sapir's screenshots).
             // MEH-4467: a long list, or enlarged text, scrolls inside: the
             // sheet used to grow past the top of the screen with its ✕.
-            `vv-pin enter-sheet fixed inset-x-0 bottom-0 z-popover-sheet block max-h-[85dvh] overflow-y-auto overscroll-contain select-none [-webkit-touch-callout:none] rounded-t-xl border-t border-border bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-xl text-sm text-text leading-relaxed text-start ${sheetContentClassName}`
+            `${PHONE_SHEET} fixed inset-x-0 bottom-0 z-popover-sheet block max-h-[85dvh] overflow-y-auto overscroll-contain select-none [-webkit-touch-callout:none] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] text-sm text-text leading-relaxed text-start ${sheetContentClassName}`
           : overlayActive
             ? // Same visual as the anchored panel; `fixed` + measured offsets
               // replace `absolute` + the placement classes. z unchanged at 800
@@ -367,6 +377,7 @@ export default function Popover({
             : `enter-popover absolute ${PLACEMENT_CLASSES[placement] ?? PLACEMENT_CLASSES.bottom} z-popover bg-surface border border-border rounded-md shadow-lg p-3 text-xs text-text leading-relaxed text-start ${contentClassName}`
       }
     >
+      {sheetActive && <SheetHandle drag={dragHandle} until="lg" testId={contentTestId ? `handle-${contentTestId}` : undefined} className="-mx-5 -mt-5 pt-3 pb-3" />}
       {sheetActive && closeLabel ? (
         // MEH-3271 (Sapir 18/11): a row of its own above the content, so the
         // ✕ never covers a caller's first line whatever it renders.

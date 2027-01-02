@@ -141,7 +141,7 @@ describe("the sheets that have a handle", () => {
   const show = (ui) => render(<NextIntlClientProvider locale="he" messages={he}>{ui}</NextIntlClientProvider>);
 
   it.each([
-    ["location-modal-handle", (onClose) => <LocationModal open onClose={onClose} onSelectCity={() => {}} />],
+    ["dialog-sheet-handle", (onClose) => <LocationModal open onClose={onClose} onSelectCity={() => {}} />],
     ["filter-sheet-handle", (onClose) => (
       <FilterSheet open onClose={onClose} chips={[]} chipState={{}} onToggleChip={() => {}} onClearAll={() => {}} />
     )],

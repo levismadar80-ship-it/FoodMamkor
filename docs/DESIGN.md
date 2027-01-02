@@ -1879,9 +1879,10 @@ sign-in prompt passes `interrupt`: drawn on `<body>`, above an ordinary dialog.
 **A window on a phone opens from the bottom, in the same shell (Sapir 2/1/2027).**
 `<Dialog mobileSheet>`: on the bottom edge and the full width, `rounded-t-xl`,
 `bg-surface`, a handle that pulls it closed, and the X of `ui/WindowHead`. None
-floats, and none draws its own ground or corners. The guard fails on a new
-bottom panel drawn by hand; `MOVES_TO_DIALOG` lists the older ones and only gets
-shorter. The map's list is part of the page and stays as it is.
+floats, and none draws its own ground or corners. Five windows whose inside is
+their own (filters, product, the two assistants, the bubble) take the frame and
+the handle from `ui/phone-sheet.jsx` and nothing else. The guard fails on a new
+bottom panel drawn by hand. The map's list is part of the page and stays as it is.
 
 **Menu rows (Sapir 2/1/2027).** Every row of a menu is `ui/MenuRow` in a
 `MenuList`: 52px, 16px text, a green icon, a count when something waits, and a

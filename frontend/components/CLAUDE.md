@@ -41,7 +41,8 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Discovery bar chip, its pinned row | `ui/discovery-chip.js` | — |
 | Sticky side column | `ui/side-card.js` | — |
 | Box of a discovery card (business, group buy, offer); not on /map | `ui/cardSurface.js` | — |
-| Window; on a phone `mobileSheet` (focus trap: `hooks/useDialogFocus.js`) | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
+| Window; on a phone `mobileSheet` | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
+| Phone frame alone, 5 windows | `ui/phone-sheet.jsx` | `DialogContractGuard` |
 | Menu row (icon, count, caret), its list | `ui/MenuRow.jsx` | `AccountSheet` |
 | Small square tile | `ui/tile-look.js` | — |
 | Top of a window (title, X); `centered` for a short one | `ui/WindowHead.jsx` | `HandPlacedClose` |
@@ -138,7 +139,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | «ניווט» (Waze, Google Maps) · button with short window | `NavigateButton.jsx` · `WindowButton.jsx` | `EntityCard` |
 | «כתבו לנו» on a public page, to /contact (`useContactUs` gives { href, label }); in the owner dashboard: `dashboard/ContactUsButton.jsx`, a window | `ContactUsLink.jsx` | `ContactUsWording` |
 | End of a hub list: «add yours» | `HostAddCta.jsx` | — |
-| A page's contact channels (primary button + named circles; a business that takes site orders leads with «להזמנה» and its contact as a round icon) — business and organizer pages | `app/[locale]/producer/[id]/components/ContactCard.jsx` (no ready-made questions in it) | `ContactCardOneOwnerGuard` (look), `ContactChannelsOneOwner` (hrefs) |
+| A page's contact channels (primary button + named circles; a business with site orders leads with «להזמנה») — business and organizer pages | `app/[locale]/producer/[id]/components/ContactCard.jsx` (no ready-made questions in it) | `ContactCardOneOwnerGuard` (look), `ContactChannelsOneOwner` (hrefs) |
 | Head of a «מה קורה» hub tab | `HubShell.jsx` | `HubShellGuard` |
 | «שאלות נפוצות» under a hub list, with FAQPage JSON-LD | `HubFaq.jsx` (questions per list: `lib/hub-faq.js`) | `HubFaq` |
 | One question that opens to its answer (native `<details>`, no JSON-LD), on every question list; always inside its `FaqList` (one box, a line between questions); `asHeading` on a page whose sections are h2 | `FaqRow.jsx` | `HubFaq`; ESLint `design-system/no-html-details` |

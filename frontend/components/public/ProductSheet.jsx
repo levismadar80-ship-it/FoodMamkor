@@ -105,6 +105,7 @@ import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
 import useBackCloses from "@/lib/use-back-closes";
 import { isZoomTouch } from "@/lib/use-photo-swipe";
 import useDragToClose from "@/lib/use-drag-to-close";
+import { PHONE_SHEET, SheetHandle } from "@/components/ui/phone-sheet";
 import { currentOpener, returnFocus } from "@/lib/opener";
 import { languageOf } from "@/i18n/languages";
 
@@ -531,7 +532,7 @@ export default function ProductSheet({
         // move its top, and the photo with it. A single product keeps the
         // content-sized sheet, and so does a list with no photo at all
         // (MEH-4467): there is no photo to move, and 85vh was mostly empty.
-        className={`vv-pin enter-sheet md:enter-dialog relative flex w-full max-h-[85vh] flex-col rounded-t-2xl bg-surface shadow-xl md:max-w-md md:rounded-2xl ${
+        className={`${PHONE_SHEET} md:enter-dialog relative flex w-full max-h-[85vh] flex-col md:max-w-md md:rounded-xl ${
           // One height for the whole list, so the arrows stay where they are.
           canPage ? (listHasPhoto ? "h-[85vh]" : "h-[min(85vh,30rem)]") : ""
         }`}
@@ -547,14 +548,7 @@ export default function ProductSheet({
         </IconButton>
         {/* MEH-4467: pull the handle down to close, as on the other phone
             sheets. It sits between the two corner buttons, over the photo. */}
-        <div
-          className="absolute top-0 inset-x-20 z-10 flex justify-center pt-2 pb-5 cursor-grab touch-none md:hidden"
-          data-testid="product-sheet-handle"
-          {...dragHandle}
-          aria-hidden="true"
-        >
-          <div className="w-11 h-[5px] rounded-full bg-surface shadow-sm" />
-        </div>
+        <SheetHandle drag={dragHandle} over={hasPhoto ? "picture" : "sheet"} testId="product-sheet-handle" className="absolute top-0 inset-x-20 z-10 pt-2 pb-5" />
         {/* MEH-3622: share THIS product — the page's own URL + `?product=<id>`,
             which the page already opens on arrival (PR #3972). Wolt and Etsy
             give every item its own link; a post about one cake should open
@@ -589,7 +583,7 @@ export default function ProductSheet({
               (qa-artifacts/MEH-1901/*-noimage-before.png): the placeholder took
               ~60% of the panel. It collapses to a short band instead. */}
           <div
-            className={`relative w-full overflow-hidden rounded-t-2xl ${
+            className={`relative w-full overflow-hidden rounded-t-xl ${
               bare ? "h-[4.25rem]" : `bg-background ${fullFrame ? "aspect-[4/3] max-h-[45svh]" : "h-28"}`
             }`}
             onTouchStart={canPage ? onTouchStart : undefined}

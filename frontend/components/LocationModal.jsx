@@ -1,16 +1,14 @@
 // @ts-check
 "use client";
 
-import { acquireScrollLock } from "@/lib/scroll-lock";
-import { keepTabInside } from "@/lib/tab-stops";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import CitySearch from "@/components/CitySearch";
-import { useFocusReturn } from "@/lib/use-focus-return";
 import { canLocate, locateCity } from "@/lib/locate-city";
 import { useMediaQuery } from "@/lib/use-client-store";
 import { readUserCity, useUserCity } from "@/lib/use-user-city";
 import Button from "@/components/ui/Button";
+import Dialog from "@/components/ui/Dialog";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { LocationNearMe } from "@/components/LocationQuickActions";
 import PopularCityChips from "@/components/PopularCityChips";
@@ -18,14 +16,10 @@ import Pressable from "@/components/ui/Pressable";
 import { sameTown } from "@/lib/city-key";
 import { useCityLabel } from "@/lib/place-names-context";
 import WindowHead from "@/components/ui/WindowHead";
-import useBackCloses from "@/lib/use-back-closes";
-import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
-import useDragToClose from "@/lib/use-drag-to-close";
 
 export default function LocationModal({ open, onClose, onSelectCity, onNearMe = undefined, savedCity, onClearLocation, fulfillmentControl = undefined, fulfillmentFrom = 0, currentCity = "", denied = false }) {
   const t = useTranslations("modals.location");
   const cityLabel = useCityLabel();
-  useBackCloses(open, onClose); // the phone's Back closes it (Sapir 22/12)
   const [searchValue, setSearchValue] = useState(/** @type {string | null} */ (null));
   const [geoLoading, setGeoLoading] = useState(false);
   // MEH-1192: inline (non-native) geolocation failure message. Replaces the
@@ -41,17 +35,6 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
   // Whether the text typed since the window opened is a known city.
   const typedKnown = useRef(false);
   const homeGeoRequest = useRef(/** @type {AbortController | null} */ (null));
-  const overlayRef = useRef(null);
-  // MEH-2039: the trap needs the PANEL, not the overlay — the overlay is
-  // fixed inset-0 and contains the backdrop, so scoping the focusables query
-  // to it would be scoping to "the whole screen".
-  const panelRef = useRef(null);
-  const keyboard = useKeyboardRoom(open, panelRef);
-  const dragHandle = useDragToClose({ panelRef, onClose });
-
-  // Already present before MEH-2039 — NOT duplicated. The ticket's audit table
-  // marked focus-return absent for this file; the code disagreed and the code wins.
-  useFocusReturn(open);
 
   // Modal stays mounted (renders null) when closed, so state survives a
   // close/reopen — clear any stale inline geo error on close (MEH-1192).
@@ -67,42 +50,9 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
     };
   }, [open]);
 
-  // The effect below runs on open only. A caller that passes an inline onClose
-  // (the list, the map) re-renders on every tile pick or finished fetch; with
-  // onClose in the deps each of those moved focus back to the X.
-  const onCloseRef = useRef(onClose);
-  useEffect(() => { onCloseRef.current = onClose; });
-
-  // MEH-2039: Esc (pre-existing) + Tab trap + initial focus + body scroll lock.
-  // REUSES: LoginPromptModal.jsx:42-77 — the same four concerns in one effect,
-  // copied rather than reinvented.
+  // A window opened again has not been typed in yet.
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e) => {
-      if (e.key === "Escape") { onCloseRef.current(); return; }
-      if (e.key === "Tab") keepTabInside(e, panelRef.current);
-    };
-    // On the window, not the document (useDialogEscape's rule): the App Router
-    // hydrates React onto the document, so a field inside that stops its own
-    // Escape (CitySearch closing its open list) shared the node with this
-    // listener and the first Escape closed the whole sheet.
-    window.addEventListener("keydown", onKey);
-
-    // Initial focus goes to the CLOSE button, not the city field. Focusing a
-    // text input here would raise the on-screen keyboard the instant the modal
-    // opens on mobile — the primary surface. Matches CertModal
-    // (KashrutBadgeStrip.jsx), which focuses its close control for the same
-    // reason. The city field still receives focus on a geolocation failure,
-    // where the user has been given an explicit reason to type.
-    /** @type {HTMLElement | null | undefined} */ (panelRef.current?.querySelector("[data-autofocus]"))?.focus();
-
-    const releaseScroll = acquireScrollLock(document.body);
-
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      releaseScroll();
-      typedKnown.current = false;
-    };
+    if (!open) typedKnown.current = false;
   }, [open]);
 
   if (!open) return null;
@@ -178,29 +128,13 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
   };
 
   return (
-    <div
-      ref={overlayRef}
-      className="fixed inset-0 z-modal !m-0 flex items-end sm:items-center justify-center bg-black/40 enter-scrim sm:px-4"
-      style={keyboard?.overlay}
-      onClick={(e) => { if (e.target === overlayRef.current) onClose(); }}
-      role="presentation"
+    <Dialog
+      mobileSheet
+      onClose={onClose}
+      labelledBy="location-modal-title"
+      describedBy="location-modal-subtitle"
+      className="relative"
     >
-      {/* MEH-2039: aria-label -> aria-labelledby. The panel HAS a visible <h2>,
-          and APG/MDN both say the accessible name should come from it rather
-          than from a parallel string a screen-reader user cannot see change. */}
-      {/* MEH-1430 (C hybrid): mobile = bottom-sheet anchored to the bottom
-          edge (rounded top, grab handle); sm+ = the centered dialog.
-          Cream surface (bg-background), primary-tinted backdrop above. The
-          bottom padding clears the iOS home indicator on the sheet. */}
-      <div
-        ref={panelRef}
-        tabIndex={-1}
-        className="vv-pin enter-sheet sm:enter-dialog bg-background rounded-t-xl sm:rounded-lg shadow-xl w-full sm:max-w-md px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 relative max-h-[min(calc(100dvh_-_12px),100%)] overflow-y-auto overscroll-contain focus:outline-none"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="location-modal-title"
-        aria-describedby="location-modal-subtitle"
-      >
         {/* MEH-1430: map-contour texture — decorative, primary @6%, top-END
             corner only (end-0 mirrors with the reading direction). The
             combined picker leaves the background clear behind its options. */}
@@ -220,19 +154,8 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
           <circle cx="132" cy="112" r="6" />
         </svg>}
 
-        {/* MEH-1430: grab handle, phone only. MEH-4467: it used to be a picture
-            of a handle; now the sheet follows the finger and closes on a pull
-            down. The negative margin with the same padding gives the finger the
-            whole top strip without moving the line. */}
-        <div
-          className="relative flex justify-center -mx-6 -mt-3 pt-3 pb-3 cursor-grab touch-none sm:hidden"
-          data-testid="location-modal-handle"
-          {...dragHandle}
-          aria-hidden="true"
-        >
-          <div className="w-11 h-[5px] rounded-full bg-border" />
-        </div>
-
+        {/* The first focus is the X, not the city field, which would raise the
+            phone's keyboard the moment the window opens (MEH-2039). */}
         {/* The X is on a phone too (MEH-3271): a way out that needs no drag. */}
         <WindowHead id="location-modal-title" title={t("title")} size={2} onClose={onClose} closeLabel={t("close_aria")}
           autofocusClose explainId="location-modal-subtitle" className="relative mb-5">
@@ -285,7 +208,6 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
             {t("clear_location")}
           </Pressable>
         )}
-      </div>
-    </div>
+    </Dialog>
   );
 }

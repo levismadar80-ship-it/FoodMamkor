@@ -66,9 +66,6 @@
       "signal": "fixed inset-0[^\"`]*bg-(black|ink)/|bg-(black|ink)/\\d+[^\"`]*fixed inset-0",
       "known": [
         {
-          "file": "frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx"
-        },
-        {
           "file": "frontend/components/FilterSheet.jsx"
         },
         {
@@ -76,9 +73,6 @@
         },
         {
           "file": "frontend/components/Lightbox.jsx"
-        },
-        {
-          "file": "frontend/components/LocationModal.jsx"
         },
         {
           "file": "frontend/components/public/ProductSheet.jsx"
