@@ -144,6 +144,17 @@ test("a part that grows above the footer does not push the link in focus off the
   });
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))))));
   await expect(focused).toBeInViewport({ ratio: 1 });
+  // The same on a phone too busy to draw for over half a second between the two (run 53262237023).
+  await page.getByRole("main").evaluate((main) => {
+    main.style.paddingTop = `${Number.parseFloat(main.style.paddingTop) + 600}px`;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const until = performance.now() + 700;
+      while (performance.now() < until);
+      scrollBy({ top: -500, behavior: "instant" });
+    }));
+  });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))))));
+  await expect(focused).toBeInViewport({ ratio: 1 });
   // Scrolled away on purpose: the page stays where the visitor put it. Playwright
   // has no wheel in a phone's Safari, so the event of one comes before the scroll.
   await page.evaluate(() => {

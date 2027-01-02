@@ -156,6 +156,20 @@ describe("FocusedFieldInView", () => {
       expect(scrolled).toHaveBeenCalledTimes(2);
     });
 
+    // Safari, 2/1/2027: a busy phone drew nothing for over half a second, and then came the scroll.
+    it("still brings the control back when the phone was too busy to draw, and lets go ten frames later", () => {
+      const waiting = [];
+      vi.stubGlobal("requestAnimationFrame", (run) => waiting.push(run));
+      growAround({});
+      vi.spyOn(performance, "now").mockReturnValue(performance.now() + 501);
+      document.dispatchEvent(new Event("scroll"));
+      expect(scrolled).toHaveBeenCalledTimes(2);
+      while (waiting.length) waiting.shift()();
+      document.dispatchEvent(new Event("scroll"));
+      expect(scrolled).toHaveBeenCalledTimes(2);
+      expect(watching).toBe(false);
+    });
+
     it.each([["Enter", false], ["PageDown", false], ["Shift", true], ["Tab", true]])("after the key %s the control is still followed: %s", (key, followed) => {
       growAround({ now: 400 });
       document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
