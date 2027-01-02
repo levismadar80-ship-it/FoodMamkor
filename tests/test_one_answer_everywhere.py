@@ -115,7 +115,7 @@ def test_the_price_in_every_place(db, case):
             key: (menu["sale"] or {}).get(key) for key in ("regular_agorot", "ends_at")
         } == {key: (on_page or {}).get(key) for key in ("regular_agorot", "ends_at")}
     sizes = mcp_business_out.product_extra(shown)["variants"]
-    if sizes and all(size["price_ils"] for size in sizes):
+    if sizes and want is not None:  # a size with no price costs the product's
         on_offer = [size for size in sizes if size["in_stock"]] or sizes
         told["the sizes, to an assistant"] = round(
             min(size["price_ils"] for size in on_offer) * 100

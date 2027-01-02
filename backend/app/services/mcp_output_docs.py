@@ -187,7 +187,7 @@ _PRODUCT: Docs = {
     "products[].sold_out": "True: out of stock now. Known only for a business that takes orders on the site; else false.",
     "products[].variants": "Sizes or flavours.",
     "products[].variants[].name": "The size or flavour.",
-    "products[].variants[].price_ils": "Its price in shekels; null when not set.",
+    "products[].variants[].price_ils": "Its price in shekels; null when not set, or when the product has a range.",
     "products[].variants[].in_stock": "False: not available now.",
     "products[].variants[].instead_of_ils": "Only during a percent sale: the size's regular price; price_ils is charged now.",
     "products[].made_by": (

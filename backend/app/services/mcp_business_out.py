@@ -26,7 +26,7 @@ from app.market import MARKET
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services.availability_validation import opening_soon  # MEH-4571
 from app.services.store_condition import visits_by_arrangement
-from app.utils.money import AGOROT_PER_SHEKEL
+from app.utils.money import AGOROT_PER_SHEKEL, agorot_from_shekels
 from app.utils.weekdays import DAYS_IN_WEEK, days_of
 from app.utils.clock import israel_iso
 
@@ -217,8 +217,19 @@ def sale_by_size(p: Any) -> dict[Any, Any]:
     return {size.id: size for size in getattr(sale, "sizes", None) or []}
 
 
-def _size_out(v: Any, on_sale: Any) -> dict[str, Any]:
+def _product_agorot(p: Any) -> int | None:
+    """What a size with no price of its own costs, as the page writes it; None
+    when the product has no price, or a range."""
+    if getattr(p, "sale", None):
+        return int(p.sale.price_agorot)
+    low, high = p.price_min, p.price_max
+    return agorot_from_shekels(low) if low and high in (None, low) else None
+
+
+def _size_out(p: Any, v: Any, on_sale: Any) -> dict[str, Any]:
     price = v.price_agorot if on_sale is None else on_sale.price_agorot
+    if price is None:
+        price = _product_agorot(p)
     out = {
         "name": v.name,
         "price_ils": None if price is None else price / AGOROT_PER_SHEKEL,
@@ -246,7 +257,7 @@ def product_extra(p: Any) -> dict[str, Any]:
         "min_order_qty": p.min_order_qty,
         "order_qty_step": p.order_qty_step,
         "sold_out": p.sold_out,
-        "variants": [_size_out(v, on_sale.get(v.id)) for v in p.variants],
+        "variants": [_size_out(p, v, on_sale.get(v.id)) for v in p.variants],
         "made_by": {"name": p.source_producer.name, "slug": p.source_producer.slug}
         if p.source_producer
         else None,
