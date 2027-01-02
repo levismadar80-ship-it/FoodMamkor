@@ -137,6 +137,7 @@ test("a part that grows above the footer does not push the link in focus off the
   await expect(focused).toBeInViewport({ ratio: 1 });
   // Later than the half second in which a scroll counts as the page's own (run 53262237023:
   // on a slow machine this was so by chance, and the link was lost).
+  // eslint-disable-next-line playwright/no-wait-for-timeout -- the passing of time is what is tested, nothing on the page tells it
   await page.waitForTimeout(800);
   // The same with a scroll event in the frame of the growth, and one that takes the
   // link away just after it: Safari sent both, and the control was let go.
