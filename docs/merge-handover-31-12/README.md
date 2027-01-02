@@ -81,7 +81,7 @@ The same list and that thread's own work: branch `feature/meh-4467-order-texts-h
 | `feature/meh-4467-lint-growth-ahead` | 56b2c6754e | to write | Five commits: which limits waiting PRs will pass together. No review yet |
 | `feature/meh-4467-plain-text-without-bleach` | 70b62266be | to write | Waits for two commands on Sapir's PC (`uv remove bleach`, `uv lock --upgrade-package starlette`); then 8501 and 8502 |
 | `feature/meh-4467-shared-parts-joined` | ebce9e2550 | after 8465 | Joins 8171 and 8306 |
-| `feature/meh-4467-free-orders-line` | 340e1971 | to write | After group 3. Outreach wording (`messages.md`, `sheet.md`); recompute the hash in `skills-lock.json` with `.claude/scripts/backfill-skill-hashes.sh` |
+| `feature/meh-4467-free-orders-line` | 2d444d5eca | to write | Ready for its turn: group 3 reached staging in PR 8720. Outreach skill (`messages.md`, `sheet.md`, the daily cap); staging merged in on 2/1. Its thread reports that it recomputed the hash in `skills-lock.json`; recompute only if that file conflicts (`.claude/scripts/backfill-skill-hashes.sh`) |
 | `feature/meh-4467-every-window-handover` | d7165bc29 | in that branch, `docs/testing/handover-31-12-windows/README.md` | Only carries files: a patch, the PR text and the steps. The nightly check that opens every window. Once the three groups are on staging, and before 1.5.56 goes live: it also fixes two arrows beside «קודי איסוף» in the owner's group buys, a fault that groups 1 to 3 bring |
 
 Two more threads are finishing: "Decide on sharing order status" and "Fix all site debts and
