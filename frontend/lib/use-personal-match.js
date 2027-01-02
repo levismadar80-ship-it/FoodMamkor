@@ -64,19 +64,22 @@ function store(next) {
 }
 
 /**
- * @param {{ noMatchText?: string, enabled?: boolean }} [options] noMatchText: said
+ * @param {{ noMatchText?: string, failedText?: string, enabled?: boolean }} [options] noMatchText: said
  *   once in a toast when answers just applied match no business (a toast, so
  *   the list does not move; a reload with the same answers says nothing).
+ *   failedText: said the same way when the businesses could not be read; the same
+ *   answers applied again ask again.
  *   enabled: false while the catalogue is below the quiz gate (personalMatchOn).
  */
-export default function usePersonalMatch({ noMatchText, enabled = true } = {}) {
+export default function usePersonalMatch({ noMatchText, failedText, enabled = true } = {}) {
   const raw = useSyncExternalStore(subscribeToAnswers, readStoredAnswers, () => null);
   // Off (too few businesses): stored answers are kept but neither read nor applied.
   const profile = useMemo(() => (enabled ? parse(raw) : null), [raw, enabled]);
   const [open, setOpen] = useState(false);
   // The answer belongs to the query it was asked for, so a stale answer is
   // never shown for new answers and nothing has to be reset in an effect.
-  const [answer, setAnswer] = useState(/** @type {{ raw: string | null, items: any[] }} */ ({ raw: null, items: [] }));
+  const [answer, setAnswer] = useState(/** @type {{ raw: string | null, items: any[], asked: number }} */ ({ raw: null, items: [], asked: 0 }));
+  const [asked, setAsked] = useState(0);
   const justApplied = useRef(false);
 
   useEffect(() => {
@@ -87,24 +90,26 @@ export default function usePersonalMatch({ noMatchText, enabled = true } = {}) {
       .then((res) => {
         if (!live) return;
         const items = Array.isArray(res.data) ? res.data : [];
-        setAnswer({ raw, items });
+        setAnswer({ raw, items, asked });
         if (justApplied.current && items.length === 0 && noMatchText) showToast.info(noMatchText);
         justApplied.current = false;
       })
       // A failed read leaves the list in its own order; nothing is claimed.
       .catch(() => {
         if (!live) return;
-        setAnswer({ raw, items: [] });
+        setAnswer({ raw, items: [], asked });
+        if (justApplied.current && failedText) showToast.error(failedText);
         justApplied.current = false;
       });
     return () => { live = false; };
-  }, [profile, raw, noMatchText]);
+  }, [profile, raw, asked, noMatchText, failedText]);
 
   const matched = profile && answer.raw === raw ? answer.items : NONE;
   const matchIds = useMemo(() => new Set(matched.map((item) => item.id)), [matched]);
 
   const apply = useCallback((/** @type {Profile} */ next) => {
     justApplied.current = true;
+    setAsked((times) => times + 1);
     store(next);
     setOpen(false);
     // The answers stay on this device: the event says only that they were set.
@@ -118,7 +123,7 @@ export default function usePersonalMatch({ noMatchText, enabled = true } = {}) {
   }, []);
 
   // False only while the answers' businesses are on their way.
-  const settled = !profile || answer.raw === raw;
+  const settled = !profile || (answer.raw === raw && answer.asked === asked);
 
-  return { profile, open, setOpen, apply, clear, matchIds, matched, settled };
+  return { profile, open, setOpen, apply, clear, matchIds, matched, settled, asked };
 }

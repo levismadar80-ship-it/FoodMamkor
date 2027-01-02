@@ -70,7 +70,14 @@ export function addLikedCard({ key, type, title, href, image, who, city, endsAt 
   return update((cards) => [card, ...cards.filter((other) => other.key !== key)].slice(0, LIKED_CARDS_MAX));
 }
 
-/** @param {string} key */
+/** @param {string} key @returns {boolean} false when it is still kept: the browser refused */
 export function removeLikedCard(key) {
+  try {
+    // Nothing to take off (it was never kept): no write, so no failure to tell.
+    if (!readLikedCards().includes(JSON.stringify(key))) return true;
+  } catch {
+    // storage blocked: nothing could have been kept in it
+    return true;
+  }
   return update((cards) => cards.filter((card) => card.key !== key));
 }

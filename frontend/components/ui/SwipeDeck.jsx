@@ -135,24 +135,28 @@ const ROUND = "grid place-items-center rounded-full border border-border bg-surf
 
 /**
  * A new round is a new `key` on the deck. `pileClass` is the height the page has
- * for the pile, with the buttons still above a phone's bottom bar.
+ * for the pile, with the buttons still above a phone's bottom bar. `onSwipe`
+ * returns false when the card was not kept and the page says so itself.
+ * `takeFocus`: this round replaced another, so the button that asked for it is gone.
  * @template {Card} T
  * @param {{
  *   cards: T[],
  *   renderCard: (card: T) => import("react").ReactNode,
- *   onSwipe: (card: T, direction: Direction, place: number) => void,
+ *   onSwipe: (card: T, direction: Direction, place: number) => boolean | void,
  *   onUndo: (card: T, direction: Direction) => void,
  *   done: import("react").ReactNode,
  *   pileClass: string,
+ *   takeFocus?: boolean,
  *   labels: { deck: string, pass: string, keep: string, undo: string, place: (place: number, of: number) => string,
  *     said: (direction: Direction | "back", title: string) => string },
  * }} props
  */
-export default function SwipeDeck({ cards, renderCard, onSwipe, onUndo, done, pileClass, labels }) {
+export default function SwipeDeck({ cards, renderCard, onSwipe, onUndo, done, pileClass, takeFocus = false, labels }) {
   const [past, setPast] = useState(/** @type {Direction[]} */ ([]));
   const [said, setSaid] = useState("");
   const [back, setBack] = useState(/** @type {Direction | null} */ (null));
   const root = useRef(/** @type {HTMLElement | null} */ (null));
+  const pile = useRef(/** @type {HTMLDivElement | null} */ (null));
   const end = useRef(/** @type {HTMLDivElement | null} */ (null));
   const place = past.length;
   const top = cards[place];
@@ -161,10 +165,12 @@ export default function SwipeDeck({ cards, renderCard, onSwipe, onUndo, done, pi
   /** @param {Direction} direction */
   const swipe = (direction) => {
     if (!top) return;
+    // The link she was on leaves with its card.
+    if (pile.current?.contains(document.activeElement)) root.current?.focus({ preventScroll: true });
     setPast([...past, direction]);
     setBack(null);
-    setSaid(labels.said(direction, top.title));
-    onSwipe(top, direction, place + 1);
+    const taken = onSwipe(top, direction, place + 1) !== false;
+    setSaid([taken && labels.said(direction, top.title), cards[place + 1]?.title].filter(Boolean).join(". "));
   };
   const undo = () => {
     if (!last) return;
@@ -176,7 +182,8 @@ export default function SwipeDeck({ cards, renderCard, onSwipe, onUndo, done, pi
   };
 
   const onKey = useEffectEvent((/** @type {KeyboardEvent} */ event) => {
-    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    // One press is one card: a key held down repeats.
+    if (event.repeat || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     // The arrows are the deck's only while nothing else on the page is in use.
     const at = /** @type {Node} */ (event.target);
     if (at !== document.body && !root.current?.contains(at)) return;
@@ -189,6 +196,11 @@ export default function SwipeDeck({ cards, renderCard, onSwipe, onUndo, done, pi
     return () => window.removeEventListener("keydown", listen);
   }, []);
 
+  const start = useEffectEvent(() => {
+    if (takeFocus && document.activeElement === document.body) root.current?.focus({ preventScroll: true });
+  });
+  useEffect(() => start(), []);
+
   // The last press greys the button it was on, and the focus with it.
   const over = !top;
   useEffect(() => {
@@ -197,9 +209,9 @@ export default function SwipeDeck({ cards, renderCard, onSwipe, onUndo, done, pi
   }, [over]);
 
   return (
-    <section ref={root} aria-label={labels.deck} data-testid="swipe-deck" className="mx-auto w-full max-w-sm">
+    <section ref={root} tabIndex={-1} aria-label={labels.deck} data-testid="swipe-deck" className="mx-auto w-full max-w-sm outline-none">
       {/* Room under the pile for the edges of the cards behind. */}
-      <div className={`relative isolate mb-5 w-full ${pileClass}`}>
+      <div ref={pile} className={`relative isolate mb-5 w-full ${pileClass}`}>
         {over && (
           <div ref={end} tabIndex={-1} className="absolute inset-0 grid place-items-center rounded-xl bg-background-alt p-6 text-center outline-none" data-testid="swipe-done">
             {done}

@@ -196,6 +196,7 @@ export const WHATS_ON_SOURCES = Object.freeze([
       plate: row.producer_name || null,
       city: row.city || null,
       seedId: row.producer_id ?? row.id,
+      sellerId: row.producer_id ?? null,
       price: positive(row.price),
       priceOnRequest: Boolean(row.price_on_request), // MEH-4423
       full: noPlacesLeft(row),
@@ -252,6 +253,7 @@ export const WHATS_ON_SOURCES = Object.freeze([
       plate: row.producer_name || null,
       city: row.city || null,
       seedId: row.producer_id ?? row.id,
+      sellerId: row.producer_id ?? null,
       price: positive(row.price_per_unit_group),
       priceWas: positive(row.price_per_unit_regular),
     }),
@@ -288,6 +290,7 @@ export const WHATS_ON_SOURCES = Object.freeze([
         plate: null,
         city: row.producer.city || null,
         seedId: row.producer.id ?? row.id,
+        sellerId: row.producer.id ?? null,
         price: positive(row.price_agorot) ? agorotToShekels(row.price_agorot) : null,
       };
     },

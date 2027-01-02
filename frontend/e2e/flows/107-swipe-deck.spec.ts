@@ -120,6 +120,15 @@ test("the answers of the quiz deal what fits first, and every card stays", async
 
 test("home leads here", async ({ page }) => {
   await page.goto("/");
+  // ADR-046 row 4a: the very next block after the businesses, in the page and on the screen.
+  const next = await page.evaluate(() => {
+    const grid = document.getElementById("producers-grid")!;
+    const entry = document.querySelector('[data-testid="home-surprise"]')!;
+    let after = (grid.closest("section") ?? grid).nextElementSibling;
+    while (after && ["TEMPLATE", "SCRIPT", "STYLE", "LINK", "NOSCRIPT"].includes(after.tagName)) after = after.nextElementSibling;
+    return { isNext: after === entry, below: entry.getBoundingClientRect().top >= grid.getBoundingClientRect().bottom - 1 };
+  });
+  expect(next).toEqual({ isNext: true, below: true });
   await page.getByTestId("home-surprise").getByRole("link").click();
   await expect.poll(() => new URL(page.url()).pathname).toBe("/surprise");
 });

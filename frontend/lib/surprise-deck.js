@@ -20,7 +20,7 @@
  * @property {string | null} who  the business, when the title is not its name
  * @property {string | null} city
  * @property {string} business   what the per-business cap counts
- * @property {string | null} [sellerId] the business's id, for «התאמה אישית»
+ * @property {string | null} [sellerId] the business's id, for «התאמה אישית»; null = an organizer with no business here
  * @property {Date | null} [endsAt] after it the card is worth nothing
  * @property {any} [product]     a product's own price fields (ProductPrice)
  * @property {any} [entry]       an offer's row (useOfferWords)
@@ -65,8 +65,11 @@ function productItems(row) {
 /** @param {any} entry a row of lib/whats-on-entries.js @returns {DeckItem} */
 function offerItem(entry) {
   const { key, type, title, href, image, who, city, endsAt } = entry;
-  // A bag's row is titled with its business, which is who sells it too.
-  return { key, type, title, href, image, who, city, endsAt, business: who ?? title, sellerId: String(entry.sellerId ?? entry.seedId), entry };
+  const sellerId = entry.sellerId ? String(entry.sellerId) : null;
+  // The same id as on its products, so the cap and «opened lately» see one
+  // business. An organizer with no business on the site has only a name; a
+  // bag's row is titled with its business.
+  return { key, type, title, href, image, who, city, endsAt, business: sellerId ?? `name:${who ?? title}`, sellerId, entry };
 }
 
 /** Random order that leaves the list it was given alone (Fisher–Yates).
@@ -102,21 +105,18 @@ export async function readDeck(city) {
   return shuffled([...rows.flatMap((row) => productItems(row)), ...open]);
 }
 
-/** @param {DeckItem[]} items @param {number} max @param {Map<string, number>} taken */
-function takeCapped(items, max, taken) {
-  /** @type {DeckItem[]} */
-  const out = [];
-  for (const item of items) {
-    if (out.length >= max) break;
-    const count = taken.get(item.business) ?? 0;
-    if (count >= PER_BUSINESS) continue;
-    taken.set(item.business, count + 1);
-    out.push(item);
-  }
-  return out;
-}
-
 /** @typedef {{ diet: string, allergens: string[], sellers: ReadonlySet<string> }} Match the answers, and the businesses they fit */
+
+/** What a product must not declare for a diet the quiz asks about. A vegan
+ * product that declares milk cannot be saved (backend/app/allergens.py). */
+const AGAINST_DIET = /** @type {Record<string, string[]>} */ ({ gluten_free: ["gluten"], lactose_free: ["milk"] });
+
+/** The product declares something she answered that she avoids. @param {DeckItem} item @param {Match | null} match */
+function clashes({ product }, match) {
+  if (!match) return false;
+  const declared = new Set([...(product?.allergens ?? []), ...(product?.may_contain ?? [])]);
+  return [...match.allergens, ...(AGAINST_DIET[match.diet] ?? [])].some((code) => declared.has(code));
+}
 
 /** Whether the product's owner marked it for the diet she chose.
  * @param {any} product @param {string} diet */
@@ -126,48 +126,65 @@ function fitsDiet(product, diet) {
   return product[`is_${diet}`] === true;
 }
 
-/** How near a card is to the answers of «התאמה אישית»: 0 its owner declares the
- * product itself fits all of them, 1 its business has one that does, 2 neither,
- * 3 the product declares an allergen she named. It only orders: nothing is
- * hidden, and no card says it is safe (an empty list is «לא ציין»).
+/** The card itself answers everything she said: its business does, and for a
+ * diet or an allergy its owner declared it of this product. A card that says
+ * nothing is no better than the rest. It only orders, and no card says it is safe.
  * @param {DeckItem} item @param {Match | null} match */
-function matchRank(item, match) {
-  if (!match) return 0;
-  const { product, sellerId } = item;
-  const declared = [...(product?.allergens ?? []), ...(product?.may_contain ?? [])];
-  if (match.allergens.some((code) => declared.includes(code))) return 3;
-  if (!sellerId || !match.sellers.has(sellerId)) return 2;
-  const told = match.allergens.length === 0 || Boolean(product?.no_allergens || product?.allergens);
-  return product && told && fitsDiet(product, match.diet) ? 0 : 1;
+function fitsAnswers({ product, sellerId }, match) {
+  if (!match || !sellerId || !match.sellers.has(sellerId)) return false;
+  if (!product) return !match.diet && match.allergens.length === 0;
+  const told = match.allergens.length === 0 || Boolean(product.no_allergens || product.allergens);
+  return told && fitsDiet(product, match.diet);
 }
 
 /** When a card's offer ends; the rest never do. @param {DeckItem} item */
 const endOf = (item) => item.endsAt?.getTime() ?? Number.MAX_SAFE_INTEGER;
 
+/** The round's cards out of a list in its order: two of a business, four offers.
+ * @param {DeckItem[]} ordered @returns {DeckItem[]} */
+function take(ordered) {
+  /** @type {Map<string, number>} */
+  const ofBusiness = new Map();
+  /** @type {DeckItem[]} */
+  const out = [];
+  let offers = 0;
+  for (const item of ordered) {
+    if (out.length >= ROUND_SIZE) break;
+    const count = ofBusiness.get(item.business) ?? 0;
+    const isOffer = item.type !== "product";
+    if (count >= PER_BUSINESS || (isOffer && offers >= OFFERS_PER_ROUND)) continue;
+    ofBusiness.set(item.business, count + 1);
+    if (isOffer) offers += 1;
+    out.push(item);
+  }
+  return out;
+}
+
 /**
  * One round: what was not seen on this visit first, then what was passed over.
- * What she liked is in her list already and does not come back.
+ * What she liked is in her list already and does not come back, and an offer
+ * that ended since the lists were read is left out.
  * A surprise is what she does not know yet, so a business she opened lately
  * (`known`) waits behind the others; and the offer that ends first comes first.
  * With answers of «התאמה אישית», what fits them comes first among the cards
- * she has not seen, so a round never goes back to the same few.
+ * she has not seen, and what declares something she avoids is last of all.
  * @param {DeckItem[]} pool
- * @param {{ seen: ReadonlySet<string>, liked: ReadonlySet<string>, known?: ReadonlySet<string>, match?: Match | null }} already
+ * @param {{ seen: ReadonlySet<string>, liked: ReadonlySet<string>, known?: ReadonlySet<string>, match?: Match | null, now?: number }} already
  * @returns {DeckItem[]}
  */
-export function dealRound(pool, { seen, liked, known = new Set(), match = null }) {
-  const left = pool.filter((item) => !liked.has(item.key));
-  const rank = (/** @type {DeckItem} */ item) => [Number(seen.has(item.key)), matchRank(item, match), Number(known.has(item.business)), endOf(item)];
-  const ordered = left.map((item) => ({ item, rank: rank(item) }))
+export function dealRound(pool, { seen, liked, known = new Set(), match = null, now = Date.now() }) {
+  const rank = (/** @type {DeckItem} */ item) => [clashes(item, match), seen.has(item.key), !fitsAnswers(item, match), known.has(item.business), item.type === "product", endOf(item)].map(Number);
+  const ordered = pool
+    .filter((item) => !liked.has(item.key) && endOf(item) > now)
+    .map((item) => ({ item, rank: rank(item) }))
     .sort((one, other) => {
       const at = one.rank.findIndex((value, index) => value !== other.rank[index]);
       return at === -1 ? 0 : one.rank[at] - other.rank[at];
     })
     .map(({ item }) => item);
-  /** @type {Map<string, number>} */
-  const taken = new Map();
-  const offers = takeCapped(ordered.filter((item) => item.type !== "product"), OFFERS_PER_ROUND, taken);
-  const round = takeCapped(ordered.filter((item) => item.type === "product"), ROUND_SIZE - offers.length, taken);
+  const taken = take(ordered);
+  const round = taken.filter((item) => item.type === "product");
+  const offers = taken.filter((item) => item.type !== "product");
   for (const [index, offer] of offers.entries()) round.splice(1 + index * OFFER_EVERY, 0, offer);
   return round;
 }

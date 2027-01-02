@@ -122,25 +122,35 @@ function useRounds(savedCity, liked, match) {
   const [attempt, setAttempt] = useState(0);
   const [round, setRound] = useState(0);
   const [seen, setSeen] = useState(/** @type {ReadonlySet<string>} */ (new Set()));
-  const city = everywhere ? null : savedCity;
+  const { profile, matchIds } = match;
+  // One town: the one she answered now, else the one the site remembers.
+  const town = profile?.city || savedCity;
+  const city = everywhere ? null : town;
   const key = hydrated ? `${city ?? ""}|${attempt}` : null;
-  const { data: pool, error, loading } = useKeyedRead(key, () => readDeck(city));
-  const ready = !loading && !error && pool !== null && match.settled;
+  const { data, error } = useKeyedRead(key, async () => ({ key, pool: await readDeck(city) }));
+  // Cards that were read stay when reading them again (Back) fails.
+  const pool = data?.key === key ? data?.pool : null;
+  const ready = Boolean(pool) && match.settled;
   // Dealt once for each round: coming Back reads the lists again, and the card
   // she left on must not turn into another one.
   // New answers of «התאמה אישית» are a new round.
-  const { profile, matchIds } = match;
-  const dealt = ready ? `${key}|${round}|${JSON.stringify(profile)}` : "";
+  const dealt = ready ? `${key}|${round}|${match.asked}|${JSON.stringify(profile)}` : "";
+  const kept = new Set(liked.map((card) => card.key));
   const [cards] = useSeededState(dealt, () =>
-    ready ? dealRound(pool, {
+    pool && ready ? dealRound(pool, {
       seen,
-      liked: new Set(liked.map((card) => card.key)),
+      liked: kept,
       known: new Set(getRecentlyViewedIds()),
       match: profile && { diet: profile.diet, allergens: profile.allergens, sellers: matchIds },
     }) : []);
   const again = () => setRound((count) => count + 1);
   return {
-    cards, city, dealt, error, everywhere, ready, again,
+    cards, city, town, dealt, everywhere, ready, again,
+    error: pool ? null : error,
+    replaced: round > 0,
+    // With no card dealt: she keeps everything there is, or took one off since.
+    allKept: Boolean(pool?.length) && Boolean(pool?.every((item) => kept.has(item.key))),
+    more: Boolean(pool?.some((item) => !kept.has(item.key))),
     retry: () => setAttempt((count) => count + 1),
     see: (/** @type {string} */ card) => setSeen((keys) => new Set(keys).add(card)),
     look: (/** @type {boolean} */ next) => { setEverywhere(next); again(); },
@@ -150,30 +160,43 @@ function useRounds(savedCity, liked, match) {
 /** @param {string} from @param {string} kind */
 const opened = (from, kind) => trackEvent("surprise_opened", { from, kind });
 
+/** Takes a card off «אהבתי», and says so when the browser did not let it. */
+function useTakeOff() {
+  const t = useTranslations("surprise.liked");
+  return (/** @type {string} */ key) => {
+    if (!removeLikedCard(key)) showToast.error(t("not_removed"));
+  };
+}
+
 /** The pile itself, and what stands in its place while there is none.
- * @param {{ rounds: ReturnType<typeof useRounds>, kept: boolean }} props */
-function Round({ rounds, kept }) {
+ * @param {{ rounds: ReturnType<typeof useRounds> }} props */
+function Round({ rounds }) {
   const t = useTranslations("surprise");
-  const { cards, city, dealt, error, ready, again, retry, see, look } = rounds;
+  const takeOff = useTakeOff();
+  const { cards, city, dealt, error, ready, again, retry, see, look, more } = rounds;
   if (error) return <ListLoadError message={t("load_failed")} onRetry={retry} testId="surprise-error" />;
   if (!ready) return <SkeletonBlock watch className={`mx-auto w-full max-w-sm rounded-xl ${PILE}`} />;
-  if (cards.length === 0) return <NoCards kept={kept} inCity={Boolean(city)} onEverywhere={() => look(true)} />;
+  if (cards.length === 0 && more) return <RoundOver few={false} onAgain={again} onEverywhere={() => look(true)} />;
+  if (cards.length === 0) return <NoCards kept={rounds.allKept} inCity={Boolean(city)} onEverywhere={() => look(true)} />;
 
   /** @type {import("react").ComponentProps<typeof SwipeDeck>["onSwipe"]} */
   const onSwipe = (card, direction, place) => {
     const item = /** @type {import("@/lib/surprise-deck").DeckItem} */ (card);
     see(item.key);
     trackEvent("surprise_swiped", { direction, kind: item.type, place });
-    if (direction === "right" && !addLikedCard(item)) showToast.error(t("liked.not_kept"));
+    if (direction === "left" || addLikedCard(item)) return true;
+    showToast.error(t("liked.not_kept"));
+    return false;
   };
   return (
     <SwipeDeck
       key={dealt}
       pileClass={PILE}
+      takeFocus={rounds.replaced}
       cards={cards}
       renderCard={(item) => <DeckCardFace item={item} onOpen={() => opened("card", item.type)} />}
       onSwipe={onSwipe}
-      onUndo={(item, direction) => { if (direction === "right") removeLikedCard(item.key); }}
+      onUndo={(item, direction) => { if (direction === "right") takeOff(item.key); }}
       done={<RoundOver few={Boolean(city) && cards.length < FEW_CARDS} onAgain={again} onEverywhere={() => look(true)} />}
       labels={{
         deck: t("deck.label"),
@@ -192,11 +215,14 @@ function Round({ rounds, kept }) {
  * @param {{ match: ReturnType<typeof usePersonalMatch> }} props */
 function MatchEntry({ match }) {
   const t = useTranslations("producers.personal_match");
+  const { allergens = [], diet = "" } = match.profile ?? {};
+  const avoids = allergens.length > 0 || diet === "gluten_free" || diet === "lactose_free";
   return (
     <div className="mt-2 text-center">
       <Button variant="outlined" size="sm" onClick={() => match.setOpen(true)} aria-haspopup="dialog" data-testid="surprise-match">
         {match.profile ? t("edit") : t("entry")}
       </Button>
+      {avoids && <p className="mx-auto mt-2 max-w-sm text-sm text-fg-muted" data-testid="surprise-allergen-note">{t("allergen_note")}</p>}
       {match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
     </div>
   );
@@ -205,9 +231,10 @@ function MatchEntry({ match }) {
 export default function SurpriseDeck() {
   const t = useTranslations("surprise");
   const tMatch = useTranslations("producers.personal_match");
-  const match = usePersonalMatch({ noMatchText: tMatch("no_match") });
+  const match = usePersonalMatch({ noMatchText: tMatch("no_match"), failedText: tMatch("failed") });
   const savedCity = useUserCityInRender();
   const liked = useLikedCards();
+  const takeOff = useTakeOff();
   const rounds = useRounds(savedCity, liked, match);
   useCountVisit(rounds.cards.length, Boolean(rounds.city));
   return (
@@ -216,10 +243,10 @@ export default function SurpriseDeck() {
         <PageTitle kind="tool">{t("title")}</PageTitle>
         <p className="mt-1 text-base text-fg-muted">{t("lead")}</p>
       </header>
-      <Round rounds={rounds} kept={liked.length > 0} />
+      <Round rounds={rounds} />
       <MatchEntry match={match} />
-      <PlaceLine city={savedCity} everywhere={rounds.everywhere} onChange={rounds.look} />
-      <LikedCards cards={liked} onOpen={(kind) => opened("liked", kind)} onRemove={removeLikedCard} />
+      <PlaceLine city={rounds.town} everywhere={rounds.everywhere} onChange={rounds.look} />
+      <LikedCards cards={liked} onOpen={(kind) => opened("liked", kind)} onRemove={takeOff} />
     </div>
   );
 }

@@ -4,7 +4,7 @@
  * button and a key do the same.
  */
 import { describe, it, expect, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import SwipeDeck, { directionOf } from "@/components/ui/SwipeDeck";
 
 const CARDS = ["לחם", "גבינה", "יין", "זיתים"].map((title, index) => ({ key: `k${index}`, title }));
@@ -47,7 +47,24 @@ describe("SwipeDeck", () => {
     expect(onSwipe.mock.calls).toEqual([[CARDS[0], "right", 1], [CARDS[1], "left", 2]]);
     expect(screen.getByTestId("swipe-place")).toHaveTextContent("3/4");
     expect(screen.getByRole("group", { name: "3/4: יין" })).toBeInTheDocument();
-    expect(screen.getByText("left:גבינה")).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByText("left:גבינה. יין"), "where it went, and what is next").toHaveAttribute("aria-live", "polite");
+  });
+
+  it("a card that was not kept is not said to be kept", () => {
+    const { onSwipe } = show();
+    onSwipe.mockReturnValue(false);
+    press("swipe-keep");
+    expect(screen.queryByText(/right:/)).toBeNull();
+  });
+
+  it("a key held down swipes one card, and focus on a card's link stays in the deck when the card leaves", () => {
+    const { onSwipe } = show();
+    const link = within(screen.getByTestId("swipe-card")).getByRole("link");
+    link.focus();
+    fireEvent.keyDown(link, { key: "ArrowRight" });
+    expect(screen.getByTestId("swipe-deck")).toHaveFocus();
+    for (let held = 0; held < 3; held += 1) fireEvent.keyDown(document.activeElement, { key: "ArrowRight", repeat: true });
+    expect(onSwipe).toHaveBeenCalledOnce();
   });
 
   it("undo brings the last card back and says what had been done with it", () => {

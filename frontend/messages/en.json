@@ -6468,6 +6468,7 @@
       "clear": "Clear",
       "label": "Suits you",
       "no_match": "We found no business that matches all your answers",
+      "failed": "We could not check what fits. You can try again.",
       "allergen_note": "Allergen information is as declared by the business. Check with them before ordering."
     },
     "product_results": {
@@ -6805,7 +6806,8 @@
     "liked": {
       "kept_here": "Kept only in this browser.",
       "remove": "Remove: {title}",
-      "not_kept": "Not kept: your browser does not allow it."
+      "not_kept": "Not kept: your browser does not allow it.",
+      "not_removed": "Not removed: the browser does not allow changing the list."
     },
     "share": {
       "intro": "I liked these on Mehamakor. What do you think?",
