@@ -322,6 +322,12 @@ BUYER_VIEW_LOADS = (
 # and a stranger would get a home address by ordering (coordinator's choice
 # 02/01, hers to change).
 _CONFIRMING_PEOPLE = ("business", "admin")
+# The moves that say yes to this buyer: confirming, proposing a change she then
+# accepts, marking ready. DO NOT widen it to any event of the business: an edit
+# and «late» are logged from a status to the same one, and a reopened no-show
+# comes back from no_show. None of them is a yes to an automatic order.
+_YES_FROM = ("pending", "confirmed")
+_YES_TO = ("change_proposed", *PRODUCT_ORDER_ACCEPTED_STATUSES)
 
 
 def confirmed_by_a_person(db: Session, orders: Sequence[ProductOrder]) -> set[Any]:
@@ -332,7 +338,9 @@ def confirmed_by_a_person(db: Session, orders: Sequence[ProductOrder]) -> set[An
     rows = db.execute(
         select(ProductOrderEvent.order_id).where(
             ProductOrderEvent.order_id.in_(ids),
-            ProductOrderEvent.to_status.in_(PRODUCT_ORDER_ACCEPTED_STATUSES),
+            ProductOrderEvent.from_status.in_(_YES_FROM),
+            ProductOrderEvent.to_status.in_(_YES_TO),
+            ProductOrderEvent.from_status != ProductOrderEvent.to_status,
             ProductOrderEvent.actor.in_(_CONFIRMING_PEOPLE),
         )
     )

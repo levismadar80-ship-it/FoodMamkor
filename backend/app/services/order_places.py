@@ -376,6 +376,9 @@ class Spot(NamedTuple):
     full: str
     town: str
     exact: bool  # False = the site shows the town only, and so does an email
+    # MEH-4467: the address only a buyer she confirmed sees; "" at an exact
+    # point. DO NOT put it in an email from here: everyone waiting gets those.
+    private: str = ""
 
 
 PickupSpots = dict[Any, Spot]
@@ -388,16 +391,29 @@ def pickup_spots(db: Session, producer_id: Any) -> PickupSpots:
     for loc in db.query(ProducerLocation).filter_by(producer_id=producer_id):
         full = " ".join(address_line(loc.address, loc.city).split())  # type: ignore[arg-type]
         exact = bool(loc.location_precision == "exact")
-        spot = Spot(full, str(loc.city or ""), exact)
+        private = "" if exact else " ".join((loc.private_pickup_address or "").split())
+        spot = Spot(full, str(loc.city or ""), exact, private)
         spots[loc.id] = spot
         if loc.is_primary:
             spots[None] = spot
     return spots
 
 
+def _same_place(was: Spot, now: Spot) -> bool:
+    """A private address (MEH-4467) is where the buyer really goes, so once both
+    have one it decides. Writing the first one, or taking it off, moves nobody."""
+    if was.private and now.private:
+        return (was.private, was.town) == (now.private, now.town)
+    return now.full == was.full or _goes_to(was) == _goes_to(now)
+
+
+def _goes_to(spot: Spot) -> str:
+    return address_line(spot.private, spot.town) if spot.private else spot.full
+
+
 def _spot_news(was: Spot, now: Spot, locale: str = DEFAULT_LANGUAGE) -> str:
     """ "" when the place is the same. A street the site did not show stays out."""
-    if now.full == was.full:
+    if _same_place(was, now):
         return ""
     new, old = (s.full if s.exact else s.town for s in (now, was))
     words, town = booking_words(locale), words_in(locale).town
