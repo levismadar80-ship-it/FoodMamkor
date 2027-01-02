@@ -11494,6 +11494,7 @@
     "alert_prefs": {
       "loading": "Loading…",
       "heading": "Notify me when…",
+      "window_heading": "When should we notify you?",
       "close_aria": "Close",
       "group_what": "When to notify you?",
       "group_how": "How to receive?",

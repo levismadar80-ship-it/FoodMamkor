@@ -48,7 +48,7 @@ export default function AlertPrefsWindow({ producerId, producerName, onClose, fr
   }
   return (
     <Dialog mobileSheet onClose={onClose} labelledBy="alert-prefs-title" testId={testId}>
-      <WindowHead id="alert-prefs-title" title={t("heading")} onClose={onClose} closeLabel={t("close_aria")} className="mb-3">
+      <WindowHead id="alert-prefs-title" title={t("window_heading")} onClose={onClose} closeLabel={t("close_aria")} className="mb-3">
         <span className="own-direction">{producerName}</span>
       </WindowHead>
       <AlertPrefsPanel inWindow producerId={producerId} producerName={producerName} onClose={onClose} />

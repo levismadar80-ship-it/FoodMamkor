@@ -11488,6 +11488,7 @@
     "alert_prefs": {
       "loading": "בטעינה…",
       "heading": "הודיעו לי כש…",
+      "window_heading": "מתי להודיע לכם?",
       "close_aria": "סגירה",
       "group_what": "מתי לשלוח התראה?",
       "group_how": "איך לקבל?",
