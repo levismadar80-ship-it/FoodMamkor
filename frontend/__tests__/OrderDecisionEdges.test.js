@@ -89,8 +89,9 @@ describe("order reads", () => {
     api.get.mockResolvedValue({ data: page });
     expect(await pendingCount()).toBe(page.total);
     expect(await loadPendingPage()).toEqual(page);
-    expect(api.get.mock.calls).toEqual([1, PAGE_LIMIT].map((limit) => [
-      "/producers/me/product-orders", { params: { status: "pending", limit } },
+    // The page lists what waits for her answer, a request to move an order too.
+    expect(api.get.mock.calls).toEqual([{ status: "pending", limit: 1 }, { to_answer: true, limit: PAGE_LIMIT }].map((params) => [
+      "/producers/me/product-orders", { params },
     ]));
   });
   it("stops on an empty page even if the reported total is stale", async () => {
