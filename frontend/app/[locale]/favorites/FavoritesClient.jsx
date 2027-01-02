@@ -499,7 +499,7 @@ export default function FavoritesClient() {
           {(counts.all > FILTER_FROM || filter !== "all") && (
           <ChipScrollRow
             variant="category"
-            className="-mx-4 mb-4 bg-background px-4 py-2 [@media(min-height:500px)]:sticky top-[var(--chrome-top,82px)] z-20"
+            className="floating-fade-under-md -mx-4 mb-4 bg-background px-4 py-2 [@media(min-height:500px)]:sticky top-[var(--chrome-top,82px)] z-20"
             data-chip-gate="dropZeroChips"
             chips={shownFilters.map((key) => ({
               key,

@@ -1061,7 +1061,9 @@ a pinned category row under the search sits on the same fade, which ends 16px be
 chips, so a photo is never sharp behind them. On a page with section
 tabs, and before home's own search is pinned, the row has no fade. The city has one width, so the
 search beside it stays put when the city changes, and on a phone no line parts them. The row's height (44px), the green city and the
-logo stay its own.
+logo stay its own. From md the bar is a solid full-width one, with the same edge (MEH-4821):
+no line under it, a 16px fade instead, and a row stuck under it (`.floating-fade-under-md`)
+is as wide as the screen and carries the fade itself.
 `e2e/flows/102-top-bottom-bars-match.spec.ts` compares the two bars on the page and
 lists what differs on purpose.
 
