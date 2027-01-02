@@ -138,10 +138,10 @@ test.describe("load guard self-test (MEH-3809)", () => {
     const origin = "http://localhost:3999";
     await page.route(`${origin}/`, (route) => route.fulfill({
       contentType: "text/html",
-      body: `<!doctype html><script src="/_vercel/speed-insights/script.js"></script>
-        <script>fetch("/missing"); const x = new XMLHttpRequest(); x.open("GET", "https://accounts.google.com/gsi/style"); x.send();</script>`,
+      body: `<!doctype html><script src="/_vercel/speed-insights/script.js"></script><img src="/missing.png">
+        <script>const x = new XMLHttpRequest(); x.open("GET", "https://accounts.google.com/gsi/style"); x.send();</script>`,
     }));
-    await page.route(`${origin}/missing`, (route) => route.fulfill({ status: 404, body: "" }));
+    await page.route(`${origin}/missing.png`, (route) => route.fulfill({ status: 404, body: "" }));
     await page.route(`${origin}/_vercel/**`, (route) => route.fulfill({
       status: 404, contentType: "text/plain", headers: { "X-Content-Type-Options": "nosniff" }, body: "Not Found",
     }));
