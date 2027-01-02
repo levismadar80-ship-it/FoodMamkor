@@ -739,7 +739,7 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
     </>
   );
   const matchingListLink = listHref && <DiscoveryMapLink
-    href={listHref} view="list" label={t(scopedList ? "map.applied.open_matching_list" : "map.applied.list_view")} testId="map-matching-list" />;
+    href={listHref} label={t(scopedList ? "map.applied.open_matching_list" : "map.applied.list_view")} testId="map-matching-list" />;
   const visibleScopePills = Boolean(filters.urlCity || discovery.region || discovery.days.length || discovery.text || discovery.orderDate) && <>
     {/* MEH-3080 review 15/12: a plain city is named by the city control (row /
         header), which also clears it; only a delivery scope adds information. */}

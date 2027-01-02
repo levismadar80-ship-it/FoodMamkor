@@ -559,7 +559,6 @@ test("directory keeps the selected category rail pinned as results scroll, sort 
   await page.goto("/producers");
   const chrome = page.locator("[data-chrome-track]");
   const toolbar = page.getByTestId("producers-results-toolbar");
-  const mapLink = page.getByTestId("producers-map-link");
   const sort = toolbar.getByTestId("producers-sort");
   const counter = toolbar.getByTestId("producers-results-counter");
   const rail = page.getByTestId("producers-filter-row");
@@ -581,10 +580,8 @@ test("directory keeps the selected category rail pinned as results scroll, sort 
     expect(categories.y).toBeLessThanOrEqual(header.y + header.height + 24);
     await expect(category).toBeInViewport();
   }
-  // The line with the count, «מיון» and the view has scrolled away: the bottom bar has the
-  // map, and the floating button is the wide screens'.
+  // The line with the count, «מיון» and the view has scrolled away: the bottom bar has the map.
   await expect(page.getByTestId("bottom-nav").getByRole("link", { name: "מפה" })).toBeInViewport();
-  await expect(mapLink).toBeHidden();
   // «מיון» is in that line, not in «סינון» (Sapir 31/12).
   await expect(sort).not.toBeInViewport();
   await expect(counter).not.toHaveText("");
@@ -1328,24 +1325,21 @@ test("map area action appears after zoom, keeps the keyword, and cannot replace 
 });
 
 
-// Sapir 15/12 (decision card): on desktop the map is a pill floating at the
-// bottom centre, still in view after the list scrolls (Baymard: a map link in
-// the sort row goes unseen). Phones keep the map beside the search only.
-test("desktop: «מפה» floats at the bottom centre and stays in view while the list scrolls", async ({ page }) => {
+// Sapir 02/01/2027 (decision card): on a computer the map is «מפה» in the top bar
+// alone. The floating pill of 15/12 was there for one thing, a map that stays in
+// view while the list scrolls (Baymard: a map link in the sort row goes unseen),
+// so the bar's link is held to it, and to the filters the list carries.
+test("desktop: «מפה» in the top bar stays in view while the list scrolls, and keeps its filters", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/producers?has_delivery=1");
+  const mapLink = page.getByTestId("header-page-links").getByRole("link", { name: "מפה" });
+  await expect(mapLink).toHaveAttribute("href", /^\/(he\/)?map\?.*has_delivery=1/);
+  // The whole list, which is long enough to scroll.
   await page.goto("/producers");
-  const mapLink = page.getByTestId("producers-map-link");
-  await expect(mapLink).toBeVisible();
-  await expect(page.getByTestId("producers-results-toolbar").getByTestId("producers-map-link")).toHaveCount(0);
   for (const y of [0, 1200]) {
     await page.evaluate(top => scrollTo({ top, behavior: "instant" }), y);
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThanOrEqual(y - 1);
-    const box = await mapLink.boundingBox();
-    expect(box).not.toBeNull();
-    expect(Math.abs(box!.x + box!.width / 2 - 640)).toBeLessThan(4);
-    expect(box!.y + box!.height).toBeLessThanOrEqual(800);
-    expect(box!.y + box!.height).toBeGreaterThan(800 - 60);
+    await expect(mapLink).toBeInViewport({ ratio: 1 });
   }
-  await expect(mapLink).toHaveAttribute("href", /^\/(he\/)?map/);
 });

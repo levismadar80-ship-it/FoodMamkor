@@ -771,10 +771,8 @@ home.producers.geo_chip e6790f592ca9
 home.producers.geo_empty b02e5d2dd9d1
 home.producers.heading 5f96ca4f3c5b
 home.producers.load_more 54484fbb5825
-home.producers.map_link 02af708efbdd
 home.producers.region_fallback_header 97b12d76a0e5
 home.producers.region_fallback_header_days 0c4e8bad0dcc
-home.producers.scoped_map_link 89358a389bd0
 home.recent.heading 3f00bdaa5e46
 home.search.delivery_scope 7bed9ed89365
 home.search.placeholder 12ee67675b2a

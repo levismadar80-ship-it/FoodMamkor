@@ -2345,15 +2345,24 @@ body { text-underline-offset: 5px; }
 /* Home search on a wide screen (Sapir 31/12): it opens at 48rem over the
    photo's edge and narrows to the header's centre column on the way up, done
    by the time it meets the header row, so it never slides under «מפה». Docked
-   it is the header search's own box: the row minus its padding (2rem), two
+   it is the header search's own box: the row (80rem at most) minus its padding (2rem), two
    gaps and two sides (HEADER_SIDE_WIDE in Header.jsx: the assistant is there too). Without scroll timelines it keeps the
-   docked width throughout. */
+   docked width throughout.
+   The side is as wide as the logo and the page links in it, with their icons;
+   the words are longer in English, where the logo is its mark alone, and from
+   1280px «הזדמנויות» is there too. With enlarged text the docked search keeps 7rem.
+   Too small a number puts the links under the search (spec 99 measures it). */
 :root { --header-side: 8.75rem; --header-gaps: 4rem; }
 @media (min-width: 1024px) {
-  :root { --header-side: 14rem; --header-gaps: 3rem; }
+  :root { --header-side: 17rem; --header-gaps: 3rem; }
+  :root:lang(en) { --header-side: 16rem; }
+}
+@media (min-width: 1280px) {
+  :root { --header-side: 24rem; }
+  :root:lang(en) { --header-side: 21.5rem; }
 }
 [data-home-wide-search] {
-  --docked: min(34rem, 100% - 2rem - var(--header-gaps) - 2 * max(12.5rem, var(--header-side)));
+  --docked: clamp(7rem, min(100%, 80rem) - 2rem - var(--header-gaps) - 2 * max(12.5rem, var(--header-side)), 34rem);
   width: var(--docked);
 }
 @keyframes home-search-under-menu { from { z-index: calc(var(--z-header) - 1); } to { z-index: var(--z-header); } }

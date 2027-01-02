@@ -17,18 +17,13 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { isProducerDetail } from "@/lib/producer-route";
 import { isRegisterRoute } from "@/lib/register-route"; // MEH-2927
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { House, MapTrifold, Tag, User } from "@phosphor-icons/react";
+import { User } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth-context";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 import { useTranslations } from "next-intl";
 import AccountSheet from "@/components/AccountSheet";
 import { itemsForSurface } from "@/lib/nav-registry";
-import { useEventsNavGate } from "@/lib/use-events-nav-gate";
-import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
-import { isHubPath, opportunitiesHref } from "@/lib/hub-landing";
-import { useHubNavGate } from "@/lib/use-hub-nav-gate";
-import { useOpportunitiesTab } from "@/lib/use-opportunities-tab";
-import { useListMap } from "@/lib/card-view";
+import { useMainLinks } from "@/lib/use-main-links";
 import { useFill, useFingerMark, useTappedPlace } from "@/lib/use-bar-mark";
 import { isAdminRoute, isOwnerDashboardRoute, isDraftPreview } from "@/lib/bottom-nav-routes";
 import Avatar from "@/components/ui/Avatar";
@@ -67,28 +62,12 @@ const BAR_CLEARANCE = "calc(3.75rem + max(0.75rem, env(safe-area-inset-bottom, 0
  * is still a dialog toggle, not a route.
  */
 const TAB_LABEL_CLS = "relative z-10 max-w-full truncate text-2xs leading-none font-medium";
-// MEH-1703 chunk 3: the pill's destination sequence. Order lives HERE and not
-// in the registry because it genuinely differs per shell — the Header renders
-// none of them, this pill renders home/map/opportunities, and no single
-// declaration order describes both (the chunk-0 finding; see the SHAPE NOTE in
-// lib/nav-registry.js). The registry supplies identity — which items exist,
-// their hrefs and their i18n keys — and this array supplies sequence.
-//
+// Which links, in which order: lib/use-main-links.js, as in the computer's header.
 // MEH-4467 (Sapir 28/12): the bar is the same on every page and every day:
 // גלו · מפה · חשבון, and the cart after them (BottomNavCart). It never swaps a
 // tab for another, as Apple's guidelines ask. «הזדמנויות» (events, experiences,
 // group buys, surprise bags) joins once, after the map, and stays
 // (lib/use-opportunities-tab.js); with it the bar holds five, the Material cap.
-const BOTTOM_NAV_ORDER = ["home", "map", "opportunities"];
-// Icons stay shell-local for the same reason: the pill's Phosphor set is
-// a rendering decision, not an identity one, and the Header uses none of them.
-const BOTTOM_NAV_ICONS = {
-  // A house, with the word «גלו»: the drawing says it is the home page, the
-  // word says what is there.
-  home: House,
-  map: MapTrifold,
-  opportunities: Tag,
-};
 // Both glyphs use the same 26px box, the outline with a line of 2px. Blend outline and fill instead of
 // replacing the SVG or animating the icon's position, size, or rotation.
 function NavGlyph({ Icon, selected, route = false }) {
@@ -159,46 +138,10 @@ export default function BottomNav() {
     itemsForSurface("bottomNav", navState).map((entry) => [entry.item.id, entry]),
   );
 
-  // Where «הזדמנויות» leads: the first of its pages with something to show. Each
-  // hook shares its one request with the Footer and starts from the answer the
-  // server rendered (MEH-4060). None of them decides whether the tab is there.
-  const tabJoined = useOpportunitiesTab();
-  const supply = {
-    events: useEventsNavGate(),
-    experiences: useExperiencesNavGate(),
-    groupBuys: useHubNavGate("groupBuys"),
-    rescue: useHubNavGate("rescue"),
-  };
-
   const [tapped, tap] = useTappedPlace(pathname);
-  const listMap = useListMap();
-  /** @param {{ id: string, href: string }} tab */
-  const isActive = ({ id, href }) => {
-    const path = pathname || "/";
-    if (id === "opportunities") return isHubPath(path);
-    const [page] = href.split("?");
-    return page === "/" ? path === "/" : path.startsWith(page);
-  };
-
   // The destination links + the account tab (rendered separately — it toggles
-  // the sheet instead of navigating). Identity from the registry, sequence
-  // from BOTTOM_NAV_ORDER, icons from BOTTOM_NAV_ICONS.
-  //
-  // `nav.discover` labels home here. The desktop header's own home link and
-  // its `nav.explore` key left with MEH-3080 (11/12); the logo goes home there.
-  const destinations = BOTTOM_NAV_ORDER.map((id) => byId.get(id))
-    .filter(Boolean)
-    .filter(({ item }) => item.dataGate !== "opportunities-tab" || tabJoined)
-    .map((entry) => ({
-      id: entry.item.id,
-      href:
-        entry.item.id === "opportunities"
-          ? opportunitiesHref(supply)
-          : // Over a list, its own businesses on the map, as the button above it.
-            (entry.item.id === "map" && listMap) || entry.item.href,
-      Icon: BOTTOM_NAV_ICONS[entry.item.id],
-      label: t(entry.surface.labelKey),
-    }));
+  // the sheet instead of navigating).
+  const destinations = useMainLinks("bottomNav", { user, pathname });
   // The last tab. Unlike `destinations` above it is NOT dropped when absent:
   // this tab is the sheet's only trigger, so a missing record is a registry
   // error rather than a runtime state, and it is asserted here so the failure
@@ -322,8 +265,8 @@ export default function BottomNav() {
       "transition-colors duration-fast ease-quart motion-reduce:transition-none",
       active ? "text-text" : "text-fg-muted",
     ].join(" ");
-  /** @param {{ id: string, href: string }} tab */
-  const isMarked = (tab) => !sheetOpen && (tapped ? tapped === tab.id : isActive(tab));
+  /** @param {{ id: string, active: boolean }} tab */
+  const isMarked = (tab) => !sheetOpen && (tapped ? tapped === tab.id : tab.active);
   const selectedIndex = sheetOpen ? destinations.length : destinations.findIndex(isMarked);
   const slotCount = destinations.length + 1;
   const { held, bar } = useFingerMark();
@@ -389,7 +332,7 @@ export default function BottomNav() {
           <div data-bar-track="" className="relative flex h-full items-stretch justify-between">
           <BarFill key={`${slotCount}-${fill.run}`} fill={fill} width={slotWidth} held={held !== null} />
           {destinations.map((tab) => {
-            const active = isActive(tab);
+            const active = tab.active;
             const Icon = tab.Icon;
             const selected = isMarked(tab);
             return (

@@ -368,10 +368,16 @@ describe("MEH-1703 — Header link row matches the registry", () => {
     });
   }
 
-  // The header's page links are «גלו» and «מפה» only (Sapir 31/12), so supply
-  // opening any hub gate adds nothing to it. The hub links live on BottomNav
-  // and the Footer, and their gates are covered there.
-  it("no gate adds a page link to the header", () => {
+  // «הזדמנויות» joined the row on 02/01/2027 (Sapir), on the tab's own gate. A
+  // day's supply alone adds nothing: that only decides where the link leads.
+  it("with the opportunities tab joined, its link is in the header", () => {
+    opportunitiesTabRef.current = true;
+    const { container } = render(<Header />);
+    expect(sortLinks(renderedLinks(container)))
+      .toEqual(sortLinks(expectedLinks("header", STATES.guest, { "opportunities-tab": true })));
+  });
+
+  it("supply alone adds no page link to the header", () => {
     eventsGateRef.current = true;
     experiencesGateRef.current = true;
     hubGateRefs.groupBuys = true;

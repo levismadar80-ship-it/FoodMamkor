@@ -98,6 +98,7 @@ vi.mock("next/image", () => ({
 }));
 
 vi.mock("@phosphor-icons/react", () => ({
+  House: (props) => <svg {...props} />, MapTrifold: (props) => <svg {...props} />, Tag: (props) => <svg {...props} />, // lib/use-main-links.js
   ArrowLeft: (props) => <svg {...props} />,
   ArrowRight: (props) => <svg {...props} />,
   Check: (props) => <svg {...props} />,

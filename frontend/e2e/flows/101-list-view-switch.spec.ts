@@ -55,7 +55,6 @@ test("one «מפה» stays at hand once the line has scrolled away, and Back ret
   await hydrated(page.getByTestId("list-view-toggle"), "view button");
   await page.evaluate(() => window.scrollTo(0, 1200));
   await expect(page.getByTestId("list-view-switch")).not.toBeInViewport();
-  await expect(page.getByTestId("producers-map-link")).toBeHidden(); // the wide screens' button
   await expect(atHand).toBeInViewport();
   const before = await page.evaluate(() => window.scrollY);
   await atHand.click();

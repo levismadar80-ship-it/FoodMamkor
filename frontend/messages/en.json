@@ -1068,8 +1068,6 @@
     "producers": {
       "clear_days_named": "Remove delivery day filter: {days}",
       "heading": "Local businesses",
-      "map_link": "View on map",
-      "scoped_map_link": "View results on map",
       "filter_prefix": "Showing: businesses with",
       "filter_showing": "Showing:",
       "empty_heading": "No businesses found in this area yet",
@@ -6349,7 +6347,6 @@
       "search_results": "Search results",
       "search_none": "No businesses match your search",
       "search_related": "Businesses close to what you searched for:",
-      "map_link": "View on map",
       "page": "{label}, page {page}"
     },
     "search_input": {

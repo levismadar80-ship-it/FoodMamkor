@@ -128,7 +128,6 @@ duplicate	2	הפעלה
 duplicate	2	הפרופיל בגוגל
 duplicate	2	הפרטים הועתקו מ"{title}". נשאר לבחור תאריך.
 duplicate	2	הפרטים נשמרו בחנות שלכם.
-duplicate	2	הצגה במפה
 duplicate	2	הצטרפות לרשימת ההמתנה
 duplicate	2	הקבוצה הגיעה ליעד
 duplicate	2	הקובץ גדול מדי. מקסימום 4MB

@@ -127,7 +127,7 @@ for (const width of [390, 800, 1280]) {
   });
 }
 
-test("800px: a business page's contact bar and the home map button are clear of the banner", async ({ page, request }) => {
+test("800px: a business page's contact bar is clear of the banner", async ({ page, request }) => {
   await page.setViewportSize({ width: 800, height: 844 });
   const producer = await pickProducer(request, REQUIREMENTS.contactable);
   await page.goto(`/producer/${producer.id}`);
@@ -140,8 +140,4 @@ test("800px: a business page's contact bar and the home map button are clear of 
     await cta.click({ trial: true, timeout: 700 });
   }).toPass({ timeout: 20_000 });
   await expectAbove(cta, banner);
-
-  await page.goto("/");
-  await expect(banner).toBeVisible();
-  await expectAbove(page.locator("[data-floating-map]"), banner);
 });

@@ -6,19 +6,17 @@
  *           phone, one button that turns two in a row into one large card
  *           and back. The same line on home, /producers, a category or an area
  *           page; in the map's sheet it leads back to the list. The way to this
- *           list's map is «מפה» in the phone's bottom bar (BottomNav.jsx), and
- *           only there (Sapir 31/12).
- * Does NOT: change the wide screens: from md up the switch is not drawn and the
- *           floating map button is the one that was there.
+ *           list's map is «מפה» in the site's bar, the bottom one on a phone and
+ *           the top one on a computer, and only there (Sapir 31/12, 02/01/2027).
+ * Does NOT: change the wide screens: from md up the switch is not drawn.
  * Related:  lib/card-view.js (the choice), components/BusinessCardGrid.jsx (the
- *           lists that follow it), components/DiscoveryMapLink.jsx (the button).
+ *           lists that follow it), lib/use-main-links.js («מפה»).
  * History:  MEH-4467 (Sapir 28/12/2026).
  */
 import { useEffect } from "react";
 import { Rows, SquaresFour } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 import Pressable from "@/components/ui/Pressable";
 import { trackEvent } from "@/lib/analytics";
 import { LARGE, TWO, offerListMap, setCardView, useCardView } from "@/lib/card-view";
@@ -73,30 +71,26 @@ function ListViewSwitch({ listHref }) {
 /**
  * @param {{
  *   children?: import("react").ReactNode, sort?: import("react").ReactNode, className?: string, "data-testid"?: string,
- *   mapHref?: string, mapLabel?: string, mapTestId?: string,
- *   listHref?: string, noFloatingMap?: boolean, attrs?: Record<string, string>,
- * }} props `children` is the count. On the map pass `listHref`; on a list the
- *   `map*` props. `noFloatingMap`: this list had no floating map button from md up.
+ *   mapHref?: string, listHref?: string, attrs?: Record<string, string>,
+ * }} props `children` is the count. On the map pass `listHref`; on a list
+ *   `mapHref`, where «מפה» in the site's bar leads while this list is on screen.
  */
-export default function BusinessListBar({ children, sort, className = "", mapHref, mapLabel, mapTestId, listHref, noFloatingMap = false, attrs = {}, "data-testid": testId }) {
+export default function BusinessListBar({ children, sort, className = "", mapHref, listHref, attrs = {}, "data-testid": testId }) {
   const ownMap = listHref === undefined ? mapHref ?? "/map" : null;
   useEffect(() => (ownMap ? offerListMap(ownMap) : undefined), [ownMap]);
+  // The controls stay at the top when large text makes the count several
+  // lines: the map's closed sheet shows only the top of this line.
   return (
-    <>
-      {/* The controls stay at the top when large text makes the count several
-          lines: the map's closed sheet shows only the top of this line. */}
-      <div data-testid={testId} {...attrs} className={`flex items-start gap-x-3 [container:list-bar/inline-size] ${className}`}>
-        <div className="min-w-0 flex-1 self-center">{children}</div>
-        {/* On a phone the order and the view are one white pill. A border,
-            as on the category chips, and no shadow: that is for what floats
-            over the list (Sapir 31/12). */}
-        <div className={`flex shrink-0 items-center justify-center max-md:h-10 max-md:rounded-full max-md:border max-md:border-border max-md:bg-surface ${sort ? "max-md:ps-4" : ownMap ? "max-md:w-10" : ""}`}>
-          {sort}
-          {sort && <span aria-hidden="true" className="ms-3 h-5 w-px bg-border md:hidden" />}
-          <ListViewSwitch listHref={listHref} />
-        </div>
+    <div data-testid={testId} {...attrs} className={`flex items-start gap-x-3 [container:list-bar/inline-size] ${className}`}>
+      <div className="min-w-0 flex-1 self-center">{children}</div>
+      {/* On a phone the order and the view are one white pill. A border,
+          as on the category chips, and no shadow: that is for what floats
+          over the list (Sapir 31/12). */}
+      <div className={`flex shrink-0 items-center justify-center max-md:h-10 max-md:rounded-full max-md:border max-md:border-border max-md:bg-surface ${sort ? "max-md:ps-4" : ownMap ? "max-md:w-10" : ""}`}>
+        {sort}
+        {sort && <span aria-hidden="true" className="ms-3 h-5 w-px bg-border md:hidden" />}
+        <ListViewSwitch listHref={listHref} />
       </div>
-      {ownMap && !noFloatingMap && <DiscoveryMapLink href={ownMap} label={mapLabel} testId={mapTestId} floating />}
-    </>
+    </div>
   );
 }
