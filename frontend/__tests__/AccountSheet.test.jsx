@@ -37,6 +37,12 @@ const baseProps = () => ({
 });
 
 describe("AccountSheet", () => {
+  // The X stands on the line of the title; with the state inside it, the title was two lines.
+  it("the title is the name alone, and the state is the line under it", () => {
+    render(<AccountSheet {...baseProps()} user={{ name: "Dana" }} />);
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/^Dana$/);
+  });
+
   it("renders nothing when closed", () => {
     const { container } = render(<AccountSheet {...baseProps()} open={false} />);
     expect(container).toBeEmptyDOMElement();

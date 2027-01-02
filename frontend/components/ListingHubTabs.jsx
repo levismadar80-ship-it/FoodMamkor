@@ -185,7 +185,7 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
           //
           // Over the sticky row right under it on a phone: that row paints the page
           // colour 16px upwards (.floating-fade-under) and hid the line of the open tab.
-          className={`flex min-w-0 flex-wrap items-end gap-x-3 gap-y-1 md:gap-x-4 border-b border-border ${toolbar ? "max-md:relative max-md:z-40 mx-auto mt-4 w-[calc(100%-2rem)] max-w-[78rem]" : "w-full md:w-auto md:border-0"}`}
+          className={`flex min-w-0 flex-wrap items-end gap-x-3 gap-y-1 md:gap-x-4 border-b border-border max-md:relative max-md:z-40 ${toolbar ? "mx-auto mt-4 w-[calc(100%-2rem)] max-w-[78rem]" : "w-full md:w-auto md:border-0"}`}
           onKeyDown={onKeyDown}
         >
           {tabs.map((tab) => {
