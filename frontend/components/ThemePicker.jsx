@@ -114,7 +114,7 @@ export default function ThemePicker({ className = "", toggleClassName = "", icon
         role="radiogroup"
         aria-labelledby={labelId}
         hidden={!open}
-        className={`grid-cols-3 gap-2 pb-2 pt-1 ${tile ? "order-last col-span-full" : ""} ${open ? "grid" : "hidden"}`}
+        className={`grid-cols-3 gap-2 pb-2 pt-1 ${tile ? "col-span-full" : ""} ${open ? "grid" : "hidden"}`}
       >
         {options}
       </div>
