@@ -49,14 +49,12 @@ for (const listPage of LIST_PAGES.filter(({ page }) => !(page in NOT_OPENED))) {
     const address = addressOf(listPage.page);
     expect(address, `an address for ${listPage.page} in e2e/axe-routes.ts`).toBeTruthy();
     await page.goto(address!);
-    for (const control of LIST_CONTROLS) {
+    // A control that comes with the rows is read by its own page's test; here, never two.
+    for (const control of LIST_CONTROLS.filter((name) => listPage.sometimes?.[name])) {
+      await expect.soft(page.locator(AT[control]).nth(1), `${control}: there twice`).toBeHidden();
+    }
+    for (const control of LIST_CONTROLS.filter((name) => !listPage.sometimes?.[name])) {
       const why = listPage.without?.[control];
-      // A control that comes with the rows is read by its own page's test; here, never two.
-      // eslint-disable-next-line playwright/no-conditional-in-test -- the branch is on this test's own table, never on what the page shows
-      if (listPage.sometimes?.[control]) {
-        await expect.soft(page.locator(AT[control]).nth(1), `${control}: there twice`).toBeHidden();
-        continue;
-      }
       await expect
         .soft(page.locator(AT[control]), why ? `no ${control}: ${why}` : `${control}: missing, or there twice`)
         .toHaveCount(hasControl(listPage, control) ? 1 : 0, { timeout: 20_000 });

@@ -1243,6 +1243,7 @@
     }
   },
   "common": {
+    "owner_page": "Go to {name}'s page",
     "row_removed": "“{name}” was removed from the list.",
     "continue_order": "Continue the order",
     "add_to_google_calendar": "Add to Google Calendar",
@@ -2346,7 +2347,6 @@
       "pickup_when": "Pickup: {when}"
     },
     "detail": {
-      "owner_page": "Go to {name}'s page",
       "more_from": "More group buys from {name}",
       "loading": "Loading…",
       "not_found_title": "Group buy not found",
@@ -2796,6 +2796,7 @@
       "closed_opens_day": "Closed · opens {day} at {time}",
       "deal_group_buy": "Group buy · join now",
       "deal_event": "Event coming up",
+      "pickup_details": "Pickup instructions",
       "closed_opens_next_week": "Closed · opens next {day} at {time}",
       "contact_whatsapp_aria": "WhatsApp {name}",
       "contact_phone_aria": "Call {name}",
@@ -5706,7 +5707,6 @@
       "when_tomorrow": "Tomorrow",
       "when_this_week": "This week",
       "past_notice": "This event has already taken place.",
-      "owner_page": "Go to {name}'s page",
       "past_next": "{name}'s next event:",
       "cancelled_notice": "This event was cancelled."
     },
@@ -13128,7 +13128,6 @@
       "footer": "Payment at the counter, at the price on the reservation. Questions: contact us."
     },
     "offer_page": {
-      "business_link": "Go to {name}'s page",
       "cta": "Reserve a bag",
       "pay_cancel_until": "You pay the business. Free cancellation until {time}.",
       "pay_no_cancel": "You pay the business. If you reserve now, you can't cancel on the site.",

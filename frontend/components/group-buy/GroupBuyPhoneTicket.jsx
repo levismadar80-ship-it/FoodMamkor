@@ -27,11 +27,12 @@ import { formatPrice } from "@/lib/utils";
 /** The group was cancelled, and the way to the business. @param {{ gb: any, testId: string }} props */
 export function GroupBuyOffNotice({ gb, testId }) {
   const t = useTranslations("group_buys.detail");
+  const tCommon = useTranslations("common");
   return (
     <OffNotice
       data-testid={testId}
       href={gb.producer_id ? `/producer/${gb.producer_id}` : null}
-      linkLabel={gb.producer_name ? t("owner_page", { name: gb.producer_name }) : ""}
+      linkLabel={gb.producer_name ? tCommon("owner_page", { name: gb.producer_name }) : ""}
     >
       {t("cancelled")}
     </OffNotice>

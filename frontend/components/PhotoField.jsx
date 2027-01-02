@@ -133,7 +133,8 @@ export default function PhotoField({ url, alt, onPick, onRemove, busy = false, d
     );
   }
   return (
-    <div className="flex items-center gap-4">
+    // Wraps: with the phone's large text the frame alone is most of the screen.
+    <div className="flex flex-wrap items-center gap-4">
       {frame}
       {beside && (
         <div className="flex flex-col items-start gap-1 text-sm">

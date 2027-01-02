@@ -31,7 +31,7 @@ export default function CustomRequestPhoto({ signedIn, value, onChange, onSignIn
   if (!signedIn) {
     return (
       <div data-testid="custom-request-photo">
-        <Button type="button" variant="text" leadingIcon={<Camera size={20} aria-hidden="true" />} onClick={onSignIn} className="-ms-5 text-start text-link" data-testid="custom-request-photo-signin">{t("photo_login")}</Button>
+        <Button type="button" variant="text" leadingIcon={<Camera size={20} aria-hidden="true" />} onClick={onSignIn} className="-ms-[min(1.25rem,7.5vw)] text-start text-link" data-testid="custom-request-photo-signin">{t("photo_login")}</Button>
       </div>
     );
   }

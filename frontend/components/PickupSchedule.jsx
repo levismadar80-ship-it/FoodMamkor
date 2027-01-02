@@ -24,24 +24,38 @@ import NextDeliveryLine, { useDayNamedByNext } from "@/components/NextDeliveryLi
 import { daysText } from "@/lib/delivery-days";
 import { cutoffOfRow } from "@/lib/next-delivery";
 import { TERMS_LINE } from "@/components/AreaTermsRow";
+import HoursText from "@/components/HoursText";
+import { parseHours } from "@/lib/hours";
+import { humanTime } from "@/lib/time-format";
+import { weekHoursText } from "@/lib/week-hours-text";
+import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { DAY_KEYS } from "@/lib/weekday-keys";
 
 
 /**
  * @param {{ loc: { pickup_days?: string[] | null, order_cutoff_day?: string | null,
  *   order_cutoff_time?: string | null, upcoming?: import("@/lib/next-delivery").UpcomingDate[] | null },
- *   producer?: any,
- *   hours?: import("react").ReactNode, hoursText?: string }} props
+ *   producer?: any, hoursText?: string }} props
+ * `hoursText`: the point's stored hours («Tue 17:00-19:00», or Hebrew an owner
+ * typed). Shown in the page's words (1/1/2027: the map card showed «Tue» on a
+ * Hebrew page), each range isolated left-to-right (HoursText, MEH-2604).
  */
-export default function PickupSchedule({ loc, producer = null, hours = null, hoursText = "" }) {
+export default function PickupSchedule({ loc, producer = null, hoursText = "" }) {
   const locale = useLocale();
+  const tRoot = useTranslations();
   const t = useTranslations("group_buys.delivery");
   const tWeekdays = useTranslations("opening_hours.weekdays");
   const days = (loc.pickup_days || []).filter(Boolean);
   const cutoff = cutoffOfRow(loc);
-  // Hours that already name every pickup day («יום שלישי 17:00-19:00») make
-  // «איסוף ביום שלישי» a repeat: the days are left out of the line.
-  const daysInHours = days.length > 0 && days.every((d) => hoursText.includes(d));
+  const raw = hoursText.trim();
+  const shownHours = raw ? weekHoursText(raw, tRoot, humanTime) : "";
+  const hours = shownHours ? <HoursText text={shownHours} /> : null;
+  // Hours that already name every pickup day («שלישי 17:00-19:00») make
+  // «איסוף ביום שלישי» a repeat: the days are left out of the line. Read by
+  // day, not by word, so English stored days and /en both count.
+  // DELIVERY_DAYS and parseHours both count from Sunday.
+  const hourDays = Object.keys(parseHours(raw) ?? {}).map(Number);
+  const daysInHours = days.length > 0 && days.every((d) => raw.includes(d) || hourDays.includes(DELIVERY_DAYS.indexOf(d)));
   const dayInNext = useDayNamedByNext({ days, producer, cutoff, upcoming: loc.upcoming });
   const showDays = days.length > 0 && !daysInHours && !dayInNext;
   if (!hours && !showDays && !cutoff && days.length === 0) return null;

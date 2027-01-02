@@ -130,9 +130,31 @@ describe("MapPickupPointPanel", () => {
 
   it("several days and opening hours: every day is listed", () => {
     show(point({ pickup_days: ["שלישי", "שישי"], opening_hours: "16:00-19:00" }));
-    const days = screen.getByTestId("pickup-days").textContent;
-    expect(days).toContain("שלישי");
-    expect(days).toContain("שישי");
+    const quiet = screen.getByTestId("pickup-terms").textContent;
+    expect(quiet).toContain("איסוף בימים שלישי ושישי");
+    expect(quiet).toContain("16:00-19:00");
+  });
+
+  // Sapir 1/1/2027 (option A, «איך הדף הזה נהיה ככה עמוס»): each time once.
+  it("the next pickup carries that day's hours; name and cutoff share the quiet line; the note is folded", () => {
+    render(
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <MapPickupPointPanel
+          producer={producer}
+          location={point({ opening_hours: "Tue 17:00-19:00", order_cutoff_day: "שני", order_cutoff_time: "20:00", pickup_note: "במלון, בין 17:30-19:00" })}
+          placeName="עיר ימים"
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByTestId("next-delivery").textContent).toMatch(/^האיסוף הבא: יום שלישי [\d.]+, 17:00–19:00$/);
+    const panel = screen.getByTestId("map-pickup-panel").textContent;
+    expect(panel).not.toContain("Tue");
+    expect(panel.match(/17:00/g)).toHaveLength(1);
+    expect(screen.getByTestId("pickup-terms").textContent).toBe("עיר ימים · מקבלים הזמנות עד יום שני 20:00");
+    expect(screen.getByTestId("map-selected-card-location").textContent).toBe("עיר ימים");
+    const fold = screen.getByTestId("map-pickup-details");
+    expect(fold.open).toBe(false);
+    expect(within(fold).getByTestId("map-pickup-note").textContent).toBe("במלון, בין 17:30-19:00");
   });
 
   it("the phone's picked card mounts the panel for a pickup pin and for a branch", () => {

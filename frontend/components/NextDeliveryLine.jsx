@@ -19,6 +19,7 @@ import { isOnVacation } from "@/lib/availability";
 import { formatDate } from "@/lib/format-date";
 import { useCityLabel } from "@/lib/place-names-context";
 import { isDefaultLocale } from "@/i18n/languages";
+import HoursText from "@/components/HoursText";
 import { DAY_KEYS } from "@/lib/weekday-keys";
 
 
@@ -65,7 +66,7 @@ export function useNextDateText() {
  *   cutoff?: { dayIndex: number, close: string } | null,
  *   upcoming?: import("@/lib/next-delivery").UpcomingDate[] | null }} args
  */
-function useNextDate({ days, producer = null, cutoff = null, upcoming = null }) {
+export function useNextDate({ days, producer = null, cutoff = null, upcoming = null }) {
   // Clock-derived: `now` is the page's render moment while hydrating and the
   // visitor's clock after (useNow), so the line is in the server HTML instead
   // of arriving after the paint (MEH-4452 follow-up).
@@ -95,7 +96,10 @@ export function useDayNamedByNext(args) {
  * @param {{ days?: string[] | null, producer?: any, city?: string | null,
  *   cutoff?: { dayIndex: number, close: string } | null, pickup?: boolean,
  *   upcoming?: import("@/lib/next-delivery").UpcomingDate[] | null,
- *   className?: string, textClass?: string }} props
+ *   className?: string, textClass?: string,
+ *   rangesForDay?: ((dayIndex: number) => string) | null }} props
+ * `rangesForDay`: the hours of that day («17:00–19:00»), said after the date on
+ * the same line (the map's picked card, Sapir 1/1/2027 option A).
  */
 export default function NextDeliveryLine({
   days,
@@ -109,13 +113,15 @@ export default function NextDeliveryLine({
   // Size and colour, replaced whole (two font sizes in one class list resolve
   // by stylesheet order, not by the order written).
   textClass = "text-sm text-fg-muted",
+  rangesForDay = null,
 }) {
   const t = useTranslations("group_buys.delivery");
   const cityLabel = useCityLabel();
   const dateText = useNextDateText();
   const next = useNextDate({ days, producer, cutoff, upcoming });
   if (!next) return null;
-  const date = dateText(next);
+  const ranges = rangesForDay?.(next.dayIndex);
+  const date = ranges ? dateText(next) + ", " : dateText(next);
   return (
     <p className={`${textClass} ${className}`} data-testid="next-delivery">
       {pickup
@@ -123,6 +129,7 @@ export default function NextDeliveryLine({
         : city
           ? t("next_delivery_city", { city: cityLabel(city), date })
           : t("next_delivery", { date })}
+      {ranges && <HoursText text={ranges} />}
     </p>
   );
 }
