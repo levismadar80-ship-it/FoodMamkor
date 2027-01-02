@@ -979,7 +979,7 @@ dropdown, outside admin, that is not listed there with its reason.
 
 **One radius per surface kind (MEH-3091, 13/11/2026).** A content card or
 panel (bordered, or a tinted `bg-background-alt` box) is `rounded-lg`; a small
-row is `rounded-md`; a discovery chip is a pill (below); a field is `rounded-sm`; a dialog, a sheet and
+row, and a box that opens over the page (`ui/floating-panel.js`, `FloatingPanelGuard`), is `rounded-md`; a discovery chip is a pill (below); a field is `rounded-sm`; a dialog, a sheet and
 large media are `rounded-xl`, and a bottom sheet rounds its top only
 (`rounded-t-xl`). ProducerCard and the listing cards are `rounded-xl`
 (`components/ui/cardSurface.js`, Sapir 15/12/2026). `rounded-2xl` / `rounded-3xl` are not on the token scale and are

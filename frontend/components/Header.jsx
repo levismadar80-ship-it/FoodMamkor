@@ -42,6 +42,7 @@ import { itemsForSurface, labelKeyFor, orderedForSurface } from "@/lib/nav-regis
 import HeaderPageLinks from "@/components/HeaderPageLinks";
 import HeaderAccountButton from "@/components/HeaderAccountButton";
 import AssistantButton from "@/components/AssistantButton";
+import { FLOATING_PANEL } from "@/components/ui/floating-panel";
 import { FLOATING_ICON, FLOATING_PRESS } from "@/components/ui/FloatingShadow";
 import { openSiteChat } from "@/lib/business-chat";
 import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
@@ -1006,7 +1007,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef, ownerBar }) {
         // outside role="menu" so the menu holds only its items (APG).
         <div
           data-testid="user-menu-panel"
-          className="absolute top-11 bg-surface-card border border-border rounded-xl shadow-lg p-2 z-user-menu"
+          className={`absolute top-11 ${FLOATING_PANEL} p-2 z-user-menu`}
           // MEH-4503: the avatar sits at the inline END of the header (the left in
           // Hebrew), so the panel hangs from that edge and opens into the page.
           // insetInlineStart hung it from the avatar's right edge, so it opened

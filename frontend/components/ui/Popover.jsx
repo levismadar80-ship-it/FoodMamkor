@@ -16,6 +16,7 @@ import { boundaryRect, clamp } from "@/lib/panel-position";
 import { keepTabInside } from "@/lib/tab-stops";
 import useBackCloses from "@/lib/use-back-closes";
 import useDragToClose from "@/lib/use-drag-to-close";
+import { FLOATING_PANEL } from "@/components/ui/floating-panel";
 import { PHONE_SHEET, SheetHandle } from "@/components/ui/phone-sheet";
 import { useDismiss } from "@/lib/use-dismiss";
 
@@ -373,8 +374,8 @@ export default function Popover({
               // the card's overflow-hidden and its stacking context.
               // enter-popover only once measured: its first frame is scaled
               // down, and a scaled panel would be measured too small.
-              `${pos ? "enter-popover " : ""}fixed z-popover block bg-surface border border-border rounded-md shadow-lg p-3 text-xs text-text leading-relaxed text-start ${contentClassName}`
-            : `enter-popover absolute ${PLACEMENT_CLASSES[placement] ?? PLACEMENT_CLASSES.bottom} z-popover bg-surface border border-border rounded-md shadow-lg p-3 text-xs text-text leading-relaxed text-start ${contentClassName}`
+              `${pos ? "enter-popover " : ""}fixed z-popover block ${FLOATING_PANEL} p-3 text-xs text-text leading-relaxed text-start ${contentClassName}`
+            : `enter-popover absolute ${PLACEMENT_CLASSES[placement] ?? PLACEMENT_CLASSES.bottom} z-popover ${FLOATING_PANEL} p-3 text-xs text-text leading-relaxed text-start ${contentClassName}`
       }
     >
       {sheetActive && <SheetHandle drag={dragHandle} until="lg" testId={contentTestId ? `handle-${contentTestId}` : undefined} className="-mx-5 -mt-5 pt-3 pb-3" />}
