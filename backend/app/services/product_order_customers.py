@@ -33,13 +33,16 @@ from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.orm import Session
 
 from app.models.product_order_notes import ProducerCustomerNote
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import (
+    PRODUCT_ORDER_CALLED_OFF_STATUSES,
+    ProductOrder,
+)
 from app.models.utc_datetime import as_utc
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 # MEH-3561: an order she declined, that expired unanswered, or that was
 # cancelled is not a purchase; it does not make anyone a customer.
-CUSTOMER_EXCLUDED_STATUSES = ("declined", "expired", "cancelled")
+CUSTOMER_EXCLUDED_STATUSES = PRODUCT_ORDER_CALLED_OFF_STATUSES
 # The list is for a small business; a cap keeps one response bounded.
 MAX_CUSTOMERS = 2000
 # MEH-4769: a no-show older than a year no longer follows a customer. The copy

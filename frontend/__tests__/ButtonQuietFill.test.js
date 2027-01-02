@@ -1,7 +1,7 @@
 /**
- * The quiet button is beige with no edge (Sapir 29/12/2026), so its fill is all
- * that shows it is a button. This test keeps the fill apart from the ground it
- * stands on, by day and at night, and keeps the green outline from coming back.
+ * The quiet button is white with a thin line (Sapir 1/1/2027). This test keeps
+ * that line apart from the ground it stands on, by day and at night, and keeps
+ * the green outline from coming back.
  *
  * Blind spots: a ground drawn by another class (a photo, `md:bg-…`, a tint);
  * `.bg-…/60`; a green outline spelled in parts over two strings,
@@ -27,44 +27,26 @@ const contrast = (a, b) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-/** The token a `--quiet-on-…` variable takes from the block of `selector`. */
-function tokenOf(selector, name) {
-  const at = css.indexOf(`${selector} {\n  --quiet-on-`);
-  expect(at, `${selector} sets the quiet fill`).toBeGreaterThan(-1);
-  const block = css.slice(at, css.indexOf("}", at));
-  const own = block.match(new RegExp(`--quiet-on-${name}: rgb\\(var\\(--color-([a-z-]+)\\)\\)`));
-  return own ? own[1] : tokenOf(":root", name); // the night block names only what differs
-}
+const GROUNDS = ["background", "surface", "surface-card", "surface-floating", "background-alt"];
 
-const GROUNDS = { light: ["background", "surface", "surface-card", "surface-floating"], beige: ["background-alt"] };
-const THEMES = [["light", ":root"], ["dark", ':root[data-theme="dark"]']];
-
-describe("the quiet button's fill", () => {
-  it("every ground class picks its fill", () => {
-    expect(css).toMatch(/\.bg-background-alt \{\s*--quiet-fill: var\(--quiet-on-beige\);/);
-    const end = css.indexOf(" {\n  --quiet-fill: var(--quiet-on-light);\n}\n.quiet-fill");
-    expect(end, "the light grounds' rule").toBeGreaterThan(-1);
-    const reset = `${css.slice(css.lastIndexOf("}", end), end)} `;
-    for (const ground of GROUNDS.light) expect(reset).toMatch(new RegExp(`\\.bg-${ground}[,\\s]`));
+describe("the quiet button's fill and line", () => {
+  it("one class draws both, from the tokens", () => {
+    expect(css).toContain("--quiet-fill: rgb(var(--color-button-quiet));");
+    expect(css).toMatch(/\.quiet-fill \{\s*background-color: var\(--quiet-fill\);\s*border-color: rgb\(var\(--color-button-edge\)\);/);
   });
 
-  it.each(THEMES)("%s: stands apart from every ground, and its words are readable", (mode, selector) => {
+  it.each(["light", "dark"])("%s: shows on every ground, and its words are readable", (mode) => {
     const { fill, ink } = themeColors.themeColorValues(mode);
-    for (const [kind, grounds] of Object.entries(GROUNDS)) {
-      const button = fill[tokenOf(selector, kind)];
-      expect(contrast(button, ink.text), `${mode} words on ${button}`).toBeGreaterThan(7);
-      // Not a WCAG floor: the words carry the button. 1.2 is the weakest night pair; on cream the
-      // first beige stood at 1.19 and looked faded (Sapir 30/12/2026).
-      for (const ground of grounds) expect(contrast(button, fill[ground]), `${mode} ${button} on ${ground}`).toBeGreaterThan(kind === "light" && mode === "light" ? 1.4 : 1.2);
+    expect(contrast(fill["button-quiet"], ink.text), `${mode} words`).toBeGreaterThan(7);
+    // Not a WCAG floor: the words carry the button. What shows its shape is the line, or at
+    // night the fill. 1.19 on cream looked faded (Sapir 30/12/2026); a beige box is the weakest.
+    for (const ground of GROUNDS) {
+      const shape = Math.max(contrast(fill["button-edge"], fill[ground]), contrast(fill["button-quiet"], fill[ground]));
+      expect(shape, `${mode} on ${ground}`).toBeGreaterThan(ground === "background-alt" ? 1.25 : 1.4);
     }
   });
 
-  it("a phone that follows the device takes the night values too", () => {
-    const pick = (selector) => css.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{\\s*((?:--quiet-on-[^;]+;\\s*){1})`))[1].replace(/\s+/g, " ");
-    expect(pick(':root[data-theme="system"]')).toBe(pick(':root[data-theme="dark"]'));
-  });
-
-  it("the shared button wears it, with no drawn edge", () => {
+  it("the shared button wears it, and the class gives the line", () => {
     const classes = buttonLook("outlined").split(" ");
     expect(classes).toEqual(expect.arrayContaining(["quiet-fill", "text-text", "border-transparent"]));
     expect(classes.filter((c) => /^bg-/.test(c))).toEqual([]); // a fill of its own would win over the ground's

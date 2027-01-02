@@ -11,7 +11,10 @@ import api from "@/lib/api";
 const TOKEN = { headers: { "X-Human-Check": "token-1" } };
 const humanCheck = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/human-check", () => ({ startHumanCheck: () => {}, humanCheck }));
-vi.mock("next-intl", () => ({ useTranslations: () => (key) => key, useLocale: () => "he" }));
+vi.mock("next-intl", () => ({
+  useTranslations: () => Object.assign((key) => key, { rich: (key) => key }),
+  useLocale: () => "he",
+}));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children }) => <span>{children}</span>,
   useRouter: () => ({ push: vi.fn() }),

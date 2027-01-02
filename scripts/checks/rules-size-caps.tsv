@@ -4,10 +4,10 @@
 # Extra room on 24/12: rules in PRs already open (code-change.md #7593, skills.md #7630), and the
 # lists that get a row with new code (scripts.md, components/CLAUDE.md, e2e/CLAUDE.md).
 # security.md and core.md keep about 1,500 and 1,100 bytes free for a new safety rule. --lower takes it away: put it back.
-3456	.claude/rules/backend.md
+3237	.claude/rules/backend.md
 8461	.claude/rules/browser.md
 19319	.claude/rules/ci-and-merge.md
-9870	.claude/rules/code-change.md
+10089	.claude/rules/code-change.md
 10337	.claude/rules/code-execution.md
 3443	.claude/rules/db.md
 3434	.claude/rules/decisions.md
@@ -24,7 +24,7 @@
 345	.claude/rules/prompting.md
 13646	.claude/rules/rtl.md
 9848	.claude/rules/scripts.md
-7600	.claude/rules/security.md
+7200	.claude/rules/security.md
 19895	.claude/rules/skills.md
 1901	.claude/rules/system-map.md
 27227	.claude/rules/testing-specs.md
@@ -33,7 +33,7 @@
 7474	CLAUDE.md
 5525	backend/app/routers/CLAUDE.md
 24098	docs/STANDING_RULES.md
-28810	frontend/components/CLAUDE.md
+29210	frontend/components/CLAUDE.md
 20930	frontend/e2e/CLAUDE.md
 3024	tests/CLAUDE.md
 2900	.claude/rules/core.md

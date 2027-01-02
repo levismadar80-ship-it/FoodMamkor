@@ -129,7 +129,7 @@ def set_order(
         drafts = (
             db.query(Product)
             .filter(Product.producer_id == producer_id, Product.is_draft.is_(True))
-            .order_by(Product.position.asc().nulls_last(), Product.id.asc())
+            .order_by(*Product.shop_order())
             .all()
         )
         for offset, d in enumerate(drafts):
@@ -202,13 +202,13 @@ def ungrouped_in_scope(
     db: Session, producer: Producer, *, include_drafts: bool
 ) -> list[Product]:
     """MEH-3478: the products a suggestion may place — those in no live group,
-    in the order the owner set (position, then id)."""
+    in the order the owner set (Product.shop_order)."""
     known = {g["id"] for g in groups_of(producer)}
     q = db.query(Product).filter(Product.producer_id == producer.id)
     q = q.filter(not_owner_removed())  # ADR-044 §7: the owner deleted it
     if not include_drafts:
         q = q.filter(Product.is_draft.is_(False))  # MEH-2312
-    rows = q.order_by(Product.position.asc().nulls_last(), Product.id.asc()).all()
+    rows = q.order_by(*Product.shop_order()).all()
     return [p for p in rows if p.group_id is None or p.group_id not in known]
 
 

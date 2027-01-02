@@ -17,34 +17,18 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
-from app.auth import require_admin, require_producer
+from app.auth import require_admin
 from app.database import get_db
 from app.models import User
-from app.rate_limit import get_real_client_ip, limiter
+from app.rate_limit import limiter
 from app.schemas.product_describe import ProductDescribeIn, ProductDescribeOut
 from app.services import description_writer
 from app.services.producer_queries import get_producer_or_404
+from app.services.ai_helper_limits import DAILY_CAP, _business_key, _mark_owner
 
 router = APIRouter(tags=["producer-management"])
 
 UNAVAILABLE_DETAIL = "לא הצלחנו להציע תיאור הפעם. אפשר לכתוב אותו ידנית."
-
-# Per-business daily cap: the key is the business, so a second device or a
-# second IP does not reset it. Set by the dependency below, which FastAPI
-# resolves before slowapi's wrapper reads the key.
-DAILY_CAP = "30/day"
-
-
-def _business_key(request: Request) -> str:
-    key = getattr(request.state, "ai_key", None)
-    return key or get_real_client_ip(request)
-
-
-def _mark_owner(request: Request, user: User = Depends(require_producer)) -> User:
-    # producer_id is set for every owner require_producer admits; the user id
-    # is the fallback so a missing link can never share one bucket.
-    request.state.ai_key = f"describe:{user.producer_id or user.id}"
-    return user
 
 
 def _answer(body: ProductDescribeIn) -> ProductDescribeOut:

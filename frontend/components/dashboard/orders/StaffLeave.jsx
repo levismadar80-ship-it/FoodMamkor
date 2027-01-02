@@ -29,6 +29,7 @@ import { useRouter } from "@/i18n/navigation";
 /** @param {{ name: string }} props */
 export default function StaffLeave({ name }) {
   const tOrders = useTranslations("dashboard.producer.orders");
+  const tBack = useTranslations("common");
   const { refreshUser } = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -81,7 +82,7 @@ export default function StaffLeave({ name }) {
               {tOrders("staff_leave_confirm")}
             </Button>
             <Button variant="outlined" size="sm" disabled={busy} data-autofocus onClick={() => setOpen(false)}>
-              {tOrders("staff_leave_cancel")}
+              {tBack("back")}
             </Button>
           </ActionRow>
         </Dialog>

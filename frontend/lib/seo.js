@@ -15,6 +15,8 @@
 // MEH-454 Phase 3: SITE_URL helper centralized in lib/env.js (Zod-validated
 // at build time). Re-exported here so existing consumers of @/lib/seo keep
 // working unchanged.
+import { visitsByArrangement } from "./availability.js";
+import { closuresForGoogle } from "./google-closures.js";
 import { SITE_URL } from "./env";
 import { producerPath } from "./producer-path";
 import {
@@ -38,10 +40,12 @@ import { israelToday } from "./israel-date";
 import { PAYMENT_METHODS } from "./payment-info";
 // Review #3726: deadlines are naive UTC — parse as UTC, never as local time.
 import { parseNaiveUtc } from "./dates";
+import { buildItemListNode } from "./item-list-node.js";
+import { israelDay } from "./order-basics";
 import { groupBuyJoinState } from "./group-buy-join";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { toE164Phone } from "./utils";
-import { variantsOf } from "@/lib/product-variants";  // MEH-3617
+import { runningSale, sizeAgorotNow, variantsOf } from "@/lib/product-variants";  // MEH-3617
 import { agorotToShekels } from "./money";
 import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { dateTimeFormat } from "@/lib/intl-cache";
@@ -467,17 +471,21 @@ function buildOfferCatalog(producer, locale = "he") {
   };
 }
 
+/** One exact price as a PriceSpecification. @param {number} agorot */
+function exactPrice(agorot) {
+  const price = String(agorotToShekels(agorot));
+  return { "@type": "PriceSpecification", minPrice: price, maxPrice: price, priceCurrency: MARKET.currency };
+}
+
 /**
  * MEH-3617: one variant as an Offer. Its own price, or the product's.
  * @param {any} p
- * @param {{ name: string, price_agorot?: number | null, in_stock?: boolean }} v
+ * @param {{ id?: string, name: string, price_agorot?: number | null, in_stock?: boolean }} v
  */
 function variantOffer(p, v) {
   const offer = productOffer({ ...p, name: `${p.name.trim()} · ${v.name}` });
-  if (typeof v.price_agorot === "number") {
-    const price = String(agorotToShekels(v.price_agorot));
-    offer.priceSpecification = { "@type": "PriceSpecification", minPrice: price, maxPrice: price, priceCurrency: MARKET.currency };
-  }
+  const agorot = sizeAgorotNow(p, v, new Date());
+  if (agorot !== null) offer.priceSpecification = exactPrice(agorot);
   if (v.in_stock === false) offer.availability = "https://schema.org/OutOfStock";
   return offer;
 }
@@ -504,6 +512,13 @@ function productOffer(p) {
       priceCurrency: MARKET.currency,
     };
   }
+  const sale = runningSale(p, new Date());
+  if (sale) {
+    // MEH-4821: what the page asks now, and the day it stops being the price.
+    offer.priceSpecification = exactPrice(sale.price_agorot);
+    offer.priceValidUntil = israelDay(sale.ends_at);
+  }
+  if (p.sold_out) offer.availability = "https://schema.org/OutOfStock";
   // The season she set: a product not on sale yet, or on sale until a day.
   if (p.available_from) offer.availabilityStarts = p.available_from;
   if (p.available_until) offer.availabilityEnds = p.available_until;
@@ -524,7 +539,7 @@ function deliveryAreaServed(producer) {
  * MEH-3348: capacity facts for an Event from the two numbers the API already
  * returns. `spots_left` null = no cap, so nothing is claimed. A cancelled
  * event claims no availability either.
- * @param {{ max_participants?: number | null, spots_left?: number | null, is_active?: boolean, signup_closed?: boolean }} item
+ * @param {{ event_date?: string | null, is_recurring?: boolean, by_arrangement?: boolean, sessions?: any[], max_participants?: number | null, spots_left?: number | null, is_active?: boolean, signup_closed?: boolean }} item
  */
 function eventCapacity(item) {
   const out = { availability: undefined, max: undefined, remaining: undefined };
@@ -532,7 +547,10 @@ function eventCapacity(item) {
   if (Number.isInteger(max) && max > 0) out.max = max;
   const left = item.spots_left;
   // MEH-3180: signup_closed = no sign-up now, so the places left are not on offer.
-  if (typeof left === "number" && left >= 0 && item.is_active !== false && !item.signup_closed) {
+  // MEH-4821: nor once its day has passed.
+  const hasOneDay = !item.is_recurring && !item.by_arrangement && !item.sessions?.length; // guard-ok: a workshop's own field
+  const over = hasOneDay && Boolean(item.event_date) && item.event_date.slice(0, 10) < israelToday(new Date());
+  if (typeof left === "number" && left >= 0 && item.is_active !== false && !item.signup_closed && !over) {
     out.remaining = left;
     out.availability = left === 0 ? "https://schema.org/SoldOut" : "https://schema.org/InStock";
   }
@@ -721,9 +739,10 @@ export function buildJsonLd(producer, locale = "he", activities = null, category
   // structured data simply loses a field.
   // MEH-2447: «בתיאום מראש» — no opening hours to Google, or it shows «פתוח
   // עכשיו» for a place that takes visitors only by arrangement.
-  const byArrangement = !!producer.by_arrangement && producer.has_physical_location !== false;
-  const openingHoursSpec = byArrangement ? null : parseOpeningHoursSpec(resolveStoreHours(producer));
-  if (openingHoursSpec) business.openingHoursSpecification = openingHoursSpec;
+  const byArrangement = visitsByArrangement(producer);
+  const weekHours = byArrangement ? null : parseOpeningHoursSpec(resolveStoreHours(producer));
+  const closures = closuresForGoogle(producer, new Date());
+  if (weekHours && closures) business.openingHoursSpecification = [...weekHours, ...closures];
 
   // MEH-452 Gap 2: servesCuisine from the producer's categories. Omitted
   // when there are no categories (or none with a name).
@@ -1377,21 +1396,8 @@ export function buildDietPageJsonLd({
   // `.map` on a string and throw at render time. Coerce non-arrays to empty;
   // the copy-contract test is what keeps a locale from silently losing it.
   const questions = Array.isArray(faq) ? faq : [];
-  const entries = Array.isArray(items) ? items : [];
 
-  const itemList = {
-    "@type": "ItemList",
-    "@id": `${pageUrl}#itemlist`,
-    name: label,
-    description: intro || undefined,
-    numberOfItems: entries.length,
-    itemListElement: entries.map((it, i) => ({
-      "@type": "ListItem",
-      position: i + 1,
-      name: it.name,
-      url: it.url,
-    })),
-  };
+  const itemList = buildItemListNode({ name: label, pageUrl, items, description: intro || undefined });
 
   // Google requires every FAQPage to carry at least one question; emitting an
   // empty mainEntity is an invalid-structured-data error, so drop the entity

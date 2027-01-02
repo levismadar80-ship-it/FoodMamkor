@@ -27,16 +27,9 @@ import { Link as LocaleLink } from "@/i18n/navigation";
 import Heading from "@/components/ui/Heading";
 import Card from "@/components/ui/Card";
 import { buttonLook } from "@/components/ui/Button";
+import { AI_VISIBILITY_GAP_KEYS } from "@/lib/server-lists";
 
 const MODELS = /** @type {const} */ (["gemini", "claude"]);
-// Questionnaire gaps that have a step on the card (backend ai_visibility._GAP_QUESTIONS).
-const STEP_KEYS = [
-  "kosher",
-  "prices",
-  "delivery_fee",
-  "allergens",
-  "ingredients",
-];
 const MAX_STEPS = 3;
 
 const Count = z.number().int().nonnegative();
@@ -91,7 +84,7 @@ export default function AiVisibilityCard({ visibility, gapsCardShown = false }) 
   const miss = counted.find((question) => question.mentioned === 0);
   const steps = gapsCardShown
     ? []
-    : summary.gaps.filter((gap) => STEP_KEYS.includes(gap)).slice(0, MAX_STEPS);
+    : summary.gaps.filter((gap) => AI_VISIBILITY_GAP_KEYS.includes(gap)).slice(0, MAX_STEPS);
   // Name only the models that answered in this test (review item 8).
   const ran = models.length === 1 ? models[0].name : "both";
 

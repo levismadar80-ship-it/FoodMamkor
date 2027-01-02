@@ -14,7 +14,8 @@ import io
 from PIL import Image
 
 from app.routers import upload
-from app.routers.upload import ADMIN_UPLOAD_IMAGE_LIMIT, UPLOAD_IMAGE_LIMIT
+from app.routers.upload import ADMIN_UPLOAD_IMAGE_LIMIT
+from app.services.image_upload import UPLOAD_IMAGE_LIMIT
 from conftest import auth_header, make_user
 
 FAKE_JPG = b"\xff\xd8\xff" + b"\x00" * 100

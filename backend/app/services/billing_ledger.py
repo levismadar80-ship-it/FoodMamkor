@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, cast
 from uuid import UUID
@@ -51,13 +51,9 @@ from app.services.group_buy_pricing import (
 )
 from app.models.models import Event, Registration
 from app.utils.clock import ISRAEL_TZ, israel_today
+from app.utils.clock import utc_now
 
 logger = logging.getLogger(__name__)
-
-
-def _now() -> datetime:
-    """Aware UTC — the ledger's columns are timestamptz (utc_now() is naive)."""
-    return datetime.now(timezone.utc)
 
 
 def shekels_to_agorot(amount: Any) -> int:
@@ -96,7 +92,7 @@ def _counted_at(db: Session, booking: _Booking) -> datetime:
     outside every charged day and every monthly sum (business terms §4, «nochoice»).
     A track can start before the phase moves, so while billing is off only a
     business with no approved track today is left alone."""
-    now = _now()
+    now = utc_now()
     if booking.placed_at is None:
         return now
     if not billing_is_on() and not billing_track.approved_on(
@@ -146,7 +142,7 @@ def _record(db: Session, booking: _Booking) -> None:
                     kind=booking.kind,
                     source_id=booking.source_id,
                     occurred_at=_counted_at(db, booking),
-                    created_at=_now(),
+                    created_at=utc_now(),
                     quantity=max(booking.quantity, 1),
                     base_amount_agorot=booking.base_amount_agorot,
                     fee_agorot=booking.fee(prices),
@@ -319,7 +315,7 @@ def item_moved(db: Session, item: Any, *, kind: str, was: date) -> None:
                     signups.filter(Registration.status == "cancelled")
                 ),
             ).update(
-                {"status": "voided", "voided_at": _now()}, synchronize_session=False
+                {"status": "voided", "voided_at": utc_now()}, synchronize_session=False
             )
             rows.filter(BillableEvent.source_id.in_(signups)).update(
                 {"item_date": item.event_date, "held_at": None},
@@ -346,7 +342,7 @@ def item_held(db: Session, item: Any, *, kind: str) -> None:
                 BillableEvent.source_id.in_(signups),
                 BillableEvent.item_date <= israel_today(),
                 BillableEvent.held_at.is_(None),
-            ).update({"held_at": _now()}, synchronize_session=False)
+            ).update({"held_at": utc_now()}, synchronize_session=False)
     except Exception as exc:  # noqa: BLE001 — the ledger must never break an edit
         logger.exception("billing ledger: could not hold %s %s", kind, item.id)
         capture_background_exception(exc, task="billing_ledger.item_held")
@@ -519,7 +515,7 @@ def void(
                 BillableEvent.status == "counted",
                 func.coalesce(~_took_place(item_date, started=started), True),
             ).update(
-                {"status": "voided", "voided_at": _now()},
+                {"status": "voided", "voided_at": utc_now()},
                 synchronize_session=False,
             )
             db.flush()
@@ -564,7 +560,7 @@ def take_back(db: Session, kind: str, source_id: Any) -> None:
                 .first()
             )
             if event is not None and not _month_is_closed(db, event):
-                event.status, event.voided_at = "voided", _now()
+                event.status, event.voided_at = "voided", utc_now()
                 db.flush()
     except Exception as exc:  # noqa: BLE001 — the ledger must never break a cancel
         logger.exception("billing ledger: could not take back %s %s", kind, source_id)
@@ -583,7 +579,7 @@ def void_reported(db: Session, event: Any) -> None:
     computed from it in the same transaction."""
     if event.status == "counted":
         event.status = "voided"
-        event.voided_at = _now()
+        event.voided_at = utc_now()
     db.flush()
 
 
@@ -629,7 +625,7 @@ def void_item_registrations(db: Session, item: Any, *, kind: str) -> None:
                     func.coalesce(~_took_place(item.event_date), True),
                 ),
             ).update(
-                {"status": "voided", "voided_at": _now()},
+                {"status": "voided", "voided_at": utc_now()},
                 synchronize_session=False,
             )
     except Exception as exc:  # noqa: BLE001 — the ledger must never break a delete

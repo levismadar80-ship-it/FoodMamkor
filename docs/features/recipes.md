@@ -19,7 +19,7 @@
 * `frontend/lib/use-undo-rows.js` — מחיקה ב«המתכונים שלי» (MEH-4467): בלי שאלה, עם «ביטול המחיקה» ל-8 שניות. פרסום מתכון חדש ממתין למחיקה שעוד לא נשלחה, כדי שהתקרה של 50 לא תספור אותה.
 * `frontend/components/RecipeForm.jsx`, בחירת «מוצרים קשורים» — רשימה שלא נטענה מציגה הודעה עם «נסו שוב», לא «עוד אין» (MEH-3625).
 * `frontend/components/admin/AdminFeedbackModal.jsx` — חלון המשוב של האדמין («לבקש שינויים» או «לדחות», עם הערה) בדף המתכונים באדמין. משותף לחוויות ולמתכונים מאז MEH-3623.
-* `frontend/components/public/RecipeDetail.jsx` — דף המתכון. בתיבת בית העסק בתחתית: עסק שמקבל הזמנות באתר ויש לו מוצרים מוביל ב«להזמנה» אל המוצרים בדף שלו, והקשר בעיגול לידו; כל עסק אחר מקבל את כפתור הקשר (MEH-4692, ספיר 21/12). שומר: `frontend/__tests__/SiteOrderLeadsEverywhere.test.jsx`.
+* `frontend/components/public/RecipeDetail.jsx` — דף המתכון. בתיבת בית העסק בתחתית: עסק שמקבל הזמנות באתר ויש לו מוצרים מוביל ב«להזמנה» אל המוצרים בדף שלו, והקשר בעיגול לידו; כל עסק אחר מקבל את כפתור הקשר (MEH-4692, ספיר 21/12). שומר: `frontend/__tests__/SiteOrderLeadsEverywhere.test.jsx`. ראש הדף הוא `frontend/components/business/EntityHead.jsx`, כמו בכל עמודי הפרטים (MEH-4821).
 * `frontend/components/ReportButton.jsx` · `backend/app/routers/reports.py` — «דיווח על המתכון» בסוף הדף, למחוברות בלבד (MEH-4182). הדיווח מגיע ל-`/admin/reports` תחת בית העסק, עם שם הפריט וקישור אליו.
 * `backend/app/services/mcp_owner_recipes.py` — אותם צעדים מחיבור AI של בית העסק (שרת ה-MCP של בעלי העסק, MEH-2109): רשימה, הוספה, עריכה ומחיקה, תמיד תצוגה מקדימה ואז אישור, עם אותה בדיקת AI ואותה מגבלה של 10 בשעה. עוברים דרך `create_recipe_for`, `update_recipe_for` ו-`delete_recipe_for` ב-`backend/app/routers/producer_recipes.py`. טסט: `tests/test_owner_mcp_recipes.py`.
 

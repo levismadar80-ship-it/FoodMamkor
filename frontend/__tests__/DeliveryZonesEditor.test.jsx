@@ -15,7 +15,7 @@ import DeliveryZonesEditor, {
   pickCities,
   zonesFromProfile,
   zonesForSave,
-} from "@/app/[locale]/producer/dashboard/edit/cards/DeliveryZonesEditor";
+} from "@/components/dashboard/edit/cards/DeliveryZonesEditor";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,

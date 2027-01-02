@@ -121,7 +121,7 @@ async function openOverview(page: Page) {
 const pauseButton = (page: Page) => page.getByRole("button", { name: "יציאה להפסקה" });
 const resumeButton = (page: Page) => page.getByRole("button", { name: "חזרה לקבל הזמנות" });
 const dateInput = (page: Page) => page.getByLabel("חזרה ב:");
-const saveVacation = (page: Page) => page.getByRole("button", { name: "שמרו" });
+const saveVacation = (page: Page) => page.getByRole("button", { name: "שמירה" });
 const futureIso = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 const REQUIRED_DATE = "בחרו תאריך חזרה, או סמנו שעוד אין תאריך";
 

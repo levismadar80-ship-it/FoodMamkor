@@ -86,7 +86,6 @@ test.describe("MEH-4112 the dashboard after a reload", () => {
     await expect(page.locator("[data-route-loader]").first()).toBeAttached();
     await expect.poll(() => page.evaluate(() => window.scrollY), { message: "the reload restored a scroll" }).toBeGreaterThan(0);
     await expect(footer).toBeHidden();
-    await expect(page.getByTestId("dashboard-mobile-logout")).toBeHidden();
     await expect(page.getByTestId("producer-overview")).toBeVisible({ timeout: 15_000 });
     // The shifts that follow the overview's arrival land within a few frames.
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 300)))));

@@ -85,7 +85,6 @@ function PricingField({ name, values, set, t, byWeight = false }) {
       name={name}
       type="text"
       inputMode="decimal"
-      dir="ltr"
       label={t(`${base}.label`)}
       helperText={f.helper ? t(`${base}.helper`) : undefined}
       startAdornment={f.adorn || undefined}

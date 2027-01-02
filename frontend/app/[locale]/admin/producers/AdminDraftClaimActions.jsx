@@ -226,7 +226,7 @@ export function CopyClaimMessageButton({ producer, onStale, onMinted }) {
         data-testid="draft-copy-claim-message"
         onClick={onClick}
         busy={busy} disabled={locked}
-        className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline"
+        className="tap-area text-primary text-link text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline"
       >
         {t("copy_message")}
       </Pressable>

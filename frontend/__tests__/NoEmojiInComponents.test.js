@@ -151,7 +151,7 @@ describe("MEH-1472 Emoji LOCK — diet chip labels are emoji-free (the reported 
         EMOJI.lastIndex = 0;
         expect(
           EMOJI.test(form[key]),
-          `"${form[key]}" — diet labels render a Phosphor icon via DietChip; the label ` +
+          `"${form[key]}" — diet labels render a Phosphor icon via chipIcon; the label ` +
             `string itself must be plain text (MEH-1418 attribute system).`
         ).toBe(false);
       });

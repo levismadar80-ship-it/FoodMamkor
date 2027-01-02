@@ -11,7 +11,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { DeliveryCard } from "@/app/[locale]/producer/dashboard/edit/cards";
-import { deliveryDraftPatch } from "@/app/[locale]/producer/dashboard/edit/cards/DeliveryFill";
+import { deliveryDraftPatch } from "@/components/dashboard/edit/cards/DeliveryFill";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,

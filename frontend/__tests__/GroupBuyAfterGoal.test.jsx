@@ -105,7 +105,8 @@ describe("goal line", () => {
 
   it("the business stopped joining: no places line beside «עצר את ההצטרפות»", async () => {
     await show({ status: "funded", commits_count: 3, joins_closed: true });
-    expect(screen.getByText("joins_closed")).toBeTruthy();
+    expect(text("group-buy-joins-closed")).toBe("joins_closed");
+    expect(screen.getByTestId("group-buy-ticket")).toHaveTextContent("joins_closed");
     expect(text("group-buy-spots-left")).toBeNull();
   });
 

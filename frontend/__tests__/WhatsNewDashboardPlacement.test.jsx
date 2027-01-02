@@ -64,7 +64,10 @@ vi.mock("@/components/StoryCardCanvas", () => ({
 vi.mock("@/components/ReviewCardCanvas", () => ({
   default: () => <div data-testid="review-card-canvas-stub" />,
 }));
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()), // an icon the screen gains later is the real one
+  ShareNetwork: (p) => <span {...p} />, // MEH-4821: the share button
+  PaperPlaneTilt: () => <span />,
   CheckCircle: (p) => <span {...p} />, // StepMark
   Circle: (p) => <span {...p} />, // StepMark
   CalendarBlank: (p) => <span {...p} />, // the availability card of a business on a break

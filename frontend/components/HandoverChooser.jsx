@@ -26,12 +26,12 @@
 import { useId, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import { X } from "@phosphor-icons/react";
+import { CaretLeft } from "@phosphor-icons/react";
 import { DeliveryIcon, PickupIcon } from "@/lib/fulfillment-icons";
 import Dialog from "@/components/ui/Dialog";
-import Heading from "@/components/ui/Heading";
+import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
-import IconButton from "@/components/ui/IconButton";
+import WindowHead from "@/components/ui/WindowHead";
 import { handoverOptions } from "@/lib/handover-options";
 // eslint-disable-next-line structural/saved-city-render -- only inside the WhatsApp message; the rows and their count do not read it (handoverOptions.test.js)
 import { useUserCityInRender } from "@/lib/use-user-city";
@@ -153,6 +153,7 @@ function HandoverDialog({ options, onClose, hrefOf, dateOf }) {
   const t = useTranslations("handover_choice");
   const tSheet = useTranslations("producer.detail.order_sheet");
   const titleId = useId();
+  const title = titleKey(options);
   /** @param {HandoverOption | null} o */
   const go = (o) => {
     const href = hrefOf(o);
@@ -161,17 +162,15 @@ function HandoverDialog({ options, onClose, hrefOf, dateOf }) {
   };
   return (
     <Dialog onClose={onClose} labelledBy={titleId} size="sm" testId="handover-dialog">
-      <div className="flex items-start justify-between gap-3 mb-1">
-        <Heading level={2} variant="sans" id={titleId} className="!text-lg">{t(titleKey(options))}</Heading>
-        <IconButton label={tSheet("close")} onClick={onClose} className="text-fg-muted">
-          <X size={20} aria-hidden="true" />
-        </IconButton>
-      </div>
-      <p className="text-sm text-fg-muted mb-3">{t("sub")}</p>
-      <ul className="space-y-2 max-h-[55vh] overflow-y-auto">
+      <WindowHead id={titleId} title={t(title)} onClose={onClose} closeLabel={tSheet("close")} className="mb-3">
+        {t("sub")}
+      </WindowHead>
+      {/* Rows with lines, not green buttons: each one is a choice in a list,
+          and none is louder than the other (Sapir 1/1/2027, MEH-4821). */}
+      <ul className="max-h-[55vh] overflow-y-auto border-y border-border divide-y divide-border">
         {options.map((o) => (
           <li key={o.key}>
-            <OptionRow option={o} date={dateOf(o)} onPick={() => go(o)} />
+            <OptionRow option={o} date={dateOf(o)} bare={title !== "title_both"} onPick={() => go(o)} />
           </li>
         ))}
       </ul>
@@ -184,15 +183,18 @@ function HandoverDialog({ options, onClose, hrefOf, dateOf }) {
   );
 }
 
-/** @param {{ option: HandoverOption, date: string | null, onPick: () => void }} props */
-function OptionRow({ option, date, onPick }) {
+/** `bare`: every option is of one kind and the title says which, so a row is the place alone.
+ * @param {{ option: HandoverOption, date: string | null, bare: boolean, onPick: () => void }} props */
+function OptionRow({ option, date, bare, onPick }) {
   const t = useTranslations("handover_choice");
   const tSheet = useTranslations("producer.detail.order_sheet");
   const cityLabel = useCityLabel();
   const Icon = option.kind === "pickup" ? PickupIcon : DeliveryIcon;
   const place = { place: cityLabel(option.place || "") };
   const name =
-    option.kind === "pickup"
+    bare && place.place
+      ? place.place
+      : option.kind === "pickup"
       ? option.place ? t("pickup", place) : tSheet("pickup")
       : option.placeKind === "zone"
         ? t("delivery_zone", place)
@@ -200,17 +202,18 @@ function OptionRow({ option, date, onPick }) {
           ? t("delivery_city", place)
           : tSheet("delivery");
   return (
-    <Button
-      variant="secondary"
+    <Pressable
+      type="button"
       onClick={onPick}
-      className="w-full justify-start text-start py-2.5"
+      className="flex min-h-touch w-full items-center gap-3 py-3 text-start hover:bg-background focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
       data-testid="handover-option"
     >
       <Icon size={20} className="shrink-0 text-primary" aria-hidden="true" />
-      <span className="flex flex-col">
+      <span className="flex min-w-0 flex-1 flex-col">
         <span className="font-semibold text-text">{name}</span>
-        {date && <span className="text-sm text-primary font-normal">{date}</span>}
+        {date && <span className="text-sm text-fg-muted">{date}</span>}
       </span>
-    </Button>
+      <CaretLeft size={18} className="shrink-0 text-fg-muted ltr:rotate-180" aria-hidden="true" />
+    </Pressable>
   );
 }

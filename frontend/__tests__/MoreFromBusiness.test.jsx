@@ -100,12 +100,12 @@ describe("the group buy's page", () => {
 
   it.each([
     [0, null, null],
-    [2, 5, "group-buy-review-count"],
-    [12, 4.6, "group-buy-rating"],
+    [2, 5, "group-buy-business-review-count"],
+    [12, 4.6, "group-buy-business-rating"],
   ])("%i reviews beside the business's name", async (reviews_count, avg_rating, testId) => {
     await open({ reviews_count, avg_rating });
-    const row = screen.getByTestId("group-buy-producer-link");
-    for (const id of ["group-buy-review-count", "group-buy-rating"]) {
+    const row = screen.getByTestId("group-buy-business");
+    for (const id of ["group-buy-business-review-count", "group-buy-business-rating"]) {
       expect(Boolean(within(row).queryByTestId(id)), id).toBe(id === testId);
     }
   });

@@ -20,6 +20,7 @@
  * History:  MEH-4467 (creation; mockup approved by Sapir 24/12/2026).
  */
 
+import { AddButton } from "@/components/ui/ActionButton";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -245,18 +246,15 @@ function AddDevice({ method, onAdded, onAlreadyHere, onOpen }) {
   let body;
   if (!open) {
     body = (
-      <Button
-        variant="outlined"
-        size="sm"
-        aria-expanded={false}
-        data-testid="owner-passkey-add"
+      <AddButton
+        aria-expanded={false} data-testid="owner-passkey-add"
         onClick={() => {
           onOpen();
           setOpen(true);
         }}
       >
         {t("add")}
-      </Button>
+      </AddButton>
     );
   } else if (ceremony) {
     // The device's window closed, or a Google / Apple popup came first: the
@@ -382,7 +380,7 @@ function AddArea({ supported, method, ...rest }) {
     return (
       <p className="text-sm text-fg-muted" data-testid="owner-passkey-no-proof">
         {t("no_proof")}{" "}
-        <Link href="/forgot-password" className="text-primary underline underline-offset-[5px]">{t("no_proof_cta")}</Link>
+        <Link href="/forgot-password" className="text-primary text-link">{t("no_proof_cta")}</Link>
       </p>
     );
   }

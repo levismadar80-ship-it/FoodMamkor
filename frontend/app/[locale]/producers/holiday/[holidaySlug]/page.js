@@ -18,11 +18,16 @@
  *           middleware.js mints the 404 status for an unknown slug.
  * History:  MEH-4285 (creation, 04/12/2026).
  */
+import { fetchRatingSortEnabled } from "@/lib/rating-sort-source";
+import LandingSort from "@/components/landing/LandingSort";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import BusinessListHeading from "@/components/BusinessListHeading";
+import BusinessCardGrid from "@/components/BusinessCardGrid";
+import BusinessListBar from "@/components/BusinessListBar";
+import LandingCityButton from "@/components/landing/LandingCityButton";
 import ProducerCard from "@/components/ProducerCard";
 import Breadcrumb from "@/components/Breadcrumb";
 import BackLink from "@/components/ui/BackLink";
@@ -37,6 +42,8 @@ import HolidayOffers, { loadHolidayOffers } from "./HolidayOffers";
 import { holidayOrderByLine, loadHolidayOrderBy } from "@/lib/holiday-order-by"; // MEH-4870
 import { landingMetadata } from "@/lib/landing-listing";
 import { HOLIDAY_PAGE_MIN, getHolidayPage, holidayPagePath, nextHolidayDay } from "@/lib/holiday-pages";
+import { addDays } from "@/lib/order-date";
+import { holidayEveDays } from "@/lib/holidays";
 import { categoryHref } from "@/lib/region-pages";
 import PageTitle from "@/components/ui/PageTitle";
 import { LISTING_PAGE_SIZE } from "@/lib/listing-page-size";
@@ -126,6 +133,17 @@ export async function generateMetadata({ params }) {
   };
 }
 
+/** The eve is the day the food has to be home by, so the line names it. A
+ *  holiday with no eve (ט״ו בשבט) gives its own date. The year is said only
+ *  when the holiday is most of a year away. (Sapir 31/12/2026) */
+function holidayDateLine(key, day, today, locale, tP, name) {
+  const eve = holidayEveDays(key);
+  const shown = addDays(day, -eve);
+  if (eve > 0 && shown < today) return ""; // the holiday is here: its eve is past
+  const date = formatDate(shown, locale, shown > addDays(today, 300) ? "longYear" : "long");
+  return eve > 0 ? tP("eve_line", { name, date }) : date;
+}
+
 export default async function HolidayLandingPage({ params }) {
   const { holidaySlug, locale } = await params;
   setRequestLocale(locale);
@@ -133,6 +151,7 @@ export default async function HolidayLandingPage({ params }) {
   if (!resolved) notFound();
   const { entry, items, total, category } = resolved;
   const { tH, tP, tType, name, heading, tagline } = await pageWords(entry.key, locale);
+  const tCell = await getTranslations({ locale, namespace: "region_pages" });
   const tSeason = await getTranslations({ locale, namespace: "home.seasonal" }); // MEH-4406
   // The holiday's next occurrence, from the Israel day of the request (this
   // year's while it is still on). Read after every 404 decision: a clock read
@@ -146,7 +165,8 @@ export default async function HolidayLandingPage({ params }) {
   const [offers, orderBy] = day
     ? await Promise.all([loadHolidayOffers(day, today), loadHolidayOrderBy(items, day)])
     : [[], {}];
-  const dateLine = day ? tP("date_line", { name, date: formatDate(day, locale, "longYear") }) : "";
+  const ratingEnabled = await fetchRatingSortEnabled();
+  const dateLine = day ? holidayDateLine(entry.key, day, today, locale, tP, name) : "";
   const path = holidayPagePath(entry.slug);
   // MEH-4605: the category page when it exists AND shows them all (it lists
   // one page of PER_PAGE, no pagination — the same first page as this grid);
@@ -178,17 +198,22 @@ export default async function HolidayLandingPage({ params }) {
         items={[{ href: "/producers", label: tP("breadcrumb_producers") }, { label: heading }]}
       />
       <PageTitle kind="page">{heading}</PageTitle>
-      <p className="mt-3 max-w-read text-base leading-relaxed text-fg-muted">{tagline}</p>
+      <p className="mt-1 max-w-read text-base leading-relaxed text-fg-muted">{tagline}</p>
       {dateLine && <p className="mt-1 text-sm text-fg-muted" data-testid="holiday-date-line">{dateLine}</p>}
 
+      <LandingCityButton filterQuery={category ? `category=${category.id}` : ""} />
       {items.length === 0 ? (
         <p className="mt-8 max-w-read text-base text-fg" data-testid="holiday-empty">
           {tP("empty", { name })}
         </p>
       ) : (
         <>
+          <BusinessListBar mapHref={`/map?category=${category.id}`} noFloatingMap className="mt-4"
+            sort={items.length > 1 && <LandingSort filterQuery={`category=${category.id}`} ratingEnabled={ratingEnabled} />}>
+            <span className="text-sm text-fg-muted">{tCell("count_line", { count: total })}</span>
+          </BusinessListBar>
           <BusinessListHeading />
-          <div className="mt-8 grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
+          <BusinessCardGrid className="mt-3 md:mt-8">
             {items.map((p) => (
               <ProducerCard
                 key={p.id}
@@ -197,7 +222,7 @@ export default async function HolidayLandingPage({ params }) {
                 orderByLine={holidayOrderByLine(orderBy[p.id], locale, tP)}
               />
             ))}
-          </div>
+          </BusinessCardGrid>
         </>
       )}
 
@@ -208,7 +233,7 @@ export default async function HolidayLandingPage({ params }) {
       )}
       {listHref && items.length > 0 && (
         <p className="mt-4">
-          <Link href={listHref} className="inline-flex items-center min-h-touch md:min-h-8 text-sm font-semibold text-primary underline underline-offset-4">
+          <Link href={listHref} className="inline-flex items-center min-h-touch md:min-h-8 text-sm font-semibold text-primary text-link">
             {tH(`${entry.key}.cta`)}
           </Link>
         </p>
@@ -216,7 +241,7 @@ export default async function HolidayLandingPage({ params }) {
       <HolidayOffers rows={offers} name={name} locale={locale} t={tP} tType={tType} />
       {/* MEH-4406: every season and holiday, gathered on one page. */}
       <p className="mt-8">
-        <Link href="/producers/season" className="inline-flex items-center min-h-touch md:min-h-8 text-sm font-semibold text-primary underline underline-offset-4">
+        <Link href="/producers/season" className="inline-flex items-center min-h-touch md:min-h-8 text-sm font-semibold text-primary text-link">
           {tSeason("all_link")}
         </Link>
       </p>

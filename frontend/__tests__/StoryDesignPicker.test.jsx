@@ -121,16 +121,24 @@ describe("StoryDesignPicker", () => {
     saved.mockRestore();
   });
 
-  it("names each picture for a screen reader, and scrolls to one only after a pick", async () => {
-    const scrolled = vi.fn();
-    HTMLElement.prototype.scrollIntoView = scrolled;
+  it("names each picture for a screen reader, and brings a picked one into its row without moving the page", async () => {
+    const [page, scrolled] = [vi.fn(), vi.fn()];
+    HTMLElement.prototype.scrollIntoView = page;
+    HTMLElement.prototype.scrollBy = scrolled;
+    // Pictures of 100px in a row of 300px: the fourth starts outside it.
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function () {
+      const at = screen.getAllByRole("radio").indexOf(this);
+      return at < 0 ? new DOMRect(0, 0, 300, 100) : new DOMRect(at * 100, 0, 100, 100);
+    });
     render(<StoryDesignPicker producer={business} />);
     await waitFor(() => expect(screen.getByTestId("story-card-share")).toBeEnabled());
     for (const picture of screen.getAllByRole("radio")) expect(picture).toHaveAccessibleName("design_option");
     expect(scrolled).not.toHaveBeenCalled();
     fireEvent.click(screen.getAllByRole("radio")[3]);
-    expect(scrolled).toHaveBeenCalledTimes(1);
+    expect(scrolled).toHaveBeenCalledExactlyOnceWith({ left: 108 });
+    expect(page).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByTestId("story-card-share")).toBeEnabled());
+    HTMLElement.prototype.getBoundingClientRect.mockRestore();
   });
 
   it.each([null, "", "linktr.ee/bakery"])("prints our name when there is no Instagram name to print (%s)", async (instagram) => {

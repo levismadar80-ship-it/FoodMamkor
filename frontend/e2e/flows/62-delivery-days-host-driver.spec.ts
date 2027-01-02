@@ -53,7 +53,10 @@ test.describe("delivery days: the pickup host and the driver (MEH-4186)", () => 
       await expect(carmel).not.toContainText(who.krayot);
       const home = carmel.getByTestId("order-day-row").filter({ hasText: who.home });
       await expect(home.getByTestId("order-day-address")).toContainText("הנביאים 3");
-      await expect(home.getByTestId("order-day-nav").locator("a").first()).toHaveAttribute("href", /waze\.com/);
+      await home.getByTestId("order-day-nav").click();
+      const orderNav = sheet.getByTestId("order-day-nav-window");
+      await expect(orderNav.getByRole("link").first()).toHaveAttribute("href", /waze\.com/);
+      await orderNav.getByRole("button", { name: "סגירה" }).click();
       await expect(home.getByTestId("order-day-call")).toHaveAttribute("href", /^tel:\+972501234567$/);
       await expect(home.getByTestId("order-day-to-pay")).toBeVisible();
     } finally {
@@ -160,7 +163,10 @@ test.describe("delivery days: the pickup host and the driver (MEH-4186)", () => 
       const driver = await send("deliveries", seeded.delivery);
       const stop = driver.getByTestId("handover-row").filter({ hasText: seeded.delivery });
       await expect(stop.getByTestId("handover-address")).toContainText("הנביאים 3");
-      await expect(stop.getByTestId("handover-nav").locator("a").first()).toHaveAttribute("href", /waze\.com/);
+      await stop.getByTestId("handover-nav").click();
+      const stopNav = page.getByTestId("handover-nav-window");
+      await expect(stopNav.getByRole("link").first()).toHaveAttribute("href", /waze\.com/);
+      await stopNav.getByRole("button", { name: "סגירה" }).click();
       await expect(stop.getByTestId("handover-call")).toHaveAttribute("href", /^tel:\+972501234567$/);
       await expect(driver).not.toContainText(seeded.krayot);
 

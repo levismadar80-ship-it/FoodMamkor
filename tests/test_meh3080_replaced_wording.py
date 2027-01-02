@@ -85,3 +85,11 @@ def test_a_settled_name_is_the_only_one():
         said = {f"{p.name}:{m.group(0)}" for p in server
                 for m in re.finditer(r"[\"'][^\"'\n]*[\"']", p.read_text(encoding="utf-8")) if others.search(m.group(0))}
         assert not said, name
+
+
+def test_the_servers_own_texts_are_among_the_places():
+    from replaced_wording import server_texts
+
+    files = " ".join(server_texts())
+    for file in ("services/whatsapp_template_bodies.py", "services/auth_email_copy.py", "routers/chat.py"):
+        assert file in files

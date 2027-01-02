@@ -6,7 +6,7 @@
  * details (one card for all pins, Sapir 25/11). Rendered with the real he.json.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -49,6 +49,12 @@ const show = (location) =>
     </NextIntlClientProvider>,
   );
 
+/** Presses «ניווט» and returns the links of its window. */
+const openNav = () => {
+  fireEvent.click(screen.getByTestId("map-pickup-nav"));
+  return within(screen.getByTestId("map-pickup-nav-links")).getAllByRole("link", { hidden: true });
+};
+
 describe("MapPickupPointPanel", () => {
   it("a pickup point: days, the note, nav to the point, and no page button (Sapir 21/12)", () => {
     show(point());
@@ -56,7 +62,7 @@ describe("MapPickupPointPanel", () => {
     expect(screen.getByTestId("map-pickup-panel").textContent.match(/יום שלישי/g)).toHaveLength(1);
     expect(screen.getByTestId("next-delivery").textContent).toMatch(/^האיסוף הבא: יום שלישי \d/);
     expect(screen.getByTestId("map-pickup-note").textContent).toBe("נכנסים מהחצר האחורית");
-    const hrefs = within(screen.getByTestId("map-pickup-nav")).getAllByRole("link", { hidden: true }).map((anchor) => anchor.getAttribute("href"));
+    const hrefs = openNav().map((anchor) => anchor.getAttribute("href"));
     expect(hrefs).toEqual([
       "https://waze.com/ul?ll=32.43,34.92&navigate=yes",
       "https://www.google.com/maps/dir/?api=1&destination=32.43,34.92",
@@ -75,7 +81,7 @@ describe("MapPickupPointPanel", () => {
     expect(screen.getByTestId("map-pickup-panel")).toBeTruthy();
     expect(screen.queryByTestId("pickup-days")).toBeNull();
     expect(screen.queryByTestId("map-pickup-note")).toBeNull();
-    const hrefs = within(screen.getByTestId("map-pickup-nav")).getAllByRole("link", { hidden: true }).map((anchor) => anchor.getAttribute("href"));
+    const hrefs = openNav().map((anchor) => anchor.getAttribute("href"));
     expect(hrefs[0]).toBe("https://waze.com/ul?ll=31.9,34.8&navigate=yes");
     expect(isPickupPoint(null)).toBe(false);
   });
@@ -99,7 +105,7 @@ describe("MapPickupPointPanel", () => {
       </NextIntlClientProvider>,
     );
     expect(screen.queryByTestId("pickup-days")).toBeNull();
-    const waze = within(screen.getByTestId("map-pickup-nav")).getAllByRole("link", { hidden: true })[0].getAttribute("href");
+    const waze = openNav()[0].getAttribute("href");
     expect(waze).toBe("https://waze.com/ul?ll=31.5,34.6&navigate=yes");
   });
 
@@ -124,9 +130,31 @@ describe("MapPickupPointPanel", () => {
 
   it("several days and opening hours: every day is listed", () => {
     show(point({ pickup_days: ["שלישי", "שישי"], opening_hours: "16:00-19:00" }));
-    const days = screen.getByTestId("pickup-days").textContent;
-    expect(days).toContain("שלישי");
-    expect(days).toContain("שישי");
+    const quiet = screen.getByTestId("pickup-terms").textContent;
+    expect(quiet).toContain("איסוף בימים שלישי ושישי");
+    expect(quiet).toContain("16:00-19:00");
+  });
+
+  // Sapir 1/1/2027 (option A, «איך הדף הזה נהיה ככה עמוס»): each time once.
+  it("the next pickup carries that day's hours; name and cutoff share the quiet line; the note is folded", () => {
+    render(
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <MapPickupPointPanel
+          producer={producer}
+          location={point({ opening_hours: "Tue 17:00-19:00", order_cutoff_day: "שני", order_cutoff_time: "20:00", pickup_note: "במלון, בין 17:30-19:00" })}
+          placeName="עיר ימים"
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByTestId("next-delivery").textContent).toMatch(/^האיסוף הבא: יום שלישי [\d.]+, 17:00–19:00$/);
+    const panel = screen.getByTestId("map-pickup-panel").textContent;
+    expect(panel).not.toContain("Tue");
+    expect(panel.match(/17:00/g)).toHaveLength(1);
+    expect(screen.getByTestId("pickup-terms").textContent).toBe("עיר ימים · מקבלים הזמנות עד יום שני 20:00");
+    expect(screen.getByTestId("map-selected-card-location").textContent).toBe("עיר ימים");
+    const fold = screen.getByTestId("map-pickup-details");
+    expect(fold.open).toBe(false);
+    expect(within(fold).getByTestId("map-pickup-note").textContent).toBe("במלון, בין 17:30-19:00");
   });
 
   it("the phone's picked card mounts the panel for a pickup pin and for a branch", () => {
@@ -144,7 +172,7 @@ describe("MapPickupPointPanel", () => {
     expect(screen.queryByTestId("pickup-days")).toBeNull();
   });
 
-  it("Sapir 20/12 + 21/12: Waze, Google Maps and the contact / heart are ONE row, no page button", () => {
+  it("Sapir 20/12 + 21/12: «ניווט», the contact and the heart are ONE row, no page button", () => {
     render(
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
         <MobileSheetSelectedCard selectedProducer={producer} selectedLocation={point({ kind: "branch" })} onClose={() => {}} />
@@ -155,20 +183,17 @@ describe("MapPickupPointPanel", () => {
     // The way to the business page is the card's own chevron and the tap on a
     // picked card (MapProducerCard, mocked here; MapProducerCard.test.jsx).
     const nav = within(row).getByTestId("map-pickup-nav");
-    // Sapir 21/12: contact first, then Waze / Google Maps, the heart last.
+    // Sapir 21/12: contact first, then «ניווט», the heart last.
     const actions = within(row).getAllByTestId(/^actions-stub-/);
     expect(actions).toHaveLength(2);
     expect(actions[0]).toHaveAttribute("data-testid", "actions-stub-contact");
     expect(actions[1]).toHaveAttribute("data-testid", "actions-stub-save");
     // Sapir 21/12: a word under each icon (Google Maps / Apple Maps style).
-    // The word is the link's name; the longer «פתיחה ב-…» is its tooltip.
-    const links = within(nav).getAllByRole("link", { hidden: true });
-    expect(links).toHaveLength(2);
-    expect(actions[0].compareDocumentPosition(links[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(links[0].compareDocumentPosition(links[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(links[1].compareDocumentPosition(actions[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(links.map((a) => a.textContent)).toEqual(["Waze", "מפות Google"]);
-    expect(links.map((a) => a.getAttribute("title"))).toEqual(["פתיחה ב-Waze", "פתיחה במפות Google"]);
-    expect(links.every((a) => !a.hasAttribute("aria-label"))).toBe(true);
+    // Sapir 1/1/2027: one «ניווט», the two apps in its window.
+    expect(nav).toHaveTextContent("ניווט");
+    expect(within(row).queryAllByRole("link", { hidden: true })).toHaveLength(0);
+    expect(actions[0].compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(nav.compareDocumentPosition(actions[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(openNav().map((a) => a.textContent)).toEqual(["Waze", "מפות Google"]);
   });
 });

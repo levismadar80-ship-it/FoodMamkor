@@ -24,14 +24,16 @@ from typing import Any
 from uuid import UUID
 
 import structlog
-
-from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy.orm import Session
-
 from app.auth import require_admin
 from app.database import get_db
 from app.models import Product, User
 from app.rate_limit import limiter
+from app.schemas.catalog import (
+    AdminProductHiddenIn,
+    AdminProductOut,
+    AdminProductSourceIn,
+    ProductSourceSuggestionOut,
+)
 from app.schemas.product_organize import (
     GroupMovesIn,
     GroupSuggestionsOut,
@@ -39,43 +41,20 @@ from app.schemas.product_organize import (
     ProductGroupsIn,
     ProductOrderIn,
 )
-from app.schemas.catalog import (
-    AdminProductHiddenIn,
-    AdminProductOut,
-    AdminProductSourceIn,
-    ProductSourceSuggestionOut,
-)
 from app.schemas.schemas import AdminProductPriceIn, ProductGroupOut, ProductOut
-from app.services.owner_products import apply_product_update, clear_featured
 from app.services import product_organize as svc
+from app.services.admin_products import _scoped_product
+from app.services.owner_products import apply_product_update, clear_featured
+from app.services.producer_queries import get_producer_or_404
 from app.services.product_source import set_product_source
 from app.services.product_source_match import suggestions_for
-from app.services.producer_queries import get_producer_or_404
-from app.api_errors import api_error_detail
 from app.utils.clock import utc_now
+from fastapi import APIRouter, Depends, Request
+from sqlalchemy.orm import Session
 
 logger = structlog.get_logger(__name__)
 
 router = APIRouter(prefix="/admin/producers", tags=["admin-product-organize"])
-
-
-def _scoped_product(
-    db: Session, producer_id: UUID, product_id: UUID, *, published_only: bool = False
-) -> Product:
-    get_producer_or_404(db, producer_id)
-    # IDOR: scoped to the business in the PATH — another business's product is a 404.
-    q = db.query(Product).filter(
-        Product.id == product_id, Product.producer_id == producer_id
-    )
-    if published_only:  # MEH-3926: a draft is the import's, not on any page
-        q = q.filter(Product.is_draft.is_(False))
-    product = q.first()
-    if product is None:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("product_not_found", "מוצר לא נמצא"),
-        )
-    return product
 
 
 @router.get("/{producer_id}/product-groups", response_model=list[ProductGroupOut])

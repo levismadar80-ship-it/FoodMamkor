@@ -8,12 +8,10 @@ import { useTranslations } from "next-intl";
 import { MapPin, MapPinLine, Rows } from "@phosphor-icons/react";
 
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
-import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
-import OrderDateRow from "@/components/OrderDateRow";
 import { WhenPill } from "@/components/WhenFilter";
 import { byDateMatch } from "@/lib/date-match";
 import LocationModal from "@/components/LocationModalLazy";
-import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
+import HomeFulfillmentChoice from "@/components/HomeFulfillmentChoice";
 import MapBottomSheet, { HALF, PEEK } from "@/components/MapBottomSheet";
 import { haversineKm } from "@/lib/distance";
 import { defaultsForKeys } from "@/lib/filter-taxonomy";
@@ -488,7 +486,7 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
   // It is a trigger now. The request is in-context, never on page load
   // (Lighthouse geolocation-on-start), and every failure names the manual way.
   const handleSortChange = useCallback(
-    async (value, closeSheet) => {
+    async (value) => {
       if (value !== "nearest" || userLoc) {
         setSortBy(value);
         return;
@@ -513,9 +511,7 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
         else showToast.info(msgs[fix.error] ?? t("map.client.sort.geo_unknown"));
         // Denial is the one failure with an alternative available right now,
         // so offer it — the same fallback handleGpsClick uses.
-        // The sheet closes first: two open dialogs would fight over focus.
         if (fix.error === "denied") {
-          closeSheet?.();
           setGeoDenied(true);
           setLocationModalOpen(true);
         }
@@ -529,11 +525,10 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
     [userLoc, t]
   );
 
-  // The /producers sort (DiscoverySort): beside the count on desktop, at the
-  // top of «סינון» on the phone shell, as on /producers (MEH-3080).
-  const renderSort = (testId, inSheet = false, closeSheet = undefined) => (
-    <DiscoverySort testId={testId} inSheet={inSheet} value={effectiveSort}
-      onChange={(value) => handleSortChange(value, closeSheet)} distanceValue="nearest"
+  // The /producers sort (DiscoverySort), beside the count in both shells.
+  const renderSort = (testId) => (
+    <DiscoverySort testId={testId} value={effectiveSort}
+      onChange={handleSortChange} distanceValue="nearest"
       ratingEnabled={ratingSortEnabled} pending={geoSortPending}
       className="-my-2.5" textClassName="text-sm" />
   );
@@ -784,21 +779,19 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
       onSearch={(text) => filters.updateDiscovery({ text: text.trim().slice(0, 200) })}
       scopeLabel={discovery.days.length ? discovery.days.join(" · ") : undefined}
       scopeDetails={scopeDetails}
-      whenOn={Boolean(discovery.orderDate)}
-      whenFilter={<OrderDateRow value={discovery.orderDate} showTitle={false}
-        onChange={(date) => filters.updateDiscovery({ orderDate: date, days: [] })} />}
-      sortControl={singleRow ? (closeSheet) => renderSort("map-sort-select-sheet", true, closeSheet) : null}
+      day={discovery.orderDate}
+      onDay={(date) => filters.updateDiscovery({ orderDate: date, days: [] })}
       matchingListLink={matchingListLink}
       // On a phone the sheet carries the way back, except in the states that
       // give its line to a message.
       listLinkOnPhone={!feed.loading && (cityZero || (filters.visibleProducers.length === 0 && Boolean(feed.loadError || filters.hasActiveFilters)))}
-      mobileCitySearch={singleRow ? (closeSheet) => (
-        <DiscoveryLocationFilters showHeading city={filters.urlCity} savedCity={userCity}
-          cityInputId="map-city-search-mobile" fieldTestId="map-location-filters"
-          onSelectCity={handleCitySearchSubmit}
-          onClearCity={filters.urlCity ? () => filters.handleCityFilter("") : undefined}
-          onRequestNearMe={() => { closeSheet(); handleGoToMyLocation(); }} />
-      ) : null}
+      place={singleRow ? {
+        showHeading: true, city: filters.urlCity, savedCity: userCity,
+        cityInputId: "map-city-search-mobile", fieldTestId: "map-location-filters",
+        onSelectCity: handleCitySearchSubmit,
+        onClearCity: filters.urlCity ? () => filters.handleCityFilter("") : undefined,
+        onRequestNearMe: handleGoToMyLocation,
+      } : null}
     />
   );
 
@@ -1007,6 +1000,8 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
     [listSource, listed.sort, listed.origin],
   );
 
+  const sortable = hasOrder(sortedProducers.length, [feed.loading, geoSortPending]);
+
   const cardList = (
     <MapCardList
       // A new answer is a new list: its rows do not slide (useProducersFeed).
@@ -1101,7 +1096,7 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
                   is the AA tap floor and -my-2.5 keeps the count row compact
                   (MEH-825 pattern). Keyboard focus uses a ring (box-shadow),
                   NOT text-decoration — underline is unreliable on native <select>. */}
-              {hasOrder(sortedProducers.length, [feed.loading, geoSortPending]) && renderSort("map-sort-select")}
+              {sortable && renderSort("map-sort-select")}
             </div>
             {/* MEH-2014: announces the pending state for screen readers, which
                 cannot see the greyed <select>. The visible way out (the origin
@@ -1209,6 +1204,7 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
             empty "0" state before the first /producers response lands. */}
         <MapBottomSheet
           listHref={switchListHref}
+          sort={sortable && renderSort("map-sort-select-sheet")}
           snap={hints.sheetSnap}
           onSnapChange={hints.setSheetSnap}
           // MEH-2639: in the city-zero state the row below the count is the

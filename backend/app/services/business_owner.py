@@ -5,6 +5,7 @@ Contract: users.producer_id means «owner» (models/producer_staff.py), and no
           constraint stops two accounts sharing it, so a lookup with a bare
           .first() mails whichever row the database returns that day. Here the
           oldest account always wins.
+          has_owner       whether any account is linked at all.
           owner_account   the oldest linked account, or None.
           owner_email     its address, or None.
           verified_owner  the oldest one that can be mailed unasked: a verified
@@ -31,6 +32,11 @@ from app.models.catalog_sync import CatalogConnection
 from app.models.models import Producer, User
 from app.models.product_orders import ProducerOrderSettings
 from app.services.staff_membership import end_business_access
+
+
+def has_owner(db: Session, producer_id: Any) -> bool:
+    """Whether at least one account points at this business."""
+    return db.query(User.id).filter(User.producer_id == producer_id).first() is not None
 
 
 def _linked(db: Session, producer_id: Any) -> Any:

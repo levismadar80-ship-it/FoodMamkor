@@ -1,6 +1,6 @@
 """MEH-52: Group buy endpoints — commit counter + price unlock."""
 
-from typing import Any
+from typing import Any, get_args
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
@@ -18,6 +18,7 @@ from app.database import get_db
 from app.models.models import GroupBuy, GroupBuyCommit, Producer, User
 from app.rate_limit import limiter, public_read_key
 from app.services import capabilities  # MEH-3180
+from app.services import create_once
 from app.schemas.schemas import (
     GroupBuyCommitRequest,
     GroupBuyCreate,
@@ -26,6 +27,7 @@ from app.schemas.schemas import (
     GroupBuyStatusOut,
     GroupBuyStatusUpdate,
 )
+from app.schemas.group_buys_requests import GroupBuyStatus
 from app.schemas.group_buy_counts import GroupBuyStatusCountsOut
 from app.schemas.payment_link import reservation_timing  # MEH-3897
 from app.services.prepay_refunds import (  # MEH-3897
@@ -65,6 +67,7 @@ from app.services.group_buy_writes import (
     create_group_buy_for,
     change_group_buy_status,
 )
+from app.constants import GROUP_BUY_LIVE_STATUSES
 
 router = APIRouter(prefix="/group-buys", tags=["group-buys"])
 admin_router = APIRouter(prefix="/admin/group-buys", tags=["admin-group-buys"])
@@ -246,7 +249,7 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
         )
     # MEH-3289: a funded group keeps taking joins until full or past deadline.
     was_funded = gb.status == "funded"
-    if gb.status not in ("open", "funded"):
+    if gb.status not in GROUP_BUY_LIVE_STATUSES:
         raise HTTPException(
             status_code=400,
             detail=api_error_detail(
@@ -357,7 +360,7 @@ def cancel_commit(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3311 
     gb = group_or_404(db, group_buy_id, lock=True)
     # MEH-2436: the owner can now close a group buy before its deadline; after
     # that, the list of who took part is a record, not something to edit.
-    if gb.status not in ("open", "funded"):
+    if gb.status not in GROUP_BUY_LIVE_STATUSES:
         raise HTTPException(
             status_code=400,
             detail=api_error_detail("group_buy_closed", "קבוצת הרכישה כבר נסגרה"),
@@ -366,7 +369,8 @@ def cancel_commit(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3311 
         raise HTTPException(
             status_code=400,
             detail=api_error_detail(
-                "group_buy_cancel_after_deadline", "לא ניתן לבטל לאחר המועד האחרון"
+                "group_buy_cancel_after_deadline",
+                "המועד האחרון לביטול עבר, ולכן אי אפשר לבטל.",
             ),
         )
 
@@ -440,9 +444,19 @@ def create_group_buy(
             status_code=404,
             detail=api_error_detail("group_buy_owner_not_found", "בעל עסק לא נמצא"),
         )
-    gb = create_group_buy_for(
-        db, producer, data, actor=current_user, background_tasks=background_tasks
+    once = create_once.look(
+        request, db, GroupBuy, producer.id, GroupBuy.status != "cancelled"
     )
+    gb = once.saved
+    if gb is None:
+        with once.naming(db):
+            gb = create_group_buy_for(
+                db,
+                producer,
+                data,
+                actor=current_user,
+                background_tasks=background_tasks,
+            )
     return {"id": str(gb.id), "detail": "קבוצת הרכישה נוצרה בהצלחה"}
 
 
@@ -524,7 +538,7 @@ def admin_update_status(  # noqa: PLR0913 — FastAPI-injected args (path, 2 que
     # transition table, the row lock, expected_status, and the same cancel
     # email to every participant. `status` stays a query param (the admin
     # page sends it that way); expected_status is optional for the same reason.
-    allowed = {"open", "funded", "cancelled", "fulfilled"}
+    allowed = set(get_args(GroupBuyStatus))
     if status not in allowed:
         # MEH-1943: the allowed set goes to params, never into the message.
         raise HTTPException(

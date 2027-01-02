@@ -176,7 +176,7 @@ def test_going_over_the_upcoming_cap_creates_nothing(client, db):
 
 def test_followers_get_one_alert_not_one_per_week(client, db, monkeypatch):
     calls = []
-    import app.routers.alerts as alerts
+    import app.services.alert_sends as alerts
 
     monkeypatch.setattr(alerts, "fire_alerts", lambda *a, **k: calls.append(a))
     owner = _owner(db)

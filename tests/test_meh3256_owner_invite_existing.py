@@ -246,7 +246,7 @@ def _change_during_code_check(field_values):
     """Run the real code check, then change the account row the way a
     parallel request (admin block, logout-all, another tab) would between
     `get_current_user` and the row lock."""
-    real = poe._verify_email_code
+    real = poe.link._verify_email_code
 
     def wrapped(db, producer, email, code, now):
         real(db, producer, email, code, now)
@@ -254,7 +254,7 @@ def _change_during_code_check(field_values):
 
         db.execute(update(User).where(User.email == email).values(**field_values))
 
-    return mock.patch.object(poe, "_verify_email_code", side_effect=wrapped)
+    return mock.patch.object(poe.link, "_verify_email_code", side_effect=wrapped)
 
 
 def _assert_untouched(db, producer, user):

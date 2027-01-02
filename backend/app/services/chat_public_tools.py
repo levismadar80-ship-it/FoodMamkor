@@ -46,6 +46,7 @@ NOT_IN_CHAT: dict[str, str] = {
     "get_business": "one business is answered by chat_business_context (MEH-3481)",
     "get_order_menu": "needs a slug; the order sheet on the business page shows it",
     "quote_order": "needs product ids from get_order_menu",
+    "get_site_info": "the prompt already holds these answers (chat_site_knowledge)",
 }
 
 SITE_STATS = "get_site_stats"

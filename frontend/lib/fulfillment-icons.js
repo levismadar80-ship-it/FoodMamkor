@@ -23,6 +23,15 @@ export function PickupIcon(props) {
   return createElement(PersonSimpleWalk, props);
 }
 
+const WAYS = { delivery: [DeliveryIcon], pickup: [PickupIcon], both: [DeliveryIcon, PickupIcon] };
+/**
+ * The picture of «איך מקבלים?» on its tile, the same wherever it is asked:
+ * the home page, the order window and the personal match.
+ * @param {string} way delivery, pickup or both
+ */
+export const wayIcon = (way) =>
+  WAYS[/** @type {keyof typeof WAYS} */ (way)]?.map((Icon, i) => createElement(Icon, { key: i, size: 20 }));
+
 /** Experiences (a ticketed outing), not cooking: CookingPot stays «בישול». */
 /** @param {Record<string, unknown>} props */
 export function ExperienceIcon(props) {

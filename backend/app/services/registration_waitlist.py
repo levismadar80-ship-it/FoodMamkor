@@ -45,6 +45,7 @@ from app.services.producer_listing import is_live_owner_row
 from app.services.registration_emails import RegistrantEmail, send_waitlist_offer
 from app.services.registrations import registered_counts
 from app.utils.clock import utc_now
+from app.constants import SIGNUP_ACTIVE_STATUSES
 
 # MEH-3022: nothing grows without bound — a waitlist longer than this would
 # never be reached, and every row is a stranger's contact details.
@@ -154,7 +155,7 @@ def active_row(
         .filter(
             column == item_id,
             Registration.email == email,
-            Registration.status.in_(("registered", "waitlisted")),
+            Registration.status.in_(SIGNUP_ACTIVE_STATUSES),
             *scope,
         )
         .first()
@@ -163,7 +164,7 @@ def active_row(
 
 def missed_offer(row: Registration | None) -> TypeGuard[Registration]:
     """She waits, was offered a place and did not take it. Asking for the
-    list again puts her back in line (routers/registrations.py::_signup_row);
+    list again puts her back in line (services/signup_writes.py::_signup_row);
     the site's form and the assistant both ask this."""
     return bool(
         row is not None

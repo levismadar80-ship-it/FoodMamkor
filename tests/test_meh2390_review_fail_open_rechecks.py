@@ -13,7 +13,7 @@ import json
 
 from conftest import auth_header, make_producer, make_user
 from app.models.models import ProducerReview, ProducerWhatsAppClick
-from app.routers import reviews as reviews_mod
+from app.services import review_public_writes
 
 BODY = "המוצרים מדהימים ואוהבת את השירות!"
 
@@ -61,8 +61,8 @@ def _post(client, author, producer, body=BODY):
 
 def test_fail_open_stores_null_and_still_publishes(client, db, monkeypatch):
     author, producer = _setup(db)
-    monkeypatch.setattr(reviews_mod, "report_fail_open", lambda s, r: None)
-    monkeypatch.setattr(reviews_mod, "_get_ai_client", lambda: None)
+    monkeypatch.setattr(review_public_writes, "report_fail_open", lambda s, r: None)
+    monkeypatch.setattr(review_public_writes, "_get_ai_client", lambda: None)
 
     r = _post(client, author, producer)
 
@@ -75,12 +75,12 @@ def test_fail_open_stores_null_and_still_publishes(client, db, monkeypatch):
 
 def test_resaving_after_fail_open_runs_the_model(client, db, monkeypatch):
     author, producer = _setup(db)
-    monkeypatch.setattr(reviews_mod, "report_fail_open", lambda s, r: None)
-    monkeypatch.setattr(reviews_mod, "_get_ai_client", lambda: None)
+    monkeypatch.setattr(review_public_writes, "report_fail_open", lambda s, r: None)
+    monkeypatch.setattr(review_public_writes, "_get_ai_client", lambda: None)
     _post(client, author, producer)
 
     model = _Client("FLAGGED")
-    monkeypatch.setattr(reviews_mod, "_get_ai_client", lambda: model)
+    monkeypatch.setattr(review_public_writes, "_get_ai_client", lambda: model)
     r = _post(client, author, producer)  # same body
 
     assert r.status_code == 201, r.text
@@ -95,11 +95,11 @@ def test_resaving_a_real_verdict_still_skips_the_model(client, db, monkeypatch):
     # body is kept, with no model call.
     author, producer = _setup(db)
     first = _Client("FLAGGED")
-    monkeypatch.setattr(reviews_mod, "_get_ai_client", lambda: first)
+    monkeypatch.setattr(review_public_writes, "_get_ai_client", lambda: first)
     _post(client, author, producer)
 
     second = _Client("APPROVED")
-    monkeypatch.setattr(reviews_mod, "_get_ai_client", lambda: second)
+    monkeypatch.setattr(review_public_writes, "_get_ai_client", lambda: second)
     _post(client, author, producer)
 
     assert second.calls == 0

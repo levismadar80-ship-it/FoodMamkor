@@ -55,8 +55,8 @@ def test_every_copy_of_the_vocabulary_is_the_model_tuple():
             if isinstance(c, CheckConstraint) and "price_unit" in str(c.sqltext)
         ]
         assert len(checks) == 1 and _quoted(checks[0]) == PRODUCT_PRICE_UNITS, model
-    source = (REPO / "frontend/lib/product-price.js").read_text(encoding="utf-8")
-    listed = re.search(r"PRICE_UNITS = \[(.*?)\]", source, re.S)
+    source = (REPO / "frontend/lib/server-lists.js").read_text(encoding="utf-8")
+    listed = re.search(r"const PRICE_UNITS = .*?\(\[(.*?)\]\)", source)
     assert (
         listed
         and tuple(re.findall(r'"([a-z0-9]+)"', listed.group(1))) == PRODUCT_PRICE_UNITS

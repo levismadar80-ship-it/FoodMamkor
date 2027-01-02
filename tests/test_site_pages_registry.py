@@ -15,12 +15,15 @@ import re
 from pathlib import Path
 
 from app import site_pages
+from app.pricing import SUBSCRIPTION_BLOCKERS, current_price_list
 from app.routers import chat
+from app.services import chat_shared
+from app.services.chat_site_knowledge import price_section
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONT = ROOT / "frontend"
 APP = FRONT / "app" / "[locale]"
-ALL_PAGES = (*site_pages.SITE_PAGES, site_pages.RESCUE_PAGE)
+ALL_PAGES = (*site_pages.SITE_PAGES, *site_pages.RESCUE_PAGES)
 
 
 def _route_exists(path: str) -> bool:
@@ -79,22 +82,24 @@ def test_static_page_scan_sees_real_pages() -> None:
     assert not any("[" in p or p.startswith("/admin") for p in pages)
 
 
-def test_every_page_has_a_link_label_in_both_locales() -> None:
+def test_every_link_label_belongs_to_a_page_on_the_list() -> None:
+    # The other way, a name in both locales for every page, whichever message
+    # holds it: frontend/__tests__/ServerCodesHaveCopy.test.js.
     for locale in ("he", "en"):
         labels = json.loads(
             (FRONT / "messages" / f"{locale}.json").read_text(encoding="utf-8")
         )["chat"]["pages"]
-        assert sorted(labels) == sorted(key for key, _, _ in ALL_PAGES), locale
+        assert labels and set(labels) <= {key for key, _, _ in ALL_PAGES}, locale
 
 
 def test_prompt_writes_pages_as_paths_not_names() -> None:
     # «בעמוד «מחירון»» gave the visitor a name with no link (20/11).
-    by_name = re.findall(r"(?:עמוד|דף)\s+[«\"][^»\"]+[»\"]", chat.SYSTEM_PROMPT)
+    by_name = re.findall(r"(?:עמוד|דף)\s+[«\"][^»\"]+[»\"]", chat_shared.SYSTEM_PROMPT)
     assert by_name == []
 
 
 def test_prompt_paths_are_all_on_the_list() -> None:
-    prompt = chat._base_system_prompt()
+    prompt = chat_shared._base_system_prompt()
     paths = set(
         re.findall(r"(?<![A-Za-z0-9/:.])/[a-z][a-z0-9-]*(?:/[a-z][a-z0-9-]*)*", prompt)
     )
@@ -105,9 +110,17 @@ def test_prompt_paths_are_all_on_the_list() -> None:
 def test_prompt_does_not_promise_no_commission() -> None:
     # ADR-042: paid bookings through the site's tools carry a commission after
     # the launch period. The model read «התשלום עובר ביניהם בלבד» as "no fee".
-    prompt = chat._base_system_prompt()
+    prompt = chat_shared._base_system_prompt()
+    # The price page's own lines name the cases with no fee (a free sign-up, the
+    # first days); their numbers are held by test_meh4821_chat_prices.py.
+    prices = price_section(
+        current_price_list(),
+        bags_on=False,
+        subscription_sold=not SUBSCRIPTION_BLOCKERS,
+    )
+    assert prices in prompt
     for token in ("בלי עמל", "ללא עמל", "התשלום עובר ביניהם בלבד"):
-        assert token not in prompt, token
+        assert token not in prompt.replace(prices, ""), token
     assert "אל תגידי שאין עמלה" in prompt
     assert "/join/pricing" in prompt
 
@@ -118,7 +131,7 @@ def test_business_tools_come_from_the_registry() -> None:
             encoding="utf-8"
         )
     )
-    prompt = chat._base_system_prompt()
+    prompt = chat_shared._base_system_prompt()
     labels = [i["label"] for g in data["groups"] for i in g["items"] if "flag" not in i]
     assert len(labels) > 40
     missing = [label for label in labels if label not in prompt]

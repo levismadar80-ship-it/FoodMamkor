@@ -31,23 +31,27 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.models.models import Producer
 from app.models.order_handover_links import OrderHandoverLink
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import (
+    PRODUCT_ORDER_ACCEPTED_STATUSES,
+    ProductOrder,
+)
 from app.models.utc_datetime import as_utc
 from app.schemas.order_handover import HandoverListIn
 from app.services import order_places
+from app.services.kashrut_claim_words import public_item_name
 from app.services.one_time_secret import new_token, token_hash
 
 # REUSES: services/order_date_filter.py _day_bounds_utc — the Israel day.
 from app.services.order_date_filter import _day_bounds_utc
 from app.services.product_order_feed import first_name, order_window
 from app.services.product_order_gift import is_gift  # MEH-4876
-from app.services.product_order_paid import is_owed
+from app.services.product_order_paid import is_owed, to_pay_agorot
 from app.services.product_order_payments import payments_by_order
 from app.utils.clock import utc_now
 
 # The day sheet's own statuses (frontend loadAcceptedOrders): taken on and not
 # yet handed over.
-LIST_STATUSES = ("confirmed", "ready")
+LIST_STATUSES = PRODUCT_ORDER_ACCEPTED_STATUSES
 # A parcel goes with the deliveries, as on the day sheet (MEH-4293).
 KINDS = {"pickup": ("pickup",), "delivery": ("delivery", "shipping")}
 LIVE_AFTER_LAST_HANDOVER = timedelta(hours=24)
@@ -194,14 +198,10 @@ def _collect(
     # MEH-4876: the buyer pays for a gift, never the person at the door.
     if not is_owed(order) or is_gift(order):
         return None, False
-    goods = order.final_total_agorot
-    estimate = goods is None and (
+    estimate = order.final_total_agorot is None and (
         bool(order.is_custom) or any(line.price_is_estimate for line in order.items)
     )
-    if goods is None:
-        goods = order.estimated_total_agorot
-    total = int(goods or 0) + int(order.delivery_fee_agorot or 0)
-    left = total - sum(int(p["amount_agorot"]) for p in logged)
+    left = to_pay_agorot(order) - sum(int(p["amount_agorot"]) for p in logged)
     return (left, estimate) if left > 0 else (None, False)
 
 
@@ -218,7 +218,7 @@ def _holder_view(
         "handover_end": order.handover_end,
         "items": [
             {
-                "name": line.name,
+                "name": public_item_name(order.producer, line.name),  # MEH-2572
                 "variant_name": line.variant_name,
                 "options": [
                     {"name": o["name"], "qty": o.get("qty") or 1}

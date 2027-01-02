@@ -35,7 +35,7 @@ WORKSHOP = "experience_registration"
 
 @pytest.fixture(autouse=True)
 def _clock(monkeypatch):
-    monkeypatch.setattr(billing_ledger, "_now", lambda: NOW)
+    monkeypatch.setattr(billing_ledger, "utc_now", lambda: NOW)
     for module in (billing_ledger, billing_track, capabilities):
         monkeypatch.setattr(module, "israel_today", lambda: TODAY)
 

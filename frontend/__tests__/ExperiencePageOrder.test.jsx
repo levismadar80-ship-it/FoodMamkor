@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "x-1" }),
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock("@/i18n/navigation", async () => ({ Link: (await import("./helpers/plain-link")).PlainLink }));
+vi.mock("@/i18n/navigation", async () => ({ useRouter: () => ({ prefetch: () => {} }), Link: (await import("./helpers/plain-link")).PlainLink }));
 vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
 
 const t = he.experiences.detail;
@@ -102,11 +102,11 @@ describe("cancelling", () => {
 describe("rating beside the host", () => {
   it.each([
     [0, null, null],
-    [1, 5, "experience-host-review-count"],
-    [6, 4.5, "experience-host-rating"],
+    [1, 5, "experience-business-review-count"],
+    [6, 4.5, "experience-business-rating"],
   ])("%s reviews", async (count, avg, testId) => {
     await open({ host: { ...HOST, reviews_count: count, avg_rating: avg } });
-    const shown = within(screen.getByTestId("experience-byline")).queryByTestId(/^experience-host-/);
+    const shown = within(screen.getByTestId("experience-business")).queryByTestId(/^experience-business-/);
     expect(shown?.dataset.testid ?? null).toBe(testId);
   });
 });

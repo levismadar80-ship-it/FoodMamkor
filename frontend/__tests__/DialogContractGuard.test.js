@@ -51,7 +51,7 @@ export function dialogIssues(src) {
   return hits;
 }
 
-const FIELDS = new Set(["Input", "Textarea", "Select", "DateField", "NoteField", "CitySearch", "DecisionForm", "PasswordInput", "input", "textarea", "select"]);
+const FIELDS = new Set(["Input", "Textarea", "Select", "DateField", "EmailField", "PhoneField", "NoteField", "CitySearch", "DecisionForm", "PasswordInput", "input", "textarea", "select"]);
 
 /** Lines of a <Dialog> that holds a field (or whatever its caller hands it) and is no phone sheet. */
 export function typedDialogsNotSheets(src) {

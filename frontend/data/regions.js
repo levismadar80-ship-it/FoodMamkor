@@ -1,7 +1,10 @@
 /**
  * MEH-1256: region → cities mapping for the delivery-cities quick-add chips.
  *
- * Every city name here MUST be an exact member of ISRAEL_CITIES
+ * The towns of each region are written from the server's list
+ * (backend/app/data/regions.py) by scripts/shared_constants.py (MEH-4467).
+ *
+ * Every city name there MUST be an exact member of ISRAEL_CITIES
  * (data/cities.js) — the chips feed CitiesAutocomplete's onChange, and a
  * name outside the canonical list would bypass the free-text-forbidden rule
  * (MEH-213). Neighborhoods are intentionally excluded.
@@ -19,6 +22,8 @@
  * MEH-974 (consumer region chips on /map — candidate to share this file),
  * MEH-1204 (programmatic SEO category×region — same mapping).
  */
+import { REGION_CITIES } from "./regions-from-server.js";
+
 /**
  * MEH-1487: the region whose cities include `city` (exact, trimmed), or
  * null. Powers the home empty-result region fallback — reuses REGIONS, no
@@ -42,196 +47,20 @@ export function findRegionForCity(city) {
   return REGIONS.find((r) => r.cities.includes(needle)) || null;
 }
 
-export const REGIONS = [
-  {
-    key: "north",
-    name: "הצפון",
-    cities: [
-      "קריית שמונה",
-      "צפת",
-      "חצור הגלילית",
-      "כרמיאל",
-      "מעלות-תרשיחא",
-      "נהריה",
-      "עכו",
-      "טבריה",
-      "בית שאן",
-      "עפולה",
-      "נצרת",
-      "נצרת עילית",
-      "מגדל העמק",
-      "סחנין",
-      "עראבה",
-      "טמרה",
-      "יקנעם עילית",
-      "קריית טבעון",
-      "עמיעד",
-      "שרונה",
-      "קדמת צבי",
-      "שעל",
-      "הזורעים",
-      "כפר קיש",
-      "עין חרוד (מאוחד)",
-    ],
-  },
-  {
-    key: "haifa",
-    name: "חיפה והקריות",
-    cities: [
-      "חיפה",
-      "קריית אתא",
-      "קריית ביאליק",
-      "קריית מוצקין",
-      "קריית ים",
-      "נשר",
-      "טירת כרמל",
-      "עתלית",
-      "זכרון יעקב",
-      "אור עקיבא",
-    ],
-  },
-  {
-    key: "carmel_coast",
-    name: "חוף הכרמל",
-    cities: [
-      "עתלית",
-      "החותרים",
-      "כפר גלים",
-      "ניר עציון",
-      "עין הוד",
-      "עין כרמל",
-      "כרם מהר\"ל",
-      "גבע כרמל",
-      "עופר",
-      "עין איילה",
-      "צרופה",
-      "מגדים",
-      "דור",
-      "נחשולים",
-      "הבונים",
-      "נווה ים",
-      "שדות ים",
-    ],
-  },
-  {
-    key: "sharon",
-    name: "השרון",
-    cities: [
-      "חדרה",
-      "אום אל-פחם",
-      "בקה אל-גרבייה",
-      "נתניה",
-      "כפר יונה",
-      "תל מונד",
-      "כפר סבא",
-      "הוד השרון",
-      "הרצליה",
-      "רמת השרון",
-      "ראש העין",
-      "טייבה",
-      "טירה",
-      "קלנסווה",
-      "רעננה",
-      "בנימינה-גבעת עדה",
-      "פרדס חנה-כרכור",
-      "אבן יהודה",
-      "קדימה-צורן",
-      "גאולים",
-      "שדה ורבורג",
-      "קיסריה",
-      "כפר נטר",
-    ],
-  },
-  {
-    key: "hefer_valley",
-    name: "עמק חפר",
-    cities: [
-      "בית יצחק-שער חפר",
-      "כפר ידידיה",
-      "כפר ויתקין",
-      "כפר חיים",
-      "כפר הס",
-      "העוגן",
-      "מעברות",
-      "משמר השרון",
-      "נורדיה",
-      "צור משה",
-      "הדר עם",
-      "בית חירות",
-      "חופית",
-      "אומץ",
-      "אליכין",
-    ],
-  },
-  {
-    key: "gush_dan",
-    name: "גוש דן",
-    cities: [
-      "תל אביב-יפו",
-      "רמת גן",
-      "גבעתיים",
-      "בני ברק",
-      "גבעת שמואל",
-      "פתח תקווה",
-      "אלעד",
-      "קריית אונו",
-      "יהוד-מונוסון",
-      "אור יהודה",
-      "חולון",
-      "בת ים",
-      "כפר קאסם",
-      "נחלים",
-    ],
-  },
-  {
-    key: "shfela",
-    name: "השפלה",
-    cities: [
-      "ראשון לציון",
-      "נס ציונה",
-      "רחובות",
-      "באר יעקב",
-      "בית דגן",
-      "לוד",
-      "רמלה",
-      "מודיעין-מכבים-רעות",
-      "יבנה",
-      "גדרה",
-      "גן יבנה",
-      "בני עי״ש",
-      "קדרון",
-    ],
-  },
-  {
-    key: "jerusalem",
-    name: "ירושלים והסביבה",
-    cities: [
-      "ירושלים",
-      "בית שמש",
-      "מעלה אדומים",
-      "אבו גוש",
-      "אפרת",
-    ],
-  },
-  {
-    key: "south",
-    name: "הדרום",
-    cities: [
-      "אשדוד",
-      "אשקלון",
-      "קריית מלאכי",
-      "קריית גת",
-      "באר שבע",
-      "רהט",
-      "אופקים",
-      "נתיבות",
-      "שדרות",
-      "דימונה",
-      "ערד",
-      "אילת",
-      "פטיש",
-      "שדה משה",
-      "עין הבשור",
-    ],
-  },
-];
+/** What the site calls each region; its towns come from the server. */
+/** @type {Record<keyof typeof REGION_CITIES, string>} */
+const REGION_NAMES = {
+  north: "הצפון",
+  haifa: "חיפה והקריות",
+  carmel_coast: "חוף הכרמל",
+  sharon: "השרון",
+  hefer_valley: "עמק חפר",
+  gush_dan: "גוש דן",
+  shfela: "השפלה",
+  jerusalem: "ירושלים והסביבה",
+  south: "הדרום",
+};
+
+export const REGIONS = /** @type {(keyof typeof REGION_CITIES)[]} */ (Object.keys(REGION_CITIES)).map(
+  (key) => ({ key, name: REGION_NAMES[key], cities: REGION_CITIES[key] }),
+);

@@ -69,11 +69,8 @@ def _no_alert_fanout(monkeypatch):
         "fire_new_post_alert",
         lambda bt, db, producer, post: sent.append(post.id),
     )
-    import app.routers.producer_posts as router_mod
-
     monkeypatch.setattr(
-        router_mod,
-        "fire_new_post_alert",
+        "app.services.producer_post_writes.fire_new_post_alert",
         lambda bt, db, producer, post: sent.append(post.id),
     )
     return sent

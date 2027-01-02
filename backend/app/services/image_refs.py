@@ -36,6 +36,7 @@ from app.models.models import (
 from app.models.producer_posts import ProducerPost
 from app.models.product_orders import ProductOrder
 from app.models.social_posts import SocialPost
+from app.utils.sql import escape_like
 
 # MEH-3247: the ONE registry of columns that store a Cloudinary URL. The orphan
 # sweep imports it too, so "referenced" means the same thing in both places.
@@ -97,10 +98,6 @@ def jsonb_urls(value: object) -> list[object]:
     return [e.get("url") for e in value if isinstance(e, dict)]
 
 
-def _escape_like(value: str) -> str:
-    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-
-
 def _parse(url: object) -> str | None:
     if not isinstance(url, str):
         return None
@@ -119,7 +116,7 @@ def _referenced_in_column(
     text_expr = (
         func.array_to_string(column, " ") if kind == "array" else cast(column, Text)
     )
-    patterns = [text_expr.like(f"%{_escape_like(pid)}%", escape="\\") for pid in wanted]
+    patterns = [text_expr.like(f"%{escape_like(pid)}%", escape="\\") for pid in wanted]
     hits: set[str] = set()
     rows = db.query(column).filter(
         column.isnot(None), or_(*patterns), *still_needed(column)

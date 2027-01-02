@@ -22,11 +22,11 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
-from app.data.cities import town_key
 from app.models.models import DeliveryArea
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services.next_handover import Cutoff, row_cutoff
 from app.services.order_cutoffs import cutoff_passed
+from app.services.product_order_delivery import area_of
 from app.services.product_order_slots import Slot
 from app.utils.clock import ISRAEL_TZ
 from app.models.utc_datetime import as_utc
@@ -52,11 +52,9 @@ class CityDays:
 def city_days(db: Session, producer_id: Any, city: str | None) -> CityDays:
     """The zone and delivery weekdays of `city` (canonical or not) at one
     business. A city with no delivery_areas row has neither."""
-    wanted = town_key(city)
-    if not wanted:
-        return CityDays(zone=None, days=frozenset())
     rows = db.query(DeliveryArea).filter(DeliveryArea.producer_id == producer_id).all()
-    row = next((a for a in rows if town_key(str(a.city)) == wanted), None)
+    row = area_of(rows, city)
+    # No row, or no town.
     return CityDays(zone=None, days=frozenset()) if row is None else area_days(row)
 
 

@@ -12,6 +12,7 @@ import { heFmt } from "./helpers/he-format";
 
 const h = vi.hoisted(() => ({ messages: null, locale: "he" }));
 vi.mock("next-intl/server", () => ({
+  getLocale: async () => h.locale,
   getTranslations: async (ns) => createTranslator({ locale: h.locale, messages: h.messages, namespace: ns }),
 }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, ...p }) => <a href={href} {...p}>{children}</a> }));

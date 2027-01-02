@@ -32,6 +32,7 @@ from app.services.date_rules import has_started
 from app.services.email_dates import day_time_he
 from app.services.registrations import registered_counts
 from app.utils.clock import israel_today
+from app.constants import SIGNUP_ACTIVE_STATUSES
 
 # MEH-3022: nothing grows without bound. Twelve upcoming dates covers three
 # months of a weekly workshop (Airbnb lets a host schedule further, but a
@@ -239,7 +240,7 @@ def _people(db: Session, ex: Experience) -> dict[Key, int]:
         )
         .filter(
             Registration.experience_id == ex.id,
-            Registration.status.in_(("registered", "waitlisted")),
+            Registration.status.in_(SIGNUP_ACTIVE_STATUSES),
             Registration.session_date.isnot(None),
         )
         .group_by(Registration.session_date, Registration.session_time)
@@ -382,7 +383,7 @@ def adopt_undated(
         db.query(Registration)
         .filter(
             Registration.experience_id == ex.id,
-            Registration.status.in_(("registered", "waitlisted")),
+            Registration.status.in_(SIGNUP_ACTIVE_STATUSES),
             Registration.session_date.is_(None),
         )
         .with_for_update()

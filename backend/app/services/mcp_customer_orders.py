@@ -44,6 +44,8 @@ from sqlalchemy.orm import Session
 from app.api_errors import detail_code
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.models.product_orders import ProductOrder
+from app.models.models import Producer
+from app.services.kashrut_claim_words import public_item_name
 from app.services.mcp_owner_orders import line_options
 from app.schemas.product_order_buy import ORDER_NOTE_MAX, OrderCreateIn, OrderQuoteIn
 from app.services import mcp_confirm_token as confirm_token
@@ -76,6 +78,7 @@ from app.services.product_order_create import (
     create_order,
 )
 from app.services.product_order_copy import order_item_text
+from app.services.product_order_paid import to_pay_agorot
 from app.services.product_order_quote import quote_order
 from app.services.product_order_state import Actor
 from app.services.product_order_views import (
@@ -115,7 +118,7 @@ _CONFIRM_KEYS = frozenset({"confirm", "confirm_token"})
 # MEH-4620: her «ההזמנות שלי» words for each status (he.json
 # my_orders.status; tests/test_meh4620_customer_mcp.py keeps them equal).
 STATUS_HE = {
-    "pending": "מחכה לאישור",
+    "pending": "מחכה לאישור בית העסק",
     "change_proposed": "בית העסק מציע שינוי",
     "confirmed": "אושרה",
     "ready": "מוכנה",
@@ -147,9 +150,7 @@ def _order_out(
     each `view` from buyer_views (MEH-4126)."""
     if view is None:
         view = buyer_view(db, order)
-    total = view["final_total_agorot"]
-    if total is None:
-        total = view["estimated_total_agorot"]
+    total, fee = to_pay_agorot(order), int(order.delivery_fee_agorot or 0)
     proposal = view.get("proposal")
     return {
         "id": str(order.id),
@@ -199,12 +200,17 @@ def _order_out(
         else {
             "slot_start": _iso_time(proposal["slot_start"]),
             "slot_end": _iso_time(proposal["slot_end"]),
-            "total": _shekels(proposal["total_agorot"]),
-            "total_agorot": proposal["total_agorot"],
+            **_offered_total(proposal["total_agorot"], fee),
             "note": proposal["note"],
         },
         "orders_url": site_url(_MY_ORDERS),
     }
+
+
+def _offered_total(goods: int | None, fee: int) -> dict[str, Any]:
+    """The change's new sum with the delivery, as her order page adds it up."""
+    total = None if goods is None else int(goods) + fee
+    return {"total": _shekels(total), "total_agorot": total}
 
 
 def _her_order_id(arguments: dict[str, Any]) -> uuid.UUID:
@@ -464,11 +470,13 @@ def _checked_cart(ctx: Any, cart: dict[str, Any]) -> Checked:
         ) from None
 
 
-def _preview_lines(checked: Checked) -> list[dict[str, Any]]:
+def _preview_lines(checked: Checked, seller: Any = None) -> list[dict[str, Any]]:
     return [
         {
-            "text": order_item_text(line),
-            "name": line.name,
+            "text": order_item_text(line, seller=seller),
+            "name": line.name
+            if seller is None  # the owner's own preview
+            else public_item_name(seller, line.name),  # MEH-2572
             "variant": line.variant_name,
             "options": line_options(line.options),
             "qty": line.qty,
@@ -494,7 +502,9 @@ def _send_preview(ctx: Any, cart: dict[str, Any]) -> dict[str, Any]:
         "slot_end": _iso_time(checked.slot_end),
         "time_coordinated": checked.time_coordinated,
         "place": checked.place_label,
-        "items": _preview_lines(checked),
+        "items": _preview_lines(
+            checked, ctx.db.get(Producer, uuid.UUID(cart["producer_id"]))
+        ),
         "customer_name": ctx.session.user.name,
         "goods_ils": quote.subtotal_agorot / 100,
         "goods_agorot": quote.subtotal_agorot,
@@ -822,8 +832,8 @@ ORDER_TOOLS: list[dict[str, Any]] = [
         "name": "send_order",
         "title": "Send an order",
         "description": (
-            "Send an order to a business in her name, to be approved by the "
-            "business. Take product, variant and option ids, a slot and its "
+            "Send an order to a business in her name. Some businesses confirm "
+            "at once, others approve each order. Take product, variant and option ids, a slot and its "
             "pickup_location_id or delivery_zone from get_order_menu. First "
             "call without confirm: it sends nothing and returns a preview and "
             "a confirm_token. Show her the preview; only after she agrees, "

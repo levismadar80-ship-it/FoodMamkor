@@ -11,7 +11,7 @@
  * Related:  lib/quick-answers.js hasDeliverySection, lib/hours.js
  * History:  MEH-4467 (creation: the shorter business page, Sapir 23/12)
  */
-import { isOnVacation, isOpeningSoon } from "@/lib/availability";
+import { isOnVacation, isOpeningSoon, visitsByArrangement } from "@/lib/availability";
 import { extraHoursOf } from "@/lib/extra-hours";
 import { parseHours, readsWholeWeek, resolveStoreHours } from "@/lib/hours";
 import { listFormat } from "@/lib/intl-cache";
@@ -24,7 +24,7 @@ import {
   normalizeDayEntries,
 } from "@/lib/order-window-status";
 import { coordsNavLinks } from "@/lib/nav-links";
-import { pickupPointsOf, primaryPoint } from "@/lib/producer-points";
+import { pickupPointsOf, primaryPoint, sharedTownOf } from "@/lib/producer-points";
 import { hasDeliverySection, hasPartnerStores } from "@/lib/quick-answers";
 import { humanTime } from "@/lib/time-format";
 
@@ -158,11 +158,10 @@ function pickupSummary(producer, t, cityLabel) {
   const points = pickupPointsOf(producer);
   const free = t("group_buys.delivery.free");
   if (points.length === 0) return free;
-  const cities = [...new Set(points.map((/** @type {any} */ p) => p.city).filter(Boolean))];
-  const oneCity = cities.length === 1 && points.every((/** @type {any} */ p) => p.city);
-  if (points.length === 1) return oneCity ? `${free} · ${cityLabel(cities[0])}` : free;
-  const where = oneCity
-    ? t("producer.detail.info.points_in", { count: points.length, city: cityLabel(cities[0]) })
+  if (points.length === 1) return points[0].city ? `${free} · ${cityLabel(points[0].city)}` : free;
+  const town = sharedTownOf(points);
+  const where = town
+    ? t("producer.detail.info.points_in", { count: points.length, city: cityLabel(town) })
     : t("producer.detail.info.points", { count: points.length });
   return `${free} · ${where}`;
 }
@@ -189,9 +188,6 @@ export function pickupHasDetails(producer) {
 /** @param {{ open: string, close: string }[]} ranges */
 const todaysRangesText = (ranges) =>
   ranges.map((r) => `${humanTime(r.open)}–${humanTime(r.close)}`).join(", ");
-
-/** @param {any} producer */
-const visitsByArrangement = (producer) => Boolean(producer.by_arrangement) && producer.has_physical_location !== false;
 
 /**
  * Today's visiting hours, out of the store's own hours text.
@@ -251,7 +247,8 @@ export function infoRowSummary(key, producer, { t, now, cityLabel = (city) => ci
 /**
  * The part of that line the open details do not say themselves. A row is open
  * after a tap, and always from lg, so what is in both would stand twice on one
- * screen: «לכל הארץ», the one town, and the pickup places are in the details;
+ * screen: «לכל הארץ», the one town, and the pickup places are in the details
+ * (the one town of several points is not: the rows leave it to this line);
  * the number of towns, the price of pickup and today's hours are not.
  * @param {InfoRowKey} key @param {any} producer
  * @param {{ t: Translate, now: Date, cityLabel?: CityLabel }} context
@@ -259,7 +256,7 @@ export function infoRowSummary(key, producer, { t, now, cityLabel = (city) => ci
  */
 export function infoRowOpenSummary(key, producer, context) {
   if (key === "delivery") return !producer.delivery_nationwide && townsOf(producer).length > 1 ? infoRowSummary(key, producer, context) : null;
-  if (key === "pickup" && pickupHasDetails(producer)) return context.t("group_buys.delivery.free");
+  if (key === "pickup" && pickupHasDetails(producer) && !sharedTownOf(pickupPointsOf(producer))) return context.t("group_buys.delivery.free");
   // MEH-4467: «ביקור בתיאום מראש» titles the hours right below.
   if (key === "hours" && resolveStoreHours(producer) && visitsByArrangement(producer)) return null;
   return infoRowSummary(key, producer, context);

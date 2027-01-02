@@ -69,6 +69,7 @@ vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/producers",
 }));
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowsDownUp: () => null, // MEH-4821: «מיון» (ui/SortSelect.jsx)
   Info: () => null, // the ⓘ beside an option that has an explanation (FilterOption.jsx)
   ShoppingBagOpen: () => null, // MEH-3080: the surprise-bag sign (SearchOffers.jsx)
   // MEH-2827 PR 4: the «המליצו על בית עסק» links in the empty states.
@@ -123,7 +124,7 @@ vi.mock("@phosphor-icons/react", () => ({
   DropSlash: (p) => <span {...p} />,
   FlowerTulip: (p) => <span {...p} />,
 }));
-vi.mock("@/components/CategoryIcons", () => {
+vi.mock("@/components/icons/CategoryIcons", () => {
   const Glyph = (p) => <span {...p} />;
   return {
     CATEGORY_GLYPHS: {},
@@ -254,7 +255,7 @@ describe("MEH-1862 — attribute axes move into the sheet", () => {
     await openSheet();
     const panel = within(screen.getByRole("dialog"));
     expect(panel.queryByRole("combobox")).toBeNull();
-    const dates = panel.getByTestId("order-date");
+    const dates = panel.getByTestId("order-date-row");
     expect(dates.compareDocumentPosition(screen.getByTestId("chip-kosher")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -541,7 +542,7 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     expect(stack).not.toContainElement(toolbar);
     expect(stack).toContainElement(screen.getByTestId("producers-filter-bar"));
     expect(toolbar).not.toContainElement(screen.getByTestId("producers-map-link"));
-    expect(toolbar).toContainElement(screen.getByTestId("producers-sort"));
+    expect(screen.getByTestId("producers-control-line")).toContainElement(screen.getByTestId("producers-sort"));
     expect(screen.queryByTestId("producers-clear-all")).not.toBeInTheDocument();
     expect(screen.queryByTestId("producers-active-refinements")).not.toBeInTheDocument();
   });

@@ -9,6 +9,7 @@ import he from "../messages/he.json";
 import api from "@/lib/api";
 import { TAGLINE_MAX } from "@/lib/business-text-limits";
 import { hasLongDash, replaceLongDashes } from "@/lib/long-dash";
+import cases from "../../tests/fixtures/long_dash_cases.json";
 import { DescriptionCard } from "@/app/[locale]/producer/dashboard/edit/cards";
 
 vi.mock("@/i18n/navigation", () => ({ Link: ({ children }) => <span>{children}</span> }));
@@ -31,6 +32,11 @@ const offers = () => screen.queryAllByRole("button", { name: D.dash_offer_cta })
 beforeEach(() => vi.clearAllMocks());
 
 describe("lib/long-dash", () => {
+  // The server cleans the model's text by the same rules and runs the same cases.
+  it.each(cases)("$text, as on the server", ({ text, clean }) => {
+    expect(replaceLongDashes(text)).toBe(clean);
+  });
+
   it.each([
     [`דבש ${DASH} מהכוורת`, "דבש, מהכוורת"],
     [`דבש${DASH}מהכוורת`, "דבש, מהכוורת"],

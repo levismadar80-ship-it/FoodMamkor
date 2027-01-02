@@ -11,7 +11,7 @@ import Heading from "@/components/ui/Heading";
 import ConsentSubmit from "./ConsentSubmit";
 import ReferralSourceField from "./ReferralSourceField";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { CROSS_STEP_REQUIRED, STEP } from "../registerProducerShared";
+import { CROSS_STEP_REQUIRED, STEP } from "@/lib/register-producer-shared";
 
 /** @param {Record<string, any>} props */
 export default function CategoryStep({ agreedToTerms, declarationConfirmed, error, farmerConfirmed, farmerDeclarationRequired, handleSubmit, loading, setAgreedToTerms, setDeclarationConfirmed, setFarmerConfirmed, socialConsentBox, categories, categoriesFailed, fieldErrors, form, loadCategories, numberedTitle, runRequiredGate, set, setAndSave, setError, setShowCategoryModal, setStep, setStepError, t, toggleCategory }) {

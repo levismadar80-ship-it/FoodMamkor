@@ -21,7 +21,8 @@ vi.mock("@/i18n/navigation", () => ({
     <a href={typeof href === "string" ? href : "#"} {...rest}>{children}</a>
   ),
 }));
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()),
   InstagramLogo: () => <span />,
   FacebookLogo: () => <span />,
   TiktokLogo: () => <span />,

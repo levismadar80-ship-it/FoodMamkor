@@ -156,11 +156,10 @@ def test_a_new_event_starts_at_zero_every_week(client, db):
 
 
 def test_the_owner_email_counts_the_outside_signups(client, db, monkeypatch):
-    import app.routers.registrations as r
 
     seen = []
     monkeypatch.setattr(
-        r, "OwnerNewEmail", lambda **kw: seen.append(kw["spots_left"]) or kw
+        "app.services.signup_writes.OwnerNewEmail", lambda **kw: seen.append(kw["spots_left"]) or kw
     )
     owner, ev = _setup(db, max_participants=5)
     _put(client, owner, ev, participants_count=2)

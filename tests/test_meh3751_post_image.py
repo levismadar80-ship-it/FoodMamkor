@@ -10,7 +10,8 @@ import base64
 import uuid
 from types import SimpleNamespace
 
-from app.routers import form_fill, menu_import
+from app.routers import form_fill
+from app.services import menu_upload
 from app.services import form_filler
 from tests.conftest import auth_header, make_producer, make_user
 
@@ -107,7 +108,7 @@ def test_a_file_that_is_not_an_image_or_pdf_is_refused_by_its_bytes(
 
 def test_a_file_over_the_cap_is_refused(client, db, monkeypatch):
     sent = _fake_client(monkeypatch)
-    big = PNG + b"\x00" * menu_import.MAX_FILE_BYTES
+    big = PNG + b"\x00" * menu_upload.MAX_FILE_BYTES
     r = client.post(OWNER_URL, files=_file(big), headers=auth_header(_owner(db)))
     assert r.status_code == 413, r.text
     assert sent == {}

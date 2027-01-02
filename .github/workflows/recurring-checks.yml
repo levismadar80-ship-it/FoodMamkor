@@ -11,7 +11,7 @@ name: Recurring checks
 
 on:
   schedule:
-    - cron: "40 4 * * 1"       # weekly maintenance + traffic report reminder + checks tracker + pictures of our screens, Monday 06:40 Israel (winter)
+    - cron: "40 4 * * 1"       # weekly maintenance + traffic report reminder + checks tracker + slow tests + pictures of our screens, Monday 06:40 Israel (winter)
     - cron: "23 6 1 * *"       # monthly: MCP version + reminder issue
     - cron: "23 7 2 1,4,7,10 *" # quarterly reminder issue
     - cron: "13 8 * * 0"       # AI golden set on staging, Sunday 10:13 Israel (winter)
@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: "weekly | checks_tracker | traffic_report | site_pictures | monthly | quarterly | ai_golden | staging_data | mutation | ready_not_queued | api_fuzz | passive_scan | similar_code"
+        description: "weekly | checks_tracker | traffic_report | site_pictures | monthly | quarterly | ai_golden | staging_data | mutation | ready_not_queued | api_fuzz | passive_scan | similar_code | slow_tests"
         required: true
         default: weekly
 
@@ -222,6 +222,33 @@ jobs:
             const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
             if (existing) await github.rest.issues.update({ owner, repo, issue_number: existing.number, body });
             else await github.rest.issues.create({ owner, repo, title, body });
+
+  # MEH-4467 (Sapir 31/12): a test that takes more than half of its time limit
+  # gets a Linear card, before it times out on a slow runner. It reads the logs
+  # of runs that already happened, so it runs no test itself.
+  slow_tests:
+    permissions:
+      contents: read
+      actions: read
+    name: Tests close to their time limit
+    if: github.event.schedule == '40 4 * * 1' || inputs.job == 'slow_tests'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the last runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ops/slow_tests.py "$RUNNER_TEMP/slow.json"
+      - name: Open or update the cards
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          LINEAR_TEAM_ID: 58671ff4-d808-45a2-a09c-ccbd4a151cee
+          MAX_NEW: "15" # five tests, five jobs, and room for stopped schedules
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/ci/flaky-to-linear.mjs --entries "$RUNNER_TEMP/slow.json"
 
   # MEH-4733: the report needs judgement, so the clock only reminds. One open
   # issue: an unanswered week adds a comment. No figures here, the repo is public.

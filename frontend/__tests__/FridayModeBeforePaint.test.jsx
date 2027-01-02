@@ -13,10 +13,10 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { PREHYDRATION_FLAGS_SCRIPT } from "@/lib/prehydration-flags-inline";
-import { isFridayMode } from "@/lib/friday-mode";
+import { isFridayMode, FRIDAY_OVERRIDE_SCRIPT } from "@/lib/friday-mode";
 
 const html = document.documentElement;
-const runScript = () => new Function(PREHYDRATION_FLAGS_SCRIPT)();
+const runScript = (script = PREHYDRATION_FLAGS_SCRIPT) => new Function(script)();
 
 /** A UTC instant for a wall-clock time in Israel (winter, UTC+2) in 2026. */
 const israelHour = (isoDate, hour, minute = 30, offset = "+02:00") =>
@@ -24,6 +24,7 @@ const israelHour = (isoDate, hour, minute = 30, offset = "+02:00") =>
 
 beforeEach(() => {
   localStorage.clear();
+  delete window.__mehFridayOverride;
   html.removeAttribute("data-friday-mode");
 });
 afterEach(() => vi.useRealTimers());
@@ -69,9 +70,31 @@ describe("data-friday-mode on <html> matches isFridayMode()", () => {
   it("the override flags it outside the window too", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(israelHour("2026-11-25", 10));
-    localStorage.setItem("friday_mode_override", "1");
+    window.__mehFridayOverride = true;
     runScript();
     expect(html.hasAttribute("data-friday-mode")).toBe(true);
     expect(isFridayMode()).toBe(true);
+  });
+});
+
+// MEH-3455: the override is the admin's switch for every visitor. It used to
+// be a localStorage key that only the admin's own browser had.
+describe("the admin's override reaches a fresh browser", () => {
+  afterEach(() => { delete window.__mehFridayOverride; });
+
+  it("the home page's script turns it on with empty localStorage", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(israelHour("2026-11-25", 10)); // Wednesday, outside the window
+    expect(isFridayMode()).toBe(false);
+    runScript(FRIDAY_OVERRIDE_SCRIPT);
+    expect([isFridayMode(), html.hasAttribute("data-friday-mode")]).toEqual([true, true]);
+  });
+
+  it("an old localStorage key from the admin's browser no longer turns it on", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(israelHour("2026-11-25", 10));
+    localStorage.setItem("friday_mode_override", "1");
+    runScript();
+    expect([isFridayMode(), html.hasAttribute("data-friday-mode")]).toEqual([false, false]);
   });
 });

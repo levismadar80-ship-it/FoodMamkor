@@ -14,10 +14,10 @@ History:  MEH-3086 (creation, inside producer_name_check). MEH-3865: moved
           key as the name check.
 """
 
+from app.utils.text_marks import INVISIBLE
+
 # Quote marks people type differently for the same name: «ג׳חנון» / «ג'חנון».
 QUOTES = "\"'`״׳“”‘’"
-# Invisible characters a pasted name carries: bidi marks and zero-width.
-INVISIBLE = "‎‏​‌‍﻿‪‫‬‭‮"
 # Spaces Postgres' `\s` does not match but Python's str.split() does.
 ODD_SPACES = " \u0085   　"
 # translate(): each ODD_SPACES char -> a plain space; the rest -> dropped.

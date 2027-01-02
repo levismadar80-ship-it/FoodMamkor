@@ -83,7 +83,7 @@ describe("HandoverChooser — many options", () => {
     expect(screen.getByTestId("handover-dialog")).toBeInTheDocument();
     expect(screen.getByText("מאיפה נוח לכם לאסוף?")).toBeInTheDocument();
     const rows = screen.getAllByTestId("handover-option").map((r) => r.textContent);
-    expect(rows).toEqual(["איסוף: גבעת עדהיום חמישי 26.11", "איסוף: החקלאים באיםיום שלישי 1.12"]);
+    expect(rows).toEqual(["גבעת עדהיום חמישי 26.11", "החקלאים באיםיום שלישי 1.12"]);
   });
 
   it("a row opens WhatsApp naming that point and date", () => {
@@ -156,7 +156,7 @@ describe("HandoverChooser — edge rows", () => {
     const p = { ...base, availability_state: "on_vacation", locations: [point("a", "א", ["שלישי"]), point("b", "ב", ["חמישי"])] };
     render(<PrimaryContactButton askHandover producer={p} />);
     fireEvent.click(screen.getByTestId("primary-contact-button"));
-    expect(screen.getAllByTestId("handover-option").map((r) => r.textContent)).toEqual(["איסוף: א", "איסוף: ב"]);
+    expect(screen.getAllByTestId("handover-option").map((r) => r.textContent)).toEqual(["א", "ב"]);
     fireEvent.click(screen.getAllByTestId("handover-option")[0]);
     expect(assigned()).toContain("אשמח להזמין לאיסוף ב״א״. מה אפשר להזמין?");
   });

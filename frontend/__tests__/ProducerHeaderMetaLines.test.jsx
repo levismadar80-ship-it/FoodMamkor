@@ -26,6 +26,8 @@ vi.mock("next-intl", async () => {
   };
 });
 vi.mock("@/i18n/navigation", () => ({
+  // The business row prefetches on intent (BusinessLink → useRouter).
+  useRouter: () => ({ prefetch: () => {} }),
   Link: ({ href, children, ...rest }) => (
     <a href={href} {...rest}>
       {children}
@@ -218,7 +220,7 @@ describe("ProducerHeader status line + tags row (MEH-2592)", () => {
     render(<ProducerHeader producer={windowed} primaryCategory={category} hasImages />);
     const statusLine = screen.getByTestId("producer-header-status-line");
     const status = within(statusLine).getByTestId("status-open");
-    expect(status.className).toMatch(/text-primary/);
+    expect(statusLine.className).toMatch(/text-primary/);
     expect(statusLine.textContent).toBe(status.textContent);
     expect(statusLine.textContent).toBe("producer.detail.header.status.orders_open");
   });
@@ -264,9 +266,9 @@ describe("ProducerHeader status line + tags row (MEH-2592)", () => {
       />,
     );
     const row = screen.getByTestId("producer-header-tags");
-    const kosher = within(row).getByText("producer.detail.header.attr.kosher");
+    expect(within(row).getByText("producer.detail.header.attr.kosher")).toBeTruthy();
     expect(row.children).toHaveLength(2);
-    expect(kosher.className).toMatch(/\brounded-full\b/);
+    expect(row.innerHTML).toMatch(/<p class="[^"]*\brounded-full\b/);
   });
 
   it("the gluten sentence stays plain text BELOW the status, never a tag", () => {
@@ -331,19 +333,19 @@ describe("ProducerHeader kosher fallback line — expiry gate (MEH-2518)", () =>
   });
 });
 
-// MEH-2596: the status renders as a tinted tag, and the grey state uses the
-// darker fg-muted inside it (muted is 4.33:1 on its own 10% tint).
-describe("ProducerHeader status tag (MEH-2596)", () => {
+// MEH-4821 (Sapir 1/1/2027): the status is a fact line like the others, with a
+// clock and its tone as the text colour; the tinted tag (MEH-2596) is gone.
+describe("ProducerHeader status line, its tone", () => {
   freezeInsideWindow();
 
-  it("open until a time: a tinted tag in primary", () => {
+  it("open until a time: primary text, no tinted tag", () => {
     render(<ProducerHeader producer={windowed} primaryCategory={category} hasImages />);
-    const tag = screen.getByTestId("status-open");
-    expect(tag.className).toContain("bg-[color-mix(in_srgb,currentColor_10%,transparent)]");
-    expect(tag.className).toMatch(/\btext-primary\b/);
+    const line = screen.getByTestId("producer-header-status-line");
+    expect(line.outerHTML).not.toContain("color-mix");
+    expect(line.className).toMatch(/\btext-primary\b/);
   });
 
-  it("MEH-2759: full_this_week no longer greys the tag — it reads as open", () => {
+  it("MEH-2759: full_this_week no longer greys the line — it reads as open", () => {
     render(
       <ProducerHeader
         producer={{ ...windowed, availability_state: "full_this_week" }}
@@ -355,11 +357,12 @@ describe("ProducerHeader status tag (MEH-2596)", () => {
     expect(screen.getByTestId("status-open")).toBeInTheDocument();
   });
 
-  it("vacation: the tag keeps gold-deep (4.90:1 on its tint)", () => {
+  it("vacation: the line keeps gold-deep, no tinted tag", () => {
     render(<ProducerHeader producer={baseProducer} isVacation primaryCategory={category} hasImages />);
-    const tag = screen.getByTestId("status-vacation");
-    expect(tag.className).toContain("bg-[color-mix(in_srgb,currentColor_10%,transparent)]");
-    expect(tag.className).toMatch(/\btext-gold-deep\b/);
+    const line = screen.getByTestId("producer-header-status-line");
+    expect(within(line).getByTestId("status-vacation")).toBeInTheDocument();
+    expect(line.outerHTML).not.toContain("color-mix");
+    expect(line.className).toMatch(/\btext-gold-deep\b/);
   });
 });
 

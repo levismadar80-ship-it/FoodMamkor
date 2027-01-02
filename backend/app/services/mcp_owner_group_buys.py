@@ -44,6 +44,7 @@ from app.services.mcp_owner_page_writes import _http_message
 from app.services.mcp_owner_page_writes import _page_preview, _page_token_ok
 from app.services.mcp_owner_page_writes import _page_validated, _require_write, _stale
 from app.services.producer_me_writes import _lock_producer_updates
+from app.constants import GROUP_BUY_LIVE_STATUSES
 
 _GROUP_BUYS_URL = "producer/dashboard/group-buys"
 _SHOWN = (
@@ -195,7 +196,7 @@ def tool_create_group_buy(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
             db.query(GroupBuy)
             .filter(
                 GroupBuy.producer_id == producer.id,
-                GroupBuy.status.in_(("open", "funded")),
+                GroupBuy.status.in_(GROUP_BUY_LIVE_STATUSES),
             )
             .count()
         )
@@ -219,7 +220,8 @@ def tool_create_group_buy(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         note = kept_note(args, after)
         preview["note"] = (f"{note} " if note else "") + (
             "Once people join, the terms cannot change; she can only cancel "
-            "it, and they are told and refunded."
+            "it, and they are emailed. Mehamakor holds no money: if anyone "
+            "already paid, she returns it to them directly."
         )
         return preview
     # Two confirms with one token must not both pass the check before either
@@ -243,8 +245,8 @@ def tool_create_group_buy(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
 
 _ACTIONS = {
     "cancelled": (
-        "Cancel the group buy «{title}» ({n} joined; each is emailed, and "
-        "anyone who paid is refunded)"
+        "Cancel the group buy «{title}» ({n} joined; each is emailed. "
+        "Mehamakor holds no money: you return it to anyone who already paid)"
     ),
     "fulfilled": "Mark the group buy «{title}» as handed over ({n} joined)",
 }
@@ -384,7 +386,8 @@ GROUP_BUY_TOOLS: list[dict[str, Any]] = [
         "title": "Cancel a group buy or mark it handed over",
         "description": (
             "cancelled: cancel an open or funded group buy; everyone who joined "
-            "is emailed, and anyone who paid is refunded. fulfilled: a funded "
+            "is emailed. Mehamakor holds no money: the business itself returns "
+            "it to anyone who already paid. fulfilled: a funded "
             "group buy was handed over. group_buy_id from list_my_group_buys. "
             "Preview first, then confirm."
         ),

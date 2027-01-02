@@ -117,6 +117,7 @@ vi.mock("@phosphor-icons/react", () => {
     Storefront: stub("Storefront"), SignIn: stub("SignIn"), SignOut: stub("SignOut"),
     ArrowUpLeft: stub("ArrowUpLeft"), Gauge: stub("Gauge"),
     Lock: stub("Lock"), // MEH-2070 — the AccountSheet admin row.
+    CaretLeft: stub("CaretLeft"), // the assistant row's arrow
     X: stub("X"), // MEH-3271 — the AccountSheet visible close.
     UsersThree: stub("UsersThree"), // MEH-3609 «הקבוצות שלי»
     Receipt: stub("Receipt"), // MEH-4315 — imported by the shared account-menu icon map

@@ -323,7 +323,8 @@ def test_a_sign_up_during_a_cancel_gets_the_place(client, db):
 
     from sqlalchemy.orm import sessionmaker
 
-    from app.routers.registrations import _by_token, sign_up_for_event
+    from app.routers.registrations import _by_token
+    from app.services.signup_writes import sign_up_for_event
     from app.schemas.schemas import RegistrationCreate
     from app.services.registration_cancel import cancel_signup
 

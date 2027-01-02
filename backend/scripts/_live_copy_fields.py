@@ -124,7 +124,14 @@ LEFT_OUT: dict[str, frozenset[str]] = {
     # A sale and a price for a quantity are the owner's offers: they end, and the
     # answer shows them worked out, not as she typed them.
     "ProductOut": frozenset(
-        {"source_producer", "packaging_stamp", "sale", "multi_buy", "qty_discounts"}
+        {
+            "source_producer",
+            "packaging_stamp",
+            "sale",
+            "multi_buy",
+            "qty_discounts",
+            "sold_out",  # worked out from the stock on every read
+        }
     ),
     "DeliveryAreaOut": frozenset({"id", "upcoming"}),
     "ProducerLocationOut": frozenset({"pickup_group_url", "upcoming"}),

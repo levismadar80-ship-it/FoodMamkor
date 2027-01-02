@@ -26,9 +26,7 @@ import { keepTabInside } from "@/lib/tab-stops";
 import { watchInReach } from "@/lib/watch-in-reach";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { X } from "@phosphor-icons/react";
-import IconButton from "@/components/ui/IconButton";
-import Heading from "@/components/ui/Heading";
+import WindowHead from "@/components/ui/WindowHead";
 import useBackCloses from "@/lib/use-back-closes";
 import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
 
@@ -176,20 +174,8 @@ export function RegistrationSheet({ title, closeLabel, onClose, children }) {
       data-testid="registration-sheet"
       data-clarity-mask="true"
     >
-      <div className="relative border-b border-border px-4 py-2 shrink-0" style={{ paddingTop: "max(env(safe-area-inset-top, 0px), 8px)" }}>
-        {/* × at the inline END + the heading reserves its width (rtl.md, MEH-2038). */}
-        <Heading level={2} size={4} id="registration-sheet-title" className="pe-12 min-h-touch flex items-center">
-          {title}
-        </Heading>
-        <IconButton
-          type="button"
-          onClick={onClose}
-          label={closeLabel}
-          className="absolute bottom-2 end-2 w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-background focus-ring"
-          data-testid="registration-sheet-close"
-        >
-          <X size={24} aria-hidden="true" />
-        </IconButton>
+      <div className="border-b border-border px-4 pb-2 shrink-0" style={{ paddingTop: "max(env(safe-area-inset-top, 0px), 8px)" }}>
+        <WindowHead id="registration-sheet-title" title={title} onClose={onClose} closeLabel={closeLabel} closeTestId="registration-sheet-close" className="py-2" />
       </div>
       <div className="flex-1 overflow-y-auto px-4 pt-4 space-y-3" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 24px)" }}>
         {children}

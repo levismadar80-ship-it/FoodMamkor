@@ -52,18 +52,16 @@ def _mock_moderation(monkeypatch, status="FLAGGED"):
     # MEH-4150: a real APPROVED now auto-publishes and never reaches the
     # admin queue, so the queue-notification tests run on FLAGGED (pending).
     result = {"status": status, "reason": None, "suggestion": None}
-    import app.routers.producer_recipes as router_mod
     import app.services.producer_recipe_moderation as svc_mod
 
     monkeypatch.setattr(svc_mod, "validate_producer_recipe", lambda _: result)
-    monkeypatch.setattr(router_mod, "validate_producer_recipe", lambda _: result)
+    monkeypatch.setattr("app.services.recipe_writes.validate_producer_recipe", lambda _: result)
 
 
 def _capture_notify(monkeypatch):
-    import app.routers.producer_recipes as router_mod
 
     mock = MagicMock()
-    monkeypatch.setattr(router_mod, "notify_admin_new_recipe", mock)
+    monkeypatch.setattr("app.services.recipe_writes.notify_admin_new_recipe", mock)
     return mock
 
 
@@ -167,11 +165,9 @@ class TestCreateFiresNotification:
         _mock_moderation(monkeypatch)
         _, owner = _producer_user(db)
 
-        import app.routers.producer_recipes as router_mod
 
         monkeypatch.setattr(
-            router_mod,
-            "notify_admin_new_recipe",
+            "app.services.recipe_writes.notify_admin_new_recipe",
             MagicMock(side_effect=RuntimeError("channel down")),
         )
         try:

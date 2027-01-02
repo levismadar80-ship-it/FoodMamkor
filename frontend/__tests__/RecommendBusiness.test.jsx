@@ -45,7 +45,7 @@ vi.mock("next-intl", () => {
     "recommend.field_contact_label": "אינסטגרם, טלפון או אתר",
     "recommend.field_contact_hint": "מספיק אחד, כדי שנוכל לפנות אליהם",
     "recommend.field_instagram_label": "אינסטגרם",
-    "recommend.field_phone_label": "טלפון",
+    "forms.phone_label": "טלפון",
     "recommend.field_website_label": "אתר",
     "recommend.field_reason_label": "מה מיוחד שם? (לא חובה)",
     "recommend.field_suggester_name_label": "השם שלכם (לא חובה)",

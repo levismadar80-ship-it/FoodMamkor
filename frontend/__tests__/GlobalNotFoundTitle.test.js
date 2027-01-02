@@ -57,6 +57,8 @@ describe("MEH-4605 — the global 404's title", () => {
   });
 });
 
+// The whole <head> runs, as in a browser: whichever script sets the language,
+// and however it is written, the answer is what is checked.
 describe("404 locale before hydration", () => {
   it.each([
     ["/en", "en"],
@@ -68,9 +70,8 @@ describe("404 locale before hydration", () => {
     const { default: Page } = await load();
     const html = Page();
     const head = html.props.children[0];
-    const script = head.props.children.find((child) => child.props["data-directions"]);
     const dom = new JSDOM(
-      `<html lang="${html.props.lang}" dir="${html.props.dir}"><head>${renderToStaticMarkup(script)}</head></html>`,
+      `<html lang="${html.props.lang}" dir="${html.props.dir}">${renderToStaticMarkup(head)}</html>`,
       { url: `https://example.org${pathname}`, runScripts: "dangerously" },
     );
     const root = dom.window.document.documentElement;

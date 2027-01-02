@@ -10,7 +10,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import PlaceFeaturesLine, { pageFeatures } from "@/components/public/PlaceFeaturesLine";
-import PlaceFeaturesField, { PLACE_FEATURES } from "@/app/[locale]/producer/dashboard/edit/PlaceFeaturesField";
+import PlaceFeaturesField, { PLACE_FEATURES } from "@/components/dashboard/edit/PlaceFeaturesField";
 
 const wrap = (ui) => render(<NextIntlClientProvider locale="he" messages={he}>{ui}</NextIntlClientProvider>);
 const loc = (over = {}) => ({ kind: "branch", precision: "exact", is_primary: true, place_features: [], ...over });

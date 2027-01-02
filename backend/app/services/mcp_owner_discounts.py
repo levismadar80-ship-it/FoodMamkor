@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session
 from app.models import Product
 from app.schemas.product_sale import MultiBuyIn, ProductSaleIn, QtyDiscountIn
 from app.services import product_multi_buy, product_sale
+from app.models import product_prices
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_page import _product_view, discount_view
 from app.services.mcp_owner_page_writes import _CONFIRM, _WRITE, _apply
@@ -136,7 +137,7 @@ _CHANGES: dict[str, Callable[[dict[str, Any]], _Change]] = {
 
 def _kind_now(product: Product) -> str | None:
     """Which kind of discount the product holds, one paused or stale included."""
-    if product_sale.sale_running(product):
+    if product_prices.sale_running(product):
         return "sale"
     if product.multi_buy_qty is not None:
         return "set"
