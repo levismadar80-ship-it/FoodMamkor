@@ -301,7 +301,7 @@ function installStateChecks(pinned: () => string[], dupes: () => string[], bigTe
     whenStill();
   };
   // A sheet that is still sliding in is past the edge for a moment.
-  const moving = (): boolean => document.getAnimations().some((a) => a.playState === "running" && a.effect?.getTiming().iterations !== Infinity);
+  const moving = (): boolean => document.getAnimations().some((a) => a.timeline === document.timeline && a.playState === "running" && a.effect?.getTiming().iterations !== Infinity);
   const whenStill = (): void => {
     if (moving()) window.setTimeout(whenStill, 100);
     else run([bigText]);
