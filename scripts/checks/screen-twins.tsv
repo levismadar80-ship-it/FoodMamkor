@@ -10,6 +10,7 @@ block	app/[locale]/admin/billing/page.js = app/[locale]/admin/group-buys/page.js
 block	app/[locale]/admin/producers/page.js = app/[locale]/admin/users/page.js	1	stood before the check
 block	app/[locale]/admin/settings/page.js = components/dashboard/edit/PaymentInfoEditor.jsx	3	stood before the check
 block	app/[locale]/events/[id]/EventDetailClient.jsx = app/[locale]/experiences/[id]/ExperienceDetailClient.jsx	1	stood before the check
+block	app/[locale]/help/HelpClient.jsx = components/OrderProblemHelp.jsx	1	two small lines under a button, each with its own sentences: the help page knows no order and no business
 block	app/[locale]/home/HomeHolidayShelf.jsx = app/[locale]/home/HomeProducersGrid.jsx	1	stood before the check
 block	app/[locale]/home/HomeHolidayShelf.jsx = components/ProducersFilterEmptyState.jsx	1	stood before the check
 block	app/[locale]/home/HomeProducersGrid.jsx = components/ProducersFilterEmptyState.jsx	1	stood before the check
