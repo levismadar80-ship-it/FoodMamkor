@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Button, Heading } from "@/components/ui";
 import Dialog from "@/components/ui/Dialog";
 import DialogFooter from "@/components/ui/DialogFooter";
+import { SheetHandle } from "@/components/ui/phone-sheet";
 import { useAskFirst } from "@/components/ui/use-ask-first";
 
 export default { title: "Dialog" };
@@ -21,6 +22,16 @@ export const LongForm = {
       {Array.from({ length: 30 }, (_, i) => <p key={i}>שורה {i + 1}</p>)}
       <DialogFooter><Button className="w-full">שליחה</Button></DialogFooter>
     </Dialog>
+  ),
+};
+
+/** The handle every phone window is pulled down by, on the sheet and over a picture. */
+export const Handles = {
+  render: () => (
+    <div data-ground="">
+      <SheetHandle drag={{}} until="always" className="py-3" />
+      <div className="bg-green-600"><SheetHandle drag={{}} until="always" over="picture" className="py-3" /></div>
+    </div>
   ),
 };
 

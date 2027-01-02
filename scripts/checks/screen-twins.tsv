@@ -52,7 +52,6 @@ block	components/ConnectedAiAppsCard.jsx = components/SocialConsentToggle.jsx	1	
 block	components/EventForm.jsx = components/ExperienceForm.jsx	1	stood before the check
 block	components/EventPlaceField.jsx = components/ExperienceForm.jsx	1	stood before the check
 block	components/ExperienceMoreFields.jsx = components/group-buy/GroupBuySafetyFields.jsx	1	stood before the check
-block	components/HandoverChooser.jsx = components/ImportWay.jsx	1	stood before the check
 block	components/HomepageMiniMap.jsx = components/HomepageMiniMapSkeleton.jsx	2	stood before the check
 block	components/MenuReviewRow.jsx = components/MenuRowAllergens.jsx	1	stood before the check
 block	components/ProducersClient.jsx = components/public/CustomRequestRow.jsx	1	stood before the check
@@ -67,7 +66,6 @@ block	components/admin/ProducerForm.jsx = components/dashboard/edit/cards/Delive
 block	components/dashboard/AvailabilityStatusCard.jsx = components/dashboard/OpeningDateField.jsx	1	stood before the check
 block	components/dashboard/CoverageCtaToggle.jsx = components/dashboard/options/OptionGroupsPanel.jsx	1	stood before the check
 block	components/dashboard/RescueDayHoursRows.jsx = components/dashboard/RescueRoutinePoints.jsx	1	stood before the check
-block	components/dashboard/RescueDisclosure.jsx = components/dashboard/RescueSettings.jsx	1	stood before the check
 block	components/dashboard/RescuePublishForm.jsx = components/dashboard/RescueRoutineEditor.jsx	1	stood before the check
 block	components/dashboard/edit/LocationHoursField.jsx = components/dashboard/edit/OrderWindowEditor.jsx	1	stood before the check
 block	components/dashboard/edit/PickupScheduleField.jsx = components/dashboard/edit/cards/DeliveryBulkDay.jsx	1	stood before the check
@@ -180,13 +178,14 @@ look	יצירת (default)	2	stood before the check
 look	יש (text)	3	stood before the check
 look	כל (box)	2	stood before the check
 look	כל (primary)	2	stood before the check
-look	כל (text)	5	stood before the check
+look	כל (text)	4	stood before the check
 look	כניסה (default)	2	stood before the check
 look	כניסה (text)	4	stood before the check
 look	כתבו (text)	3	stood before the check
 look	לא (text)	6	stood before the check
 look	לדלג (outlined)	2	stood before the check
 look	להגדרת (text)	2	stood before the check
+look	להוסיף (text)	2	the small one sits inside an order's row, the other opens a field of a form
 look	להוספת (text)	2	stood before the check
 look	להחזיר (text)	2	stood before the check
 look	להסיר (danger)	2	stood before the check
@@ -195,14 +194,13 @@ look	לכתוב (text)	3	stood before the check
 look	לעמוד (text)	3	stood before the check
 look	לפרטים (text)	2	stood before the check
 look	לקודי (text)	2	stood before the check
-look	לשאול (text)	2	stood before the check
 look	לשלוח (text)	2	stood before the check
 look	לשנות (text)	2	stood before the check
 look	לשעות (text)	2	stood before the check
 look	מה (text)	2	stood before the check
 look	מחיקה (text)	5	stood before the check
 look	מחיקת (text)	2	stood before the check
-look	מעבר (text)	3	stood before the check
+look	מעבר (text)	4	each leads to another place: the reviews, the pause, the business's management
 look	ניקוי (text)	5	four stood before the check; the one of the search list is 14px since the small-text fix, the home one still 12px
 look	נסו (default)	2	stood before the check
 look	נסו (outlined)	2	stood before the check
