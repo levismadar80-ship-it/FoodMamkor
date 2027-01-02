@@ -120,7 +120,8 @@ function PileCard({ depth, name, onRelease, children }) {
 const ROUND = "grid place-items-center rounded-full border border-border bg-surface transition-colors duration-fast focus-ring disabled:opacity-40";
 
 /**
- * A new round is a new `key` on the deck.
+ * A new round is a new `key` on the deck. `pileClass` is the height the page has
+ * for the pile, with the buttons still above a phone's bottom bar.
  * @template {Card} T
  * @param {{
  *   cards: T[],
@@ -128,11 +129,12 @@ const ROUND = "grid place-items-center rounded-full border border-border bg-surf
  *   onSwipe: (card: T, direction: Direction, place: number) => void,
  *   onUndo: (card: T, direction: Direction) => void,
  *   done: import("react").ReactNode,
+ *   pileClass: string,
  *   labels: { deck: string, pass: string, keep: string, undo: string, place: (place: number, of: number) => string,
  *     said: (direction: Direction | "back", title: string) => string },
  * }} props
  */
-export default function SwipeDeck({ cards, renderCard, onSwipe, onUndo, done, labels }) {
+export default function SwipeDeck({ cards, renderCard, onSwipe, onUndo, done, pileClass, labels }) {
   const [past, setPast] = useState(/** @type {Direction[]} */ ([]));
   const [said, setSaid] = useState("");
   const root = useRef(/** @type {HTMLElement | null} */ (null));
@@ -180,7 +182,7 @@ export default function SwipeDeck({ cards, renderCard, onSwipe, onUndo, done, la
   return (
     <section ref={root} aria-label={labels.deck} data-testid="swipe-deck" className="mx-auto w-full max-w-sm">
       {/* Room under the pile for the edges of the cards behind. */}
-      <div className="relative isolate mb-5 aspect-[3/4] max-h-[62svh] min-h-96 w-full">
+      <div className={`relative isolate mb-5 w-full ${pileClass}`}>
         {over && (
           <div ref={end} tabIndex={-1} className="absolute inset-0 grid place-items-center rounded-xl bg-background-alt p-6 text-center outline-none" data-testid="swipe-done">
             {done}

@@ -29,11 +29,11 @@ js:fetchServableSiblings 2
 js:filled 2
 js:getProducer 2
 js:groupOf 2
-js:hhmm 2
+js:hhmm 3
 js:isUrl 2
 js:isUsableCoord 2
 js:isolate 2
-js:israelTime 2
+js:israelTime 3
 js:load 2
 js:loadAny 2
 js:noSubscribe 2

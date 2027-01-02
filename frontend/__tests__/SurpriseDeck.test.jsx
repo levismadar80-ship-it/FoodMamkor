@@ -142,7 +142,7 @@ describe("the page", () => {
     expect(await screen.findByTestId("swipe-place")).toHaveTextContent("1 מתוך 1");
     press("swipe-keep");
     fireEvent.click(await screen.findByTestId("surprise-again"));
-    expect(await screen.findByText("כבר שמרתם את כל הכרטיסים")).toBeInTheDocument();
+    expect(await screen.findByText("כבר שמרתם את כל מה שיש כאן")).toBeInTheDocument();
   });
 
   it("a town with few cards offers the whole country at the end, and can be left at once", async () => {
@@ -159,7 +159,7 @@ describe("the page", () => {
 
   it("nothing to show leads to the businesses; a failed read can be tried again", async () => {
     const { unmount } = await open();
-    expect(await screen.findByText("אין כרגע כרטיסים להציג")).toBeInTheDocument();
+    expect(await screen.findByText("אין כרגע מה להציג")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "לכל בתי העסק" })).toHaveAttribute("href", "/producers");
     unmount();
     feeds.answers[PRODUCTS] = new Error("down");

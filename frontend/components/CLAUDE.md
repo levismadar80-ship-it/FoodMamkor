@@ -1,7 +1,7 @@
 # Directory: `frontend/components/`
 
 ## Purpose
-Components of the Next.js 16 App Router frontend.
+React components of the Next.js 16 App Router frontend.
 Hebrew RTL (`dir="rtl"` at the layout root). JavaScript with
 JSDoc, no TypeScript.
 
@@ -11,15 +11,15 @@ top→bottom, scope guarantees, any a11y/contrast deviation and why.
 Mirror it on a non-trivial component. Sticky/scroll-aware: `Header.jsx`.
 
 ## Shared components — look here before writing one
-A button, field, dialog, message, heading, toggle, avatar,
-loading state or "back" link has ONE owner below. Use it
-(`className` for layout only); never copy its classes. Import
+A button, field, dialog, message, heading, toggle,
+avatar, loading state or "back" link already has ONE owner below. Build from it
+(`className` for layout only); never copy its classes into a new file. Import
 by path (`@/components/ui/Dialog`), not from the `ui/index.js` barrel: Knip
 fails an unused export there.
 Last column: the guard for the owner or its look, sometimes partial (read its
 header). Rules: `docs/DESIGN.md`.
-`ComponentCatalogGuard.test.js` fails a `ui/` file not here.
-Raw HTML controls, headings, links outside `ui/`, raw colours in `style`,
+`ComponentCatalogGuard.test.js` fails a `ui/` file missing here.
+Raw HTML controls, headings and links outside `ui/`, raw colours in `style`, and
 `ref=` on a component with no `forwardRef` are ESLint findings whose totals may
 only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md`).
 
@@ -65,7 +65,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Icon-only button (close «×», kebab ⋮, +/−): `label` required, 44px hit area via `.tap-area`, the look stays the caller's `className` | `ui/IconButton.jsx` | ESLint `design-system/no-html-button` (ratchet) |
 | «Can customers come to you?» box + «מתי אפשר להגיע?» (fixed hours / by arrangement) only when ticked — /join, the owner's delivery card, the admin create form | `PlaceWhenField.jsx` | — |
 | Tabs inside one page as a pill row (the selected one filled), APG keyboard via `hooks/useTabsKeyboard.js`; the page owns the state and the panels — /settings, the owner orders page | `ui/PillTabs.jsx` | — |
-| One choice among a few as pill buttons (ARIA radio: one tab stop, arrow keys), optional group headings — order sheet pickup/delivery and slots; `layout="strip"` = a row of two-line tiles (its days); `"pictures"` = images | `ui/PillChoice.jsx` | — |
+| One choice among a few as pill buttons (ARIA radio: one tab stop, arrow keys), optional group headings, `layout="strip"` = a row of two-line tiles (its days); `"pictures"` = images | `ui/PillChoice.jsx` | — |
 | One choice among a few, each with a line of explanation: bordered radio rows inside a `<fieldset>`, all of them staying on screen (the billing track) | `ui/RadioCard.jsx` | — |
 | Days of the week as chips, Sunday first, on the shared mask (a product's days, a bag routine's days) | `ui/WeekdayChips.jsx` | — |
 | One choice from a list of longer options (a saved place), folded to the picked one and opened by a tap; native radios inside, the fields an option needs stay with the host | `ui/ChoiceDisclosure.jsx` | `EventFormSavedLocations` |
@@ -97,7 +97,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Time-limited offer card (group buy, surprise bag): title + where, price + struck price (a bag's worth in words), gold saving, beige status band | `ui/OfferCard.jsx` | `OfferCardOneOwnerGuard` |
 | Progress in the logo's seeds (group-buy joins, bags left today); `label={null}` when the count is written beside it | `ui/SeedProgressMark.jsx` | — |
 | Empty list / no results | `ui/EmptyState.jsx` | — |
-| Swipe cards, keep or pass | `ui/SwipeDeck.jsx` | — |
+| Swipe a card | `ui/SwipeDeck.jsx` | — |
 | Businesses to go on to from an empty page | `EmptyPageBusinesses.jsx` (`kind`: order, season or visit) | — |
 | A row of cards, one line at any width · small business cards | `ui/CardRail.jsx` · `ProducerStrip.jsx` | — |
 | A list whose request failed: the message and «נסו שוב» where the list would be (never an empty state) | `ui/ListLoadError.jsx` (`inline` inside a card or a form; admin: `admin/AdminLoadError.jsx`) | `ProducersClientLoadError`, `FailedListIsNotEmpty` |

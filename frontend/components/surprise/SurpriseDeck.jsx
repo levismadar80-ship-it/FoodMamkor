@@ -41,6 +41,10 @@ import { useUserCityInRender } from "@/lib/use-user-city";
 // EmptyState is not fully typed: its destructured props read as required.
 const Empty = /** @type {any} */ (EmptyState);
 
+/** On a phone the title, a card and its buttons fit above the bottom bar (304px
+ * is all the rest); the skeleton has the same height, so nothing moves. */
+const PILE = "h-[clamp(20rem,calc(100svh-19rem),30rem)]";
+
 /** What this browser kept, as cards. */
 function useLikedCards() {
   const stored = useStoredValue(readLikedCards, "");
@@ -64,7 +68,7 @@ function PlaceLine({ city, everywhere, onChange }) {
   const cityLabel = useCityLabel();
   const name = cityLabel(city);
   return (
-    <p className="min-h-touch flex flex-wrap items-center justify-center gap-x-2 text-sm text-fg-muted" data-testid="surprise-place">
+    <p className="mt-2 flex min-h-touch flex-wrap items-center justify-center gap-x-2 text-sm text-fg-muted" data-testid="surprise-place">
       {city && (
         <>
           <span>{everywhere ? t("place.everywhere") : t("place.in_city", { city: name })}</span>
@@ -79,13 +83,13 @@ function PlaceLine({ city, everywhere, onChange }) {
 
 /** @param {{ few: boolean, onAgain: () => void, onEverywhere: () => void }} props */
 function RoundOver({ few, onAgain, onEverywhere }) {
-  const t = useTranslations("surprise.over");
+  const t = useTranslations("surprise");
   return (
     <div className="flex flex-col items-center gap-4">
-      <Heading level={2} size={3}>{t("title")}</Heading>
+      <Heading level={2} size={3}>{t("over.title")}</Heading>
       {few
-        ? <Button onClick={onEverywhere} data-testid="surprise-everywhere">{t("everywhere")}</Button>
-        : <Button onClick={onAgain} data-testid="surprise-again">{t("again")}</Button>}
+        ? <Button onClick={onEverywhere} data-testid="surprise-everywhere">{t("place.show_all")}</Button>
+        : <Button onClick={onAgain} data-testid="surprise-again">{t("over.again")}</Button>}
     </div>
   );
 }
@@ -124,24 +128,24 @@ export default function SurpriseDeck() {
   const look = (next) => { setEverywhere(next); setRound((count) => count + 1); };
 
   return (
-    <div className="mx-auto max-w-7xl overflow-x-clip px-4 py-6" data-testid="surprise-page">
-      <header className="text-center">
+    <div className="mx-auto max-w-7xl overflow-x-clip px-4 pt-4 pb-6" data-testid="surprise-page">
+      <header className="mb-3 text-center">
         <PageTitle kind="tool">{t("title")}</PageTitle>
         <p className="mt-1 text-base text-fg-muted">{t("lead")}</p>
       </header>
-      <PlaceLine city={savedCity} everywhere={everywhere} onChange={look} />
       {error ? (
         <ListLoadError message={t("load_failed")} onRetry={() => setAttempt((count) => count + 1)} testId="surprise-error" />
       ) : !ready ? (
-        <SkeletonBlock className="mx-auto aspect-[3/4] max-h-[62svh] min-h-96 w-full max-w-sm rounded-xl" />
+        <SkeletonBlock className={`mx-auto w-full max-w-sm rounded-xl ${PILE}`} />
       ) : cards.length === 0 ? (
         <Empty headingLevel={2} title={liked.length > 0 ? t("empty.all_kept") : t("empty.title")}
           action={city
-            ? <Button variant="outlined" onClick={() => look(true)}>{t("over.everywhere")}</Button>
+            ? <Button variant="outlined" onClick={() => look(true)}>{t("place.show_all")}</Button>
             : <Link href="/producers" className={buttonLook("outlined", "md")}>{tHome("all_businesses")}</Link>} />
       ) : (
         <SwipeDeck
           key={dealt}
+          pileClass={PILE}
           cards={cards}
           renderCard={(item) => <DeckCardFace item={item} onOpen={() => opened("card", item.type)} />}
           onSwipe={onSwipe}
@@ -157,6 +161,7 @@ export default function SurpriseDeck() {
           }}
         />
       )}
+      <PlaceLine city={savedCity} everywhere={everywhere} onChange={look} />
       <LikedCards cards={liked} onOpen={(kind) => opened("liked", kind)} onRemove={removeLikedCard} />
     </div>
   );

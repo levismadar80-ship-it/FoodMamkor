@@ -50,6 +50,7 @@ SITE_PAGES: Final[tuple[tuple[str, str, str], ...]] = (
     ("producers", "/producers", "רשימת כל בתי העסק"),
     ("categories", "/categories", "כל הקטגוריות"),
     ("season", "/producers/season", "מה בעונה עכשיו"),
+    ("surprise", "/surprise", "הפתיעו אותי: החלקה בין מוצרים, סדנאות ואירועים"),
     ("my_orders", "/my-orders", "ההזמנות שלי (אחרי כניסה לחשבון)"),
     ("cart", "/cart", "העגלות שלי"),
     ("settings", "/settings", "הגדרות החשבון (אחרי כניסה לחשבון)"),

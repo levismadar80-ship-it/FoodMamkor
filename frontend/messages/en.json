@@ -6769,16 +6769,16 @@
     "title": "Surprise me",
     "home_line": "Still choosing?",
     "lead": "Swipe right to keep, left to move on.",
-    "load_failed": "The cards did not load.",
+    "load_failed": "We could not load this.",
     "open": {
-      "product": "Go to shop",
-      "event": "Details",
-      "experience": "Details",
-      "groupBuy": "Go to group",
-      "rescue": "Go to bag"
+      "product": "Go to the business",
+      "event": "Go to the event",
+      "experience": "Go to the experience",
+      "groupBuy": "Go to the group buy",
+      "rescue": "Go to the surprise bag"
     },
     "place": {
-      "in_city": "What you can get in {city}",
+      "in_city": "Available in {city}",
       "everywhere": "From all over Israel",
       "show_all": "Show all of Israel",
       "only_city": "Only {city}"
@@ -6787,25 +6787,24 @@
       "label": "Cards",
       "pass": "Next",
       "keep": "Like",
-      "undo": "Undo the last swipe",
+      "undo": "Bring back the last card",
       "place": "{place} of {of}",
       "said_right": "Kept: {title}",
-      "said_left": "Passed: {title}",
+      "said_left": "Skipped {title}",
       "said_back": "Back: {title}"
     },
     "over": {
-      "title": "That was the last card of this round",
-      "again": "Another round",
-      "everywhere": "Cards from all over Israel"
+      "title": "End of the round",
+      "again": "Another round"
     },
     "empty": {
-      "title": "No cards to show right now",
-      "all_kept": "You have kept every card"
+      "title": "Nothing to show right now",
+      "all_kept": "You have kept everything here"
     },
     "liked": {
       "kept_here": "Kept only in this browser.",
       "remove": "Remove: {title}",
-      "not_kept": "Your browser did not keep the card."
+      "not_kept": "Not kept: your browser does not allow it."
     }
   },
   "favorites": {
