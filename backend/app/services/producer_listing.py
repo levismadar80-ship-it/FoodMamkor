@@ -1259,7 +1259,7 @@ def count_listings(db: Session, asked: dict[str, dict[str, Any]]) -> dict[str, i
     words = {key: search_text(f.get("search_q")) or None for key, f in asked.items()}
     found = totals(words)
     # MEH-3415: a miss is read again on the other keyboard layout, as the list does.
-    retry = {
+    retry: dict[str, str | None] = {
         key: other
         for key, text in words.items()
         if text and not found[key] and (other := layout_alternative(text.strip()))
