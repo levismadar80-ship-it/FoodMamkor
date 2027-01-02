@@ -76,7 +76,7 @@ export const GUIDE_CLAIMS = {
   },
   "about_business.faq.home.q": { sha: "33377091f0e3", noClaim: "a question; its answer carries the claims" },
   "about_business.faq.home.a": {
-    sha: "1df1874e31b0",
+    sha: "95643f1d38d7",
     claims: [
       { says: "the business page shows the town, never the street", check: "pytest:tests/test_meh1509_pickup_serialization.py::test_by_slug_never_leaks_pickup_street_address" },
       { says: "\"רק אחרי אישור הזמנה\" is an answer to \"מי רואה את הכתובת?\"", check: () => {
@@ -679,7 +679,7 @@ export const GUIDE_CLAIMS = {
       { says: "an approximate location keeps its street and pin off the page", check: "pytest:tests/test_meh3610_group_buy_bag_parity.py::test_an_approximate_branch_keeps_its_street_and_pin_off_the_page" },
       { says: "no address before the order is confirmed", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_no_address_before_confirmation_or_for_a_delivery" },
       { says: "after confirmation the customer sees the address", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_the_status_page_carries_the_address_once_confirmed" },
-      { says: "with «רק אחרי אישור הזמנה» a confirmed buyer gets the address", check: "pytest:tests/test_meh4467_private_pickup_address.py::test_a_buyer_the_business_confirmed_gets_the_address" },
+      { says: "with \"רק אחרי אישור הזמנה\" a confirmed buyer gets the address", check: "pytest:tests/test_meh4467_private_pickup_address.py::test_a_buyer_the_business_confirmed_gets_the_address" },
       { says: "an automatic confirmation does not send it", check: "pytest:tests/test_meh4467_private_pickup_address.py::test_an_order_confirmed_automatically_does_not_get_it" },
     ],
   },

@@ -378,7 +378,7 @@ ROUTES: dict[str, Moves | Says | No | Gap] = {
         "change_answered_on", _MOVES_OFF
     ),
     "PUT /producers/me/product-orders/{order_id}/tracking": No(
-        "the number shows " + ON_PAGE + ", which «shipped» links to"
+        "the number shows " + ON_PAGE + ", which \"shipped\" links to"
     ),
     "POST /producers/me/product-orders/{order_id}/undo-no-show": Gap(
         "no_show_undone",
@@ -527,7 +527,7 @@ WRITERS: dict[str, str] = {
     "product_order_no_show_email": "\"לא הגיע\"",
     "product_order_items_removed_email": "a product came off",
     "product_order_update_message": "late, edited, a product came off",
-    "product_order_handed_message": "handed over: «shipped» and «איך היה?»",
+    "product_order_handed_message": "handed over: \"shipped\" and \"איך היה?\"",
     "product_order_edit": "the business edited the order",
     "product_order_move_request": "another time or address: asked, answered",
 }

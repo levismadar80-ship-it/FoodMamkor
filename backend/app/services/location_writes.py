@@ -432,6 +432,21 @@ def add_location(
     return loc
 
 
+def _follow_move(
+    db: Session,
+    loc: ProducerLocation,
+    town_before: str | None,
+    point_before: tuple[float | None, float | None],
+    *,
+    keep_private: bool,
+) -> None:
+    """What the old town leaves behind: its private address, unless this save
+    gave one (MEH-4467), and its point."""
+    if not keep_private:
+        drop_old_private_address(loc, town_before)
+    follow_town(db, loc, town_before, point_before)
+
+
 def edit_location(
     db: Session,
     loc: ProducerLocation,
@@ -477,9 +492,7 @@ def edit_location(
     town_before, point_before = loc.city, (loc.lat, loc.lng)
     for field, value in patch.items():
         setattr(loc, field, value)
-    if not private_given:
-        drop_old_private_address(loc, town_before)  # type: ignore[arg-type]
-    follow_town(db, loc, town_before, point_before)  # type: ignore[arg-type]
+    _follow_move(db, loc, town_before, point_before, keep_private=private_given)  # type: ignore[arg-type]
     pickup_schedule.settle(loc)  # MEH-3512
     _fill_centroid_when_unpinned(db, loc)
 

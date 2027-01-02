@@ -117,7 +117,7 @@ const takesSignUps = (/** @type {any} */ ex, /** @type {boolean} */ isPast, /** 
 function isOver(ex, today) {
   if (!ex) return false;
   if (ex.is_active === false) return true;
-  if (ex.is_recurring || ex.by_arrangement) return false;
+  if (ex.is_recurring || ex.by_arrangement) return false; // guard-ok: the workshop's own field
   const last = ex.course_meetings?.at(-1)?.date ?? ex.event_date;
   return eventWhen(last, today) === "past";
 }

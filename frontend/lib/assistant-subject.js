@@ -139,7 +139,7 @@ export function workshopSubject(workshop, { over }) {
       ["places", !over && workshop.max_participants != null],
       ["included", workshop.included],
       ["bring", workshop.requirements],
-      ["allergens", workshop.allergens?.length],
+      ["allergens", workshop.allergens?.length], // guard-ok: whether to offer the question, no list is shown
       ["sign_up", !over],
     ]),
     ...askDirectly(workshop, over, workshop.host),
@@ -160,7 +160,7 @@ export function groupBuySubject(groupBuy, { joinable }) {
     prompts: prompts([
       ["join_until", joinable],
       ["receive", groupBuy.pickup_note || groupBuy.delivery_note || groupBuy.fulfillment_note],
-      ["allergens", groupBuy.allergens?.length],
+      ["allergens", groupBuy.allergens?.length], // guard-ok: whether to offer the question, no list is shown
     ]),
   };
 }
@@ -180,7 +180,7 @@ export function bagSubject(offer, name) {
     prompts: prompts([
       ["pickup", open],
       ["cancel_until", open && offer.cancel_until],
-      ["allergens", offer.allergens?.length],
+      ["allergens", offer.allergens?.length], // guard-ok: whether to offer the question, no list is shown
     ]),
   };
 }

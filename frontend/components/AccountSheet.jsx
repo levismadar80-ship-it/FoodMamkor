@@ -3,6 +3,7 @@
 
 // MEH-2578: locale-aware Link — next/link dropped the /en prefix, and with
 // localeDetection off an /en reader landed on the Hebrew page.
+import WaitingOrdersCount from "@/components/WaitingOrdersCountLazy";
 import { Link, usePathname } from "@/i18n/navigation";
 import { answersOrders } from "@/lib/owner-bar";
 import { isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
@@ -26,10 +27,8 @@ import useBackCloses from "@/lib/use-back-closes";
 import { keepTabInside, tabStops } from "@/lib/tab-stops";
 import { currentOpener, returnFocus } from "@/lib/opener";
 import { acquireScrollLock } from "@/lib/scroll-lock";
-import dynamic from "next/dynamic";
 
 // Loaded for an owner only: it brings the orders client with it.
-const WaitingOrdersCount = dynamic(() => import("@/components/WaitingOrdersCount"), { ssr: false });
 
 /**
  * Module:   AccountSheet

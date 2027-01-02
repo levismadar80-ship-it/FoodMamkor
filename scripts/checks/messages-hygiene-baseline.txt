@@ -261,6 +261,7 @@ duplicate	2	מחיקת המיקום
 duplicate	2	מחירים
 duplicate	2	מחקי
 duplicate	2	מי משגיח
+duplicate	2	מי רואה את הכתובת?
 duplicate	2	מידע על מצב חופשה
 duplicate	2	מייל (לא חובה)
 duplicate	2	מיילים
@@ -287,6 +288,7 @@ duplicate	2	מתאים לטבעונים
 duplicate	2	מתאים לצמחונים
 duplicate	2	מתוך {count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
 duplicate	2	מתכון
+duplicate	2	ניהול העסק
 duplicate	2	ניתן לשלוח בקשת השלמה רק לבית עסק בהמתנה לאישור.
 duplicate	2	נמסרה
 duplicate	2	נסי שוב
@@ -469,9 +471,9 @@ duplicate	3	כניסה למהמקור
 duplicate	3	כשרות מאומתת
 duplicate	3	לבתי עסק
 duplicate	3	לחמים ואפייה
-duplicate	3	ללוח הבקרה
 duplicate	3	למדיניות הפרטיות
 duplicate	3	למה מקומי?
+duplicate	3	לניהול העסק
 duplicate	3	לפרטים
 duplicate	3	מאושר
 duplicate	3	מאחורי העסק

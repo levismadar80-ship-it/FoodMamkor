@@ -5,6 +5,7 @@
 // home-tab match fires on the localized homepage. next/navigation's is
 // locale-prefixed (/he) and left the home tab permanently unhighlighted.
 // MEH-2578: Link from here too — next/link dropped the /en prefix.
+import WaitingOrdersCount from "@/components/WaitingOrdersCountLazy";
 import { Link, usePathname } from "@/i18n/navigation";
 // MEH-2850: every Link element in the site chrome carries prefetch={false}. The
 // chrome is on screen on EVERY page, and since #4260 its targets (/, /about,
@@ -29,13 +30,11 @@ import { isAdminRoute, isOwnerDashboardRoute, isDraftPreview } from "@/lib/botto
 import Avatar from "@/components/ui/Avatar";
 import { answersOrders } from "@/lib/owner-bar";
 import { useMediaQuery } from "@/lib/use-client-store";
-import dynamic from "next/dynamic";
 import BottomNavCart from "@/components/BottomNavCart"; // MEH-4821
 import FloatingShape from "@/components/ui/FloatingShadow";
 import Pressable from "@/components/ui/Pressable";
 
 // Loaded for an owner only: it brings the orders client with it.
-const WaitingOrdersCount = dynamic(() => import("@/components/WaitingOrdersCount"), { ssr: false });
 
 // MEH-2490: what the routes with a nav of their own (lib/bottom-nav-routes.js) publish instead of removing the var.
 const NO_PILL_CLEARANCE = "calc(env(safe-area-inset-bottom, 0px) + 12px)";

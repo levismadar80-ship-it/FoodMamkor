@@ -7539,7 +7539,7 @@
       },
       "home": {
         "q": "Working from home. Will my address show on the site?",
-        "a": "Not in your shop: it shows only the town. Under the location's \"Who sees the address?\", only \"Everyone\" marks the address on the map. With \"Everyone\" or \"Only after a confirmed order\", a customer whose pickup order you confirmed gets the address. The address is visible to everyone on three pages: a surprise bag, an event where you wrote an address, and a group buy whose pickup point is set to «Everyone». Anyone who opens the seller details also sees an address, if you filled one in under your order settings."
+        "a": "Not in your shop: it shows only the town. Under the location's \"Who sees the address?\", only \"Everyone\" marks the address on the map. With \"Everyone\" or \"Only after a confirmed order\", a customer whose pickup order you confirmed gets the address. The address is visible to everyone on three pages: a surprise bag, an event where you wrote an address, and a group buy whose pickup point is set to \"Everyone\". Anyone who opens the seller details also sees an address, if you filled one in under your order settings."
       },
       "branches": {
         "q": "We have several branches. Do we need a shop for each?",
@@ -11564,7 +11564,6 @@
       "error_max_participants_min": "Max participants must be at least 1",
       "pending_success_title": "The event was created successfully",
       "pending_success_hint": "The event will be shown to the public once the business is approved",
-      "pending_success_dashboard": "Back to business management",
       "crumb_dashboard": "Business management",
       "field_title_placeholder": "For example: an open day at the dairy",
       "field_description_full_placeholder": "Describe what will happen: what's included, who it suits and what to bring.",

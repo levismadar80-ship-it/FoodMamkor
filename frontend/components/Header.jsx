@@ -26,6 +26,8 @@ import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
 import { useHydrated, useMediaQuery } from "@/lib/use-client-store";
+import SideSwitch from "@/components/HeaderSideSwitch";
+import WaitingOrdersCount from "@/components/WaitingOrdersCountLazy";
 import LogoLockup from "@/components/brand/LogoLockup";
 import SeedMark from "@/components/brand/SeedMark";
 import DiscoverySearchBar, { SearchPillContent } from "@/components/DiscoverySearchBar";
@@ -118,32 +120,6 @@ function WorkAreaAccount({ user, authLoading, logout }) {
   if (!authLoading) return null;
   // Its place while /auth/me answers, so the search beside it does not shrink.
   return <span aria-hidden="true" data-testid="header-account-slot" className="size-touch shrink-0 md:hidden" />;
-}
-
-// Loaded for an owner only: it brings the orders client with it.
-const WaitingOrdersCount = dynamic(() => import("@/components/WaitingOrdersCount"), { ssr: false });
-
-/**
- * The way between the shopper's site and the owner's dashboard, in one place on
- * both (Sapir 02/01/2027, as Airbnb's «Switch to traveling»). On the site only
- * from xl, where it fits; below it the dashboard is in the account menu.
- * @param {{ ownerBar: boolean, user: any }} props
- */
-function SideSwitch({ ownerBar, user }) {
-  const t = useTranslations();
-  const intent = useIntentPrefetch();
-  // Below xl the switch is not painted on the site, so nothing is asked for.
-  const painted = useMediaQuery(ONE_BAR) === true;
-  if (!ownerBar && user?.role !== "producer" && !user?.staff_of) return null;
-  const side = user?.role === "producer" ? "/producer/dashboard" : "/producer/dashboard/orders"; // staff have one screen
-  const href = ownerBar ? "/" : side;
-  return (
-    <Link prefetch={false} href={href} {...intent(href)} data-testid="header-side-switch"
-      className={buttonLook("outlined", "md").replace("inline-flex", `hidden shrink-0 whitespace-nowrap ${ownerBar ? "md:inline-flex" : "xl:inline-flex"}`)}>
-      {t(ownerBar ? "nav.to_site" : "nav.to_dashboard")}
-      {!ownerBar && painted && answersOrders(user) && <WaitingOrdersCount staff={user.role !== "producer"} />}
-    </Link>
-  );
 }
 
 /** The logo's side and the actions' side. @param {boolean} askBusiness @param {boolean} assistantOnDesktop */
