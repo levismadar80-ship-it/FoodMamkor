@@ -48,7 +48,10 @@ def minimum_with_site(own: int | None, site_agorot: int | None) -> int | None:
 
 def hold_terms(payload: Any) -> None:
     """Write both answers into a public payload, rows of cities included. Safe
-    to run twice."""
+    to run twice. Rows from when the business delivered are no promise (MEH-1848)."""
+    if not payload.offers_delivery:
+        payload.delivery_areas = []
+        return
     offer = offer_free_from(payload.active_offer)
     site = payload.site_order_minimum_agorot
     payload.delivery_min_order = minimum_with_site(payload.delivery_min_order, site)
