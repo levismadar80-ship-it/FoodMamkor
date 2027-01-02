@@ -77,12 +77,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         CON,
         "wrapper param ← fire_alerts: alert.user.is_test or producer.is_test",
     ),
-    ("routers/alerts.py", "stop_from_tap", "send_text"): (
+    ("services/alert_sends.py", "stop_from_tap", "send_text"): (
         1,
         CON,
         "alert.user.is_test or producer.is_test",
     ),
-    ("routers/alerts.py", "resume_from_tap", "send_text"): (
+    ("services/alert_sends.py", "resume_from_tap", "send_text"): (
         1,
         CON,
         "alert.user.is_test or producer.is_test",

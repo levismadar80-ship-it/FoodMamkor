@@ -331,6 +331,9 @@ ROUTES: dict[str, Moves | Says | No | Gap] = {
         "she asks to hear when a time opens; there is no order"
     ),
     "DELETE /producers/{producer_id}/slot-alert": No("the same, taken back"),
+    "PUT /producers/me/orders/prep/done": No(
+        "the business marks a line of its own prep list; the order does not change"
+    ),
     "POST /producers/me/orders-calendar": _DEVICE,
     "DELETE /producers/me/orders-calendar": _DEVICE,
     "POST /producers/me/orders/handover-link": _DEVICE,

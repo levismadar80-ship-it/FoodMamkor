@@ -72,7 +72,7 @@ def add_marks(
             item["done"] = marks.get((day["day"], key), 0)
 
 
-def keys_of(days: list[dict[str, Any]], day: date) -> set[str]:
+def line_keys_on(days: list[dict[str, Any]], day: date) -> set[str]:
     """The keys `add_marks` put on one day of the list."""
     return {
         item["key"]

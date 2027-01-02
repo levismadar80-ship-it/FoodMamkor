@@ -103,7 +103,8 @@ _CONFIRM_SCOPE = "newsletter_confirm"
 # MEH-4467: v10 = the same consent; the line above the form says that an email
 # comes before the holidays (Sapir 28/12).
 # MEH-4467: v11 = v10's words; the two emails are set in 16px, not 15.
-NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v11"
+# MEH-4467: v12 = the same words; the confirm page's title lost its full stop.
+NEWSLETTER_CONSENT_VERSION = "2027-01-footer-v12"
 # What a confirm link without `cv` agreed to: links mailed before `cv` existed.
 _LINK_BEFORE_CV = "2026-12-footer-v4"
 CONFIRM_TTL = timedelta(hours=48)

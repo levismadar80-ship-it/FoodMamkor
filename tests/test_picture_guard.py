@@ -55,7 +55,7 @@ def _save_picture(store: Path) -> None:
     }
     folder = store / "2026-12-28-x"
     folder.mkdir(parents=True)
-    (folder / "contact.jpg").write_bytes(b"x")
+    (folder / "contact.jpg").write_bytes(b"\xff\xd8\xff" + b"x" * 16 + b"\xff\xd9")
     (folder / "index.tsv").write_text(
         "\t".join(row) + "\n" + "\t".join(row.values()) + "\n"
     )

@@ -1294,6 +1294,14 @@ status = "active"
 set_in = []
 purpose = "Injected by the Actions runner; staging_health.py tells a first run of its post job from a re-run by it."
 
+[vars.RUN_URL]
+owner = "platform"
+integration = "github"
+secret = false
+status = "active"
+set_in = []
+purpose = "The address of the Actions run, written by the workflow itself (uptime.yml); read by scripts/ci/uptime_long_fault.py."
+
 [vars.GITHUB_RUN_ID]
 owner = "platform"
 integration = "github"

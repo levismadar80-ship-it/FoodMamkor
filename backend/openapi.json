@@ -65121,7 +65121,7 @@
     },
     "/producers/me/orders/prep/done": {
       "put": {
-        "description": "MEH-4821: «הוכן» on one line of «מה להכין», for whoever prepares: staff\ntoo. Only a day the list shows; an unknown key marks nothing anyone sees.",
+        "description": "MEH-4821: «הוכן» on one line of «מה להכין», for whoever prepares: staff\ntoo. Only a day the list shows; a key the list does not show this reader\nsaves nothing, so the table holds no more rows than the list has lines.",
         "operationId": "put_my_prep_done_producers_me_orders_prep_done_put",
         "requestBody": {
           "content": {

@@ -46,6 +46,7 @@ def upgrade() -> None:
             ondelete="CASCADE",
         ),
         sa.UniqueConstraint("producer_id", "day", "line_key", name=f"uq_{TABLE}_line"),
+        sa.CheckConstraint("qty >= 1", name=f"ck_{TABLE}_qty"),
     )
 
 

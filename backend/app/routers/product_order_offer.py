@@ -453,7 +453,7 @@ def put_my_prep_done(
             ),
         )
     days = product_daily_stock.prep_list(db, access.producer_id, today, access.scope)
-    if body.key not in prep_done.keys_of(days, body.day):
+    if body.key not in prep_done.line_keys_on(days, body.day):
         return
     prep_done.save_mark(db, access.producer_id, body.day, body.key, body.qty, today)
     db.commit()

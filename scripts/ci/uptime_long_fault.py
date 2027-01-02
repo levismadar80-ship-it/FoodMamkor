@@ -31,7 +31,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 LONG = timedelta(minutes=60)
-OWNER = os.environ.get("ALERT_ASSIGNEE", "levismadar80-ship-it")
+OWNER = "levismadar80-ship-it"
 ISRAEL = ZoneInfo("Asia/Jerusalem")
 STATE = re.compile(r"^<!-- parts (.*) -->$", re.MULTILINE)
 LAST_SEEN = re.compile(r"^Last seen failing .*$", re.MULTILINE)

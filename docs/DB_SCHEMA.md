@@ -76,6 +76,7 @@
 | `outbound_messages` | — |
 | `outreach_leads` | — |
 | `phone_otp_tokens` | producers |
+| `prep_done_marks` | producers |
 | `producer_agent_daily` | producers |
 | `producer_analytics_daily` | producers |
 | `producer_categories` | categories, producers |
@@ -130,6 +131,7 @@
 | `saved_items` | users |
 | `search_queries` | — |
 | `share_links` | producers, users |
+| `site_unanswered_topics_monthly` | — |
 | `social_posts` | producers |
 | `static_pages` | — |
 | `user_phone_otp_tokens` | users |
@@ -1602,6 +1604,26 @@
 **Indexes**
 
 - `ix_phone_otp_tokens_producer_id` (producer_id)
+
+### `prep_done_marks`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | not-personal |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | not-personal |
+| `day` | `DATE` | NOT NULL |  |  | not-personal |
+| `line_key` | `CHAR(64)` | NOT NULL |  |  | not-personal |
+| `qty` | `INTEGER` | NOT NULL |  |  | not-personal |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | not-personal |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | not-personal |
+
+**CHECK**
+
+- `ck_prep_done_marks_qty`: `qty >= 1`
+
+**UNIQUE**
+
+- `uq_prep_done_marks_line`: (producer_id, day, line_key)
 
 ### `producer_agent_daily`
 
@@ -3220,6 +3242,16 @@
 - `ix_share_links_created_by` (created_by)
 - `ix_share_links_expires_at` (expires_at)
 - `ix_share_links_producer_id` (producer_id)
+
+### `site_unanswered_topics_monthly`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `month` | `DATE` | NOT NULL |  | PK | not-personal |
+| `topic` | `VARCHAR(30)` | NOT NULL |  | PK | not-personal |
+| `asked` | `INTEGER` | NOT NULL | server: `0` |  | not-personal |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | not-personal |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | not-personal |
 
 ### `social_posts`
 
