@@ -8,9 +8,9 @@ paths:
 
 # System map and state machines — keep them true
 
-Two documents describe the system as it runs:
+The system as it runs:
 [docs/SYSTEM_MAP.md](../../docs/SYSTEM_MAP.md) (components, what talks to
-what, where data lives, what gives first under load) and
+what, data, load) and
 [docs/STATE_MACHINES.md](../../docs/STATE_MACHINES.md) (every status, who moves
 it, where).
 
@@ -24,11 +24,13 @@ A PR updates them in the same diff when it does any of these:
 | moves data from one store to another (e.g. the token from localStorage to a cookie) | SYSTEM_MAP: «Where each kind of data lives» |
 | changes a limit that decides what breaks first (pool size, a plan, a replica count, caching of public pages) | SYSTEM_MAP: «What gives first under load» |
 
-What is checked, and what is not:
+What is checked:
 
 - `tests/test_state_machines_doc_sync.py` fails when a status column in the
   models has no row in STATE_MACHINES, or a row names a column that is gone.
-- Nothing checks transitions, services or stores. The fresh reviewer (rule 5a)
+- `system-map-hosts-guard.sh` fails an outside address in the code with no
+  SYSTEM_MAP row, and a row no code names.
+- Nothing checks transitions, stores or SDK-only services. The fresh reviewer (rule 5a)
   is asked which docs describe the diff; these two are on that list.
 
 A machine that is explicit in code (a transition table, a CHECK constraint) is

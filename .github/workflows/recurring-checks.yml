@@ -85,6 +85,7 @@ jobs:
       pull-requests: read
       checks: read
       statuses: read
+      actions: read  # the last run of each check (recurring_checks_status.py)
     name: Weekly maintenance
     if: github.event.schedule == '40 4 * * 1' || inputs.job == 'weekly'
     # Always GitHub-hosted, also in private mode: about 25 min a month of the
@@ -96,6 +97,18 @@ jobs:
         with:
           persist-credentials: true  # run-all.sh guards fetch the base branch
           fetch-depth: 2
+      # MEH-4821: a check that is late, never ran, is off or is red with no alert
+      # of its own. A step of its own, so the guards below get no token.
+      - name: Last run of every check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code=0
+          python3 scripts/ops/recurring_checks_status.py --weekly > "$RUNNER_TEMP/runs.txt" 2>&1 || code=$?
+          cat "$RUNNER_TEMP/runs.txt"
+          if [ "$code" != "0" ] && ! grep -q '^CHECK ' "$RUNNER_TEMP/runs.txt"; then
+            echo "CHECK unread: recurring_checks_status.py did not run (exit $code), see the log" >> "$RUNNER_TEMP/runs.txt"
+          fi
       - name: Guards and the register
         id: scan
         run: |
@@ -112,6 +125,7 @@ jobs:
           grep '^MISSING' "$RUNNER_TEMP/drift.txt" >> "$out"
           # Exit 2 = the drift check could not run (register or folder gone).
           if [ "$drift" -gt 1 ]; then { echo "drift check did not run (exit $drift):"; tail -20 "$RUNNER_TEMP/drift.txt"; } >> "$out"; fi
+          grep '^CHECK ' "$RUNNER_TEMP/runs.txt" >> "$out"
           # What runs out on a date: docs/ACCESS.md §9 (domains, tokens, yearly
           # figures, API versions), its rows not looked at for 120 days, and
           # folders kept «for now». A check that could not run says so.
@@ -133,7 +147,7 @@ jobs:
             const report = fs.readFileSync(process.env.RUNNER_TEMP + '/report.txt', 'utf8');
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             await upsert(github, context, 'בדיקה שבועית: אזהרות בריפו',
-              ['שורות WARN ו-FAIL מ-`scripts/checks/run-all.sh`, workflow מתוזמן בלי שורה ב-`docs/ops/recurring-checks.md`, ומה שפג או יפוג ב-60 הימים הקרובים לפי `docs/ACCESS.md` §9.', '', '```', report.slice(0, 60000), '```', '', `הריצה: ${run}`].join('\n'));
+              ['שורות WARN ו-FAIL מ-`scripts/checks/run-all.sh`, workflow מתוזמן בלי שורה ב-`docs/ops/recurring-checks.md`, בדיקה שלא רצה בזמן או נכשלה בלי התראה אחרת (`CHECK`), ומה שפג או יפוג ב-60 הימים הקרובים לפי `docs/ACCESS.md` §9.', '', '```', report.slice(0, 60000), '```', '', `הריצה: ${run}`].join('\n'));
             async function upsert(github, context, title, body) {
               const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
               const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
@@ -388,6 +402,7 @@ jobs:
               '- [ ] נראות ב-AI (`docs/ops/ai-visibility-protocol.md`)',
               '- [ ] פיצ\'ר אחד על בתי עסק אמיתיים (`docs/ops/scheduled-tasks-account-b.md`, שלב 2)',
               '- [ ] סקילים מוכנים חדשים (`docs/ops/recurring-checks.md`)',
+              '- [ ] איך השומרים בנויים (`docs/ops/recurring-checks.md`)',
               '- [ ] מה האתר יודע מול מה שהוא מספר (`docs/audits/announce-check.md`)',
               '- [ ] ציד בדיקות לא יציבות (`docs/testing/monthly-flaky-hunt.md`)',
               '- [ ] כמה הסברים מודפסים על כל מסך (`docs/COPY_STYLE.md` §9)',

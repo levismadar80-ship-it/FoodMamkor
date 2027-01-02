@@ -10,7 +10,9 @@ the register claim: the same check twice (Sapir 24/12/2026: «צריך להוס�
 שם ולא ליצור כפילות»). Two checks that do one job with different scripts are
 not seen here; the register is the place to look before adding one.
 
-Exit 0 = nothing found, 1 = a missing row or a repeat (printed),
+It fails a state typed by hand too (recurring_checks_status.py, MEH-4821).
+
+Exit 0 = nothing found, 1 = a missing row, a repeat or a typed state (printed),
 2 = the register or the workflows folder is missing.
 """
 from __future__ import annotations
@@ -18,6 +20,9 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from recurring_checks_status import typed_states  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -73,9 +78,12 @@ def main() -> int:
     for line in twice:
         # «MISSING» is the word the weekly job reads out of this output.
         print(f"MISSING: one owner. The same check is there twice: {line}. Keep one, or say why in TWICE_ON_PURPOSE")
-    if not gone and not twice:
-        print("recurring-checks drift: every scheduled workflow is listed, no check runs twice")
-    return 1 if gone or twice else 0
+    typed = typed_states(register.read_text(encoding="utf-8"), wf_dir)
+    for line in typed:
+        print(f"MISSING: the state is read, not typed (MEH-4821). docs/ops/recurring-checks.md {line}")
+    if not gone and not twice and not typed:
+        print("recurring-checks drift: every scheduled workflow is listed, no check runs twice, no state is typed")
+    return 1 if gone or twice or typed else 0
 
 
 if __name__ == "__main__":

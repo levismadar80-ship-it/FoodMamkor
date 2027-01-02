@@ -65,8 +65,16 @@ Derived, not typed: `grep -rhoE "secrets\.[A-Z_0-9]+" .github/workflows | sort -
 | `SENTRY_RELEASE_READ_TOKEN` | `release-check.yml`: request counts per release (`scripts/release/release_check.py`, MEH-4448) | 2026-12-23 (created) |
 | `BROWSERSTACK_USERNAME`, `BROWSERSTACK_ACCESS_KEY` | `iphone-real-device.yml`: a real iPhone run at BrowserStack, by hand only (free minutes, MEH-4167) | unchecked |
 | `K6_CLOUD_TOKEN`, `K6_CLOUD_PROJECT_ID`, `K6_CLOUD_STACK_ID` | `load-test.yml`: k6 load test against staging, by hand only, results in Grafana Cloud (MEH-3564) | unchecked |
-| `VRT_BOT_APP_ID`, `VRT_BOT_PRIVATE_KEY` | `vrt-update.yml` (MEH-4249), `recurring-checks.yml` (MEH-4407), `product-shots.yml` (MEH-4467; push, and since MEH-4821 the PR) | by 2026-12-20 |
+| `VRT_BOT_APP_ID`, `VRT_BOT_PRIVATE_KEY` | `vrt-update.yml` (MEH-4249), `recurring-checks.yml` (MEH-4407), `product-shots.yml` (MEH-4467; push, and since MEH-4821 the PR), `release-check.yml` (MEH-4821: opens the back-merge PR) | by 2026-12-20 |
 | ~~`ANTHROPIC_API_KEY`~~ | Deleted 2026-12-20; no workflow read it since PR #842. The site's key is the Railway one | 2026-12-20 |
+
+GitHub Actions variables (Settings → Variables; not secret, set by hand). Held by the same guard (`vars.NAME`):
+
+| Variable | Used for | Set |
+|---|---|---|
+| `CI_MODE` | `private` moves the jobs to the self-hosted runner (ci-and-merge.md «Two CI modes», MEH-3453) | unchecked |
+| `BATCH_FULL_TESTS` | `off` keeps a merge-queue batch on the paths filter (`pr-checks.yml`, MEH-4467) | unchecked |
+| `RAILWAY_SERVICE_NAME` | The Railway service `deploy.yml` and `staging-smoke.yml` wait for; `FoodMamkor` when unset | unchecked |
 
 Backend runtime variables (Railway) are listed in `backend/app/config.py` and
 `backend/.env.example`. This file does not repeat them.
@@ -87,9 +95,11 @@ Backend runtime variables (Railway) are listed in `backend/app/config.py` and
 | Meta (WhatsApp) | Webhook, WhatsApp sends | 2026-11-22 |
 | Linear, Sentry, PostHog | Tasks, errors (`frontend/sentry.server.config.js` and its siblings), analytics. Sentry plan limits: `docs/audits/2026-11-sentry-crons.md` | 2026-10-26 |
 | ~~UptimeRobot~~ | Nothing. `.github/workflows/uptime.yml` is a GitHub Actions probe with no account (MEH-2202) | 2026-10-26 |
-| Cloudflare Workers | `uptime-probe` (uptime checks, the public status page), `image-cache` (image copies and the map background); code in `infra/cloudflare/` | unchecked |
+| Cloudflare Worker `uptime-probe` | Uptime checks and the public status page; code in `infra/cloudflare/uptime-probe/`. Secret `GITHUB_TOKEN` (the token in §9), KV namespace `STATUS` | unchecked |
+| Cloudflare Worker `image-cache` | Image copies and the map background; code in `infra/cloudflare/image-cache/`. R2 bucket `mehamakor-images`, bound as `IMAGES` | unchecked |
 | Cloudflare Turnstile (MEH-4467) | The hidden robot check on public forms (`backend/app/services/human_check.py`, `frontend/lib/human-check.js`). Turning it off: remove the Railway variable first | unchecked |
-| Google Apps Script | `linear-backup.gs`, `outreach-queue.gs`, and the leads-sheet sync that calls `/internal/leads-sync` (`docs/SECRETS.md`, `infra/apps-script/README.md`) | unchecked |
+| Google Apps Script | `outreach-queue.gs`, and the leads-sheet sync that calls `/internal/leads-sync` (`docs/SECRETS.md`, `infra/apps-script/README.md`) | unchecked |
+| Google Apps Script `linear-backup.gs` | Copies every Linear card to Drive. Script properties `LINEAR_API_KEY` (its own copy, not the Actions secret) and `DRIVE_FOLDER_ID` (`infra/apps-script/README.md`) | unchecked |
 | Google Postmaster Tools | Gmail delivery data (MEH-3842). Keep its TXT record in Cloudflare | 2026-12-22 |
 | Dependabot | GitHub built-in (`.github/dependabot.yml`), dependency PRs. Commands are posted by a person, never by Claude (workflow rule 35) | unchecked |
 | BrowserStack | Real iPhone runs (§4) | unchecked |
@@ -217,7 +227,7 @@ thing, a person where it cannot.
 
 | Layer | What it catches | Where |
 |---|---|---|
-| **PR guard** (blocking) | A workflow that reads a GitHub secret, a new Worker under `infra/cloudflare/`, a new `infra/apps-script/*.gs`, or a vendor config file (Mergify, Dependabot, Vercel, Sentry …) with no entry in a table row here | `scripts/checks/access-register-guard.sh` (Repo guards). It prints the file and line and the name to add |
+| **PR guard** (blocking) | A workflow that reads a GitHub secret or variable, a new Worker under `infra/cloudflare/` or a secret or binding it reads, a new `infra/apps-script/*.gs` or a Script property it reads, or a vendor config file (Mergify, Dependabot, Vercel, Sentry …) with no entry in a table row here; and a §4 secret row that no workflow reads any more | `scripts/checks/access-register-guard.sh` (Repo guards). It prints the file and line and the name to add |
 | **Weekly issue** (warning) | A row in §2 or §5 whose «Last checked» is `unchecked` or older than 120 days | `scripts/checks/access-staleness.sh`: on the Monday run of `recurring-checks.yml` it prints WARNING, and the job files it in the issue «בדיקה שבועית: אזהרות בריפו». On a PR it only prints counts |
 | **Quarterly review** (person + Claude in Chrome) | What leaves no trace in the repo: an app installed by hand, a connector, a collaborator, a token | §6 |
 
