@@ -102,8 +102,8 @@ def quote_order(  # noqa: PLR0913 — who asks decides which checks run
             shipping.hold_to_page(
                 db, producer, body.delivery_city, subtotal
             )  # MEH-4467
-        fee = shipping.fee(row, subtotal)
-        free_above = shipping.free_shipping_from_agorot(row)  # MEH-4857
+        fee = shipping.fee(row, subtotal, producer)
+        free_above = shipping.free_shipping_from_agorot(row, producer)  # MEH-4857
     if body.fulfilment == "delivery":
         fee, free_above = _quoted_delivery_fee(
             db, producer, body.delivery_city, subtotal, for_owner

@@ -495,12 +495,12 @@ describe("the buyer side", () => {
     ["declared", ["milk"]],
     ["not declared", null],
   ])("the bag page always shows the «ask at pickup» line (%s)", (_name, allergens) => {
-    wrap(<AllergenSection allergens={allergens} headingId="h" testId="x" askAtPickup />);
+    wrap(<AllergenSection declared={{ allergens }} headingId="h" testId="x" askAtPickup />);
     expect(screen.getByTestId("x-ask").textContent).toBe(he.rescue.section.allergens_ask);
   });
 
   it("the group buy, which does not ask for it, has no such line", () => {
-    wrap(<AllergenSection allergens={null} headingId="h" testId="x" />);
+    wrap(<AllergenSection declared={{ allergens: null }} headingId="h" testId="x" />);
     expect(screen.queryByTestId("x-ask")).toBeNull();
     expect(screen.getByTestId("x-none").textContent).toBe(he.rescue.section.allergens_undeclared);
   });

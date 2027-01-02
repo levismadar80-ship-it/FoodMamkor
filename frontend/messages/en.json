@@ -1655,8 +1655,6 @@
             "ingredients_heading": "Ingredients",
             "allergens_heading": "Allergens",
             "contains": "Contains: {list}",
-            "may_contain": "May contain: {list}",
-            "no_allergens": "None of the 15 main allergens",
             "storage_heading": "Storage and shelf life",
             "declared_by_business": "As declared by the business",
             "packaging_stamp": "Kashrut: {supervisor}",
@@ -11705,6 +11703,8 @@
         "may_contain_heading": "May contain",
         "may_contain_helper": "Mark what may reach the product from shared tools or surfaces.",
         "no_allergens_label": "The product has none of the 15 main allergens",
+        "may_contain_line": "May contain: {list}",
+        "no_allergens_line": "None of the 15 main allergens",
         "storage_label": "Storage and shelf life",
         "storage_placeholder": "e.g.: refrigerated, up to 10 days from purchase",
         "cost_by_option": "Each option has its own cost. Fill it in next to the price, in the options list above.",
@@ -11966,6 +11966,13 @@
       "copied_from": "We copied the details from “{name}”. The new product is not in your shop yet. Update whatever is different, including ingredients and allergens, and press “Add product”.",
       "copied_options": "The options and add-ons of “{name}” are copied with their prices, and you can change them in edit after adding.",
       "copied_other_unit": "“{name}” is priced by another unit, so its options and add-ons are not copied. You can add them in edit after adding.",
+      "price_jump": {
+        "change": "The price was {before} and is now {after}",
+        "title_one": "{change}. Is that right?",
+        "title_many": "Some prices changed a lot. Is that right?",
+        "yes": "Save the price",
+        "no": "Fix the price"
+      },
       "duplicate_name_confirm": {
         "title": "A product with this name already exists. Continue?",
         "confirm": "Add anyway",

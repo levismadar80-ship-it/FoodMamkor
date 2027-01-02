@@ -381,6 +381,7 @@ JOB_STEPS: dict[str, str] = {
     "dispatch_due": "sends what is owed",
     "dispatch_copies_due": "sends the business's extra copies",
     "alert_unreached": "tells the site's team that a business did not hear of an order",
+    "alert_silent": "tells the site's team that a business let two requests lapse",
 }
 
 # Which channels each message is owed on when the thing happens. Read from every
@@ -452,6 +453,7 @@ OUTSIDE: dict[str, str] = {
     "product_order_auto_answer": "a buyer who writes to our number, not to her business",
     "product_order_repeat": "a weekly order made, skipped or stopped",
     "product_order_unreached_alert": "the site's team: a business did not hear",
+    "product_order_silent_alert": "the site's team: a business let two requests lapse",
 }
 
 # A message that asks for action today. It has to go by WhatsApp: email alone

@@ -166,6 +166,9 @@ def site_order_page(db: Session, producer_id: Any) -> dict[str, Any]:
         "point_days": order_places.point_days(db, producer_id),
         "delivery_hours": order_places.delivery_hour_days(db, producer_id),
         "site_order_days": site_order_days(db, producer_id),
+        "site_minimum_agorot": db.query(ProducerOrderSettings.min_order_agorot)
+        .filter(ProducerOrderSettings.producer_id == producer_id)
+        .scalar(),
     }
 
 

@@ -31,8 +31,8 @@ import OrderStepper from "@/components/public/OrderStepper";
 import { isolate } from "@/lib/bidi";
 import { detailToMessage } from "@/lib/errors";
 import { FREE_QTY_MAX } from "@/lib/manual-free-lines";
-import { addableLines, changeAgorot, editBody, editOrderLines, isChanged, isEmptied, loadAddable, needsFinalPrice, startDraft } from "@/lib/order-edit";
-import { agorotFromInput, shekelsText, toPayAgorot, weighedAmount } from "@/lib/product-orders";
+import { addableLines, editBody, editOrderLines, isChanged, isEmptied, loadAddable, loadFreeAbove, needsFinalPrice, startDraft, totalAfter } from "@/lib/order-edit";
+import { agorotFromInput, shekelsText, weighedAmount } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { FreeLineForm } from "./FreeLines";
@@ -143,6 +143,7 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const [products, setProducts] = useState(/** @type {any[]} */ ([]));
+  const [freeAbove, setFreeAbove] = useState(/** @type {number | null} */ (null));
   useEffect(() => {
     let mounted = true;
     // A menu that did not load leaves the hand-written line, which needs none.
@@ -151,10 +152,15 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
       .catch(() => {
         // The hand-written line stays.
       });
+    loadFreeAbove(order)
+      .then((sum) => mounted && setFreeAbove(sum))
+      .catch(() => {
+        // The total shows the fee it has now; the saved order shows the new one.
+      });
     return () => {
       mounted = false;
     };
-  }, [order.producer_id]);
+  }, [order]);
   const asksPrice = needsFinalPrice(order, draft);
   const emptied = isEmptied(draft);
 
@@ -189,7 +195,7 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
             onChange={(/** @type {any} */ e) => setForm((old) => ({ ...old, price: e.target.value }))} data-testid="order-edit-price" />
         ) : (
           <p className="font-bold text-text" aria-live="polite" data-testid="order-edit-total">
-            {t("total_after", { total: shekelsText(toPayAgorot(order) + changeAgorot(order, draft, products)) })}
+            {t("total_after", { total: shekelsText(totalAfter(order, draft, products, freeAbove)) })}
           </p>
         )}
         <p className="text-sm text-fg-muted">{emptied ? t("emptied") : t("no_message")}</p>

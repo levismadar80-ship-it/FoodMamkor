@@ -133,8 +133,9 @@ def owner_signup_cancelled():
     m = signups.OwnerCancelEmail(
         title="סדנת לחם",
         name="דנה כהן",
+        session_text="יום שני, 07.01.2030, 18:00",
         manage_url=f"{SITE}/producer/dashboard/events",
-        refund_note=True,
+        refund=signups.SIGNUP_CANCELLED_BY_HER,
     )
     signups.send_owner_cancellation(SHOP, m)
 

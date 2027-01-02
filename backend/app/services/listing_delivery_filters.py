@@ -19,7 +19,12 @@ from typing import Any
 from sqlalchemy import ColumnElement, String, Text, and_, cast, func, or_, select
 from sqlalchemy.dialects.postgresql import ARRAY
 
-from app.data.cities import canonical_city, city_variants
+from app.data.cities import (
+    canonical_city,
+    city_variants,
+    places_within,
+    town_around,
+)
 from app.models import DeliveryArea, Producer, ProducerLocation
 from app.models.product_orders import ProducerOrderWindow
 from app.schemas.schemas import DELIVERY_DAYS
@@ -36,11 +41,38 @@ MAX_CITIES_PER_QUERY = _MAX_DELIVERY_CITIES
 
 
 def _city_matches(column: Any, city: str) -> ColumnElement[bool]:
-    """MEH-2602: `lower(column)` is one of the spellings of `city` (alias,
-    «קרית»/«קריית», hyphen spacing — app.data.cities.city_variants). Rows
-    written before writes were canonicalised keep their old spelling, and
-    this is what lets a filter for the official name still find them."""
-    return func.lower(column).in_(city_variants(city))
+    """MEH-2602: the place in `column` is in `city`, in any spelling (alias,
+    «קרית»/«קריית», hyphen spacing) or by a neighbourhood of it («יפו» is in
+    «תל אביב-יפו», MEH-4821). Rows written before writes were canonicalised
+    keep their old spelling, and this is what lets a filter for the official
+    name still find them. Who a delivery reaches is delivery_row_reaches."""
+    return func.lower(column).in_(places_within(city))
+
+
+def _not_excluded(city: str) -> ColumnElement[bool]:
+    # MEH-2602: any spelling of the city on the exclusion list counts.
+    names = sorted({city, canonical_city(city) or city, *city_variants(city)})
+    listed: ColumnElement[bool] = Producer.delivery_excluded_cities.overlap(
+        cast(names, ARRAY(Text))
+    )
+    return ~listed
+
+
+def delivery_row_reaches(city: str, *terms: ColumnElement[bool]) -> ColumnElement[bool]:
+    """The delivery row that reaches `city` also meets `terms`: the town's own
+    row, else the row of the town around it («תל אביב-יפו» for «יפו»). The
+    same answer as the order's, product_order_delivery.area_of."""
+
+    def rows(name: str, *more: ColumnElement[bool]) -> ColumnElement[bool]:
+        named = func.lower(DeliveryArea.city).in_(city_variants(name))
+        return Producer.delivery_areas.any(and_(named, *more))
+
+    own = and_(rows(city, *terms), _not_excluded(city))
+    around = town_around(city)
+    if around is None:
+        return own
+    reach = (rows(around, *terms), _not_excluded(city), _not_excluded(around))
+    return or_(own, and_(~rows(city), *reach))
 
 
 def city_contains(column: Any, typed: str) -> ColumnElement[bool]:
@@ -71,19 +103,17 @@ def _delivery_city_condition(city: str) -> ColumnElement[bool]:
     was offered to a consumer as a delivering business. The flag is now a
     conjunct on BOTH delivery predicates.
     """
-    area_match = Producer.delivery_areas.any(_city_matches(DeliveryArea.city, city))
-    # MEH-2602: any spelling of the city on the exclusion list counts. Only a
-    # nationwide business has one (a CHECK keeps it empty for the rest).
-    not_excluded = ~Producer.delivery_excluded_cities.overlap(
-        cast(sorted({city, canonical_city(city), *city_variants(city)}), ARRAY(Text))
+    around = town_around(city)
+    nationwide_match = and_(
+        Producer.delivery_nationwide.is_(True),
+        *[_not_excluded(name) for name in (city, around) if name],
     )
     # `.is_(True)` and not a bare truthiness check: the column is NOT NULL today
     # (models.py:234) so the two agree, but `.is_(True)` keeps a future NULL
     # from silently matching rather than relying on that staying true.
     return and_(
         Producer.offers_delivery.is_(True),
-        or_(area_match, Producer.delivery_nationwide.is_(True)),
-        not_excluded,
+        or_(delivery_row_reaches(city), nationwide_match),
     )
 
 
@@ -270,7 +300,12 @@ def _delivery_day_condition(
         DeliveryArea.delivery_day.in_(days),
         DeliveryArea.delivery_days.overlap(cast(days, ARRAY(String(10)))),
     )
-    in_city = [_city_matches(DeliveryArea.city, city)] if city else []
+
+    def on_a_row(term: ColumnElement[bool]) -> ColumnElement[bool]:
+        if city:
+            return delivery_row_reaches(city, term)
+        return Producer.delivery_areas.any(term)
+
     # MEH-2242: `offers_delivery` is conjoined here exactly as MEH-1848 did on
     # _delivery_city_condition (:305). A day row is delivery SCOPE, not a
     # delivery promise — a business that switched delivery off while its
@@ -281,12 +316,7 @@ def _delivery_day_condition(
     return and_(
         Producer.offers_delivery.is_(True),
         or_(
-            Producer.delivery_areas.any(and_(stated, *in_city)),
-            and_(
-                Producer.delivery_areas.any(
-                    and_(_day_from_order_hours(days), *in_city)
-                ),
-                site_orders_condition(),
-            ),
+            on_a_row(stated),
+            and_(on_a_row(_day_from_order_hours(days)), site_orders_condition()),
         ),
     )

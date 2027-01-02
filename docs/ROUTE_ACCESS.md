@@ -459,6 +459,7 @@
 | POST | `/producers/me/product-orders/{order_id}/cancel` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/confirm` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/decline` | signed in | 240 per 1 hour |
+| GET | `/producers/me/product-orders/{order_id}/free-delivery` | signed in | 120 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/handed` | signed in | 240 per 1 hour |
 | GET | `/producers/me/product-orders/{order_id}/history` | signed in | 120 per 1 minute |
 | POST | `/producers/me/product-orders/{order_id}/late` | signed in | 120 per 1 hour |

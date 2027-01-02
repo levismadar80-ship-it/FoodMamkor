@@ -245,11 +245,12 @@ def test_a_freed_place_is_not_offered_to_a_blocked_account(db, customer):
     assert capacity.offer_freed_place(db, gb, BackgroundTasks()) == 0
 
 
-def test_the_event_owner_is_asked_to_return_a_payment(
-    client, db, customer, monkeypatch
+@pytest.mark.parametrize(("price", "times"), [(120, 2), (None, 0)])
+def test_the_event_owner_is_asked_to_return_a_payment(  # noqa: PLR0913
+    client, db, customer, monkeypatch, price, times
 ):
     producer, _owner = _business(db)
-    _signup(db, _event(db, producer), EMAIL)
+    _signup(db, _event(db, producer, price=price), EMAIL)
     mails = []
     monkeypatch.setattr(
         registration_emails,
@@ -258,7 +259,7 @@ def test_the_event_owner_is_asked_to_return_a_payment(
     )
     _block(client, _admin(db), customer, cancel=True)
     [body] = mails
-    assert body.count(registration_emails.OWNER_CANCEL_REFUND) == 2  # text and html
+    assert body.count(registration_emails.OWNER_CANCEL_REFUND) == times  # text and html
 
 
 def test_a_signup_under_an_unproved_address_is_not_hers(client, db):

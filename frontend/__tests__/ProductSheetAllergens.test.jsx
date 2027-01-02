@@ -169,7 +169,7 @@ describe("ProductSheet — ingredients + allergens (MEH-2662 · MEH-3439)", () =
   // match the server's list, or the line claims more (or less) than was checked.
   it("the «אין» line's count is the server's allergen list", () => {
     const { allergen_codes: codes } = serverConstants;
-    expect(he.producer.detail.sections.products.facts.no_allergens).toContain(`מ־${codes.length} `);
+    expect(he.settings.products.form.no_allergens_line).toContain(`מ־${codes.length} `);
   });
 
   it("declared none next to a listed code: the code wins, no «אין» line", () => {

@@ -943,6 +943,7 @@ def _run_product_order_jobs() -> None:
     from app.services.product_order_slot_alerts import notify_freed
     from app.services.product_restock import take_due_all
     from app.services.product_order_sweeper import expire_due
+    from app.services.product_order_silent_alert import alert_silent
     from app.services.product_order_unreached_alert import alert_unreached
 
     # Each step on its own session and its own guard: an expiry that keeps
@@ -951,7 +952,7 @@ def _run_product_order_jobs() -> None:
     # MEH-3216 follow-up: after expiry (which can free a full slot), the
     # «לעדכן אותי אם יתפנה» emails are owed to the outbox, and the «שוב
     # במלאי» ones a vacation held back.
-    # MEH-4467: last, an order nobody at the business heard about (admin email).
+    # Last, to the admin: an order the business never heard of, or two left to lapse.
     # MEH-4146: the named steps are the cron's own doing, not a request's, so
     # outside production they run where nothing is queued or sent.
     own = {
@@ -959,9 +960,10 @@ def _run_product_order_jobs() -> None:
         notify_freed: "product-orders-slot-alerts",
         take_due_all: "product-orders-restock",
         alert_unreached: "product-orders-unreached",
+        alert_silent: "product-orders-silent",
     }
-    lanes = (dispatch_due, dispatch_destinations)
-    for step in (expire_due, notify_freed, take_due_all, *lanes, alert_unreached):
+    lanes = (dispatch_due, dispatch_destinations, alert_unreached, alert_silent)
+    for step in (expire_due, notify_freed, take_due_all, *lanes):
         db = SessionLocal()
         try:
             with scheduled_job(own[step]) if step in own else nullcontext():

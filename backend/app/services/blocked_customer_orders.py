@@ -54,6 +54,7 @@ from app.services.registration_cancel import (
     signup_upcoming,
 )
 from app.services.registration_emails import (
+    OWNER_CANCEL_REFUND,
     _one_line,
     send_owner_cancellation,
     send_waitlist_offer,
@@ -245,7 +246,7 @@ def _cancel_signups(
             background_tasks.add_task(
                 send_owner_cancellation,
                 owner,
-                replace(message, refund_note=True),
+                replace(message, refund=OWNER_CANCEL_REFUND if message.refund else ""),
                 test_cause=test_cause,
             )
 

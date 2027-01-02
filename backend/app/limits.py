@@ -42,6 +42,10 @@ SIGNUP_NOTE_MAX = 300  # «הערה לבית העסק» on the three sign-ups (M
 # admin's schemas here, and the site through scripts/shared_constants.py.
 PRODUCT_PRICE_MIN = Decimal(1)
 PRODUCT_PRICE_MAX = Decimal(10000)
+# MEH-4821: a new price this many times the old one, or this small a part of it,
+# is asked about before it is saved. A missing or an added digit moves a price
+# about ten times; a usual rise stays well under three.
+PRICE_JUMP_TIMES = 3
 
 # --- Per-business caps (rows a business may own) -----------------------------
 

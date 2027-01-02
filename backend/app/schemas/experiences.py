@@ -181,6 +181,9 @@ class RegistrationCancelInfoOut(BaseModel):
     # MEH-4467: she is on the waitlist and was already sent «a spot opened»,
     # which is sent once. The page must not promise that email again.
     waitlist_offered: bool = False
+    # MEH-4821: she just cancelled a place that costs money: whom to ask about
+    # it, as her email says. None when there is nothing to return.
+    refund_from: str | None = None
 
 
 class ExperienceSessionIn(BaseModel):
