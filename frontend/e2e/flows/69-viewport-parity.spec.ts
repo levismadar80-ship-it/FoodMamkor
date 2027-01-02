@@ -97,6 +97,13 @@ const KNOWN: readonly Known[] = [
   {
     page: /^\/group-buys\/\[id\]$/,
     side: "phone",
+    key: /^button להצטרפות$/,
+    reason: "The phone's ticket, approved 1/1/2027, scrolls down to the form; a computer shows the form itself beside the text (GroupBuyPhoneTicket.jsx, lg:hidden).",
+    card: "MEH-4821",
+  },
+  {
+    page: /^\/group-buys\/\[id\]$/,
+    side: "phone",
     key: /^button אני רוצה להצטרף$/,
     reason: "The phone's bar repeats the form's button while the form is below the screen; a computer shows the form beside the text from the start (GroupBuyDetailClient.jsx barLabel).",
     card: "MEH-4467",

@@ -424,7 +424,7 @@ test.describe("products card — edit flow", () => {
     await rowOf(page, "חלה").getByRole("button", { name: "עריכת חלה" }).click();
     const form = body(page).locator("form");
     await form.getByLabel("שם המוצר").fill("שם שלא יישמר");
-    await form.getByRole("button", { name: "ביטול" }).click();
+    await form.getByRole("button", { name: "ביטול", exact: true }).filter({ hasText: "ביטול" }).click();
     await expect(body(page).locator("form")).toHaveCount(0);
     await expect(rowOf(page, "חלה")).toBeVisible();
     await expect(rowOf(page, "שם שלא יישמר")).toHaveCount(0);
