@@ -114,18 +114,29 @@ function takeCapped(items, max, taken) {
   return out;
 }
 
+/** What she has not seen first, and in each part the one that ends first.
+ * @param {DeckItem[]} offers @param {ReadonlySet<string>} seen */
+function endingFirst(offers, seen) {
+  const end = (/** @type {DeckItem} */ item) => item.endsAt?.getTime() ?? Number.MAX_SAFE_INTEGER;
+  return offers.toSorted((one, other) => Number(seen.has(one.key)) - Number(seen.has(other.key)) || end(one) - end(other));
+}
+
 /**
  * One round: what was not seen on this visit first, then what was passed over.
  * What she liked is in her list already and does not come back.
- * @param {DeckItem[]} pool @param {{ seen: ReadonlySet<string>, liked: ReadonlySet<string> }} already
+ * A surprise is what she does not know yet, so a business she opened lately
+ * (`known`) waits behind the others; and the offer that ends first comes first.
+ * @param {DeckItem[]} pool
+ * @param {{ seen: ReadonlySet<string>, liked: ReadonlySet<string>, known?: ReadonlySet<string> }} already
  * @returns {DeckItem[]}
  */
-export function dealRound(pool, { seen, liked }) {
+export function dealRound(pool, { seen, liked, known = new Set() }) {
   const left = pool.filter((item) => !liked.has(item.key));
-  const ordered = [...left.filter((item) => !seen.has(item.key)), ...left.filter((item) => seen.has(item.key))];
+  const later = (/** @type {DeckItem} */ item) => (seen.has(item.key) ? 2 : 0) + (known.has(item.business) ? 1 : 0);
+  const ordered = left.toSorted((one, other) => later(one) - later(other));
   /** @type {Map<string, number>} */
   const taken = new Map();
-  const offers = takeCapped(ordered.filter((item) => item.type !== "product"), OFFERS_PER_ROUND, taken);
+  const offers = takeCapped(endingFirst(ordered.filter((item) => item.type !== "product"), seen), OFFERS_PER_ROUND, taken);
   const round = takeCapped(ordered.filter((item) => item.type === "product"), ROUND_SIZE - offers.length, taken);
   for (const [index, offer] of offers.entries()) round.splice(1 + index * OFFER_EVERY, 0, offer);
   return round;

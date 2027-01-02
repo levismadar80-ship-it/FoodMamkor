@@ -56,6 +56,7 @@ export function useOfferWords() {
   const tUnit = useTranslations("price_unit");
   const t = useTranslations("home.whats_on");
   const tEvents = useTranslations("events");
+  const tDetail = useTranslations("experiences.detail");
   // MEH-3861: «היום» / «מחר» against one day for both renders.
   const today = useIsraelToday();
   const locale = useLocale();
@@ -117,6 +118,8 @@ export function useOfferWords() {
         entry.time,
       );
     },
+    // «נשארו 3 מקומות», as on the event's own row; null when there are more.
+    few: (entry) => (entry.few ? tDetail("spots_left_few", { n: entry.few }) : null),
     // Free is stated only where "free" is a real offer — an event or an
     // experience. A group buy or a basket with no price shows none.
     price: (entry) => {

@@ -238,6 +238,10 @@ class CardProductOut(BaseModel):
     image_url: str
     # A drink is never offered unasked (the swipe cards leave it out).
     contains_alcohol: bool = False
+    # Said on a swipe card. «ללא גלוטן» and «ללא לקטוז» are not here: they need the
+    # sentence about the kitchen beside them, and a card has no room for it.
+    is_vegan: bool = False
+    is_vegetarian: bool = False
     price_min: Decimal | None = None
     price_max: Decimal | None = None
     price_unit: str | None = None

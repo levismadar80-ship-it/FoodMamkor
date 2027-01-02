@@ -1,4 +1,6 @@
 // @ts-check
+"use client";
+
 /**
  * Module:   HomeSurpriseEntry
  * Purpose:  «הפתיעו אותי» after the list of businesses: for someone who went

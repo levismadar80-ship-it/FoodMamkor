@@ -5422,7 +5422,7 @@
         "listing_hints": "Hints beside price and description",
         "billing_kind": "Order kinds in billing",
         "list_view": "List view",
-        "surprise": "The «Surprise me» page"
+        "surprise": "Swipe cards"
       }
     },
     "testimonials": {
@@ -6781,7 +6781,7 @@
     "place": {
       "in_city": "Available in {city}",
       "everywhere": "From all over Israel",
-      "show_all": "Show all of Israel",
+      "whole_country": "Show all of Israel",
       "only_city": "Only {city}"
     },
     "deck": {

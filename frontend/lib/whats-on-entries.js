@@ -12,6 +12,7 @@
  * History:  MEH-2859 · MEH-2962 (written in HomeWhatsOn.jsx) · 02/01/2027
  *           (moved here as it was, with `endsAt` and `full` added).
  */
+import { fewPlacesLeft, noPlacesLeft } from "@/lib/event-entry";
 import { z } from "zod";
 
 import api from "@/lib/api";
@@ -115,8 +116,12 @@ const DatedSchema = z.object({
   price: Price,
   // MEH-4423: «מחיר בפנייה» — events and experiences alike.
   price_on_request: z.boolean().nullish(),
-  // 0 = full; null = no limit was set.
+  // What lib/event-entry.js reads to say «full» or «3 places left».
   spots_left: z.number().nullish(),
+  max_participants: z.number().nullish(),
+  registration_method: Text,
+  is_active: z.boolean().optional(),
+  sessions: z.array(z.object({ spots_left: z.number().nullish() })).nullish(),
   // experiences
   price_per_person: Price,
   host: z.object({ producer_name: Text, name: Text }).nullish(),
@@ -193,7 +198,8 @@ export const WHATS_ON_SOURCES = Object.freeze([
       seedId: row.producer_id ?? row.id,
       price: positive(row.price),
       priceOnRequest: Boolean(row.price_on_request), // MEH-4423
-      full: row.spots_left === 0,
+      full: noPlacesLeft(row),
+      few: fewPlacesLeft(row),
       endsAt: israelWallClockInstant(row.event_date, LAST_MINUTE),
     }),
   },
@@ -219,7 +225,8 @@ export const WHATS_ON_SOURCES = Object.freeze([
       seedId: row.id,
       price: positive(row.price_per_person),
       priceOnRequest: Boolean(row.price_on_request), // MEH-4423
-      full: row.spots_left === 0,
+      full: noPlacesLeft(row),
+      few: fewPlacesLeft(row),
       endsAt: israelWallClockInstant(row.event_date, LAST_MINUTE),
     }),
   },

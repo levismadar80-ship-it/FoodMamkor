@@ -64,6 +64,11 @@ describe("dealRound", () => {
     const pool = ["a", "b", "c"].map((key) => item(key));
     expect(dealRound(pool, { seen: new Set(["a"]), liked: new Set(["b"]) }).map((card) => card.key)).toEqual(["c", "a"]);
   });
+  it("a business she opened lately waits behind the others, and the offer that ends first comes first", () => {
+    const ends = (key, day) => ({ ...item(key, "groupBuy"), endsAt: new Date(`2027-02-0${day}T10:00:00Z`) });
+    const round = dealRound([item("met"), item("new"), ends("late", 5), ends("soon", 1)], { seen: none, liked: none, known: new Set(["met"]) });
+    expect(round.map((card) => card.key)).toEqual(["new", "soon", "met", "late"]);
+  });
   it("only offers, or nothing, is still a round", () => {
     expect(dealRound([item("x", "event"), item("y", "rescue")], { seen: none, liked: none })).toHaveLength(2);
     expect(dealRound([], { seen: none, liked: none })).toEqual([]);
@@ -130,6 +135,23 @@ describe("the page", () => {
     await waitFor(() => expect(screen.queryByTestId("liked-cards")).toBeNull());
     press("swipe-pass");
     expect(localStorage.getItem(LIKED_CARDS_KEY)).toBe("[]");
+  });
+
+  it("a vegan product says so beside its price; gluten and lactose are not said here", async () => {
+    feeds.answers[PRODUCTS] = [business("1", ["טמפה"], { is_vegan: true, is_vegetarian: true, is_gluten_free: true })];
+    await open();
+    const card = await screen.findByTestId("swipe-card");
+    expect(card).toHaveTextContent("טבעוני");
+    expect(card).not.toHaveTextContent("צמחוני");
+    expect(card).not.toHaveTextContent("גלוטן");
+  });
+
+  it("a workshop with two places left says it, and a full one does not come", async () => {
+    const workshop = (id, spots) => ({ id: uuid(id), title: id, event_date: "2099-01-02", event_time: "10:00:00", spots_left: spots, max_participants: 10 });
+    feeds.answers["/experiences"] = [workshop("נשאר", 2), workshop("מלא", 0)];
+    await open();
+    expect(await screen.findByTestId("swipe-place")).toHaveTextContent("1 מתוך 1");
+    expect(screen.getByTestId("swipe-card")).toHaveTextContent("נשארו 2 מקומות");
   });
 
   it("the end offers another round, which does not bring back what was kept", async () => {

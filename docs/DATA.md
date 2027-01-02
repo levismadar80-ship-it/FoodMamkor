@@ -3898,8 +3898,8 @@ POST /search/miss       public — body {q}: the words a search box found nothin
 GET  /search/card-products public — city (optional, max 100 chars: only businesses in it or that
                                  deliver to it)
                                  returns [CardProductsOut]: producer_id, producer_name, producer_slug,
-                                 producer_city, products (at most 2, with photo, name, price and
-                                 contains_alcohol: the large phone card and the cards of /surprise)
+                                 producer_city, products (at most 2, with photo, name, price,
+                                 contains_alcohol, is_vegan and is_vegetarian: the large phone card and the cards of /surprise)
                                  rate-limited 60/minute per IP
 GET  /search/products   public — q (max 200 chars), limit (1–8, default 8), as_typed (bool),
                                  sort (best_match | price_asc | price_desc), price_up_to (30 | 50)

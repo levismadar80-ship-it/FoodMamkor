@@ -395,7 +395,7 @@ export const ROUTE_NAMESPACES = {
     "trust",
     "whats_this",
   ],
-  "surprise": ["common", "events", "home", "price_unit", "product_price", "product_variants", "surprise"],
+  "surprise": ["common", "events", "home", "experiences", "price_unit", "product_price", "product_variants", "surprise"],
   "unsubscribe/cart-reminders": ["cart_reminder_unsubscribe", "weekly_summary_unsubscribe"],
   "unsubscribe/order-copies": ["order_copies_unsubscribe", "weekly_summary_unsubscribe"],
   "unsubscribe/weekly": ["weekly_summary_unsubscribe"],
@@ -515,6 +515,7 @@ export const CORE_SUBTREES = {
     "detail.order_cart",
     "detail.order_sheet.close",
     "detail.sections.group_buys",
+    "detail.sections.products.diet", // «טבעוני» on a swipe card (/surprise): five words
     "detail.sections.products.search_clear", // MEH-4300: BusinessQuickFind in the header
   ],
   // The site layout, and the account menu (lib/nav-registry.js).
@@ -612,7 +613,10 @@ export const ROUTE_KEEPS = {
     reviews: ["invite_later", "invite_title", "write_cta"],
     surprise: ["home_line", "title"],
   },
-  surprise: { home: ["producers", "whats_on"] },
+  surprise: {
+    experiences: ["detail"],
+    home: ["producers", "whats_on"],
+  },
   producers: {
     group_buys: ["delivery"],
     map: ["applied", "chip_scroll", "client", "errors", "filter", "producer_card"],

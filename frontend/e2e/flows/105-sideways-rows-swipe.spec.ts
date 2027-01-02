@@ -99,7 +99,7 @@ for (const route of ["/", "/producers", "/producers?q=לחם"]) {
     const shops = (await (await request.get("/api/producers?limit=100")).json()) as { id: string }[];
     const image_url = "https://res.cloudinary.com/demo/image/upload/bread.jpg";
     await page.route("**/api/search/card-products", (r) =>
-      r.fulfill({ json: shops.map(({ id }) => ({ producer_id: id, products: [{ name: "לחם", image_url, price_min: "25", variants: [] }] })) }));
+      r.fulfill({ json: shops.map(({ id }) => ({ producer_id: id, producer_name: "מאפייה", products: [{ id, name: "לחם", image_url, price_min: "25", variants: [] }] })) }));
     const reads = openReads(page);
     await page.goto(route);
     await expectLoaded(page, reads, route);

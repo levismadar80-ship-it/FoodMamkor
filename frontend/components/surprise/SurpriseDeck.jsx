@@ -29,6 +29,7 @@ import { Link } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";
 import { addLikedCard, parseLikedCards, readLikedCards, removeLikedCard } from "@/lib/liked-cards";
 import { useCityLabel } from "@/lib/place-names-context";
+import { getRecentlyViewedIds } from "@/lib/recently-viewed";
 import { dealRound, FEW_CARDS, readDeck } from "@/lib/surprise-deck";
 import { showToast } from "@/lib/toast";
 import { useHydrated, useStoredValue } from "@/lib/use-client-store";
@@ -73,7 +74,7 @@ function PlaceLine({ city, everywhere, onChange }) {
         <>
           <span>{everywhere ? t("place.everywhere") : t("place.in_city", { city: name })}</span>
           <Pressable tapArea onClick={() => onChange(!everywhere)} className="rounded font-medium text-primary text-link focus-ring">
-            {everywhere ? t("place.only_city", { city: name }) : t("place.show_all")}
+            {everywhere ? t("place.only_city", { city: name }) : t("place.whole_country")}
           </Pressable>
         </>
       )}
@@ -87,9 +88,9 @@ function RoundOver({ few, onAgain, onEverywhere }) {
   return (
     <div className="flex flex-col items-center gap-4">
       <Heading level={2} size={3}>{t("over.title")}</Heading>
-      {few
-        ? <Button onClick={onEverywhere} data-testid="surprise-everywhere">{t("place.show_all")}</Button>
-        : <Button onClick={onAgain} data-testid="surprise-again">{t("over.again")}</Button>}
+      <Button onClick={few ? onEverywhere : onAgain} data-testid={few ? "surprise-everywhere" : "surprise-again"}>
+        {few ? t("place.whole_country") : t("over.again")}
+      </Button>
     </div>
   );
 }
@@ -112,7 +113,7 @@ export default function SurpriseDeck() {
   // she left on must not turn into another one.
   const dealt = ready ? `${key}|${round}` : "";
   const [cards] = useSeededState(dealt, () =>
-    ready ? dealRound(pool, { seen, liked: new Set(liked.map((card) => card.key)) }) : []);
+    ready ? dealRound(pool, { seen, liked: new Set(liked.map((card) => card.key)), known: new Set(getRecentlyViewedIds()) }) : []);
   useCountVisit(cards.length, Boolean(city));
 
   /** @type {import("react").ComponentProps<typeof SwipeDeck>["onSwipe"]} */
@@ -136,11 +137,11 @@ export default function SurpriseDeck() {
       {error ? (
         <ListLoadError message={t("load_failed")} onRetry={() => setAttempt((count) => count + 1)} testId="surprise-error" />
       ) : !ready ? (
-        <SkeletonBlock className={`mx-auto w-full max-w-sm rounded-xl ${PILE}`} />
+        <SkeletonBlock watch className={`mx-auto w-full max-w-sm rounded-xl ${PILE}`} />
       ) : cards.length === 0 ? (
         <Empty headingLevel={2} title={liked.length > 0 ? t("empty.all_kept") : t("empty.title")}
           action={city
-            ? <Button variant="outlined" onClick={() => look(true)}>{t("place.show_all")}</Button>
+            ? <Button variant="outlined" onClick={() => look(true)}>{t("place.whole_country")}</Button>
             : <Link href="/producers" className={buttonLook("outlined", "md")}>{tHome("all_businesses")}</Link>} />
       ) : (
         <SwipeDeck

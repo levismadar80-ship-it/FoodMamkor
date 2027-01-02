@@ -370,6 +370,8 @@ def _photo_product(product: Product, now: datetime) -> dict[str, Any]:
         "name": public_product_name(product),
         "image_url": product.image_url,
         "contains_alcohol": product.contains_alcohol,
+        "is_vegan": product.is_vegan,
+        "is_vegetarian": product.is_vegetarian,
         "price_min": product.price_min,  # guard-ok: the sale is beside it
         "price_max": product.price_max,  # guard-ok: the sale is beside it
         "price_unit": product.price_unit,

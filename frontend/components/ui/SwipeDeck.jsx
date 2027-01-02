@@ -61,8 +61,12 @@ const leave = {
   }),
 };
 
-/** @param {{ depth: number, name?: string, onRelease: (direction: Direction) => void, children: import("react").ReactNode }} props */
-function PileCard({ depth, name, onRelease, children }) {
+/** What letting go now would do, in words as well: a heart alone can read as decoration. */
+const STAMP = "pointer-events-none absolute top-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-base font-bold";
+
+/** `from`: «undo» brings the card back in from the side it left by.
+ * @param {{ depth: number, name?: string, from?: Direction | null, stamps: { keep: string, pass: string }, onRelease: (direction: Direction) => void, children: import("react").ReactNode }} props */
+function PileCard({ depth, name, from, stamps, onRelease, children }) {
   const x = useMotionValue(0);
   const calm = useReducedMotion();
   const rotate = useTransform(x, [-TILT_PX, TILT_PX], calm ? [0, 0] : [-TILT_DEG, TILT_DEG]);
@@ -79,7 +83,7 @@ function PileCard({ depth, name, onRelease, children }) {
       data-testid={top ? "swipe-card" : undefined}
       className={`absolute inset-0 select-none ${top ? "cursor-grab active:cursor-grabbing" : ""}`}
       style={{ x, rotate, zIndex: PILE - depth }}
-      initial={false}
+      initial={from ? { x: from === "right" ? AWAY_PX : -AWAY_PX, opacity: 0 } : false}
       // x and opacity too: «undo» can call a card back while it is still leaving.
       animate={{ x: 0, opacity: 1, scale: 1 - depth * STEP_SCALE, y: depth * STEP_PX }}
       variants={leave}
@@ -105,11 +109,11 @@ function PileCard({ depth, name, onRelease, children }) {
       {children}
       {top && (
         <>
-          <motion.span aria-hidden="true" style={{ opacity: kept }} className="pointer-events-none absolute top-4 left-4 grid h-14 w-14 place-items-center rounded-full bg-primary text-white">{/* rtl-ok: the side the finger came from */}
-            <HeartStraight size={32} weight="fill" />
+          <motion.span aria-hidden="true" style={{ opacity: kept }} className={`${STAMP} left-4 bg-primary text-white`}>{/* rtl-ok: the side the finger came from */}
+            <HeartStraight size={24} weight="fill" />{stamps.keep}
           </motion.span>
-          <motion.span aria-hidden="true" style={{ opacity: passed }} className="pointer-events-none absolute top-4 right-4 grid h-14 w-14 place-items-center rounded-full bg-surface text-text">{/* rtl-ok: the side the finger came from */}
-            <X size={32} weight="bold" />
+          <motion.span aria-hidden="true" style={{ opacity: passed }} className={`${STAMP} right-4 bg-surface text-text`}>{/* rtl-ok: the side the finger came from */}
+            <X size={24} weight="bold" />{stamps.pass}
           </motion.span>
         </>
       )}
@@ -137,6 +141,7 @@ const ROUND = "grid place-items-center rounded-full border border-border bg-surf
 export default function SwipeDeck({ cards, renderCard, onSwipe, onUndo, done, pileClass, labels }) {
   const [past, setPast] = useState(/** @type {Direction[]} */ ([]));
   const [said, setSaid] = useState("");
+  const [back, setBack] = useState(/** @type {Direction | null} */ (null));
   const root = useRef(/** @type {HTMLElement | null} */ (null));
   const end = useRef(/** @type {HTMLDivElement | null} */ (null));
   const place = past.length;
@@ -147,15 +152,17 @@ export default function SwipeDeck({ cards, renderCard, onSwipe, onUndo, done, pi
   const swipe = (direction) => {
     if (!top) return;
     setPast([...past, direction]);
+    setBack(null);
     setSaid(labels.said(direction, top.title));
     onSwipe(top, direction, place + 1);
   };
   const undo = () => {
     if (!last) return;
-    const back = cards[place - 1];
+    const card = cards[place - 1];
     setPast(past.slice(0, -1));
-    setSaid(labels.said("back", back.title));
-    onUndo(back, last);
+    setBack(last);
+    setSaid(labels.said("back", card.title));
+    onUndo(card, last);
   };
 
   const onKey = useEffectEvent((/** @type {KeyboardEvent} */ event) => {
@@ -190,7 +197,7 @@ export default function SwipeDeck({ cards, renderCard, onSwipe, onUndo, done, pi
         )}
         <AnimatePresence initial={false} custom={last}>
           {cards.slice(place, place + PILE).map((card, depth) => (
-            <PileCard key={card.key} depth={depth} onRelease={swipe}
+            <PileCard key={card.key} depth={depth} onRelease={swipe} stamps={labels} from={depth === 0 ? back : null}
               name={depth === 0 ? `${labels.place(place + 1, cards.length)}: ${card.title}` : undefined}>
               {renderCard(card)}
             </PileCard>

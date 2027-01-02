@@ -7557,6 +7557,16 @@
             "title": "Image Url",
             "type": "string"
           },
+          "is_vegan": {
+            "default": false,
+            "title": "Is Vegan",
+            "type": "boolean"
+          },
+          "is_vegetarian": {
+            "default": false,
+            "title": "Is Vegetarian",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"
