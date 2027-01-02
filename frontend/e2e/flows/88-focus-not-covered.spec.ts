@@ -135,6 +135,9 @@ test("a part that grows above the footer does not push the link in focus off the
   const grow = () => page.getByRole("main").evaluate((main) => { main.style.paddingTop = `${Number.parseFloat(main.style.paddingTop || "0") + 600}px`; });
   await grow();
   await expect(focused).toBeInViewport({ ratio: 1 });
+  // Later than the half second in which a scroll counts as the page's own (run 53262237023:
+  // on a slow machine this was so by chance, and the link was lost).
+  await page.waitForTimeout(800);
   // The same with a scroll event in the frame of the growth, and one that takes the
   // link away just after it: Safari sent both, and the control was let go.
   await page.getByRole("main").evaluate((main) => {

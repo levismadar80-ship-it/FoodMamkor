@@ -102,10 +102,15 @@ function startSettling() {
 }
 const settling = () => framesLeft > 0 || performance.now() < settledAt;
 
+/** The page's height when it was last answered. */
+let height = 0;
+
 /** @param {HTMLElement | null} el */
 function setKept(el) {
-  if (el) startSettling();
-  else framesLeft = 0;
+  if (el) {
+    height = document.body.offsetHeight;
+    startSettling();
+  } else framesLeft = 0;
   if (el === kept) return;
   if (el) size?.observe(document.body);
   else size?.disconnect();
@@ -128,9 +133,11 @@ function returnToView(el) {
 /** A scroll that takes the control away. Safari sends one of its own around a
  *  growth, in that frame or a few later, and it must not pass for the visitor's:
  *  spec 88 lost the footer link that way three times (31/12, 1/1/2027). Later than
- *  that it is a scroll with no wheel or finger (a screen reader, the scroll bar). */
+ *  that it is a scroll with no wheel or finger (a screen reader, the scroll bar).
+ *  Its event can come before `onPageResize` is told of the growth: the height says so. */
 function onPageScroll() {
   if (!kept || betweenTheBars(kept)) return;
+  if (document.body.offsetHeight !== height) return onPageResize();
   if (settling()) returnToView(kept);
   else setKept(null);
 }
@@ -138,6 +145,7 @@ function onPageScroll() {
 /** The page grew or shrank. */
 function onPageResize() {
   if (!kept) return;
+  height = document.body.offsetHeight;
   startSettling();
   // A control taken off the page loses the focus without an event.
   if (document.activeElement !== kept) setKept(null);

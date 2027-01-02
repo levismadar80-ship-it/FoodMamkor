@@ -156,6 +156,17 @@ describe("FocusedFieldInView", () => {
       expect(scrolled).toHaveBeenCalledTimes(2);
     });
 
+    // Safari, 2/1/2027: long after the focus, the scroll event came before the word of the growth.
+    it("brings the control back when the scroll comes before the page's new height was told", () => {
+      growAround({ onGrowth: () => {
+        vi.spyOn(performance, "now").mockReturnValue(performance.now() + 501);
+        vi.spyOn(document.body, "offsetHeight", "get").mockReturnValue(5000);
+        document.dispatchEvent(new Event("scroll"));
+        expect(watching).toBe(true);
+      } });
+      expect(scrolled).toHaveBeenCalledTimes(2);
+    });
+
     // Safari, 2/1/2027: a busy phone drew nothing for over half a second, and then came the scroll.
     it("still brings the control back when the phone was too busy to draw, and lets go ten frames later", () => {
       const waiting = [];
