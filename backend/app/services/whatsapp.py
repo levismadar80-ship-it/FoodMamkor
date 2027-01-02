@@ -150,8 +150,18 @@ class WhatsAppSendResult:
         )
 
 
+# MEH-4467: the one Graph API version for every Meta call in the backend
+# (WhatsApp sends, the credential probe, social posts). It lives in code, not
+# in WHATSAPP_API_VERSION: production kept v21.0 in Railway while the repo
+# moved on, and the weekly scripts/ops/graph_version_behind.py reads only this
+# line. A second pin fails tests/test_meh4467_one_graph_version.py.
+# v26.0: released 29/07/2026, no end date yet (docs/ACCESS.md §9).
+GRAPH_VERSION = "v26.0"
+GRAPH_BASE = f"https://graph.facebook.com/{GRAPH_VERSION}"
+
+
 def _graph_api_base() -> str:
-    return f"https://graph.facebook.com/{settings.whatsapp_api_version}"
+    return GRAPH_BASE
 
 
 def _is_configured() -> bool:
