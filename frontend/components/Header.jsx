@@ -1035,7 +1035,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef, ownerBar }) {
         {/* MEH-3069: the shared circle (photo or one initial). */}
         <Avatar src={user.avatar_url} name={user.name} size={34} decorative />
       </Pressable>
-      {countHere && <span className="pointer-events-none absolute -top-2 -end-2"><WaitingOrdersCount staff={user.role !== "producer"} /></span>}
+      {countHere && <span className="pointer-events-none absolute -top-2 -end-2 z-10"><WaitingOrdersCount staff={user.role !== "producer"} /></span>}
 
       {open && (
         // MEH-4315 (Sapir 04/12): the same look as the phone AccountSheet —
@@ -1073,7 +1073,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef, ownerBar }) {
                   tabIndex={i === activeItem ? 0 : -1}
                   href={item.href}
                   onClick={() => setOpen(false)}
-                  className={TO_OWNER_SIDE.has(item.id) && !ownerBar ? buttonLook("outlined", "md") + " mt-1 mb-2 w-full" : MENU_ROW + " text-text"}
+                  className={TO_OWNER_SIDE.has(item.id) && !ownerBar ? buttonLook("outlined", "md") + " mt-1 mb-2 w-full whitespace-nowrap" : MENU_ROW + " text-text"}
                 >
                   <Icon size={20} weight="regular" className="text-primary shrink-0" aria-hidden="true" data-icon={item.id} />
                   {item.label}
