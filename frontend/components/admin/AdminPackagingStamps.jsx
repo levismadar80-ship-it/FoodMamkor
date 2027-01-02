@@ -65,7 +65,7 @@ export default function AdminPackagingStamps() {
   const drop = (id) => setRows((rs) => (rs || []).filter((r) => r.product_id !== id));
 
   return (
-    <section className="mb-6 rounded-md border border-border p-4" data-testid="admin-product-stamps">
+    <section className="peer mb-6 rounded-md border border-border p-4" data-testid="admin-product-stamps" data-waiting={rows === null && !failed ? "" : undefined}>
       <Heading level={2} size={4}>{t("title")}</Heading>
       <p className="text-xs text-fg-muted mt-0.5 mb-3">{t("subtitle")}</p>
       {failed && <ListLoadError inline message={t("load_error")} onRetry={retry} testId="product-stamps-load-error" />}

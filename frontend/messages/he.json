@@ -4687,7 +4687,7 @@
       "empty": "אין קבוצות רכישה",
       "until": "עד {date}",
       "change_status": "שנה סטטוס:",
-      "joined": "{count, plural, one {משתתף אחד} two {שני משתתפים} other {# משתתפים}}{min, plural, =0 {} other { מתוך # הנדרשים}}",
+      "joined": "{count, plural, one {משתתף אחד} two {שני משתתפים} other {# משתתפים}}{min, plural, =0 {} one { מתוך אחד שנדרש} other { מתוך # הנדרשים}}",
       "view_page": "לצפייה בדף ←"
     },
     "billing": {

@@ -408,8 +408,9 @@ export default function AdminKashrutPage() {
       <AdminPackagingStamps />
       {/* MEH-1673: expiry reminders. Dry-run first, always — the send button
           only appears once a preview exists, so nobody can fire the batch
-          without having seen exactly who receives it. */}
-      <div className="mb-6 rounded-md border border-border p-4">
+          without having seen exactly who receives it. It shows once the stamps
+          above have answered: a long list used to push it off the screen. */}
+      <div className="mb-6 rounded-md border border-border p-4 peer-data-[waiting]:hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <Heading level={2} size={4}>{t("kashrut.reminders.title")}</Heading>
