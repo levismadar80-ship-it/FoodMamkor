@@ -478,7 +478,7 @@ def submit_contact(
         # morning email, so each is still read.
         if day_cap.take("contact-mail", CONTACT_MAILS_PER_DAY):
             about = (
-                request_inbox.business_line(db, business.id, str(business.name))
+                request_inbox.order_problem_line(db, business.id, str(business.name))
                 if business
                 else ""
             )

@@ -20,7 +20,7 @@ const auth = { user: null, loading: false };
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => auth, useOptionalAuth: () => auth }));
 vi.mock("next-intl", () => ({
   useLocale: () => "he",
-  useTranslations: (ns) => (key) => `${ns}.${key}`,
+  useTranslations: (ns) => Object.assign((key) => `${ns}.${key}`, { rich: (key) => `${ns}.${key}` }),
 }));
 vi.mock("@/lib/use-user-city", () => ({ readUserCity: () => null, useUserCity: () => ({}), useUserCityInRender: () => null }));
 vi.mock("@/components/LoginPromptModal", () => ({ default: ({ open }) => (open ? <div data-testid="login-window" /> : null) }));

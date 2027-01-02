@@ -12,7 +12,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("next-intl", () => ({
   useLocale: () => "he",
-  useTranslations: () => (key, p) => (p ? `${key} ${Object.values(p).join(" ")}` : key),
+  useTranslations: () => Object.assign((key, p) => (p ? `${key} ${Object.values(p).join(" ")}` : key), { rich: (key) => key }),
 }));
 vi.mock("@/lib/format-date", () => ({ formatEventDate: () => "1 בינואר 2099", formatDate: () => "1 בינואר 2099" }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn() } }));

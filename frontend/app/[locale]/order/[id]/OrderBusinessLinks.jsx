@@ -53,7 +53,7 @@ export default function OrderBusinessLinks({ producerId, help = null, updates = 
   if (!producer && !help && !children) return null;
   return (
     <Card className="space-y-3" data-testid="order-business">
-      {producer && <BusinessName producer={producer} />}
+      {producer && <OrderBusinessName producer={producer} />}
       {/* Sapir 2/1/2027: the business first, in the one button of this card. */}
       {help}
       {/* MEH-2526: a slot, so this module (which the cart imports for
@@ -69,7 +69,7 @@ export default function OrderBusinessLinks({ producerId, help = null, updates = 
 }
 
 /** @param {{ producer: any }} props */
-function BusinessName({ producer }) {
+function OrderBusinessName({ producer }) {
   const href = producerPath(producer);
   if (!href) return <span className="font-semibold text-text">{producer.name}</span>;
   return (

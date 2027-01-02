@@ -121,7 +121,7 @@ def order_problems(db: Session, producer_ids: set[Any]) -> dict[Any, int]:
     return {producer_id: int(count) for producer_id, count in rows}
 
 
-def business_line(db: Session, producer_id: Any, name: str) -> str:
+def order_problem_line(db: Session, producer_id: Any, name: str) -> str:
     """The admin mail's line under the name: the business, and how many wrote
     to us about it, this message too."""
     count = order_problems(db, {producer_id}).get(producer_id, 1)

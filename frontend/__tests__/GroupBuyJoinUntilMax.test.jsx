@@ -17,7 +17,7 @@ vi.mock("@/lib/auth-context", () => {
   const mod = (() => ({ useAuth: () => ({ user: { id: "u1" }, loading: false }) }))();
   return { ...mod, useOptionalAuth: mod.useOptionalAuth ?? mod.useAuth };
 });
-vi.mock("next-intl", () => ({ useLocale: () => "he", useTranslations: () => (key) => key }));
+vi.mock("next-intl", () => ({ useLocale: () => "he", useTranslations: () => Object.assign((key) => key, { rich: (key) => key }) }));
 vi.mock("next/link", () => ({
   default: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));

@@ -37,7 +37,7 @@ vi.mock("@/lib/auth-context", () => {
 
 vi.mock("next-intl", () => ({
   useLocale: () => "he",
-  useTranslations: () => (key) => key,
+  useTranslations: () => Object.assign((key) => key, { rich: (key) => key }),
 }));
 
 vi.mock("next/link", () => ({

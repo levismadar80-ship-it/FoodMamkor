@@ -637,7 +637,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /contact": (
         d(
             "admin_review",
-            "message name topic",
+            "message name topic producer_id",
             "the contact form reaches only the admin",
         ),
     ),
