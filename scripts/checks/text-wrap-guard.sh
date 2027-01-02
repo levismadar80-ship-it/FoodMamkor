@@ -50,7 +50,6 @@ ALLOW=(
   "app/[locale]/contact/ContactClient.jsx|the contact page itself, beside the form"
   "app/[locale]/register/producer/steps/ConsentSubmit.jsx|the consent text names the mailbox"
   "app/[locale]/about/for-businesses/page.js|shown beside the /contact?topic=business form link"
-  "app/[locale]/forgot-password/ForgotPasswordClient.jsx|address shown as text; the link goes to /contact"
   "components/SupportContactSheet.jsx|the support sheet lists every way to reach us"
 )
 
@@ -174,6 +173,13 @@ if [ "${1:-}" = "--self-test" ]; then self_test; exit $?; fi
 self_test >/dev/null || { echo "::error::text-wrap-guard: self-test failed; every result below would be void"; self_test; exit 1; }
 out="$(scan frontend)"; n=$?
 if [ "$n" -eq 99 ]; then echo "::error::text-wrap-guard: frontend/ source dirs not found"; exit 1; fi
+# An allowance whose file is gone or no longer names CONTACT_EMAIL is stale.
+for entry in "${ALLOW[@]}"; do
+  rel="${entry%%|*}"
+  grep -q 'CONTACT_EMAIL' "frontend/$rel" 2>/dev/null && continue
+  out+=$'\n'"  FAIL stale      ALLOW names $rel, which no longer names CONTACT_EMAIL: delete the line"
+  n=$(( n + 1 ))
+done
 if [ "$n" -gt 0 ]; then
   echo "$out"
   echo "::error::text-wrap-guard: $n finding(s). Email → <EmailAddress>; web address → [overflow-wrap:anywhere]; a way to reach us → <Link href=\"/contact\">."

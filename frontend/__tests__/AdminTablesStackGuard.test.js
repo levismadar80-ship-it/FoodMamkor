@@ -217,7 +217,7 @@ describe("admin tables stack on a phone (MEH-2426)", () => {
   it("only the allowed file opts out with .table-keep", () => {
     // Any mention outside a comment: `<DataTable className="table-keep">` opts out too.
     const keepers = files.filter((f) => /\btable-keep\b/.test(stripComments(f.src))).map((f) => f.rel);
-    expect(keepers).toEqual(KEEP_ALLOWED);
+    expect(keepers, "a new opt-out is a decision; a KEEP_ALLOWED file that no longer opts out is stale: delete it").toEqual(KEEP_ALLOWED);
   });
 
   for (const { rel, src } of files) {

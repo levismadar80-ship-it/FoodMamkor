@@ -106,7 +106,7 @@ export async function blockCounts(page: Page, { pageOnly = false } = {}): Promis
 }
 
 /** The sentences of ours drawn `times` or more. `known`: key → why it stays. */
-export function repeats(counts: Record<string, number>, times = MAX_TIMES, known = KNOWN): string[] {
+export function repeats(counts: Record<string, number>, times = MAX_TIMES, known: Record<string, unknown> = KNOWN): string[] {
   return Object.entries(counts)
     .filter(([text, n]) => n >= times && OURS.has(text) && !(OURS.get(text)! in known))
     .map(([text, n]) => `${n}× ${OURS.get(text)} «${text}»`);

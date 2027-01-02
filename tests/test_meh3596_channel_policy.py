@@ -122,7 +122,8 @@ def test_meta_category_is_a_classvar_not_a_body_parameter():
 
 def test_the_admin_guard_allows_only_listed_exemptions():
     # The MEH-3589 scan lets exactly one template through. It must be listed
-    # here with a reason, and nothing may be listed that the scan blocks.
+    # here with a reason, and nothing may be listed that the scan blocks: a
+    # row the scan no longer lets through is stale.
     assert {admin_guard.ALLOWED_TEMPLATE} == set(ADMIN_WHATSAPP_EXEMPT)
 
 

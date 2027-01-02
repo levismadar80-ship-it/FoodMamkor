@@ -112,6 +112,12 @@ while IFS= read -r p; do
   echo "  VIOLATION $p — $why"
   violations=$((violations + 1))
 done < <(git ls-files frontend backend)
+# An allowance for a file that is no longer tracked is stale.
+for a in "${ALLOW[@]+"${ALLOW[@]}"}"; do
+  git ls-files --error-unmatch -- "$a" >/dev/null 2>&1 && continue
+  echo "  VIOLATION ALLOW names $a, which is no longer tracked (stale): delete the line"
+  violations=$((violations + 1))
+done
 
 if [ "$scanned" -eq 0 ]; then
   echo "test-location-guard: git ls-files returned nothing — result void"; exit 1

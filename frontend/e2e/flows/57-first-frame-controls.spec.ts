@@ -63,7 +63,10 @@ const PAGES: string[] = [
   "/register",
 ];
 
-type Known = { page: RegExp; project?: RegExp; control: RegExp; reason: string; card: string };
+/** `provenBy` makes the late control happen on purpose, so a row nobody needs
+ *  any more fails on every run and not by luck (MEH-4821): "heldScripts" is the
+ *  test at the end of this file, otherwise the unit test that plays the cause. */
+type Known = { page: RegExp; project?: RegExp; control: RegExp; reason: string; card: string; provenBy: string };
 
 /** Controls that still arrive or leave after the first frame. Each row names
  *  its card. The list only shrinks: a fix removes its row, and a new late
@@ -76,19 +79,22 @@ const KNOWN: readonly Known[] = [
     reason:
       "By design (30/10): the session lives in the browser, so the desktop header keeps the space of «כניסה» and paints it once the session check answers. A signed-in visitor otherwise saw it flash before her avatar.",
     card: "MEH-4059",
+    provenBy: "heldScripts",
   },
   {
     page: /^\/(events|experiences)$/,
     control: /^chip /,
     reason:
-      "The events hub and the experiences hub are one component (app/[locale]/events/EventsClient.jsx); it drops the category chips that have nothing upcoming after its list loads. /experiences passed against production data on 30/11 and lost all eight chips on the staging backend (PR run 46518369815).",
+      "The events hub and the experiences hub are one component (app/[locale]/events/EventsClient.jsx); it drops the category chips that have nothing upcoming after its list loads. /experiences passed against production data on 30/11 and lost all eight chips on the staging backend (PR run 46518369815). Since MEH-4109 the first frame has the server's chips, so this happens only when the list changed between the server's read and the browser's.",
     card: "MEH-4059",
+    provenBy: "__tests__/EventsServerFirstList.test.jsx",
   },
   {
     page: /^\/map$/,
-    control: /^chip map-service-chip-/,
-    reason: "/map decides its count-gated chips from its own snapshot in the browser (lib/map-chips.js).",
+    control: /^chip map-service-chip-site_orders$/,
+    reason: "/map decides its count-gated chip («הזמנה באתר», the only service chip with a gate) from its own snapshot in the browser (lib/map-chips.js). Since MEH-4109 the first frame has the server's counts, so this happens only when the catalog changed between the two reads.",
     card: "MEH-4059",
+    provenBy: "__tests__/AxisGateFromServer.test.js",
   },
 ];
 
@@ -252,5 +258,29 @@ test.describe("MEH-4064 the controls of the first frame are the controls of the 
     const story = publishedStories()[0];
     expect(story, "lib/stories.js must publish at least one story").toBeTruthy();
     await expectSameControls(page, `/stories/${story.slug}`, testInfo.project.name, "/stories/[slug]");
+  });
+
+  // MEH-4821: the page's scripts are held, so the first frame is the server's
+  // HTML alone on every run. A row that says "late" and is not, is stale.
+  test("each KNOWN row held back by the page's scripts still arrives late", async ({ page }, testInfo) => {
+    let release = () => {};
+    const released = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+      await released;
+      await route.continue();
+    });
+    await watchFirstFrame(page);
+    await page.goto("/about", { waitUntil: "commit" });
+    await page.waitForFunction(() => (window as unknown as { __meh4064: { first: string[] | null } }).__meh4064.first !== null);
+    release();
+    const rows = KNOWN.filter((k) => k.provenBy === "heldScripts" && (!k.project || k.project.test(testInfo.project.name)));
+    // Polled, not read once: how long the released scripts take is the machine's.
+    await expect.poll(async () => {
+      const late = await page.evaluate(() => {
+        const probe = (window as unknown as { __meh4064: { first: string[] | null; controls: () => string[] } }).__meh4064;
+        return probe.controls().filter((c) => !(probe.first ?? []).includes(c));
+      });
+      return rows.filter((k) => !late.some((c) => k.control.test(c))).map((k) => k.reason);
+    }, { message: "stale KNOWN rows, delete them", timeout: 15_000 }).toEqual([]);
   });
 });
