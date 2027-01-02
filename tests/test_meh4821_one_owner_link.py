@@ -7,9 +7,11 @@ test_meh3256_owner_invite_existing.py; the signed-in claim in
 test_producer_claim.py.
 """
 
+import threading
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from sqlalchemy.exc import OperationalError
 
 from conftest import (
     SUBMIT_READY_IMAGE,
@@ -228,6 +230,22 @@ class TestAcceptDraft:
         r = client.post(ACCEPT, json=valid_accept_payload(token, code))
         assert r.status_code == 200, r.text
 
+    def test_a_signed_in_account_proves_its_address_first(self, client, db, sends):
+        """The link and a session are not enough: no code, or a wrong one,
+        hands over nothing."""
+        p = _draft(db)
+        token = _link(client, db, p)
+        user = _consumer(db)
+        code = _arm(client, token, user)[2]
+        wrong = "000000" if code != "000000" else "000001"
+        for proof in (None, wrong):
+            r = _accept(client, token, user, proof)
+            assert r.status_code == 422, r.text
+            assert _owners(db, p) == [] and sends == []
+            assert _row(db, p).claim_link_sent_at is not None
+        # The right one still works after them.
+        assert _accept(client, token, user, code).status_code == 200
+
     @pytest.mark.parametrize("ticked", [True, False])
     @pytest.mark.parametrize("account", ["new", "existing"])
     def test_the_posts_consent_is_kept_only_when_ticked(
@@ -301,6 +319,25 @@ class TestPublishedMeanwhile:
         r = _accept(client, token, user, code)
         assert r.status_code == 200, r.text
         assert set(sends) == LIVE_SENDS | {"notify_admin_draft_claimed", "score_producer"}
+
+
+    @pytest.mark.parametrize("linked_another_way", [False, True])
+    def test_such_a_page_is_handed_over_once(self, client, db, linked_another_way):
+        """Also when the owner was linked by a path that left
+        `claim_link_sent_at` on the row: having an owner is enough."""
+        p = _draft(db)
+        token = _link(client, db, p)
+        _publish_with_consent(db, p)
+        if linked_another_way:
+            _consumer(db, email="owner-4821@example.com").producer_id = p.id
+            db.commit()
+            assert _row(db, p).claim_link_sent_at is not None
+        else:
+            assert accept_invite(client, token).status_code == 200
+        (owner,) = _owners(db, p)
+        owner_id = owner.id
+        _assert_dead_everywhere(client, db, token)
+        assert [u.id for u in _owners(db, p)] == [owner_id]
 
 
 def test_the_welcome_never_greets_her_by_the_business_name(client, db, monkeypatch):
@@ -391,6 +428,43 @@ class TestRaces:
         assert not worker.is_alive() and queued
         assert out["r"].status_code in (404, 409), out["r"].text
         assert [u.id for u in _owners(db, p)] == [first_id]
+
+
+    def test_the_account_is_locked_before_the_page(self, client, db):
+        """The order of claim_producer and detach_owner. While the account's
+        row is held elsewhere, an accept waits for it and holds no lock on the
+        page; the other way round, the two routes can deadlock."""
+        p = _draft(db)
+        token = _link(client, db, p)
+        user = _consumer(db)
+        # get_current_user's last-active write would wait for the row itself.
+        user.last_active_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        db.commit()
+        code = _arm(client, token, user)[2]
+        pid, uid = p.id, user.id
+        # Only what _accept reads, so the thread never touches this session.
+        account = User(id=uid)
+        db.query(User).filter(User.id == uid).with_for_update().one()
+        out = {}
+
+        def run():
+            out["r"] = _accept(client, token, account, code)
+
+        worker = threading.Thread(target=run)
+        worker.start()
+        queued = _wait_until_a_backend_queues_on_a_lock()
+        try:
+            db.query(Producer.id).filter(Producer.id == pid).with_for_update(
+                nowait=True
+            ).one()
+            page_free = True
+        except OperationalError:
+            page_free = False
+        db.rollback()
+        worker.join(timeout=30)
+        assert not worker.is_alive() and queued
+        assert page_free, "the page was locked before the account"
+        assert out["r"].status_code == 200, out["r"].text
 
 
 class TestAnInviteReplacesTheDraftLink:
