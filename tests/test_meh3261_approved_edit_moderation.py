@@ -134,7 +134,7 @@ def _product(client, user, **over):
 def test_product_create_flagged_pings_products(client, db):
     user, _ = _owner(db)
     m, n = _calls("FLAGGED")
-    with m as ai, n as ping, patch("app.routers.alerts.fire_alerts"):
+    with m as ai, n as ping, patch("app.services.alert_sends.fire_alerts"):
         r = _product(client, user)
     assert r.status_code == 201, r.text
     ai.assert_called_once_with({"name": "לחם שאור"}, "product_content")
@@ -145,7 +145,7 @@ def test_product_rename_approved_does_not_ping(client, db):
     user, _ = _owner(db)
     with (
         patch(MODERATE, return_value="APPROVED"),
-        patch("app.routers.alerts.fire_alerts"),
+        patch("app.services.alert_sends.fire_alerts"),
     ):
         pid = _product(client, user).json()["id"]
     m, n = _calls("APPROVED")
@@ -164,7 +164,7 @@ def test_product_rejected_is_422_and_unchanged(client, db):
     user, _ = _owner(db)
     with (
         patch(MODERATE, return_value="APPROVED"),
-        patch("app.routers.alerts.fire_alerts"),
+        patch("app.services.alert_sends.fire_alerts"),
     ):
         pid = _product(client, user).json()["id"]
     with patch(MODERATE, return_value="REJECTED"), patch(NOTIFY):
@@ -213,7 +213,7 @@ def test_product_create_rejected_is_422_and_no_row(client, db):
 def test_pending_business_product_is_not_checked(client, db):
     user, _ = _owner(db, status="pending")
     m, n = _calls("REJECTED")
-    with m as ai, n as ping, patch("app.routers.alerts.fire_alerts"):
+    with m as ai, n as ping, patch("app.services.alert_sends.fire_alerts"):
         r = _product(client, user)
     assert r.status_code == 201, r.text
     ai.assert_not_called()
@@ -224,7 +224,7 @@ def test_unchanged_product_name_makes_no_ai_call(client, db):
     user, _ = _owner(db)
     with (
         patch(MODERATE, return_value="APPROVED"),
-        patch("app.routers.alerts.fire_alerts"),
+        patch("app.services.alert_sends.fire_alerts"),
     ):
         pid = _product(client, user).json()["id"]
     with patch(MODERATE) as ai, patch(NOTIFY):
@@ -241,7 +241,7 @@ def test_product_ingredients_are_checked(client, db):
     user, _ = _owner(db)
     with (
         patch(MODERATE, return_value="APPROVED"),
-        patch("app.routers.alerts.fire_alerts"),
+        patch("app.services.alert_sends.fire_alerts"),
     ):
         pid = _product(client, user).json()["id"]
     with patch(MODERATE, return_value="APPROVED") as ai, patch(NOTIFY):

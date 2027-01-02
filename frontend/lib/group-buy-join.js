@@ -13,6 +13,7 @@
  */
 import { parseNaiveUtc } from "./dates";
 import { groupBuyJoined } from "./group-buy-progress";
+import { GROUP_BUY_LIVE_STATUSES } from "@/lib/server-lists";
 
 /**
  * @typedef {{
@@ -31,7 +32,7 @@ import { groupBuyJoined } from "./group-buy-progress";
  * @param {Date | number} [now]
  */
 export function isGroupBuyLive(gb, now = new Date()) {
-  if (gb?.status !== "open" && gb?.status !== "funded") return false;
+  if (!GROUP_BUY_LIVE_STATUSES.includes(gb?.status)) return false;
   const deadline = parseNaiveUtc(gb.deadline);
   return deadline != null && deadline.getTime() >= Number(now);
 }

@@ -37,7 +37,7 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("next/link", () => ({ default: ({ children, href, ...rest }) => <a href={href} {...rest}>{children}</a> }));
 vi.mock("@/components/GoogleAuthButton", () => ({ default: () => null }));
 vi.mock("@/components/AppleAuthButton", () => ({ default: () => null }));
-vi.mock("@/components/ButtonSpinner", () => ({ default: () => null }));
+vi.mock("@/components/ui/ButtonSpinner", () => ({ default: () => null }));
 
 globalThis.ResizeObserver ??= class { observe() {} disconnect() {} };
 

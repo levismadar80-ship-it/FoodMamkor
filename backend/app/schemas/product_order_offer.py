@@ -31,6 +31,7 @@ from app.models.product_orders import (
     PRODUCT_ORDER_MAX_WINDOWS,
     PriceUnit,
 )
+from app.schemas.product_order_buy import OrderFulfilment
 from app.schemas.rescue import UtcDatetimeOut  # MEH-4462
 from app.schemas.seen import SeenMixin  # MEH-3625
 
@@ -372,7 +373,7 @@ class OrderMenuSlotOut(BaseModel):
     start: datetime  # UTC, with offset
     end: datetime
     # MEH-4293: a "shipping" slot is a dispatch day, not a window.
-    fulfilment: Literal["pickup", "delivery", "shipping"]
+    fulfilment: OrderFulfilment
     alcohol_ok: bool
     # MEH-4180: the window's place. Both null = a whole-business window.
     location_id: UUID | None = None
@@ -445,6 +446,12 @@ class PrepLineOut(BaseModel):
     price_unit: str = "unit"
     limit: int | None = None
     product_limit: int | None = None
+    # The first pickup or delivery that is not over yet; None = all are over.
+    next_at: UtcDatetimeOut | None = None
+    # MEH-4821: the line for «הוכן» ("" from a server without it), and how many
+    # were ready when it was marked.
+    key: str = ""
+    done: int = 0
     # MEH-4572: units of each add-on over the line's orders, for the kitchen.
     add_ons: list[PrepAddOnOut] = []
 
@@ -458,6 +465,9 @@ class PrepGroupBuyOut(BaseModel):
     unit: str | None = None
     units: int
     funded: bool
+    next_at: UtcDatetimeOut | None = None
+    key: str = ""
+    done: int = 0
 
 
 class PrepBagsOut(BaseModel):
@@ -469,6 +479,9 @@ class PrepBagsOut(BaseModel):
     reserved: int
     pickup_start: UtcDatetimeOut
     pickup_end: UtcDatetimeOut
+    next_at: UtcDatetimeOut | None = None
+    key: str = ""
+    done: int = 0
 
 
 class PrepDayOut(BaseModel):
@@ -482,6 +495,17 @@ class PrepListOut(BaseModel):
     """The owner's «מה להכין»: today and the next six Israel days."""
 
     days: list[PrepDayOut]
+
+
+class PrepDoneIn(BaseModel):
+    """«הוכן» on one line of «מה להכין» (MEH-4821): the line's own `key`, and
+    how many the screen showed; 0 takes the mark off."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    day: date
+    key: str = Field(pattern=r"^[0-9a-f]{64}$")
+    qty: int = Field(ge=0, le=100_000)
 
 
 ProductOrderingIn.model_rebuild()

@@ -28,7 +28,11 @@ from sqlalchemy.orm import Session
 
 from app.models.models import RESCUE_MAX_QTY_PER_OFFER, ProducerLocation, RescueOffer
 from app.models.models import RescueOrder
-from app.routers.rescue import _offer_for_update, cancel_offer_for, create_offer_for
+from app.services.rescue_offer_writes import (
+    _offer_for_update,
+    cancel_offer_for,
+    create_offer_for,
+)
 from app.schemas.rescue import RescueOfferCreate
 from app.schemas.rescue_schedule import MAX_AGOROT
 from app.services.capabilities import bags_open
@@ -265,8 +269,8 @@ def tool_cancel_rescue_bag(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
     bound = _cancel_bound(db, offer)
     action = (
         f"Cancel the bags of {offer.date.isoformat()} "
-        f"({bound['reserved']} reserved; each is emailed, and anyone who "
-        "paid gets the refund mail)"
+        f"({bound['reserved']} reserved; each is emailed. Mehamakor holds no "
+        "money: you return it to anyone who already paid)"
     )
     if not _confirm_flag(arguments):
         return _page_preview(

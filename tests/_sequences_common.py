@@ -9,7 +9,6 @@ sequences every time, so a red run is never a fluke.
 """
 
 from collections import Counter
-from datetime import timedelta
 from itertools import count
 
 import pytest
@@ -46,9 +45,14 @@ example = count()  # one number per played sequence, so addresses never repeat
 reached: Counter = Counter()  # what the played sequences got to, per test
 
 
-def play_part(machine, part):
+def play_part(machine, part, runs=RUNS):
     """One part's share of the sequences."""
-    share = settings(RUNS, max_examples=RUNS.max_examples // len(PARTS))
+    share = settings(runs, max_examples=runs.max_examples // len(PARTS))
+    play(seed(part)(machine), share)
+
+
+def play(machine, runs):
+    """The same sequences on every run, whatever else was loaded before."""
     with pytest.MonkeyPatch.context() as patch:
         # Hypothesis also draws numbers it finds in the source of every loaded
         # module of the project, so a seed played other sequences after other
@@ -56,7 +60,7 @@ def play_part(machine, part):
         # it must reach (30/12). It has no public switch for this. If an upgrade
         # renames the method, setattr fails here and says so.
         patch.setattr(HypothesisProvider, "_maybe_draw_constant", lambda *_, **__: None)
-        run_state_machine_as_test(seed(part)(machine), settings=share)
+        run_state_machine_as_test(machine, settings=runs)
 
 
 class Mails(list):
@@ -124,9 +128,15 @@ def mail_breaks(db, mails):
         def the_mail_comes_back(self):
             mails.down = False
             db.expire_all()
-            for minutes in (20, 21):  # the second for an email the first queued
-                at = utc_now() + timedelta(minutes=minutes)
-                while email_outbox.dispatch_due(db, now=at):
+            for _ in range(2):  # the second for an email the first queued
+                # The queue's next turn, now: twenty minutes ahead of the clock
+                # was tomorrow when the run started late in the evening, and an
+                # email that says «tomorrow» is rightly dropped by then.
+                db.query(EmailOutbox).filter_by(outcome="pending").update(
+                    {EmailOutbox.send_after: utc_now()}
+                )
+                db.commit()
+                while email_outbox.dispatch_due(db):
                     pass
             reached["sent late"] += len(mails)
             self._after()

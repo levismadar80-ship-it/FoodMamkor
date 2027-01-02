@@ -37,6 +37,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import SHARED from "@/lib/server-form-constants.json";
 import AdminEmpty from "@/components/admin/AdminEmpty";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 /** @param {any} data */
 function parseQueue(data) {
@@ -63,7 +64,7 @@ function VideoPreview({ video, title }) {
   }
   return (
     // eslint-disable-next-line design-system/no-html-anchor -- the business's Instagram / Facebook video, outside the site
-    <a href={video.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="inline-flex items-center min-h-touch text-primary underline [overflow-wrap:anywhere] text-sm">
+    <a href={video.url} target="_blank" aria-describedby={NEW_WINDOW_ID} rel="noopener noreferrer" dir="ltr" className="inline-flex items-center min-h-touch text-primary text-link [overflow-wrap:anywhere] text-sm">
       {video.url}
     </a>
   );
@@ -118,7 +119,7 @@ function VideoRow({ row, onDone }) {
           <p className="text-sm font-semibold text-fg-muted">{t("live_label")}</p>
           {row.live ? (
             // eslint-disable-next-line design-system/no-html-anchor -- the video on the page now, outside the site
-            <a href={row.live.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="inline-flex items-center min-h-touch text-primary underline [overflow-wrap:anywhere] text-sm">
+            <a href={row.live.url} target="_blank" aria-describedby={NEW_WINDOW_ID} rel="noopener noreferrer" dir="ltr" className="inline-flex items-center min-h-touch text-primary text-link [overflow-wrap:anywhere] text-sm">
               {row.live.url}
             </a>
           ) : (

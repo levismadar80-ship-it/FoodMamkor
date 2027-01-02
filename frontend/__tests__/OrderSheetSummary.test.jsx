@@ -12,7 +12,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 
 vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: (url) => url === "/cities" ? Promise.resolve({ data: [] }) : Promise.reject(new Error("offline")) } }));
 
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
@@ -52,7 +52,8 @@ function renderSheet({ menu = MENU, producer = { id: PRODUCER, name: "מאפיי
 }
 const pick = (testId, value) => fireEvent.click(screen.getByTestId(testId).querySelector(`[data-value="${value}"]`));
 // Every line the hint region can hold — the city line has a test id of its own.
-const hint = () => screen.getByTestId("order-sheet-send-hint-region").textContent || null;
+// No times to order for: no footer at all, so no region either.
+const hint = () => screen.queryByTestId("order-sheet-send-hint-region")?.textContent || null;
 
 // MEH-4864: «לא משלמים עכשיו.» opens the line above the button.
 const now = (line) => `${t.not_paying_now} ${line}`;
@@ -155,20 +156,22 @@ describe("OrderSheet summary (MEH-4004)", () => {
   it("says what happens after sending, above the button", () => {
     renderSheet();
     const footer = screen.getByTestId("order-sheet-footer");
-    expect(within(footer).getByTestId("order-sheet-after-send").textContent).toBe(now(t.after_send));
+    // MEH-4821: said here also once a code was asked for, when the phone's own line is gone.
+    expect(within(footer).getByTestId("order-sheet-after-send").textContent).toBe(`${t.not_paying_now} ${t.after_send}`);
+    expect(screen.getByTestId("order-sheet-phone-help").textContent).toBe(t.phone_help);
   });
 
   // MEH-4864: a business that takes payment ahead says «משלמים מראש, עם ההזמנה»
   // on its page, so the button must not say the opposite.
   it.each([
-    [null, now(t.after_send)],
-    [{ methods: ["bit"], timing: null }, now(t.after_send)],
-    [{ methods: ["bit"], timing: "on_pickup" }, now(t.after_send)],
+    [null, `${t.not_paying_now} ${t.after_send}`],
+    [{ methods: ["bit"], timing: null }, `${t.not_paying_now} ${t.after_send}`],
+    [{ methods: ["bit"], timing: "on_pickup" }, `${t.not_paying_now} ${t.after_send}`],
     [{ methods: ["bit"], timing: "advance" }, t.after_send],
     [{ methods: ["bit"], timing: "deposit" }, t.after_send],
   ])("payment %j: the line above the button", (paymentInfo, expected) => {
     renderSheet({ producer: { id: PRODUCER, name: "מאפייה", payment_info: paymentInfo } });
-    expect(screen.getByTestId("order-sheet-after-send").textContent).toBe(expected);
+    expect(screen.queryByTestId("order-sheet-after-send")?.textContent).toBe(expected);
   });
 
   it("a business that confirms by itself says so only after the current fixed-price quote", async () => {
@@ -196,7 +199,7 @@ describe("OrderSheet summary (MEH-4004)", () => {
     renderSheet({ menu: { ...MENU, auto_confirm: true } });
     pick("order-sheet-slot", FRI_10.start);
     await waitFor(() => expect(screen.getByTestId("order-sheet-send")).not.toBeDisabled());
-    expect(screen.getByTestId("order-sheet-after-send")).toHaveTextContent(t.after_send);
+    expect(screen.getByTestId("order-sheet-after-send").textContent).toBe(`${t.not_paying_now} ${t.after_send}`);
   });
 
   it("removes the prior auto note when the quote request changes and keeps it hidden if the new quote fails", async () => {
@@ -218,7 +221,7 @@ describe("OrderSheet summary (MEH-4004)", () => {
 
   it.each([
     ["fixed", false, t.auto_title + now(t.auto_after_send), null, t.send_total.replace("{total}", "61")],
-    ["weighed", true, now(t.after_send), null, t.send_total_estimate.replace("{total}", "61")],
+    ["weighed", true, `${t.not_paying_now} ${t.after_send}`, null, t.send_total_estimate.replace("{total}", "61")],
     ["rejected", null, null, "התמחור לא הצליח", t.send],
   ])(
     "keeps the old confirmation and price hidden when the identical pickup quote returns %s after delivery",

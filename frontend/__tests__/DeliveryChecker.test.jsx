@@ -267,3 +267,16 @@ describe("matchDeliveryCity — several days per city (MEH-3484)", () => {
     expect(none.days).toEqual([]);
   });
 });
+
+describe("matchDeliveryCity reads the town as the order does (Refs MEH-4467)", () => {
+  it.each(["הרצלייה", "הרצליה."])("«%s» reaches a business that delivers to «הרצליה»", (city) => {
+    expect(matchDeliveryCity({ city, areas: [{ city: "הרצליה" }] })).toMatchObject({ status: "yes", city: "הרצליה" });
+  });
+  it("«יפו» is reached, and excluded, with its town", () => {
+    expect(matchDeliveryCity({ city: "יפו", areas: [{ city: "תל אביב-יפו" }] }).status).toBe("yes");
+    expect(matchDeliveryCity({ city: "יפו", nationwide: true, excluded: ["תל אביב"] }).status).toBe("no");
+    const zone = [{ city: "תל אביב-יפו", zone_name: "מרכז" }];
+    expect(matchDeliveryCity({ city: "יפו", nationwide: true, excluded: ["יפו"], areas: zone }).status).toBe("no");
+    expect(matchDeliveryCity({ city: "יפו", nationwide: true, excluded: [], areas: zone }).status).toBe("yes");
+  });
+});

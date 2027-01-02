@@ -113,7 +113,7 @@ describe("EventForm — category is a real choice (MEH-2013)", () => {
     submit(container);
 
     expect(await screen.findByText(T.error_category_required)).toBeInTheDocument();
-    expect(api.post).not.toHaveBeenCalledWith("/events", expect.anything());
+    expect(api.post).not.toHaveBeenCalledWith("/events", expect.anything(), expect.anything());
   });
 
   it("the category error is wired to the select", async () => {
@@ -165,7 +165,7 @@ describe("EventForm — the city asterisk is enforced (MEH-2013)", () => {
     submit(container);
 
     expect(await screen.findByText(T.error_city_required)).toBeInTheDocument();
-    expect(api.post).not.toHaveBeenCalledWith("/events", expect.anything());
+    expect(api.post).not.toHaveBeenCalledWith("/events", expect.anything(), expect.anything());
   });
 
   it("a whitespace-only city does not satisfy the requirement", async () => {
@@ -177,7 +177,7 @@ describe("EventForm — the city asterisk is enforced (MEH-2013)", () => {
     submit(container);
 
     expect(await screen.findByText(T.error_city_required)).toBeInTheDocument();
-    expect(api.post).not.toHaveBeenCalledWith("/events", expect.anything());
+    expect(api.post).not.toHaveBeenCalledWith("/events", expect.anything(), expect.anything());
   });
 
   it("typing a city clears its error", async () => {
@@ -201,7 +201,7 @@ describe("EventForm — the city asterisk is enforced (MEH-2013)", () => {
     submit(container);
 
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith("/events", expect.anything()),
+      expect(api.post).toHaveBeenCalledWith("/events", expect.anything(), expect.anything()),
     );
     const body = api.post.mock.calls.find((c) => c[0] === "/events")[1];
     expect(body.city).toBe("תל אביב");

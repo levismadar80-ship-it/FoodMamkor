@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, beforeAll, afterEach } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent, within } from "@testing-library/react";
 import FeedPostCanvas from "@/components/producer/FeedPostCanvas";
 import { itemsLine, priceLabel, trackedLink, weekItems, WEEK_ITEMS_MAX } from "@/lib/share-post";
 
@@ -33,6 +33,11 @@ beforeAll(() => {
 
 const producer = { id: "p1", name: "מאפיית טסט", city: "חיפה", slug: "test-bakery", images: [], categories: [] };
 const product = (id, name, price) => ({ id, name, price_min: price, price_max: price });
+
+const moment = (value, group = screen.getByTestId("feed-post-moments")) =>
+  within(group).getAllByRole("radio").find((el) => el.dataset.value === value);
+/** The moments on the page; none when the row is not drawn. */
+const momentValues = () => screen.queryAllByRole("radio", { hidden: true }).map((el) => el.dataset.value);
 
 describe("lib/share-post", () => {
   it("lists at most WEEK_ITEMS_MAX products, in the order given", () => {
@@ -102,7 +107,7 @@ describe("FeedPostCanvas", () => {
     expect(caption.textContent).toContain("caption_week");
     expect(caption.textContent).toContain("לחם (28\u00A0₪)");
     expect(caption.textContent).toContain("from=share");
-    fireEvent.click(screen.getByTestId("feed-post-moment-new"));
+    fireEvent.click(moment("new"));
     expect(screen.queryByTestId("feed-post-product")).toBeNull();
     expect(screen.getByTestId("feed-post-caption").textContent).toContain('caption_new{"item":"לחם"}');
   });
@@ -122,7 +127,7 @@ describe("FeedPostCanvas", () => {
     expect(caption.textContent).toContain("מוצר3");
     expect(caption.textContent).not.toContain("מוצר4");
     expect(screen.queryByTestId("feed-post-product")).toBeNull();
-    fireEvent.click(screen.getByTestId("feed-post-moment-new"));
+    fireEvent.click(moment("new"));
     fireEvent.change(screen.getByTestId("feed-post-product"), { target: { value: "id4" } });
     expect(screen.getByTestId("feed-post-caption").textContent).toContain('"item":"מוצר4"');
   });
@@ -166,10 +171,10 @@ describe("FeedPostCanvas", () => {
     holidayMock.value = { key: "chanuka" };
     apiMock.get.mockImplementation(answer(ordering([A, false], [B, true])));
     render(<FeedPostCanvas producer={producer} />);
-    fireEvent.click(await screen.findByTestId("feed-post-moment-new"));
+    fireEvent.click(moment("new", await screen.findByTestId("feed-post-moments")));
     expect(screen.getByTestId("feed-post-caption").textContent).toContain('caption_new{"item":"עוגה"}');
     expect(screen.queryByTestId("feed-post-product")).toBeNull(); // one product left: nothing to pick
-    fireEvent.click(screen.getByTestId("feed-post-moment-holiday"));
+    fireEvent.click(moment("holiday"));
     expect(screen.getByTestId("feed-post-caption").textContent).toContain("עוגה");
     expect(screen.getByTestId("feed-post-caption").textContent).not.toContain("לחם");
   });
@@ -196,7 +201,7 @@ describe("FeedPostCanvas", () => {
       apiMock.get.mockImplementation(answer(ordering([A, true], [B, true]), menuOf([row(A, { lead_days: 5 }), row(B, { lead_days: 5 })])));
       render(<FeedPostCanvas producer={producer} />);
       expect((await screen.findByTestId("feed-post-caption")).textContent).toContain("caption_new");
-      expect(screen.queryByTestId("feed-post-moment-week")).toBeNull();
+      expect(momentValues()).not.toContain("week");
     });
 
     it("a product sold off the site, and a menu with no open day, rule nothing out", async () => {
@@ -227,11 +232,11 @@ describe("FeedPostCanvas", () => {
     apiMock.get.mockImplementation(site([product("a", "לחם", 28)]));
     const { unmount } = render(<FeedPostCanvas producer={producer} />);
     await screen.findByTestId("feed-post-caption");
-    expect(screen.queryByTestId("feed-post-moment-holiday")).toBeNull();
+    expect(momentValues()).not.toContain("holiday");
     unmount();
     holidayMock.value = { key: "chanuka" };
     render(<FeedPostCanvas producer={producer} />);
-    fireEvent.click(await screen.findByTestId("feed-post-moment-holiday"));
+    fireEvent.click(moment("holiday", await screen.findByTestId("feed-post-moments")));
     await waitFor(() => expect(screen.getByTestId("feed-post-caption").textContent).toContain("caption_holiday"));
   });
 });

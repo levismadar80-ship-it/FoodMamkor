@@ -43,7 +43,7 @@ const base = {
   instagram: "sandraperot",
 };
 
-const renderCard = (extra = {}) => render(<ContactCard producer={{ ...base, ...extra }} isVacation={false} />);
+const renderCard = (extra = {}) => render(<ContactCard producer={{ ...base, ...extra }} />);
 
 const allHrefs = () => [...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href"));
 

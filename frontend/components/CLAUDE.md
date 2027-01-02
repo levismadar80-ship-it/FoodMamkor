@@ -26,13 +26,14 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Need | Owner | Guard |
 |---|---|---|
 | Filled / outlined / destructive action; spinner over the label in one width (`loading`), text of its own (`loadingText`), check + «נשמר» (`saved` + `savedText`) | `ui/Button.jsx` | `ButtonPrimitiveGuard`, `ActionShapeGuard` (pill) |
+| Print, download, copy, share, calendar, refresh, back; add; edit or delete a row | `ui/ActionButton.jsx` (`ActionButton`, `AddButton`, `RowAction`) | `ActionButtonOwner` |
 | A field with its button inside; no second field or tick box | `ui/FieldAction.jsx` | `FieldAction` |
 | Text field: labelled (`md`), compact (`size="sm"`/`"xs"`), in a row (`inline`); price: ₪ in `startAdornment` | `ui/Input.jsx` | `PriceFieldCurrencyGuard`, `HandWrittenRatchet` (no new raw text field), `FieldLookGuard` (look) |
 | Screen whose fields hold someone else's details: request no browser autofill with the standard off hint | `ui/autofill-scope.jsx` `<AutofillScope>` (once per screen) | `AdminAutofillScope` |
-| Current / repeat password with the eye toggle (a NEW password with the strength list: `PasswordInput.jsx`) | `ui/PasswordField.jsx` | `HandWrittenRatchet` |
-| The save button of an owner's edit card | `app/[locale]/producer/dashboard/edit/cards/CardSaveButton.jsx` | — |
-| Dropdown · multi-line text, same label + error wiring; `tone="tinted"` for the owner's edit cards | `ui/Select.jsx`, `ui/Textarea.jsx` | `FieldLookGuard` (look) |
-| Borderless «מיון» text + chevron over a native select (list headers: /producers, /map) | `ui/SortSelect.jsx` | — |
+| Email, phone, current/repeated password (NEW one: `PasswordInput.jsx`) | `ui/EmailField.jsx`, `ui/PhoneField.jsx`, `ui/PasswordField.jsx` | `FieldTypeOwner` |
+| The save button of an owner's edit card | `dashboard/edit/cards/CardSaveButton.jsx` | — |
+| Dropdown · multi-line text (counts near its limit); `tone="tinted"` for the owner's edit cards | `ui/Select.jsx`, `ui/Textarea.jsx`, `ui/TextCount.jsx` | `FieldLookGuard` (look) |
+| «מיון» beside a list's view button | `DiscoverySort.jsx` (`ui/SortSelect.jsx`) | `ListPages` |
 | Field look + label shell behind those three (don't use directly in a page) | `ui/field.jsx` | — |
 | Business card photo + action layer (heart over the photo) | `ui/BusinessCardMedia.jsx` | `BusinessActionIcons` |
 | The business heart outline / filled glyph on cards | `ui/BusinessHeartGlyph.jsx` | `FavoritesBellLabel`, `TapTargets44` |
@@ -41,8 +42,9 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Sticky side column | `ui/side-card.js` | — |
 | Box of a discovery card (business, group buy, offer); not on /map | `ui/cardSurface.js` | — |
 | Centred modal (focus trap: `hooks/useDialogFocus.js`) | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
+| The top of a window (title and X); `centered` for a short one | `ui/WindowHead.jsx` | `HandPlacedClose` |
 | Send row at the bottom of a form Dialog: sticky, static on a low screen or when it is over half the panel | `ui/DialogFooter.jsx` | — |
-| Two or more actions under a panel or form, all one width: stacked at full width on a phone, equal columns (the widest label) from `sm` — the default for action pairs, dialogs included, «ביטול» last and outlined (`ButtonRowGuard.test.js`); not a list row's own tools, nor the event / experience / recipe forms (`SubmitCancelRow`) | `ui/ActionRow.jsx` | `ActionRow` |
+| Two or more actions under a panel or form, all one width: stacked at full width on a phone, equal columns (the widest label) from `sm` — the default for action pairs, dialogs included, «ביטול» last and outlined (`ButtonRowGuard.test.js`); not a list row's own tools, nor `SubmitCancelRow` | `ui/ActionRow.jsx` | `ActionRow` |
 | The submit + cancel pair of the event, experience and recipe forms, side by side on a phone too | `SubmitCancelRow.jsx` | — |
 | A row taken off an unsaved list, «ביטול» | `ui/RemovedRow.jsx` | `ButtonPlacement` |
 | A card that is one row until tapped, opened also by a `#hash` link; native `<details>`, the dashboard home's availability and questions | `ui/FoldCard.jsx` | `DashboardHomeOrder` |
@@ -54,7 +56,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | A field that saves on change: «נשמר» 3 s, or the error (with `lib/use-instant-profile-save.js`) | `ui/InstantSaveStatus.jsx` | `KashrutKitchenField` |
 | Tinted box about the screen (two facts: one) · preview strip | `ui/Notice.jsx` · `ui/PreviewBanner.jsx` | ESLint `no-html-notice-box` |
 | Words with a drawn ←, → or ✓ beside them | `ui/MarkedText.jsx` | `TypedMarks` |
-| One question before an action that cannot be taken back: title, what happens, the action then «חזרה», open until it settles | `lib/use-ask-first.jsx` | `AskFirst` |
+| One question before an action that cannot be taken back: title, what happens, the action then «חזרה», open until it settles | `ui/use-ask-first.jsx` | `AskFirst` |
 | «ביטול» in the toast after a delete: the row goes at once, the request leaves when the toast closes | `lib/use-undo-rows.js` for a list of rows, `lib/use-undo-delete.js` for anything else | `ProductDeleteUndo`, `OwnerListsUndo` |
 | Lazy code of a window: a failed download is said, the next press retries | `ui/window-chunk.jsx` | `WindowChunk` |
 | Transient toast (`showToast.*`) | `lib/toast.js`, `Toaster.jsx` | — |
@@ -68,7 +70,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Days of the week as chips, Sunday first, on the shared mask (a product's days, a bag routine's days) | `ui/WeekdayChips.jsx` | — |
 | One choice from a list of longer options (a saved place), folded to the picked one and opened by a tap; native radios inside, the fields an option needs stay with the host | `ui/ChoiceDisclosure.jsx` | `EventFormSavedLocations` |
 | A titled part of a long owner form (one page, a few parts, everything on screen) | `ui/FormSection.jsx` | `ExperienceFormSections` |
-| Several picks from a short closed list as toggle chips (aria-pressed) in one labelled group; the host field holds the value and any cap, the owner's «סגנון מטבח» | `ui/ToggleChips.jsx` | — |
+| Several picks from a short closed list as toggle chips (aria-pressed); the host field holds the value and any cap | `ui/ToggleChips.jsx` | — |
 | A button whose look is all the caller's (a row, a card, a chip, a text link): `type` defaults to "button", `tapArea` adds the 44px hit area; a pill is `ui/Button`, an icon is `ui/IconButton` (codemod `scripts/codemods/button.mjs`) | `ui/Pressable.jsx` | ESLint `design-system/no-html-button` (ratchet) |
 | Checkbox with its label, the whole row is the 44px hit area (32px from md); `radio` for one pick in a group | `ui/Checkbox.jsx` | ESLint `design-system/no-html-checkbox` (ratchet) |
 | Person's photo or initial, the signed-in person, an owner's / host's on public pages (`tone="soft"`); `decorative` inside a control already named for the person | `ui/Avatar.jsx` (`ui/AvatarPhoto.jsx`) | `AvatarGuard` |
@@ -76,12 +78,13 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Top of a dashboard page: back link → title + one action → description → links | `ui/PageHeader.jsx` | `PageTitleRatchet` |
 | The site's one search: a full-screen sheet on a phone, a panel from md, opened from the header | `HeaderSearchSheet.jsx` (holds `HeroSearch.jsx`) | `HomeHeroSearchZone` |
 | Whole shell of a dashboard page: width by template (list · form · settings · day · overview) + PageHeader | `ui/DashboardPage.jsx` | ESLint `design-system/dashboard-page-template` |
-| "Back to X" link (dashboard); `variant="overlay"`: an arrow on a photo's start corner, bare below lg («חזרה למפה» on the business page) | `ui/BackLink.jsx` | `BackLinkGuard` |
+| "Back to X" link (`onClick`: button); `variant="overlay"`: an arrow on a photo's start corner, bare below lg («חזרה למפה» on the business page) | `ui/BackLink.jsx` | `BackLinkGuard` |
 | 44×44 hit area on a small control without moving the layout (`::before`) | `.tap-area` in `app/globals.css` | `TapArea44` |
 | «הצגת עוד» on a list that grows in place | `ui/ShowMore.jsx` | `ShowMoreGuard` |
 | Data in rows and columns: `columns` (the names), a `<tbody>` as children, `compact` for long lists on a phone, `framed={false}` inside a box; cells need no spacing, line or hover classes | `ui/DataTable.jsx` | `design-system/no-html-table`, `AdminTablesStackGuard` |
 | Steps in order on one vertical line, a dot each (an order's messages, after approving); `side` dashes a step that happens only sometimes | `ui/Timeline.jsx` | — |
 | Two options compared by topic, a mark on the stronger side | `ui/ComparisonTable.jsx` | — |
+| Two price plans side by side, line by line | `ui/PlanTable.jsx` | — |
 | A real step's number (1, 2, 3) in a green circle; form parts in any order get a heading. Steps in plain sentences: `offer-detail/HowSteps.jsx` | `ui/StepNumber.jsx` | ESLint `design-system/no-html-step-number` |
 | Card rating «★ 4.8 (12)»; by a name | `ui/RatingCompact.jsx`, `ui/BusinessRating.jsx` | `RatingCompactGuard` |
 | A price as text: product `formatPrice`, agorot `formatAgorot`, order sum `orderSumText` | `lib/utils.js`, `lib/money.js`, `lib/product-orders.js` | ESLint `design-system/no-hand-price` (ratchet), `market-hardcode-guard.sh` (a typed ₪) |
@@ -101,6 +104,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | An owner's list before its first answer: loading rows, or the message above when the read failed | `ui/ListFirstLoad.jsx` | `FailedListIsNotEmpty` |
 | Rich click-opened bubble · sheet on phone | `ui/Popover.jsx` | — |
 | How much is missing to the minimum order or free delivery, with a bar | `public/MinOrderProgress.jsx` | `CartMinimumUndo` |
+| A progress bar | `ui/ProgressBar.jsx` | `ProgressBar`, `scripts/checks/one-owner-per-job.sh` |
 | A sum in a sentence whose digits roll when it changes; plain text for a screen reader | `ui/RollingAmount.jsx` | `RollingAmount` |
 | A product's mark | `public/MostOrderedMark.jsx`, `public/LeadMark.jsx` | `ProductPhotoGrid` |
 | Short hover/tap/keyboard explainer on a non-focusable pill; the wrapper is the Tab stop (not the older `InfoTooltip.jsx`) | `ui/Tooltip.jsx` | `HandWrittenRatchet` |
@@ -120,14 +124,18 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | White box around one subject; `tone="highlight"` = the one to act on. Not a business or product card (`ui/cardSurface.js`) or a list row | `ui/Card.jsx` (codemod `scripts/codemods/card.mjs`) | eslint `design-system/no-html-card`, `CardRadiusGuard` |
 | Title of a card or form step: `size` 3 = 18px, 4 = 16px (small card), 5 = 14px (group label) | `ui/Heading.jsx` | eslint `design-system/no-html-heading`, `SectionHeadingRatchet` |
 | Styled text link · pill | `ui/Link.jsx`, `ui/Badge.jsx` | — |
-| Link from an outside fact to its source (new tab, screen-reader hint; URLs in `lib/outside-sources.js`) | `ui/SourceLink.jsx` | `OutsideSources` |
-| A link that leaves the site (another site, `mailto:`, `tel:`, wa.me, Waze); `newTab` sets target + rel; no look of its own | `ui/ExternalLink.jsx` (codemod `scripts/codemods/external-link.mjs`) | `ExternalLink`, eslint `design-system/no-html-anchor` |
+| Link from an outside fact to its source (URLs in `lib/outside-sources.js`) | `ui/SourceLink.jsx` | `OutsideSources` |
+| A link that leaves the site (another site, `mailto:`, `tel:`, wa.me, Waze); `newTab` sets target + rel and says it | `ui/ExternalLink.jsx`, `ui/NewWindowHint.jsx` | `ExternalLink`, eslint `design-system/no-html-anchor` |
 | Our mailbox shown as text (contact, legal pages, sign-up): breaks only before «@», never inside a word; never `break-all` | `ui/EmailAddress.jsx` | `EmailAddress`, `scripts/checks/text-wrap-guard.sh` |
-| Loading bar / box · the seeds that light up in a button that works · a detail page (`SkeletonEventDetail`, `SkeletonDetail`) · rows of text (`SkeletonRows`) · a dashboard page (`SkeletonDashboardPage`); never a visible line of loading text | `Skeleton.jsx` (`SkeletonBlock`), `BrandLoader.jsx`, `ButtonSpinner.jsx`, `ui/SlowLoadingWatch.jsx`, `ui/LongWaitNote.jsx` | `LoadingGuard`, `LoadingTextGuard`, `LongWaitNote` |
+| Loading bar / box · the seeds that light up in a button that works · a detail page (`SkeletonEventDetail`, `SkeletonDetail`) · rows of text (`SkeletonRows`) · a dashboard page (`SkeletonDashboardPage`) | `Skeleton.jsx` (`SkeletonBlock`), `BrandLoader.jsx`, `ui/ButtonSpinner.jsx`, `ui/SlowLoadingWatch.jsx`, `ui/LongWaitNote.jsx` | `LoadingGuard`, `LoadingTextGuard`, `LongWaitNote` |
 | Copy a link | `lib/clipboard.js`; the button and its failure line: `ui/CopyButton.jsx`; link + icon: `ui/CopyLine.jsx`; own layout: `lib/use-copied.js` | `ClipboardGuard`, ESLint `structural/clipboard-owner`, `McpServerUrl.test.jsx` |
 | Inside of a copy button: copy icon, then a check that pops in with «הועתק» (the caller owns `copied`) | `ui/CopyLabel.jsx` | `CopyLabel` |
-| «שליחה בוואטסאפ» + «העתקת ההודעה» under a ready message a business sends to her customers or to one number (`phone`: a customer, or the confirm link for someone on her team) | `ShareMessageActions.jsx` | — |
-| Masthead of an entity page | `EntityCover.jsx` | `EntityRegistryGuard` (imports only) |
+| «שליחה בוואטסאפ» + «העתקת ההודעה» under a ready message a business sends to her customers or to one number (`phone`) | `ShareMessageActions.jsx` | — |
+| Page about one thing: photo | `EntityCover.jsx` | `EntityRegistryGuard` (imports only) |
+| · its card: title, business, price | `business/EntityHead.jsx`; `business/EntityTicket.jsx` | `EntityCard` |
+| «ניווט» (Waze, Google Maps) · button with short window | `NavigateButton.jsx` · `WindowButton.jsx` | `EntityCard` |
+| «כתבו לנו» on a public page, to /contact (`useContactUs` gives { href, label }); in the owner dashboard: `dashboard/ContactUsButton.jsx`, a window | `ContactUsLink.jsx` | `ContactUsWording` |
+| End of a hub list: «add yours» | `HostAddCta.jsx` | — |
 | A page's contact channels (primary button + named circles; a business that takes site orders leads with «להזמנה» and its contact as a round icon) — business and organizer pages | `app/[locale]/producer/[id]/components/ContactCard.jsx` (no ready-made questions in it) | `ContactCardOneOwnerGuard` (look), `ContactChannelsOneOwner` (hrefs) |
 | Head of a «מה קורה» hub tab | `HubShell.jsx` | `HubShellGuard` |
 | «שאלות נפוצות» under a hub list, with FAQPage JSON-LD | `HubFaq.jsx` (questions per list: `lib/hub-faq.js`) | `HubFaq` |
@@ -139,7 +147,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Where a page sits on the site: the trail «בית › …» on a computer (the current page is for screen readers only; nothing on a phone, no «→ חזרה» button) | `Breadcrumb.jsx` | `Breadcrumb` |
 | Horizontal chip row | `ChipScrollRow.jsx` | — |
 | An applied filter the visitor can remove (city, search text, a refinement): one tint pill in a 44px target | `AppliedFilterPill.jsx` | — |
-| City, search and «סינון» in one box in the header of lists and map | `DiscoverySearchBar.jsx`, `DiscoveryFilterButton.jsx`, `DiscoveryMapLink.jsx`, `DiscoveryActionPill.jsx` | `HomeHeroSearchZone` |
+| City, search and «סינון» in one box in the header of lists and map | `DiscoverySearchBar.jsx`, `DiscoveryFilterButton.jsx`, `DiscoveryMapLink.jsx`, `ui/DiscoveryActionPill.jsx` | `HomeHeroSearchZone` |
 | Ratings per number of stars, 5★ first | `ui/RatingDistribution.jsx` | — |
 | The phone's floating white shape | `ui/FloatingShadow.jsx` | — |
 | The city of an earlier visit offered in a city button (window; «חיפה», one tap applies it) | `LocationQuickActions.jsx` | — |
@@ -148,15 +156,15 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | One titled group inside a filter sheet | `FilterSheetSection.jsx` | — |
 | One on/off choice inside a filter sheet (never a switch), with an ⓘ that opens its explanation in place when it has one | `FilterOption.jsx` | `SwitchGuard` |
 | Search inside one kind of offer (events, group buys) | `OfferScopedSearch.jsx` | — |
-| The favourite heart on a card | `CardHeart.jsx` | — |
-| The full category list as a dialog | `CategoryDirectoryDialog.jsx` | — |
+| Heart on a card | `CardHeart.jsx` | — |
+| Full category list dialog | `CategoryDirectoryDialog.jsx` | — |
 | Body scroll lock shared by every sheet and modal (counted, so two open sheets release once) | `lib/scroll-lock.js` | — |
 | City / address field; another field with suggestions gets its arrows and screen-reader wiring from `lib/use-combobox.js` | `CitySearch.jsx` · `AddressSearch.jsx` | ESLint `no-restricted-syntax`, `one-owner-per-job` (`combobox`) |
-| The four popular-city buttons in a city picker (the shared city window, home «שינוי עיר») | `PopularCityChips.jsx` | `PopularCityChips` |
+| The four popular-city buttons in a city picker | `PopularCityChips.jsx` | `PopularCityChips` |
 | Up to N photos as 64px tiles with a «+» tile, uploaded one by one (`kind`, `max`, `hint`): a review, the «הכינו לי אתר» request | `ReviewPhotoPicker.jsx` | — |
-| A business's contact channel fields (Instagram, site, WhatsApp updates, email, Facebook, TikTok, order form) — the dashboard's «ערוצי קשר» and the «הכינו לי אתר» form (`fields` picks a subset; `after` puts a caller's row under one field) | `ContactChannelFields.jsx` | — |
-| Consent to a post about the business on Mehamakor's Instagram and Facebook: the optional box (register, claim), the owner's switch (dashboard), the admin's switch | `SocialConsentCheckbox.jsx` · `SocialConsentToggle.jsx` · `admin/AdminSocialConsentToggle.jsx` | `SocialConsent` |
-| Several cities as chips (delivery areas, region chips, paste a whole list) | `CitiesAutocomplete.jsx` (+ `cities-paste.js`) | `CitiesAutocompletePaste` |
+| A business's contact channel fields (Instagram, site, WhatsApp updates, email, Facebook, TikTok, order form) (`fields` picks a subset; `after` puts a caller's row under one) | `ContactChannelFields.jsx` | — |
+| Consent to a post about the business on Mehamakor's Instagram and Facebook: box, owner's switch, admin's switch | `SocialConsentCheckbox.jsx` · `SocialConsentToggle.jsx` · `admin/AdminSocialConsentToggle.jsx` | `SocialConsent` |
+| Several cities as chips (paste a whole list too) | `CitiesAutocomplete.jsx` (+ `cities-paste.js`) | `CitiesAutocompletePaste` |
 | The site logo in the page's language (seeds + «מהמקור» in Rubik on /he, seeds + «Mehamakor» on /en; live text) — header, error page | `brand/LogoLockup.jsx` | `LogoLockupLocale` |
 | Background of a react-leaflet map: our own quiet tiles, OpenStreetMap when they do not load (/map uses `lib/basemap.js` directly) | `BasemapTiles.jsx` | `basemap`, `scripts/checks/one-owner-per-job.sh` |
 | Image with branded fallback | `ImageWithFallback.jsx` | — |
@@ -179,7 +187,8 @@ open-source reference, ideas only (AGPL-3.0, no code copied). Workflow rule 45.
 **Rule of two (MEH-3612).** When a second feature needs to show a concept another
 feature already shows (allergens, a pickup time, a struck-through price), move
 that display to `ui/` with a row here **in the same PR**, and make both features
-use it. Don't copy it and don't write it again in your own words. `scripts/checks/one-owner-per-job.sh` holds the
+use it. Don't copy it and don't write it again in your own words. Same job,
+not same look. `scripts/checks/one-owner-per-job.sh` holds the
 jobs listed in `one-owner-per-job.json`; a new shared job gets a row there. Known
 copies to fold the next time one of them is touched:
 [notes](../../docs/rules-notes/frontend-components.md).

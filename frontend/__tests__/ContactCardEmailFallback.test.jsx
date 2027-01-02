@@ -68,7 +68,7 @@ const EMAIL = "hi@shikma.co.il";
 // own data keeps the email a row, which is what this suite exercises.
 const producer = { id: 7, name: "חוות השקמה", contact_email: EMAIL, primary_contact_method: "external_order", external_order_form: "forms.gle/order" };
 const renderCard = () =>
-  render(<ContactCard producer={producer} isVacation={false} primaryCategory={null} shareUrl="x" />);
+  render(<ContactCard producer={producer} primaryCategory={null} shareUrl="x" />);
 
 const writeText = vi.fn().mockResolvedValue(undefined);
 

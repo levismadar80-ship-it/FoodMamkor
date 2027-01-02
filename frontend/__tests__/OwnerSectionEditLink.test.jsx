@@ -25,7 +25,8 @@ vi.mock("next-intl", () => ({
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()),
   PencilSimple: (p) => <span {...p} />,
 }));
 
@@ -43,8 +44,7 @@ describe("OwnerSectionEditLink (MEH-1306)", () => {
     expect(link).toHaveAttribute("href", "/producer/dashboard/edit#bio");
     expect(link).toHaveAttribute("data-testid", "section-edit-bio");
     // ≥44px tap target classes (MEH-813).
-    expect(link.className).toContain("min-h-touch");
-    expect(link.className).toContain("min-w-touch");
+    expect(link.className).toContain("size-touch");
   });
 
   it("uses the existing contact-channels anchor for the contact section", () => {

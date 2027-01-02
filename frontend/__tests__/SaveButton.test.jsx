@@ -12,7 +12,7 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key) =>
     ({
       default_message: "כדי לשמור עסקים אוהבים — היכנסו",
-      close_aria: "סגרו חלונית",
+      close_aria: "סגירת החלונית",
       title: "רוצה לשמור? 🌿",
       login_cta: "היכנסו",
       dismiss_cta: "אולי אחר כך",

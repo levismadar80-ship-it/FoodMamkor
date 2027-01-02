@@ -189,7 +189,7 @@ export default function AdminReportsPage() {
                         )}
                         {rep.category && (
                           <p className={`font-medium mb-1 ${isFoodSafety(rep) ? "text-danger-600" : ""}`} data-testid="report-category">
-                            {tRoot(reportCategoryKey(rep.category))}
+                            {tRoot(reportCategoryKey(rep.category, rep.target_kind))}
                           </p>
                         )}
                         <p>{rep.reason}</p>

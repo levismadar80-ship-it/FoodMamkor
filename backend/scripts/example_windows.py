@@ -23,6 +23,7 @@ import sys
 import uuid
 from datetime import date, datetime, timedelta
 from typing import Any
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -51,7 +52,12 @@ from app.models.product_orders import ProductOrder  # noqa: E402
 from app.models.rescue import RescueOrder  # noqa: E402
 from app.models.utc_datetime import as_utc  # noqa: E402
 from app.schemas.order_handover import HandoverListIn  # noqa: E402
-from app.services import one_time_secret, order_handover  # noqa: E402
+from app.services import (  # noqa: E402
+    billing_month,
+    one_time_secret,
+    order_handover,
+)
+from app.services.billing_summary import Month  # noqa: E402
 from app.services.email_log import address_hash  # noqa: E402
 from app.services.product_order_facts import buyer_link  # noqa: E402
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now  # noqa: E402
@@ -86,6 +92,8 @@ NO_OWNER_SHOP = "example-no-owner"
 # (frontend/lib/personal-match.js; the test compares the two).
 MATCH_FROM = 100
 SHEKEL = 100
+# One order, above the free amount by enough for its commission to be collected.
+EXAMPLE_MONTH_ILS = 1500
 
 
 def _password(user: Any) -> None:
@@ -345,13 +353,15 @@ def bag_not_collected(db: Any, biz: Any) -> None:
 
 
 def monthly_summary(db: Any, biz: Any) -> None:
-    """Last month's summary, still open for a report, with one order in it."""
+    """Last month's summary, still open for a report, with one order in it.
+
+    Every sum comes from the calculation the real summaries use, so the example
+    cannot show a price the site would not charge. Charging has not begun, so
+    it begins with that month for this calculation alone.
+    """
     this_month = israel_today().replace(day=1)
     month: date = (this_month - timedelta(days=1)).replace(day=1)
-    version, base = max(pricing.PRICE_LISTS), 900 * SHEKEL
-    rules = pricing.PRICE_LISTS[version]
-    free = rules.threshold_paid_bookings_agorot
-    commission = (base - free) * rules.paid_booking_percent // 100
+    version, base = max(pricing.PRICE_LISTS), EXAMPLE_MONTH_ILS * SHEKEL
     db.add(BusinessBilling(producer_id=biz.id, state="active"))
     db.add(
         BillingNotice(
@@ -382,25 +392,18 @@ def monthly_summary(db: Any, biz: Any) -> None:
             occurred_at=datetime.combine(month, datetime.min.time(), ISRAEL_TZ)
             + timedelta(days=9, hours=12),
             base_amount_agorot=base,
-            fee_agorot=base * rules.paid_booking_percent // 100,
+            fee_agorot=pricing.booking_fee_agorot(base, pricing.PRICE_LISTS[version]),
             price_list_version=version,
         )
     )
-    statement = BillingStatement(
-        producer_id=biz.id,
-        producer_ref=biz.id,
-        month=month,
-        status="sent",
-        price_list_version=version,
-        bookings=1,
-        value_agorot=base,
-        threshold_agorot=free,
-        commission_agorot=commission,
-        subscription_fee_agorot=0,
-        total_agorot=commission,
-        sent_at=utc_now() - timedelta(days=1),
-        dispute_until=israel_today() + timedelta(days=6),
-    )
+    db.flush()
+    statement = BillingStatement(producer_id=biz.id, producer_ref=biz.id, month=month)
+    with patch.object(pricing, "CHARGING_FROM", month):
+        owed = billing_month.compute(db, biz, Month(month.year, month.month))
+    billing_month.fill_statement(db, statement, owed)
+    statement.status = "sent"
+    statement.sent_at = utc_now() - timedelta(days=1)
+    statement.dispute_until = israel_today() + timedelta(days=6)
     db.add(statement)
     db.flush()
     # What the business owes, for the window where the team writes down a payment.
@@ -410,7 +413,7 @@ def monthly_summary(db: Any, biz: Any) -> None:
             producer_ref=biz.id,
             kind="charge",
             source=str(statement.id),
-            amount_agorot=commission,
+            amount_agorot=statement.total_agorot,
             happened_on=israel_today(),
         )
     )

@@ -726,7 +726,7 @@ test.describe("manual › search and discovery controls remain reachable on phon
       await page.keyboard.press("Escape");
       await expect(search).toBeFocused();
       await expect(scope(page).getByTestId("home-map-link")).toBeHidden();
-      const map = page.getByTestId("list-view-map");
+      const map = page.getByTestId("bottom-nav").getByRole("link", { name: "מפה" });
       await expect(map).toBeVisible(FIRST_PAINT);
       await expect(map).toHaveAttribute("href", /\/map(?:\?|$)/);
       await cards(page).last().scrollIntoViewIfNeeded();

@@ -34,7 +34,7 @@ describe("address query floor is not silently duplicated (MEH-1936)", () => {
   };
 
   const floorFromEditor = () => {
-    const src = read("app/[locale]/producer/dashboard/edit/LocationsEditor.jsx");
+    const src = read("components/dashboard/edit/LocationsEditor.jsx");
     const m = src.match(/const ADDRESS_QUERY_FLOOR\s*=\s*(\d+)/);
     return m ? Number(m[1]) : null;
   };

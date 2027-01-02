@@ -16,10 +16,11 @@ import { useTranslations } from "next-intl";
 import DataTable from "@/components/ui/DataTable";
 import SectionHeading from "@/components/ui/SectionHeading";
 import WhatsThis from "@/components/WhatsThis";
+import { EMAIL_STOP_KINDS } from "@/lib/server-lists";
 
 // While the counts load: the same table with empty cells, so the search under
 // it does not jump down when they arrive.
-const WAITING = ["review_request", "cart_reminder", "campaign"].map((kind) => ({
+const WAITING = EMAIL_STOP_KINDS.map((kind) => ({
   kind, sent: "\u00A0", stopped: "\u00A0", spam: "\u00A0",
 }));
 const COLUMNS = ["kind", "sent", "stopped", "spam"];

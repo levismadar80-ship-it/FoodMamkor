@@ -57,16 +57,16 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
-vi.mock("@phosphor-icons/react", () => {
+vi.mock("@phosphor-icons/react", async (importOriginal) => {
   const Stub = () => null;
-  return Object.fromEntries(
+  return { ...(await importOriginal()), ...Object.fromEntries(
     [
       "ArrowCounterClockwise", "ArrowRight", "Basket", "CalendarBlank", "CalendarPlus",
       "CalendarX", "UsersThree", "ShoppingBagOpen", "Faders", "CookingPot", "ChefHat", "Ticket", "ForkKnife", "MapTrifold", "Path", "Plant",
       "Plus", "Rows", "Storefront", "CaretDown", "MapPin", "Package", "PersonSimpleWalk", "Truck",
       "X",
     ].map((name) => [name, Stub]),
-  );
+  ) };
 });
 vi.mock("@/lib/api", () => ({ default: { get: (...a) => getMock(...a) } }));
 // Not under test here; it has its own file (EmptyPageBusinesses.test.jsx).

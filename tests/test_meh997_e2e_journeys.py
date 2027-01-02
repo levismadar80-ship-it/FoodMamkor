@@ -134,11 +134,10 @@ def _mock_recipe_moderation(monkeypatch, status="FLAGGED", reason=None):
     APPROVED now publishes at once, and these journeys walk the admin queue."""
     result = {"status": status, "reason": reason, "suggestion": None}
 
-    import app.routers.producer_recipes as router_mod
     import app.services.producer_recipe_moderation as svc_mod
 
     monkeypatch.setattr(svc_mod, "validate_producer_recipe", lambda _: result)
-    monkeypatch.setattr(router_mod, "validate_producer_recipe", lambda _: result)
+    monkeypatch.setattr("app.services.recipe_writes.validate_producer_recipe", lambda _: result)
 
 
 def _mock_experience_moderation(monkeypatch, status="FLAGGED"):  # MEH-4150
@@ -226,10 +225,9 @@ class TestJourney1RecipePipeline:
         _mock_recipe_moderation(monkeypatch)
         producer, owner = _make_producer_user(db)
 
-        import app.routers.producer_recipes as recipes_router
 
         notify_mock = MagicMock()
-        monkeypatch.setattr(recipes_router, "notify_admin_new_recipe", notify_mock)
+        monkeypatch.setattr("app.services.recipe_writes.notify_admin_new_recipe", notify_mock)
 
         payload = _recipe_payload()
         resp = client.post(

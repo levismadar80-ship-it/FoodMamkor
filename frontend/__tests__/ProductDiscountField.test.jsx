@@ -8,7 +8,7 @@ vi.mock("@/lib/api", () => ({ default: { put: vi.fn(), delete: vi.fn() } }));
 import api from "@/lib/api";
 import he from "@/messages/he.json";
 import ProductDiscountField, { isPriceEdited } from "@/components/dashboard/ProductDiscountField";
-import { unitCostAgorot } from "@/components/dashboard/ProductCostFields";
+import { unitCostAgorot } from "@/lib/product-cost";
 import { afterPercent, leftAfterDiscount } from "@/lib/discount-margin";
 
 const t = he.settings.products.discount;

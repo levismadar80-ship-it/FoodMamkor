@@ -7,7 +7,7 @@
  *           the gallery is thin, the general photo tips once it is not.
  * Does NOT: say a photo is missing (nothing here sees what is in a photo), or
  *           ask for a photo of the place: many businesses work from home.
- * Related:  lib/photo-ideas.js; app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx.
+ * Related:  lib/photo-ideas.js; components/dashboard/edit/cards/ImagesCard.jsx.
  * History:  MEH-4826 (creation, 25/12/2026; the tips list moved here as it was).
  */
 import { useTranslations } from "next-intl";

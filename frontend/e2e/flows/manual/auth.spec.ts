@@ -25,8 +25,8 @@ import { layoutSettled } from "../_layout-settled";
  *             · the eye toggle on `/login`, which the page renders without a
  *               testid, reached by ARIA role + accessible NAME — and that name
  *               is itself one of the assertions;
- *             · the validation MESSAGES on both pages («המייל לא תקין»,
- *               «✓ תקין», «הזינו סיסמה», «שם מלא הוא שדה חובה») and the hero
+ *             · the validation MESSAGES on both pages («כתבו כתובת מייל מלאה»,
+ *               «כתבו את הסיסמה», «שם מלא הוא שדה חובה») and the hero
  *               overlay copy, none of which carry a testid. Several of those
  *               are absence assertions, where the string IS the subject: the
  *               claim is that a particular sentence does not render.
@@ -234,14 +234,13 @@ test.describe("manual › /login inline validation and submit gating", () => {
   // MT:eye-toggle:8-12 + :34 — the email field's three states, the gate, and
   // the `aria-invalid` row. NOT row 16 (the server-error path): that submits
   // credentials, which this file never does.
-  test("email: neutral while untouched-empty, red with a message when malformed, green once fixed", async ({
+  test("email: neutral while untouched-empty, red with a message when malformed, neutral once fixed", async ({
     page,
   }) => {
     await page.goto(LOGIN);
     const email = page.getByTestId("login-email");
     const submit = page.getByTestId("login-submit");
-    const invalid = page.getByText("המייל לא תקין", { exact: true });
-    const valid = page.getByText("תקין", { exact: true });
+    const invalid = page.getByText("כתבו כתובת מייל מלאה. למשל: name@example.com", { exact: true });
 
     // MEH-2623: the submit button is never disabled for invalid input.
     await expect(submit).toBeEnabled();
@@ -250,7 +249,6 @@ test.describe("manual › /login inline validation and submit gating", () => {
     await email.click();
     await page.getByTestId("login-password").click();
     await expect(invalid).toHaveCount(0);
-    await expect(valid).toHaveCount(0);
     await expect(email).not.toHaveAttribute("aria-invalid", "true");
 
     await email.fill("foo");
@@ -260,17 +258,16 @@ test.describe("manual › /login inline validation and submit gating", () => {
 
     await email.fill("valid@example.com");
     await expect(invalid).toHaveCount(0);
-    await expect(valid).toBeVisible();
     await expect(email).not.toHaveAttribute("aria-invalid", "true");
 
     // MEH-2623: the password half is enforced on click, not by a grey button
-    // — an empty password shows «הזינו סיסמה», takes focus, and sends nothing.
+    // — an empty password shows «כתבו את הסיסמה», takes focus, and sends nothing.
     let loginPosts = 0;
     page.on("request", (r) => {
       if (r.method() === "POST" && /\/auth\/login(?:\?|$)/.test(r.url())) loginPosts += 1;
     });
     await submit.click();
-    await expect(page.getByText("הזינו סיסמה", { exact: true })).toBeVisible();
+    await expect(page.getByText("כתבו את הסיסמה", { exact: true })).toBeVisible();
     await expect(page.getByTestId("login-password")).toBeFocused();
     expect(loginPosts).toBe(0);
   });
@@ -286,7 +283,7 @@ test.describe("manual › /login inline validation and submit gating", () => {
       if (r.method() === "POST" && /\/auth\/login(?:\?|$)/.test(r.url())) loginPosts += 1;
     });
     await page.getByTestId("login-submit").click();
-    await expect(page.getByText("המייל לא תקין", { exact: true })).toBeVisible();
+    await expect(page.getByText("כתבו את כתובת המייל", { exact: true })).toBeVisible();
     await expect(page.getByTestId("login-email")).toBeFocused();
     await expect(page.getByTestId("login-email")).toHaveAttribute("aria-invalid", "true");
     expect(loginPosts).toBe(0);
@@ -323,21 +320,21 @@ test.describe("manual › /login inline validation and submit gating", () => {
   // MEH-2256 the row read "tap then tap away empty → no error" and the spec
   // asserted exactly that, because `LoginClient.jsx` computed
   //   passwordTouched && password.length > 0 && password.length < 1
-  // — a predicate no integer satisfies, so «הזינו סיסמה» and `aria-invalid`
+  // — a predicate no integer satisfies, so «כתבו את הסיסמה» and `aria-invalid`
   // were unreachable in every state a user can produce. MEH-2256 option 1
   // made the branch reachable (`password.length === 0`), so this row now
   // asserts the accessible error state the branch always existed to give a
   // screen reader; the three states below are exhaustive over the predicate's
   // inputs (untouched, touched-empty, touched-non-empty). Against the pre-fix
   // component the touched-empty expectations go red — that is the bug.
-  test("password: neutral while untouched, «הזינו סיסמה» + aria-invalid once blurred empty, clear again when typed", async ({
+  test("password: neutral while untouched, «כתבו את הסיסמה» + aria-invalid once blurred empty, clear again when typed", async ({
     page,
   }) => {
     await page.goto(LOGIN);
     // MEH-3563 — interact only once React owns the fields (sibling of flows/30 C1).
     const password = await settledField(page, "login-password");
     const email = await settledField(page, "login-email");
-    const required = page.getByText("הזינו סיסמה", { exact: true });
+    const required = page.getByText("כתבו את הסיסמה", { exact: true });
 
     await expect(required).toHaveCount(0); // untouched
     await expect(password).not.toHaveAttribute("aria-invalid", "true");
@@ -393,7 +390,7 @@ test.describe("manual › /register says nothing when a field is merely correct 
 
     await email.fill("foo");
     await name.click();
-    const emailError = page.getByText("המייל לא תקין", { exact: true });
+    const emailError = page.getByText("כתבו כתובת מייל מלאה. למשל: name@example.com", { exact: true });
     await expect(emailError).toBeVisible();
 
     await email.fill("fooo"); // still malformed — the error must not flicker off

@@ -25,9 +25,10 @@ from pydantic import ValidationError
 
 from app.schemas.product_order_offer import OrderWindowIn, OrderWindowsIn
 from app.services.hebrew_numbers import digitize
+from app.utils.weekdays import DAY_NAMES_HE
 
 # 0 = Sunday … 6 = Saturday, as producers.order_window and OrderWindowIn.
-DAYS = ("ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת")
+DAYS = DAY_NAMES_HE
 # A part of the day the prompt turns into these hours; the text must say it.
 # Longest first: «אחר הצהריים» is matched, then blanked, before «צהריים».
 PARTS_OF_DAY: dict[str, tuple[str, str]] = {

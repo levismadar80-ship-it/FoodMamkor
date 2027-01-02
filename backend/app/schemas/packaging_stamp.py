@@ -1,8 +1,8 @@
 """
 Module:   packaging_stamp
 Purpose:  The kashrut stamp printed on a packed product's package (MEH-4254):
-          the owner's input fields, the public read shape («על האריזה: בהשגחת
-          X», only once admin approved it) and the owner's read shape.
+          the owner's input fields, the public read shape («כשרות: X»,
+          only once admin approved it) and the owner's read shape.
 Does NOT: decide the review status (services/packaging_stamp.py) or carry the
           business's kashrut badge (producers.kashrut_badges, ADR-022). Nothing
           here ever says «כשר».
@@ -22,7 +22,7 @@ from app.services.sanitization import sanitize_text
 # Same cap as the AI reading of a stamp (kashrut_cert_reader, MEH-4238).
 PACKAGING_SUPERVISOR_MAX = 120
 
-# MEH-4254 (rule-5a finding): the line reads «על האריזה: בהשגחת {X}», so an X
+# MEH-4254 (rule-5a finding): the line reads «כשרות: {X}», so an X
 # of «כשר למהדרין» would put the word on the page as our claim. Only the
 # standalone word is refused: a body's own name may hold «כשרות» («ועד
 # הכשרות») or «הכשר». DO NOT widen to a substring match — it would refuse real

@@ -37,7 +37,8 @@ CONFIRMED = (
 )
 # MEH-4345: «closed» and «ready» are WhatsApp only; their emails are a fallback.
 CLOSED = ({("closed", WA)}, set())
-BUYER_CANCELLED = ({("buyer_cancelled", MAIL)}, set())
+# The buyer with an account gets her own record too (Sapir 1/1/2027).
+BUYER_CANCELLED = ({("buyer_cancelled", MAIL)}, {("closed_email", MAIL)})
 READY = ({("ready", WA)}, set())
 
 

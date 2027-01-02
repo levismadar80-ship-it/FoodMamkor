@@ -87,6 +87,7 @@ describe("TestBusinessToggle", () => {
     const box = await screen.findByRole("switch", { name: LABEL });
     expect(screen.queryByTestId("admin-tag-test-business")).toBeNull();
     fireEvent.click(box);
+    fireEvent.click(await screen.findByTestId("ask-first-confirm"));
     await waitFor(() => expect(box.getAttribute("aria-checked")).toBe("true"));
     expect(api.put).toHaveBeenCalledWith(`/admin/test-businesses/${P1}`, { hidden: true });
     expect(await screen.findByTestId("admin-tag-test-business")).toBeTruthy();
@@ -100,8 +101,33 @@ describe("TestBusinessToggle", () => {
     wrap(<Toggle producerId={P1} />);
     const box = await screen.findByRole("switch", { name: LABEL });
     fireEvent.click(box);
+    fireEvent.click(await screen.findByTestId("ask-first-confirm"));
     await waitFor(() => expect(showToast.error).toHaveBeenCalled());
     expect(box.getAttribute("aria-checked")).toBe("false");
+  });
+
+  // MEH-4821: one tap took a real business off the site, with no question.
+  it("hiding a live page asks first; «back» sends nothing", async () => {
+    api.get.mockResolvedValue({ data: { producer_ids: [] } });
+    const { Toggle } = await load();
+    wrap(<Toggle producerId={P1} live />);
+    const box = await screen.findByRole("switch", { name: LABEL });
+    fireEvent.click(box);
+    expect(await screen.findByTestId("ask-first")).toHaveTextContent(he.admin.producers.test_business.ask_title);
+    fireEvent.click(screen.getByTestId("ask-first-cancel"));
+    await waitFor(() => expect(screen.queryByTestId("ask-first")).toBeNull());
+    expect(api.put).not.toHaveBeenCalled();
+    expect(box.getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("a page that is not on the site: no question", async () => {
+    api.get.mockResolvedValue({ data: { producer_ids: [] } });
+    api.put.mockResolvedValue({ data: { producer_id: P1, hidden: true } });
+    const { Toggle } = await load();
+    wrap(<Toggle producerId={P1} live={false} />);
+    fireEvent.click(await screen.findByRole("switch", { name: LABEL }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith(`/admin/test-businesses/${P1}`, { hidden: true }));
+    expect(screen.queryByTestId("ask-first")).toBeNull();
   });
 });
 

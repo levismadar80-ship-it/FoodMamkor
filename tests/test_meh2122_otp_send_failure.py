@@ -14,6 +14,7 @@ History:  MEH-2122 chunk B (creation, 14/11).
 from tests.conftest import auth_header, make_producer, make_user
 
 from app.routers import producer_me_review as producer_me
+from app.services import phone_code_send
 from app.api_errors import detail_text
 
 PHONE = "0501234577"
@@ -31,8 +32,8 @@ def _owner(db, *, is_test=False):
 
 
 def _send(client, monkeypatch, user, *, sent, configured=True):
-    monkeypatch.setattr(producer_me, "send_template", lambda *a, **k: sent)
-    monkeypatch.setattr(producer_me, "whatsapp_is_configured", lambda: configured)
+    monkeypatch.setattr(phone_code_send, "send_template", lambda *a, **k: sent)
+    monkeypatch.setattr(phone_code_send, "whatsapp_is_configured", lambda: configured)
     return client.post("/producers/me/verify-phone", headers=auth_header(user))
 
 

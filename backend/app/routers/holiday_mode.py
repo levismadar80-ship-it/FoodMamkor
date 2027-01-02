@@ -34,3 +34,21 @@ def get_holiday_mode(request: Request, db: Session = Depends(get_db)) -> dict[st
         "enabled": (kv.get("holiday_override_enabled") or "false").lower() == "true",
         "key": kv.get("holiday_override_key") or None,
     }
+
+
+@router.get("/friday-mode", response_model=None)
+@limiter.limit("60/minute")
+def get_friday_mode(request: Request, db: Session = Depends(get_db)) -> dict[str, bool]:
+    """Whether the admin turned Friday mode on for every visitor (MEH-3455).
+
+    The clock window (Thu 18:00 to Fri 14:00, lib/friday-mode.js) needs no
+    server. This is the admin's override from /admin/settings, which until
+    MEH-3455 reached only the admin's own browser (it lived in localStorage).
+    The home page's server shell reads it, so the first HTML is already right.
+    """
+    row = (
+        db.query(AdminSetting)
+        .filter(AdminSetting.key == "friday_mode_override")
+        .first()
+    )
+    return {"override": (row.value if row else "false").lower() == "true"}

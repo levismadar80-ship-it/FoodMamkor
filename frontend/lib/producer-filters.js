@@ -40,6 +40,8 @@ import {
 // MEH-2131: the SHIPPED Asia/Jerusalem order-window evaluator (MEH-1546), not
 // a second one written for this ticket. See openNowChipVisible below for why
 // the client is allowed to read a clock here at all.
+import { isOpeningSoon } from "@/lib/availability";
+import { israelToday } from "@/lib/israel-date";
 import { getOrderWindowStatus } from "@/lib/order-window-status";
 import { hasCardRating } from "@/lib/rating-gate";
 import { CATALOG_PAGE_MAX, catalogLengthComplete } from "@/lib/catalog-complete";
@@ -257,6 +259,8 @@ export function openNowChipVisible({
   if (!catalogFullyLoaded || now === null) return true;
 
   return producers.some((p) => {
+    // As the filter on the server: no orders before the opening day.
+    if (isOpeningSoon(p, israelToday(now))) return false;
     const status = getOrderWindowStatus(p?.order_window, now, p?.special_hours);
     // "closing_soon" is still OPEN — it is a warning band, not a state change
     // (order-window-status.js CLOSING_SOON_MINUTES). Excluding it would hide the chip

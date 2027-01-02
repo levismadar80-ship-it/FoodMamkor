@@ -16,9 +16,10 @@ import AdminRowMenu from "@/components/admin/AdminRowMenu";
 import Button from "@/components/ui/Button";
 import { israelTime } from "@/lib/rescue";
 import MarkedText from "@/components/ui/MarkedText";
+import { RESCUE_ORDER_HELD_STATUSES } from "@/lib/server-lists";
 
 // MEH-3897: the statuses the API lets a business mark as paid (rescue_payment.MARKABLE).
-const PAYABLE = ["reserved", "handed"];
+const PAYABLE = RESCUE_ORDER_HELD_STATUSES;
 
 /** @typedef {{ busyId: string | null, handOver: (o: any) => void, noShow: (o: any) => void, markPaid: (o: any, paid: boolean) => void }} OrderActions */
 

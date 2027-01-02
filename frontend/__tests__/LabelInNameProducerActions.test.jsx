@@ -44,10 +44,10 @@ vi.mock("@/lib/toast", () => {
   showToast.info = vi.fn();
   return { showToast };
 });
-vi.mock("@phosphor-icons/react", () => {
+vi.mock("@phosphor-icons/react", async (importOriginal) => {
   const Icon = (props) => <span data-testid="icon" {...props} />;
   const names = ["HeartStraight", "ShareNetwork", "X", "Bell", "BellSlash", "Check", "Confetti", "Handbag", "Truck", "CookingPot", "ChatCircle"];
-  return Object.fromEntries(names.map((n) => [n, Icon]));
+  return { ...(await importOriginal()), ...Object.fromEntries(names.map((n) => [n, Icon])) };
 });
 
 import FavoriteButton from "@/components/FavoriteButton";

@@ -169,8 +169,12 @@ export default function HomeHolidayShelf({ seed = null, shownIds = [], seasonIds
 
   // MEH-4051: what the rows answer — the category when the holiday has one.
   const query = queryOf(holiday);
-  // Observe only while there is a holiday to fetch for.
-  const [sentinelRef, near] = useNearViewport(PRELOAD_MARGIN, !!holiday);
+  // Observe only while there are rows to fetch. A seeded shelf has none, and no
+  // sentinel; when the holiday then changes (the admin override, or a new day on
+  // a cached page) this turns true in the render that draws the sentinel. With
+  // `!!holiday` it was true from the start, looked once, found no sentinel, and
+  // the new holiday's businesses never came (2/1/2027, the day Tu Bishvat's seed began).
+  const [sentinelRef, near] = useNearViewport(PRELOAD_MARGIN, !!holiday && result.query !== query);
   useEffect(() => {
     if (!near || !query) return undefined;
     // The server already answered this query (05/12, MEH-4110 pattern): no second read.
@@ -247,7 +251,7 @@ function HolidayShelfRows({ holiday, rows, result, intent }) {
   const href = pageHref ?? result.href;
   return (
     <div data-testid="home-holiday-shelf">
-      <CardRail className="mt-4" colClassName="auto-cols-[78%] sm:max-md:auto-cols-[20rem]">
+      <CardRail className="mt-4" size="small">
         {rows.map((p) => (
           <ProducerCard key={p.id} producer={p} referrer="home-holiday" />
         ))}

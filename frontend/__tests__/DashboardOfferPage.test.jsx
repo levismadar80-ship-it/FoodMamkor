@@ -1,6 +1,6 @@
 /**
  * MEH-3785 — «הטבה» moved from עריכה › מוצרים ומחירים to its own page,
- * reached from «כלים» › «להציע ללקוחות».
+ * reached from «כלים» › «מבצעים והטבות».
  *
  * Cells: business → tile in the offer group linking to /producer/dashboard/offer,
  * and the page renders the offer form; organizer → no tile, and the page
@@ -71,10 +71,10 @@ beforeEach(() => {
   });
 });
 
-describe("«כלים» › «להציע ללקוחות» carries «הטבה» (MEH-3785)", () => {
+describe("«כלים» › «מבצעים והטבות» carries «הטבה» (MEH-3785)", () => {
   it("a business sees the offer tile, linking to its page", async () => {
     render(<ToolsPage />);
-    const group = await screen.findByTestId("tools-group-offer");
+    const group = await screen.findByTestId("tools-group-promos");
     const tile = await within(group).findByTestId("tools-offer-tile");
     expect(tile.getAttribute("href")).toBe("/producer/dashboard/offer");
     expect(tile.textContent).toContain("producer.posts.page_title");

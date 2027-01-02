@@ -26,11 +26,12 @@
  * is local state plus one save, not a per-row API call.
  */
 
+import { AddButton } from "@/components/ui/ActionButton";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
-import { ArrowDown, ArrowUp, Plus } from "@phosphor-icons/react";
+import { ArrowDown, ArrowUp } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { withSeen } from "@/lib/use-seen";
@@ -223,7 +224,7 @@ export default function ChecklistSettings({ preload } = {}) {
             load();
           }}
           tapArea
-          className="text-sm text-primary underline"
+          className="text-sm text-primary text-link"
         >
           {t("retry")}
         </Pressable>
@@ -313,7 +314,7 @@ export default function ChecklistSettings({ preload } = {}) {
                       fields.current[item.id]?.focus();
                     }}
                     aria-label={t("edit_item", { label: item.label })}
-                    className="min-h-touch min-w-touch md:min-h-8 text-sm text-primary underline"
+                    className="min-h-touch min-w-touch md:min-h-8 text-sm text-primary text-link"
                   >
                     {t("edit")}
                   </Pressable>
@@ -339,7 +340,7 @@ export default function ChecklistSettings({ preload } = {}) {
                       return next;
                     })
                   }
-                  className="min-h-touch min-w-touch md:min-h-8 text-sm text-primary underline disabled:opacity-50"
+                  className="min-h-touch min-w-touch md:min-h-8 text-sm text-primary text-link disabled:opacity-50"
                 >
                   {tProducts("done_cta")}
                 </Pressable>
@@ -377,10 +378,9 @@ export default function ChecklistSettings({ preload } = {}) {
         <Button type="button" onClick={save} disabled={saving || !canSave} variant="primary" size="sm">
           {saving ? t("saving") : t("save")}
         </Button>
-        <Button type="button" onClick={addItem} variant="outlined" size="sm">
-          <Plus size={ICON} weight="bold" aria-hidden="true" />
+        <AddButton onClick={addItem}>
           {t("add")}
-        </Button>
+        </AddButton>
       </ActionRow>
     </Card>
   );

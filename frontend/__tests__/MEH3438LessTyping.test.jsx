@@ -19,7 +19,7 @@ vi.mock("next-intl", () => ({
     `${scope}.${key}${values ? `(${Object.values(values).join(",")})` : ""}`,
 }));
 
-import LocationHoursField from "@/app/[locale]/producer/dashboard/edit/LocationHoursField";
+import LocationHoursField from "@/components/dashboard/edit/LocationHoursField";
 import useDuplicateSource from "@/lib/use-duplicate-source";
 import GroupBuyProductPicker from "@/components/GroupBuyProductPicker";
 import he from "@/messages/he.json";

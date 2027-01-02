@@ -49,11 +49,10 @@ describe("ProductsSection × MenuImport (MEH-3430)", () => {
     const toggle = await screen.findByRole("button", { name: P.import_cta, expanded: false });
     expect(screen.queryByTestId("menu-strip")).toBeNull();
     expect(screen.queryByTestId("menu-button")).toBeNull();
-    expect(screen.queryByTestId("catalog-button")).toBeNull();
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByTestId("menu-button")).toBeInTheDocument();
-    expect(await screen.findByTestId("catalog-button")).toBeInTheDocument();
+    expect(screen.getByTestId("menu-entry")).toBeInTheDocument();
     fireEvent.click(toggle);
     expect(screen.queryByTestId("menu-button")).toBeNull();
   });

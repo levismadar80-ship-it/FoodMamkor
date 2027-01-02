@@ -27,6 +27,7 @@ import { ProducerDetailSchema } from "@/lib/schemas";
 import { producerPath } from "@/lib/producer-path";
 import { pickReviewNudge, dismissReviewNudge } from "@/lib/contact-history";
 import { listSavedCarts } from "@/lib/order-cart-saved";
+import { Star } from "@phosphor-icons/react";
 import Button, { buttonLook } from "@/components/ui/Button";
 
 export default function HomeReviewNudge() {
@@ -75,6 +76,7 @@ export default function HomeReviewNudge() {
             data-testid="home-review-nudge-write"
             className={buttonLook("primary", "md")}
           >
+            <Star size={18} aria-hidden="true" />
             {tReviews("write_cta")}
           </BusinessLink>
           <Button variant="text" size="md" onClick={close} data-testid="home-review-nudge-later">

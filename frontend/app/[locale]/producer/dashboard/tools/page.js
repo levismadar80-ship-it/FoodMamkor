@@ -44,7 +44,6 @@ import { useTranslations } from "next-intl";
 import { ShoppingBagOpen, CalendarPlus, UsersThree, CookingPot, Star, ShareNetwork, Stamp, Tag } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import RequestReviewCard from "@/components/producer/RequestReviewCard";
 import ToolGroupCard, { ToolRow } from "@/components/producer/ToolGroupCard";
 import StaffCard from "@/components/dashboard/staff/StaffCard";
 import OwnerGuidesCard from "@/components/producer/OwnerGuidesCard";
@@ -171,8 +170,39 @@ export default function ProducerDashboardToolsPage() {
           עריכה tab); MEH-1357 the «הצגת העסק באתר» card (duplicate of the
           shell's «צפייה בדף»); MEH-1405 the cards open the manage lists. */}
       <div data-testid="tools-grid">
+        {/* Sapir 01/01/2027: offers for customers apart from more ways to sell. */}
+        {!isOrganizer && (
+          <section data-testid="tools-group-promos" className="mb-8">
+            <h2 className={H2}>{t("quick_links.groups.promos_heading")}</h2>
+            <div className={GROUP}>
+            {/* MEH-3785: «הטבה» lived in עריכה › מוצרים ומחירים while every
+                other thing offered to customers is here (Shopify keeps
+                discounts apart from products). No lock line: the offer saves
+                on PUT /producers/me, open before approval like every edit
+                card. Never an organizer — she had no products group either.
+                MEH-4569: the same page now carries the business's updates on
+                top, so the tile is «עדכונים והטבות». */}
+              <ToolRow
+                href="/producer/dashboard/offer"
+                testId="tools-offer-tile"
+                Icon={Tag}
+                title={tPosts("page_title")}
+                sub={tPosts("tile_sub")}
+              />
+            {/* Sapir 26/12/2026: a gift after a number of orders. Orders are
+                counted, so never an organizer. */}
+              <ToolRow
+                href="/producer/dashboard/punch-card"
+                testId="tools-punch-card-tile"
+                Icon={Stamp}
+                title={t("punch_card.title")}
+                sub={t("punch_card.tile_sub")}
+              />
+            </div>
+          </section>
+        )}
         <section data-testid="tools-group-offer">
-          <h2 className={H2}>{t("quick_links.groups.offer_heading")}</h2>
+          <h2 className={H2}>{t("guides.groups.more_ways")}</h2>
           <div className={GROUP}>
             <ToolGroupCard
               testId="tool-group-events"
@@ -214,55 +244,8 @@ export default function ProducerDashboardToolsPage() {
                 footer={lockedLine}
               />
             )}
-            {/* MEH-3785: «הטבה» lived in עריכה › מוצרים ומחירים while every
-                other thing offered to customers is here (Shopify keeps
-                discounts apart from products). No lock line: the offer saves
-                on PUT /producers/me, open before approval like every edit
-                card. Never an organizer — she had no products group either.
-                MEH-4569: the same page now carries the business's updates on
-                top, so the tile is «עדכונים והטבות». */}
-            {!isOrganizer && (
-              <ToolRow
-                href="/producer/dashboard/offer"
-                testId="tools-offer-tile"
-                Icon={Tag}
-                title={tPosts("page_title")}
-                sub={tPosts("tile_sub")}
-              />
-            )}
-            {/* Sapir 26/12/2026: a gift after a number of orders. Orders are
-                counted, so never an organizer. */}
-            {!isOrganizer && (
-              <ToolRow
-                href="/producer/dashboard/punch-card"
-                testId="tools-punch-card-tile"
-                Icon={Stamp}
-                title={t("punch_card.title")}
-                sub={t("punch_card.tile_sub")}
-              />
-            )}
           </div>
         </section>
-        {/* MEH-2784 / MEH-1428: an unapproved business has no public page yet
-            (producers.py:473 → 404) and the review-request endpoint 403s, so
-            the whole group waits for approval. MEH-3107: the tile opens the
-            dashboard's own reviews page. */}
-        {approved && (
-          <section data-testid="tools-group-reviews" className="mt-8">
-            <h2 className={H2}>{t("quick_links.groups.reviews_heading")}</h2>
-            <div className={GROUP}>
-              <ToolRow
-                href="/producer/dashboard/reviews"
-                Icon={Star}
-                title={t("quick_links.reviews.title")}
-                sub={t("quick_links.reviews.sub")}
-              />
-            </div>
-            <div className="max-w-xl">
-              <RequestReviewCard />
-            </div>
-          </section>
-        )}
         {/* MEH-3787: «שיתוף» is how a business brings customers in, not
             content, so it gets a group of its own (Sapir 24/11), as Shopify
             keeps Marketing apart from Content. MEH-4031: recipes bring
@@ -272,6 +255,16 @@ export default function ProducerDashboardToolsPage() {
         <section data-testid="tools-group-reach" className="mt-8">
           <h2 className={H2}>{t("quick_links.groups.reach_heading")}</h2>
           <div className={GROUP}>
+            {/* MEH-2784 / MEH-3107: an unapproved business has no public page
+                yet, so no reviews. Asking for one is at the top of that page. */}
+            {approved && (
+              <ToolRow
+                href="/producer/dashboard/reviews"
+                Icon={Star}
+                title={t("quick_links.reviews.title")}
+                sub={t("quick_links.reviews.sub")}
+              />
+            )}
             {approved && profile && profile.kind !== "organizer" && (
               /* MEH-3749: the QR card and «ערכת שיתוף» moved to a page of
                  their own (Sapir 23/11); this tile is its one entry. The line

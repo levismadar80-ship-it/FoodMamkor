@@ -31,6 +31,7 @@ NOW = datetime(2026, 9, 6, 10, 0, tzinfo=timezone.utc)
 OPTED_OUT = "972501111111"
 BACK_IN = "972502222222"
 CHATTY = "972503333333"
+TAPPED = "972504444444"
 
 
 @pytest.fixture(autouse=True)
@@ -105,16 +106,20 @@ def test_an_old_opt_out_still_holds_after_the_purge(db):
             _inbound(BACK_IN, "אפשר לחזור לעדכן אותי", 400),
             _inbound(CHATTY, "שאלה", 366),
             _inbound(CHATTY, "עוד שאלה", 364),
+            # A tap on a button of an older message is not an opt-in.
+            _inbound(TAPPED, "הסר", 500),
+            _inbound(TAPPED, "[button]", 400),
         ]
     )
     db.commit()
 
     result = run_purge(db, today=NOW.date(), now=NOW)
 
-    assert result.messages.inbound == 4
+    assert result.messages.inbound == 5
     kept = {row.body.strip() for row in db.query(InboundMessage).all()}
     assert kept == {"הסר", "עוד שאלה"}
     assert is_opted_out(db, OPTED_OUT) is True
+    assert is_opted_out(db, TAPPED) is True
     assert is_opted_out(db, BACK_IN) is False
 
 

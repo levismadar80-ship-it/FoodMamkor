@@ -10,6 +10,7 @@ import pytest
 from app.models.catalog import Product
 from app.models.events import GroupBuy
 from app.routers import chat
+from app.services import chat_shared
 from app.services import chat_intent_router as router
 from app.services import chat_public_tools as tools
 from app.services import chat_site_knowledge as knowledge
@@ -176,7 +177,7 @@ def _model(monkeypatch, tool, arguments, reply):
 
     fake = SimpleNamespace(messages=SimpleNamespace(create=_create))
     fake.with_options = lambda **_k: fake
-    monkeypatch.setattr(chat, "_get_client", lambda: fake)
+    monkeypatch.setattr(chat_shared, "_get_client", lambda: fake)
     return sent
 
 
@@ -240,7 +241,7 @@ def test_the_help_answers_are_in_the_prompt_and_the_pilot_ones_only_with_it():
     assert "הפתעה" not in off and "השריון" not in off
     assert "לבטל את השריון" in on
     assert "(/recommend)" in off
-    assert off in chat._base_system_prompt()
+    assert off in chat_shared._base_system_prompt()
 
 
 def test_a_search_answers_when_an_old_column_differs_from_the_page(db):

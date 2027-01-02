@@ -4,6 +4,7 @@
 import { forwardRef, useId } from "react";
 import { fieldClasses, FieldShell } from "./field";
 import { useScopedAutoComplete } from "./autofill-scope";
+import TextCount, { isNearLimit } from "./TextCount";
 
 /**
  * Textarea — the shared <textarea> (MEH-3136).
@@ -24,12 +25,17 @@ import { useScopedAutoComplete } from "./autofill-scope";
  * `inline` renders the bare <textarea> with no wrapper and no `w-full`, for a
  * control inside a row (the caller sets the width in `className`).
  *
+ * With a limit (`maxLength`, or `{...serverTextLimit(n)}`) and a controlled
+ * value, the count shows by itself near the limit (ui/TextCount). Pass
+ * `counter={false}` where the form draws a count of its own.
+ *
  * @type {import("react").ForwardRefExoticComponent<{
  *   label?: import("react").ReactNode,
  *   helperText?: import("react").ReactNode,
  *   error?: import("react").ReactNode,
  *   size?: "md" | "sm" | "xs",
  *   inline?: boolean,
+ *   counter?: boolean,
  *   tone?: "default" | "tinted",
  *   id?: string,
  *   className?: string,
@@ -43,6 +49,7 @@ const Textarea = forwardRef(function Textarea({
   error,
   size = "sm",
   inline = false,
+  counter = true,
   tone = "default",
   invalid: invalidProp = false,
   id,
@@ -73,10 +80,18 @@ const Textarea = forwardRef(function Textarea({
     />
   );
 
-  if (!hasShell) return el;
+  // maxLength counts UTF-16 units and serverTextLimit counts code points, as the server does.
+  const text = typeof rest.value === "string" ? rest.value : "";
+  const serverMax = rest["data-text-max"];
+  const max = Number(serverMax ?? rest.maxLength ?? 0);
+  const count = serverMax ? Array.from(text).length : text.length;
+  const countLine = counter && isNearLimit(count, max) ? <TextCount count={count} max={max} /> : null;
+
+  // A fragment in both cases: the box must not remount (and lose the focus) when the count appears.
+  if (!hasShell) return <>{el}{countLine}</>;
   return (
     <FieldShell id={fieldId} label={label} required={required} message={message} describedById={describedById} invalid={invalid}>
-      {el}
+      <>{el}{countLine}</>
     </FieldShell>
   );
 });

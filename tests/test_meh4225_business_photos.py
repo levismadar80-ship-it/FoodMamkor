@@ -19,7 +19,7 @@ from PIL import Image, ImageCms
 
 from app import cloudinary_utils
 from app.models.social_posts import SocialPost
-from app.routers import upload
+from app.services import image_upload
 from app.services import (
     business_photos,
     business_photos_nightly,
@@ -65,7 +65,7 @@ def cloudinary_calls(monkeypatch):
 
     monkeypatch.setattr("cloudinary.uploader.upload", fake_upload)
     monkeypatch.setattr("cloudinary.uploader.destroy", fake_destroy)
-    monkeypatch.setattr(upload, "schedule_mirror", lambda url: None)
+    monkeypatch.setattr(image_upload, "schedule_mirror", lambda url: None)
     return calls
 
 
@@ -76,7 +76,7 @@ def _pid(url):
 
 
 def test_a_photo_and_all_its_sizes_are_in_our_bucket_only(bucket, cloudinary_calls):
-    url = upload.store_in_own_folder(_bytes((1600, 1000)), USER)
+    url = image_upload.store_in_own_folder(_bytes((1600, 1000)), USER)
     pid = _pid(url)
     assert pid.startswith(business_photos.folder_of(image_ownership.owner_key(USER.id)))
     sizes = {k.removeprefix(f"{pid}/") for k in bucket.objects if "/" in k[len(pid) :]}
@@ -132,10 +132,10 @@ def test_a_link_and_a_heic_pass_through_cloudinary_and_stay_only_with_us(
     bucket, cloudinary_calls, monkeypatch, source
 ):
     if isinstance(source, bytes):
-        monkeypatch.setattr(upload, "_sniff_image_type", lambda head: "heic")
+        monkeypatch.setattr(image_upload, "_sniff_image_type", lambda head: "heic")
     got = SimpleNamespace(content=_bytes(), raise_for_status=lambda: None)
-    monkeypatch.setattr(upload.httpx, "get", lambda url, timeout: got)
-    _pid(upload.store_in_own_folder(source, USER))
+    monkeypatch.setattr(image_upload.httpx, "get", lambda url, timeout: got)
+    _pid(image_upload.store_in_own_folder(source, USER))
     assert cloudinary_calls["destroy"] == ["mehamakor/u/ab/cd"]
 
 
@@ -148,15 +148,15 @@ def test_when_our_bucket_fails_the_photo_stays_at_cloudinary(
 
     monkeypatch.setattr(bucket, "put_object", down)
     got = SimpleNamespace(content=_bytes(), raise_for_status=lambda: None)
-    monkeypatch.setattr(upload.httpx, "get", lambda url, timeout: got)
-    assert upload.store_in_own_folder(source or _bytes(), USER) == OLD
+    monkeypatch.setattr(image_upload.httpx, "get", lambda url, timeout: got)
+    assert image_upload.store_in_own_folder(source or _bytes(), USER) == OLD
     assert cloudinary_calls["destroy"] == []
 
 
 def test_a_tall_photo_asks_where_the_faces_are_and_leaves_nothing_there(
     bucket, cloudinary_calls
 ):
-    pid = _pid(upload.store_in_own_folder(_bytes((500, 1000)), USER))
+    pid = _pid(image_upload.store_in_own_folder(_bytes((500, 1000)), USER))
     (sent,) = cloudinary_calls["upload"]
     assert (sent["type"], sent["faces"]) == ("private", True)
     assert cloudinary_calls["destroy"] == [sent["public_id"]]
@@ -178,7 +178,7 @@ def test_without_a_face_answer_the_sizes_show_and_the_night_asks_again(
 
 
 def test_only_her_own_photo_and_only_its_exact_address(bucket, cloudinary_calls):
-    url = upload.store_in_own_folder(_bytes(), USER)
+    url = image_upload.store_in_own_folder(_bytes(), USER)
     other = SimpleNamespace(id=8, role="producer", email="b@example.com")
     allowed = image_ownership.is_allowed_new_url
     assert allowed(USER, url)
@@ -200,7 +200,7 @@ def test_only_her_own_photo_and_only_its_exact_address(bucket, cloudinary_calls)
 def test_a_deleted_photo_is_off_the_site_and_waits_thirty_days(
     bucket, cloudinary_calls
 ):
-    url = upload.store_in_own_folder(_bytes(), USER)
+    url = image_upload.store_in_own_folder(_bytes(), USER)
     pid = _pid(url)
     assert cloudinary_utils.extract_public_id(url) == pid
     assert business_photos.take_down(pid)
@@ -218,7 +218,7 @@ def test_a_deleted_photo_is_off_the_site_and_waits_thirty_days(
 def test_a_photo_that_could_not_be_kept_is_not_deleted(
     bucket, cloudinary_calls, monkeypatch
 ):
-    pid = _pid(upload.store_in_own_folder(_bytes(), USER))
+    pid = _pid(image_upload.store_in_own_folder(_bytes(), USER))
     before = set(bucket.objects)
 
     def down(**kw):
@@ -230,7 +230,7 @@ def test_a_photo_that_could_not_be_kept_is_not_deleted(
 
 
 def test_destroy_image_deletes_one_that_no_row_uses(db, bucket, cloudinary_calls):
-    url = upload.store_in_own_folder(_bytes(), USER)
+    url = image_upload.store_in_own_folder(_bytes(), USER)
     assert cloudinary_utils.destroy_image(url, context="test", db=db)
     assert all(key.startswith("deleted/") for key in bucket.objects)
 
@@ -275,8 +275,8 @@ def _nights_later(bucket, days):
 
 
 def test_a_photo_no_page_uses_goes_after_thirty_days(db, bucket, cloudinary_calls):
-    used = upload.store_in_own_folder(_bytes(), USER)
-    unused = upload.store_in_own_folder(_bytes(color=(1, 2, 3)), USER)
+    used = image_upload.store_in_own_folder(_bytes(), USER)
+    unused = image_upload.store_in_own_folder(_bytes(color=(1, 2, 3)), USER)
     make_user(db).avatar_url = used  # any image column counts
     db.commit()
     _nights_later(bucket, 29)
@@ -288,7 +288,7 @@ def test_a_photo_no_page_uses_goes_after_thirty_days(db, bucket, cloudinary_call
 
 
 def test_a_photo_only_a_queued_post_shows_is_in_use(db, bucket, cloudinary_calls):
-    url = upload.store_in_own_folder(_bytes(), USER)
+    url = image_upload.store_in_own_folder(_bytes(), USER)
     post = url.replace(".jpg", "/post.jpg")
     make_user(db).avatar_url = post
     db.commit()
@@ -300,15 +300,15 @@ def test_a_photo_only_a_queued_post_shows_is_in_use(db, bucket, cloudinary_calls
 def test_a_photo_deleted_while_its_sizes_are_made_leaves_nothing(
     bucket, cloudinary_calls
 ):
-    pid = _pid(upload.store_in_own_folder(_bytes(), USER))
+    pid = _pid(image_upload.store_in_own_folder(_bytes(), USER))
     assert business_photos.take_down(pid)
     business_photos.render_sizes(pid, _bytes())
     assert list(bucket.objects) == [f"deleted/{pid}.jpg"]
 
 
 def test_the_night_removes_sizes_whose_photo_is_gone(bucket, cloudinary_calls):
-    pid = _pid(upload.store_in_own_folder(_bytes(), USER))
-    kept = upload.store_in_own_folder(_bytes(color=(1, 2, 3)), USER)
+    pid = _pid(image_upload.store_in_own_folder(_bytes(), USER))
+    kept = image_upload.store_in_own_folder(_bytes(color=(1, 2, 3)), USER)
     bucket.objects.pop(f"{pid}.jpg")
     business_photos_nightly.nightly()
     assert not [key for key in bucket.objects if key.startswith(pid)]
@@ -316,12 +316,12 @@ def test_the_night_removes_sizes_whose_photo_is_gone(bucket, cloudinary_calls):
 
 
 def test_a_photo_sent_again_waits_thirty_days_from_then(db, bucket, cloudinary_calls):
-    url = upload.store_in_own_folder(_bytes(), USER)
+    url = image_upload.store_in_own_folder(_bytes(), USER)
     business_photos_nightly.nightly()
     notes = json.loads(bucket.objects[NOTES]["Body"])
     long_ago = (datetime.now(UTC) - timedelta(days=31)).isoformat()
     bucket.objects[NOTES]["Body"] = json.dumps(dict.fromkeys(notes, long_ago)).encode()
-    assert upload.store_in_own_folder(_bytes(), USER) == url
+    assert image_upload.store_in_own_folder(_bytes(), USER) == url
     bucket.written[url.removeprefix(HOST)] -= timedelta(days=2)
     business_photos_nightly.nightly()
     assert url.removeprefix(HOST) in bucket.objects
@@ -331,7 +331,7 @@ def test_a_photo_sent_again_waits_thirty_days_from_then(db, bucket, cloudinary_c
 def test_a_past_post_does_not_keep_a_deleted_photo(
     db, bucket, cloudinary_calls, status, stays
 ):
-    url = upload.store_in_own_folder(_bytes(), USER)
+    url = image_upload.store_in_own_folder(_bytes(), USER)
     db.add(
         SocialPost(
             producer_id=make_producer(db).id,
@@ -348,7 +348,7 @@ def test_a_past_post_does_not_keep_a_deleted_photo(
 
 
 def test_a_page_photo_is_not_a_certificate(bucket, cloudinary_calls):
-    url = upload.store_in_own_folder(_bytes(), USER)
+    url = image_upload.store_in_own_folder(_bytes(), USER)
     image_ownership.assert_own_upload(USER, url)
     with pytest.raises(HTTPException):
         image_ownership.assert_own_certificate(USER, url)
@@ -361,7 +361,7 @@ def test_when_most_photos_look_unused_none_goes(
     monkeypatch.setattr(image_mirror, "_report_sweep", told.append)
     monkeypatch.setattr(business_photos_nightly, "SUSPICIOUS", 1)
     for shade in (10, 200):
-        upload.store_in_own_folder(_bytes(color=(shade, 0, 0)), USER)
+        image_upload.store_in_own_folder(_bytes(color=(shade, 0, 0)), USER)
     _nights_later(bucket, 31)
     assert not [key for key in bucket.objects if key.startswith("deleted/")]
     assert told == ["2 of 2 business photos look unused, kept all"]
@@ -373,7 +373,7 @@ def test_a_lost_database_takes_no_photo_down_even_when_there_are_few(
     told = []
     monkeypatch.setattr(image_mirror, "_report_sweep", told.append)
     urls = [
-        upload.store_in_own_folder(_bytes(color=(shade, 0, 0)), USER)
+        image_upload.store_in_own_folder(_bytes(color=(shade, 0, 0)), USER)
         for shade in range(0, 250, 50)
     ]
     make_user(db).avatar_url = urls[0]  # one of five rows is left
@@ -387,8 +387,8 @@ def test_a_lost_database_takes_no_photo_down_even_when_there_are_few(
 def test_a_photo_of_a_business_that_is_not_shown_stays(
     db, bucket, cloudinary_calls, status
 ):
-    kept = upload.store_in_own_folder(_bytes(), USER)
-    unused = upload.store_in_own_folder(_bytes(color=(1, 2, 3)), USER)
+    kept = image_upload.store_in_own_folder(_bytes(), USER)
+    unused = image_upload.store_in_own_folder(_bytes(color=(1, 2, 3)), USER)
     make_producer(db, status=status, images=[kept])
     others = {"people/a/b.jpg", "map/tiles.bin", "o/w640/v1/c.jpg", "zz.txt"}
     for key in others:
@@ -403,7 +403,7 @@ def test_one_night_takes_down_a_bounded_number(
 ):
     monkeypatch.setattr(business_photos_nightly, "MAX_REMOVED", 1)
     urls = [
-        upload.store_in_own_folder(_bytes(color=(shade, 0, 0)), USER)
+        image_upload.store_in_own_folder(_bytes(color=(shade, 0, 0)), USER)
         for shade in range(0, 200, 50)
     ]
     make_producer(db, images=urls[:2])
@@ -427,7 +427,7 @@ def test_old_photos_are_only_counted(db, bucket, cloudinary_calls, monkeypatch, 
 
 
 def test_the_places_that_read_a_photo_address_know_this_one(bucket, cloudinary_calls):
-    url = upload.store_in_own_folder(_bytes(), USER)
+    url = image_upload.store_in_own_folder(_bytes(), USER)
     pid = _pid(url)
     host = url.removesuffix(f"{pid}.jpg")
     producer = SimpleNamespace(image=url, images=[url])
@@ -439,13 +439,13 @@ def test_the_places_that_read_a_photo_address_know_this_one(bucket, cloudinary_c
 
 def test_the_same_file_twice_is_one_photo_per_owner(bucket, cloudinary_calls):
     body = _bytes()
-    first = upload.store_in_own_folder(body, USER)
+    first = image_upload.store_in_own_folder(body, USER)
     before = set(bucket.objects)
-    assert upload.store_in_own_folder(body, USER) == first
+    assert image_upload.store_in_own_folder(body, USER) == first
     assert set(bucket.objects) == before
     other = SimpleNamespace(id=8, role="producer", email="b@example.com")
-    assert upload.store_in_own_folder(body, other) != first
-    assert upload.store_in_own_folder(_bytes(color=(1, 2, 3)), USER) != first
+    assert image_upload.store_in_own_folder(body, other) != first
+    assert image_upload.store_in_own_folder(_bytes(color=(1, 2, 3)), USER) != first
 
 
 def test_a_photo_just_sent_again_outlives_a_delete_of_its_first_use(
@@ -453,18 +453,18 @@ def test_a_photo_just_sent_again_outlives_a_delete_of_its_first_use(
 ):
     """She adds the photo to a second product and deletes the first before she
     saves: no row shows the second use yet."""
-    url = upload.store_in_own_folder(_bytes(), USER)
+    url = image_upload.store_in_own_folder(_bytes(), USER)
     pid = _pid(url)
     key = f"{pid}.jpg"
-    upload.store_in_own_folder(_bytes(), USER)
+    image_upload.store_in_own_folder(_bytes(), USER)
     assert business_photos.take_down(pid) and key in bucket.objects
     bucket.written[key] -= timedelta(days=1, minutes=1)
     assert business_photos.take_down(pid) and key not in bucket.objects
 
 
 def test_a_deleted_photo_sent_again_is_back_with_its_sizes(bucket, cloudinary_calls):
-    url = upload.store_in_own_folder(_bytes(), USER)
+    url = image_upload.store_in_own_folder(_bytes(), USER)
     pid = _pid(url)
     assert business_photos.take_down(pid)
-    assert upload.store_in_own_folder(_bytes(), USER) == url
+    assert image_upload.store_in_own_folder(_bytes(), USER) == url
     assert {f"{pid}.jpg", f"{pid}/{business_photos.DONE}"} <= set(bucket.objects)

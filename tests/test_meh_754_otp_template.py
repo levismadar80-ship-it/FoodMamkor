@@ -78,6 +78,7 @@ def test_otp_components_body_and_button_both_carry_same_code():
 def test_send_whatsapp_otp_uses_send_template(monkeypatch):
     """Wrapper sends the OTP as a template (not free-form text)."""
     from app.routers import producer_me_review as producer_me
+    from app.services import phone_code_send
 
     captured = {}
 
@@ -86,9 +87,9 @@ def test_send_whatsapp_otp_uses_send_template(monkeypatch):
         captured["template"] = template
         return True
 
-    monkeypatch.setattr(producer_me, "send_template", fake_send_template)
+    monkeypatch.setattr(phone_code_send, "send_template", fake_send_template)
 
-    result = producer_me._send_whatsapp_otp("+972501234567", "246810")
+    result = phone_code_send._send_whatsapp_otp("+972501234567", "246810")
 
     assert result is True
     assert captured["to"] == "+972501234567"
@@ -104,11 +105,12 @@ def test_send_whatsapp_otp_fail_open_when_config_missing(monkeypatch):
     real fail-open path through send_template (caller still returns 200).
     """
     from app.routers import producer_me_review as producer_me
+    from app.services import phone_code_send
     from app.services import whatsapp as whatsapp_module
 
     monkeypatch.setattr(whatsapp_module.settings, "whatsapp_phone_number_id", "")
     monkeypatch.setattr(whatsapp_module.settings, "whatsapp_access_token", "")
 
-    result = producer_me._send_whatsapp_otp("+972501234567", "135790")
+    result = phone_code_send._send_whatsapp_otp("+972501234567", "135790")
 
     assert result is False

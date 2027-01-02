@@ -214,7 +214,7 @@ class TestConsentBoxOnADraft:
         assert ok.status_code == 200
 
     def test_draft_event_fires_no_follower_alert(self, client, db, monkeypatch):
-        import app.routers.alerts as alerts
+        import app.services.alert_sends as alerts
 
         fired = []
         monkeypatch.setattr(alerts, "fire_alerts", lambda *a, **k: fired.append(a))

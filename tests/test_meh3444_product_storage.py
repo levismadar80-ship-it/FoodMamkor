@@ -93,7 +93,7 @@ def test_approved_business_edit_is_ai_checked(client, db):
     user, _ = _approved_owner(db)
     with (
         patch(MODERATE, return_value="APPROVED"),
-        patch("app.routers.alerts.fire_alerts"),
+        patch("app.services.alert_sends.fire_alerts"),
     ):
         pid = _product(client, user).json()["id"]
     with patch(MODERATE, return_value="APPROVED") as ai, patch(NOTIFY):

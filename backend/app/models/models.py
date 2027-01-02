@@ -40,12 +40,12 @@ from sqlalchemy.schema import SchemaItem
 from app.models.pending_email import PendingEmail
 from app.models.utc_datetime import CreatedAt, SiteLanguage, UpdatedAt, UtcDateTime
 from app.models.utc_datetime import false_flag
-from app.services.category_slug import _column_default as _category_slug_default
+from app.utils.hebrew_slug import _column_default as _category_slug_default
 
 from app.data.cities import canonical_city
 
 # MEH-339: pure functions, no app imports — no cycle.
-from app.services.producer_video import video_dict
+from app.utils.video_link import video_dict
 from app.database import Base
 from app.models.producer_notifications import ProducerNotificationColumns
 
@@ -971,7 +971,7 @@ class Producer(ProducerNotificationColumns, Base):
         cascade="all, delete-orphan",
         foreign_keys="Product.producer_id",
         primaryjoin=lambda: Product.public_of(Producer),
-        order_by="[Product.position.is_(None), Product.position]",
+        order_by=lambda: Product.shop_order(),
     )
     delivery_areas = relationship(
         "DeliveryArea", back_populates="producer", cascade="all, delete-orphan"

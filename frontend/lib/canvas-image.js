@@ -18,9 +18,15 @@ import { shareFile } from "@/lib/share-link";
 const JPEG = "image/jpeg";
 const DEFAULT_QUALITY = 0.9;
 
-/** @param {HTMLCanvasElement} canvas @param {number} [quality] @returns {Promise<Blob|null>} */
-export function canvasBlob(canvas, quality = DEFAULT_QUALITY) {
-  return new Promise((resolve) => canvas.toBlob((b) => resolve(b), JPEG, quality));
+/**
+ * The picture as a file, made in the same tick as the tap. Safari opens the share
+ * sheet only shortly after a tap, so there is no `toBlob` to wait for here.
+ * @param {HTMLCanvasElement} canvas
+ * @param {{ filename: string, quality?: number }} opts
+ */
+export function canvasFile(canvas, { filename, quality = DEFAULT_QUALITY }) {
+  const binary = atob(canvas.toDataURL(JPEG, quality).split(",")[1]);
+  return new File([Uint8Array.from(binary, (char) => char.charCodeAt(0))], filename, { type: JPEG });
 }
 
 /** @param {HTMLCanvasElement} canvas @param {{ filename: string, quality?: number }} opts */
@@ -42,11 +48,8 @@ const onTouchScreen = () => typeof window !== "undefined" && Boolean(window.matc
  */
 export async function saveCanvasImage(canvas, { filename, quality = DEFAULT_QUALITY }) {
   if (onTouchScreen()) {
-    const blob = await canvasBlob(canvas, quality);
-    if (blob) {
-      const outcome = await shareFile({ file: new File([blob], filename, { type: JPEG }) });
-      if (outcome !== "unavailable") return outcome;
-    }
+    const outcome = await shareFile({ file: canvasFile(canvas, { filename, quality }) });
+    if (outcome !== "unavailable") return outcome;
   }
   downloadCanvas(canvas, { filename, quality });
   return "downloaded";

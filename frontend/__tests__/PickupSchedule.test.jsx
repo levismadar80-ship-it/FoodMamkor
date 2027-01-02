@@ -136,20 +136,38 @@ function renderSchedule(loc, props) {
 // already name are not said twice.
 describe("PickupSchedule — one line", () => {
   it("hours that name the pickup day: the days are not repeated", () => {
-    renderSchedule({ pickup_days: ["שלישי"], order_cutoff_day: "שני", order_cutoff_time: "15:00" }, { hours: "יום שלישי 17:00-19:00", hoursText: "יום שלישי 17:00-19:00" });
+    renderSchedule({ pickup_days: ["שלישי"], order_cutoff_day: "שני", order_cutoff_time: "15:00" }, { hoursText: "יום שלישי 17:00-19:00" });
     const line = screen.getByTestId("pickup-terms");
     expect(line.textContent).toBe("יום שלישי 17:00-19:00מקבלים הזמנות עד יום שני 15:00");
     expect(screen.queryByTestId("pickup-days")).toBeNull();
   });
 
   it("hours that do not name it: the dated line names the one day", () => {
-    renderSchedule({ pickup_days: ["חמישי"] }, { hours: "8-13", hoursText: "8-13" });
+    renderSchedule({ pickup_days: ["חמישי"] }, { hoursText: "8-13" });
     expect(screen.getByTestId("pickup-terms").textContent).toBe("8-13");
     expect(screen.getByTestId("next-delivery").textContent).toBe("האיסוף הבא: יום חמישי 26.11");
   });
 
+  // 1/1/2027: a point stored «Tue 17:00-19:00» showed «Tue» on the Hebrew map
+  // card, and its pickup day was said again because «Tue» is not «שלישי».
+  it("stored English hours read in Hebrew, and their day is not said twice", () => {
+    renderSchedule({ pickup_days: ["שלישי"], order_cutoff_day: "שני", order_cutoff_time: "20:00" }, { hoursText: "Tue 17:00-19:00" });
+    const line = screen.getByTestId("pickup-hours").textContent;
+    expect(line).toBe("שלישי 17:00–19:00");
+    expect(screen.queryByTestId("pickup-days")).toBeNull();
+  });
+
+  it("stored English hours on the English site read in English", () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={en} onError={() => {}} timeZone="Asia/Jerusalem">
+        <PickupSchedule loc={{}} hoursText="Tue 17:00-19:00" />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByTestId("pickup-hours").textContent).toMatch(/^Tue\w* 17:00–19:00$/);
+  });
+
   it("hours only: one line with the hours", () => {
-    renderSchedule({}, { hours: "שישי 8-13", hoursText: "שישי 8-13" });
+    renderSchedule({}, { hoursText: "שישי 8-13" });
     expect(screen.getByTestId("pickup-terms").textContent).toBe("שישי 8-13");
   });
 

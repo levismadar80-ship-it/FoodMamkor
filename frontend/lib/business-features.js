@@ -67,7 +67,7 @@ export const BUSINESS_FEATURE_GROUPS = [
  */
 export const BUSINESS_FEATURES = [
   // ── page ────────────────────────────────────────────────────────────────
-  { id: "gallery_story", group: "page", status: "live", tile: true, codeRef: ["frontend/app/[locale]/producer/[id]/components/OwnerCard.jsx", "frontend/components/ImageGallery.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/OwnerStoryCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/LogoCard.jsx"] },
+  { id: "gallery_story", group: "page", status: "live", tile: true, codeRef: ["frontend/app/[locale]/producer/[id]/components/OwnerCard.jsx", "frontend/components/ImageGallery.jsx", "frontend/components/dashboard/edit/cards/ImagesCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/OwnerStoryCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/LogoCard.jsx"] },
   // MEH-339: one video link per business, approved by the admin first.
   { id: "video", group: "page", status: "live", codeRef: ["frontend/components/VideoChip.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/VideoCard.jsx", "backend/app/routers/producer_video.py"] },
   // MEH-3483: «ספרו לנו על העסק» — the page drafted from the owner's own text, on the edit hub.
@@ -78,10 +78,10 @@ export const BUSINESS_FEATURES = [
   // MEH-4896 (27/12): live tools that were missing from the list (Sapir: «מאשרת אז תוסיף את הכל»).
   { id: "menu_photo_import", group: "page", status: "live", codeRef: ["frontend/components/MenuImport.jsx", "backend/app/routers/menu_import.py"] },
   { id: "top_product", group: "page", status: "live", codeRef: ["frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/PricingCard.jsx"] },
-  { id: "hours", group: "page", status: "live", tile: true, codeRef: ["frontend/lib/hours.js", "frontend/app/[locale]/producer/[id]/lib/order-status.js", "frontend/app/[locale]/producer/dashboard/edit/HoursCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/LocationHoursField.jsx", "frontend/app/[locale]/producer/dashboard/edit/OrderWindowEditor.jsx", "frontend/app/[locale]/producer/dashboard/edit/SpecialHoursEditor.jsx", "frontend/app/[locale]/producer/dashboard/edit/ExtraHoursEditor.jsx", "frontend/lib/extra-hours.js"] },
+  { id: "hours", group: "page", status: "live", tile: true, codeRef: ["frontend/lib/hours.js", "frontend/lib/header-status.js", "frontend/app/[locale]/producer/dashboard/edit/HoursCard.jsx", "frontend/components/dashboard/edit/LocationHoursField.jsx", "frontend/components/dashboard/edit/OrderWindowEditor.jsx", "frontend/app/[locale]/producer/dashboard/edit/SpecialHoursEditor.jsx", "frontend/components/dashboard/edit/ExtraHoursEditor.jsx", "frontend/lib/extra-hours.js"] },
   { id: "vacation_mode", group: "page", status: "live", codeRef: ["frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx", "frontend/components/dashboard/OpeningDateField.jsx"] },
-  { id: "map_precision", group: "page", status: "live", tip: true, codeRef: ["frontend/lib/producer-points.js", "frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx"] },
-  { id: "multi_locations", group: "page", status: "live", codeRef: ["frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx", "frontend/app/[locale]/producer/dashboard/edit/PickupScheduleField.jsx", "frontend/app/[locale]/producer/dashboard/edit/OrderCutoffPicker.jsx", "frontend/app/[locale]/producer/dashboard/edit/PlaceFeaturesField.jsx"] },
+  { id: "map_precision", group: "page", status: "live", tip: true, codeRef: ["frontend/lib/producer-points.js", "frontend/components/dashboard/edit/LocationsEditor.jsx"] },
+  { id: "multi_locations", group: "page", status: "live", codeRef: ["frontend/components/dashboard/edit/LocationsEditor.jsx", "frontend/components/dashboard/edit/PickupScheduleField.jsx", "frontend/components/dashboard/edit/OrderCutoffPicker.jsx", "frontend/components/dashboard/edit/PlaceFeaturesField.jsx"] },
   { id: "draft_claim", group: "page", status: "live", tile: true, codeRef: ["backend/app/routers/producer_claim.py", "frontend/components/admin/ClaimLinkPanel.jsx"] },
   { id: "ai_writer", group: "page", status: "live", codeRef: ["backend/app/services/bio_generator.py", "frontend/app/[locale]/producer/dashboard/edit/cards/DescriptionCard.jsx"] },
   { id: "guides", group: "page", status: "live", codeRef: ["frontend/app/[locale]/about/for-businesses/guides/page.js"] },
@@ -107,21 +107,21 @@ export const BUSINESS_FEATURES = [
   { id: "primary_cta", group: "contact", status: "live", tile: true, codeRef: ["frontend/app/[locale]/producer/[id]/components/ContactCard.jsx", "frontend/app/[locale]/producer/[id]/components/StickyContactBar.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard.jsx", "frontend/components/BusinessChatAfterAnswer.jsx"] },
   { id: "wa_prefill", group: "contact", status: "live", tile: true, codeRef: ["frontend/app/[locale]/producer/[id]/components/ContactCard.jsx"] },
   { id: "product_wa", group: "contact", status: "live", codeRef: ["frontend/components/public/ProductSheet.jsx"] },
-  { id: "faq_answers", group: "contact", status: "live", tip: true, codeRef: ["frontend/app/[locale]/producer/dashboard/edit/page.js", "frontend/app/[locale]/producer/dashboard/edit/cards/CustomQuestionsCard.jsx", "frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx", "frontend/app/[locale]/producer/dashboard/edit/PaymentInfoEditor.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/FaqCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/UnansweredTopics.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/ReadyQuestions.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/FaqConflict.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/FaqStale.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/FaqFromSite.jsx", "backend/app/routers/producer_faqs.py"] },
+  { id: "faq_answers", group: "contact", status: "live", tip: true, codeRef: ["frontend/app/[locale]/producer/dashboard/edit/page.js", "frontend/app/[locale]/producer/dashboard/edit/cards/CustomQuestionsCard.jsx", "frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx", "frontend/components/dashboard/edit/PaymentInfoEditor.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/FaqCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/UnansweredTopics.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/ReadyQuestions.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/FaqConflict.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/FaqStale.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/FaqFromSite.jsx", "backend/app/routers/producer_faqs.py"] },
   { id: "delivery_areas", group: "contact", status: "live", codeRef: [
-    "frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx",
-    "frontend/app/[locale]/producer/dashboard/edit/OrderCutoffPicker.jsx",
-    "frontend/app/[locale]/producer/dashboard/edit/cards/CityDayField.jsx",
-    "frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryBulkDay.jsx",
-    "frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryCard.jsx",
-    "frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryDefaultTerms.jsx",
-    "frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryFill.jsx",
-    "frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryFromCatalog.jsx",
-    "frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryTimeFields.jsx",
-    "frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryZonesEditor.jsx",
-    "frontend/app/[locale]/producer/dashboard/edit/cards/OrderHoursDays.jsx",
-    "frontend/app/[locale]/producer/dashboard/edit/cards/OrderLeadField.jsx",
-    "frontend/app/[locale]/producer/dashboard/edit/cards/use-order-side.js",
+    "frontend/components/dashboard/edit/LocationsEditor.jsx",
+    "frontend/components/dashboard/edit/OrderCutoffPicker.jsx",
+    "frontend/components/dashboard/edit/cards/CityDayField.jsx",
+    "frontend/components/dashboard/edit/cards/DeliveryBulkDay.jsx",
+    "frontend/components/dashboard/edit/cards/DeliveryCard.jsx",
+    "frontend/components/dashboard/edit/cards/DeliveryDefaultTerms.jsx",
+    "frontend/components/dashboard/edit/cards/DeliveryFill.jsx",
+    "frontend/components/dashboard/edit/cards/DeliveryFromCatalog.jsx",
+    "frontend/components/dashboard/edit/cards/DeliveryTimeFields.jsx",
+    "frontend/components/dashboard/edit/cards/DeliveryZonesEditor.jsx",
+    "frontend/components/dashboard/edit/cards/OrderHoursDays.jsx",
+    "frontend/components/dashboard/edit/cards/OrderLeadField.jsx",
+    "frontend/components/dashboard/edit/cards/use-order-side.js",
     "frontend/lib/delivery-coverage.js",
   ] },
   { id: "delivery_checker", group: "contact", status: "live", tile: true, codeRef: ["frontend/components/DeliveryChecker.jsx"] },
@@ -137,7 +137,7 @@ export const BUSINESS_FEATURES = [
   { id: "orders_from_ai", group: "contact", status: "live", tip: true, codeRef: ["frontend/app/[locale]/mcp/page.js", "backend/app/services/mcp_owner_orders.py"] },
   // MEH-4506 (09/12 audit): live tools that were never on the list. Copy
   // approved by Sapir 09/12 14:50Z («מאשרת תוסיף הכל»).
-  { id: "prepay_deposit", group: "contact", status: "live", codeRef: ["frontend/components/ui/PrepayButton.jsx", "frontend/app/[locale]/producer/dashboard/edit/PaymentInfoEditor.jsx"] },
+  { id: "prepay_deposit", group: "contact", status: "live", codeRef: ["frontend/components/ui/PrepayButton.jsx", "frontend/components/dashboard/edit/PaymentInfoEditor.jsx"] },
   { id: "staff_accounts", group: "contact", status: "live", codeRef: ["frontend/components/dashboard/staff/StaffCard.jsx", "frontend/app/[locale]/staff-invite/StaffInviteClient.jsx"] },
   { id: "partner_stores", group: "contact", status: "live", codeRef: ["frontend/components/PartnerStoresField.jsx", "frontend/components/PartnerStoresLine.jsx"] },
   { id: "wa_group", group: "contact", status: "live", codeRef: ["frontend/app/[locale]/producer/[id]/components/ContactCard.jsx"] },
@@ -272,11 +272,11 @@ export const DASHBOARD_PAGES_WITHOUT_ENTRY = {};
  */
 export const EDITOR_FILES_WITHOUT_TOOL = {
   "frontend/app/[locale]/producer/dashboard/edit/cards/BusinessNameCard.jsx": "account detail: a name-change request, not a tool",
-  "frontend/app/[locale]/producer/dashboard/edit/cards/ViewOnPageLink.jsx": "UI helper: back-link inside a card",
+  "frontend/components/dashboard/edit/cards/ViewOnPageLink.jsx": "UI helper: back-link inside a card",
   "frontend/app/[locale]/producer/dashboard/edit/cards/ContactPreview.jsx": "UI helper: live preview inside the contact card (MEH-3999), part of primary_cta",
   "frontend/app/[locale]/producer/dashboard/edit/OrganizerCityCard.jsx": "organizers only, not shown to a business",
   "frontend/app/[locale]/producer/dashboard/edit/cards/KashrutNoneSwitch.jsx": "UI helper: the no-certificate switch inside KashrutCard (MEH-4476); feeds a filter, not a tool of its own",
-  "frontend/app/[locale]/producer/dashboard/edit/cards/CardSaveButton.jsx": "UI helper: the save button the edit cards share, with its working and saved states",
+  "frontend/components/dashboard/edit/cards/CardSaveButton.jsx": "UI helper: the save button the edit cards share, with its working and saved states",
   "frontend/app/[locale]/producer/dashboard/edit/ProfileNotReady.jsx": "not an editor: what the page shows while the shop's details load, or when that read failed (MEH-4406)",
 };
 

@@ -24,6 +24,9 @@ from app.schemas.schemas import (
     _min_letters_validator,
 )
 
+# MEH-4821: named, so scripts/server_lists.py can write it for the site.
+VerificationDocType = Literal["license", "exemption", "cosmetics"]
+
 
 # --- MEH-4476: «בלי תעודת כשרות», the owner's own switch ---
 class KashrutNoneIn(BaseModel):
@@ -353,7 +356,7 @@ class GrantVerifiedIn(BaseModel):
     # the tier-1 "מאומת" badge. Literal → an invalid value 422s before the
     # handler. 1:1 with VERIFICATION.md §3 document_type. "cosmetics" has no
     # tooltip key yet (MEH-758 micro-follow-up); the Chunk-3 resolver maps it.
-    doc_type: Literal["license", "exemption", "cosmetics"]
+    doc_type: VerificationDocType
 
 
 class RequestChangesIn(BaseModel):

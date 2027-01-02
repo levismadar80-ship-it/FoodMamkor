@@ -114,13 +114,13 @@ def test_recipe_refusal_is_flagged(monkeypatch):
 
 
 def test_review_refusal_is_flagged(monkeypatch):
-    from app.routers import reviews as mod
+    from app.services import review_public_writes
 
-    monkeypatch.setattr(mod, "_get_ai_client", lambda: _Client(REFUSED))
-    assert mod._moderate_review_body("ביקורת כלשהי לבדיקה") == "FLAGGED"
-    monkeypatch.setattr(mod, "_get_ai_client", lambda: _Client(EMPTY))
+    monkeypatch.setattr(review_public_writes, "_get_ai_client", lambda: _Client(REFUSED))
+    assert review_public_writes._moderate_review_body("ביקורת כלשהי לבדיקה") == "FLAGGED"
+    monkeypatch.setattr(review_public_writes, "_get_ai_client", lambda: _Client(EMPTY))
     # MEH-2390: a review's fail-open is "no verdict" (None), not APPROVED.
-    assert mod._moderate_review_body("ביקורת כלשהי לבדיקה") is None
+    assert review_public_writes._moderate_review_body("ביקורת כלשהי לבדיקה") is None
 
 
 class _Text:
@@ -135,8 +135,8 @@ def test_review_parses_fenced_json(monkeypatch):
     # The bare json.loads() raised and the review failed open to APPROVED —
     # spam and ads published silently. The experience/recipe parsers already
     # tolerate fences; reviews must too.
-    from app.routers import reviews as mod
+    from app.services import review_public_writes
 
     fenced = _Msg("end_turn", [_Text('```json\n{"status": "REJECTED"}\n```')])
-    monkeypatch.setattr(mod, "_get_ai_client", lambda: _Client(fenced))
-    assert mod._moderate_review_body("ביקורת כלשהי לבדיקה") == "REJECTED"
+    monkeypatch.setattr(review_public_writes, "_get_ai_client", lambda: _Client(fenced))
+    assert review_public_writes._moderate_review_body("ביקורת כלשהי לבדיקה") == "REJECTED"

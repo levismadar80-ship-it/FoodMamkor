@@ -16,6 +16,7 @@ import pytest
 from starlette.requests import Request
 
 from app.routers import chat
+from app.services import chat_shared
 from app.schemas.schemas import ChatRequest
 from app.services import ai_budget, ai_text
 from tests.conftest import auth_header, make_producer, make_user
@@ -133,7 +134,7 @@ def test_an_owner_tool_over_the_ceiling_is_a_hebrew_503_without_a_model_call(
 
 def test_the_chat_over_the_ceiling_gives_the_offline_reply(monkeypatch):
     calls = []
-    monkeypatch.setattr(chat, "_get_client", lambda: _fake_client(calls, "שלום"))
+    monkeypatch.setattr(chat_shared, "_get_client", lambda: _fake_client(calls, "שלום"))
     monkeypatch.setattr(chat, "_live_data_context", lambda *a, **k: None)
     _freeze_day(monkeypatch, date(2026, 11, 24))
     monkeypatch.setitem(ai_budget.DAILY_LIMITS, "fast", 1)
@@ -150,7 +151,7 @@ def test_the_chat_over_the_ceiling_gives_the_offline_reply(monkeypatch):
         }
     )
     assert handler(req, body).reply == "שלום"
-    assert handler(req, body).reply == chat.OFFLINE_REPLY
+    assert handler(req, body).reply == chat_shared.OFFLINE_REPLY
     assert len(calls) == 1
 
 

@@ -94,7 +94,7 @@ export default function EmailLinkUnsubscribe({ token, t, endpoint, successCta, r
             setAttempt((count) => count + 1);
           },
         }}
-        secondary={home}
+        exit={home}
       />
     );
   }

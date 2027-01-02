@@ -2,7 +2,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { ChatCircleText } from "@phosphor-icons/react";
+import { ChatCircleText, WhatsappLogo } from "@phosphor-icons/react";
 import { trackPrimaryCtaClick } from "@/lib/contact-tracking";
 import AssistantQuestions from "@/components/AssistantQuestions";
 import ExternalLink from "@/components/ui/ExternalLink";
@@ -40,6 +40,7 @@ export default function BusinessChatAfterAnswer({ business, messages, onAsk }) {
     .filter(({ label }) => !asked.has(label.trim()));
   const href = business.handoff ? business.handoff.href(lastQuestion) : null;
   if (followUps.length === 0 && !href) return null;
+  const HandoffIcon = business.handoff?.method === "whatsapp" ? WhatsappLogo : ChatCircleText;
   return (
     <div className="flex flex-col gap-2 pt-1" data-testid="business-chat-after-answer">
       <AssistantQuestions onPage aria-label={t("page_title", { name: business.name })} questions={followUps} onAsk={onAsk} />
@@ -51,15 +52,16 @@ export default function BusinessChatAfterAnswer({ business, messages, onAsk }) {
           {...(business.handoff?.external
             ? {
                 target: "_blank",
+                hint: false, // the label says it
                 rel: business.handoff.isWebsite ? "noopener" : "noopener noreferrer",
                 "aria-label": t("ask_business_aria", { name: business.name }),
               }
             : {})}
           data-testid="business-chat-handoff"
           onClick={() => trackPrimaryCtaClick(business.id, business.handoff?.method)}
-          className="min-h-11 inline-flex items-center gap-1.5 self-start text-xs font-medium text-primary underline underline-offset-2 px-1 py-2 focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+          className="min-h-11 inline-flex items-center gap-1.5 self-start text-xs font-medium text-primary text-link px-1 py-2 focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
         >
-          <ChatCircleText size={16} aria-hidden="true" />
+          <HandoffIcon size={16} aria-hidden="true" />
           {t("ask_business", { name: business.name })}
         </ExternalLink>
       )}

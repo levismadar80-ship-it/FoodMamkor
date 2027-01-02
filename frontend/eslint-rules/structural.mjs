@@ -843,6 +843,7 @@ const cardRailOwner = {
     messages: {
       wraps: "A swiped row that becomes a grid breaks into a second line on a computer. Use CardRail from @/components/ui/CardRail.",
       hides: "This hides cards on a wide screen that a phone shows. Use CardRail from @/components/ui/CardRail.",
+      width: "CardRail owns how wide a card in a row is. Use its size, small or large, not a width of this row's own.",
     },
   },
   create(context) {
@@ -852,6 +853,9 @@ const cardRailOwner = {
       }
       if (/(^|\s)(sm|md|lg|xl|2xl):\[&:nth-child\(n\+\d+\)\]:hidden(\s|$)/.test(text)) {
         context.report({ node, messageId: "hides" });
+      }
+      if (/(^|\s|:)auto-cols-\[(?!minmax)/.test(text) && !/components\/ui\/CardRail\.jsx$/.test(context.filename.replace(/\\/g, "/"))) {
+        context.report({ node, messageId: "width" });
       }
     };
     return {

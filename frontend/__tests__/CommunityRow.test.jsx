@@ -61,7 +61,7 @@ describe("CommunityRow", () => {
     expect(cta.getAttribute("target")).toBe("_blank");
     expect(cta.getAttribute("rel")).toBe("noopener noreferrer");
     expect(cta.textContent).toBe("cta");
-    expect(cta.getAttribute("aria-describedby")).toBe("community-row-title");
+    expect(cta.getAttribute("aria-describedby")).toBe("community-row-title opens-new-window");
     expect(screen.getByText("title").id).toBe("community-row-title");
   });
 

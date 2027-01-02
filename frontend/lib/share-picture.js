@@ -8,7 +8,7 @@
  *           navigator.share (lib/share-link.js).
  * Related:  components/producer/FeedPostCanvas.jsx · components/StoryCardCanvas.jsx
  */
-import { canvasBlob, downloadCanvas } from "@/lib/canvas-image";
+import { canvasFile, downloadCanvas } from "@/lib/canvas-image";
 import { shareFile } from "@/lib/share-link";
 
 const QUALITY = 0.92;
@@ -21,8 +21,6 @@ export function downloadPicture(canvas, name) {
 /** @param {HTMLCanvasElement | null} canvas @param {{ name: string, text: string }} o */
 export async function sharePicture(canvas, { name, text }) {
   if (!canvas) return;
-  const blob = await canvasBlob(canvas, QUALITY);
-  const file = blob ? new File([blob], `${name}.jpg`, { type: blob.type || "image/jpeg" }) : null;
-  const outcome = file ? await shareFile({ file, text }) : "unavailable";
+  const outcome = await shareFile({ file: canvasFile(canvas, { filename: `${name}.jpg`, quality: QUALITY }), text });
   if (outcome === "unavailable") downloadPicture(canvas, name);
 }

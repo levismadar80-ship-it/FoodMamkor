@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { visitsByArrangement } from "@/lib/availability";
 import { useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import BusinessLink from "@/components/BusinessLink";
@@ -14,6 +15,7 @@ import { BrandSeedGlyph } from "@/components/icons/BrandSeedGlyph";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import { MAP_REFERRER } from "@/lib/map-view-state";
 import { styleForProducer } from "@/lib/category-registry";
+import { categoryTint, SELECTED_TINT } from "@/lib/picked-frame";
 import { useUserLocation } from "@/lib/user-location";
 import { haversineKm, approxKm } from "@/lib/distance";
 import { producerPoints } from "@/lib/producer-points";
@@ -38,18 +40,6 @@ import { catInk } from "@/lib/category-ink";
 // food photos (≤16:9 ≈ 1.78) filling the box as before.
 const LOGO_ASPECT_MIN = 2;
 
-// MEH-1243 (🔒 Pin-Echo): the selected card washes its background with 6% of the
-// category color. Hex → rgba so any 6-digit CATEGORY_STYLES color works; falls
-// back to brand green for a malformed value.
-function categoryTint(hex, alpha) {
-  const h = String(hex || "").replace("#", "");
-  if (h.length !== 6) return `rgba(46, 104, 83, ${alpha})`;
-  const r = parseInt(h.slice(0, 2), 16);
-  const g = parseInt(h.slice(2, 4), 16);
-  const b = parseInt(h.slice(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
 /**
  * Module:   MapProducerCard
  * Purpose:  /map list "selection card" — image · name · rating-if-exists · meta
@@ -71,9 +61,12 @@ function categoryTint(hex, alpha) {
  *           (uniform template); MEH-1210 (price removed); MEH-1211 (broken-img
  *           fallback); MEH-1243 (Direction B + 🔒 Pin-Echo redesign).
  *
- * @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void }} props
+ * @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, framed?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void }} props
+ * `framed={false}`: the selected card is the top of a bigger one (the picked
+ * panel sits under it), and the caller draws the one frame and tint around
+ * both with pickedFrameStyle(). No line of its own then.
  */
-export default function MapProducerCard({ producer, active, onClick }) {
+export default function MapProducerCard({ producer, active, framed = true, onClick }) {
   const t = useTranslations("map.producer_card");
   const tRoot = useTranslations();
   const router = useRouter();
@@ -150,8 +143,8 @@ export default function MapProducerCard({ producer, active, onClick }) {
       style={{
         ...(active && {
           borderWidth: "2px",
-          borderColor: categoryColor,
-          backgroundColor: categoryTint(categoryColor, 0.06),
+          borderColor: framed ? categoryColor : "transparent",
+          backgroundColor: framed ? categoryTint(categoryColor, SELECTED_TINT) : "transparent",
           padding: "7px",
         }),
       }}
@@ -211,8 +204,9 @@ export default function MapProducerCard({ producer, active, onClick }) {
         </p>
 
         {/* Rating row — reserves its height ALWAYS; the rating at ≥3 reviews,
-            nothing below that (Sapir 26/12; uniform-height guarantee, 🔒 §5). MEH-1296: below the meta line. */}
-        <div className="min-h-5 flex items-center" data-testid="map-rating-row">
+            nothing below that (Sapir 26/12; uniform-height guarantee, 🔒 §5). MEH-1296: below the meta line. 
+            The phone's floating card stands alone, so with no rating it keeps no empty row. */}
+        <div className={`${framed ? "min-h-5" : "lg:min-h-5"} flex items-center`} data-testid="map-rating-row">
           {showRating && (
             // 🔒 §7: ★ X.X (N), whole block dir="ltr" — the shared RatingCompact (MEH-3071).
             <RatingCompact avg={p.avg_rating} count={p.reviews_count} size="xs" data-testid="map-rating" />
@@ -233,7 +227,7 @@ export default function MapProducerCard({ producer, active, onClick }) {
               // the ?on_site predicate's own result, so tag and filter agree.
               storeWithHours: !!p.sells_on_site,
               // MEH-2447: the owner's «בתיאום מראש» answer, only with a place.
-              byArrangement: !!p.by_arrangement && p.has_physical_location !== false,
+              byArrangement: visitsByArrangement(p),
               // MEH-3977: sold only through other stores.
               partnerStores: Array.isArray(p.partner_stores) && p.partner_stores.length > 0,
               // MEH-4222: «משלוח לכל הארץ», same as the list card.
@@ -284,7 +278,7 @@ export default function MapProducerCard({ producer, active, onClick }) {
         onClick={(e) => e.stopPropagation()}
         aria-label={t("full_profile")}
         data-testid="map-chevron"
-        className={`shrink-0 self-stretch w-11 flex items-center justify-center rounded border-s border-border text-fg-muted hover:text-primary focus-visible:text-primary transition-colors focus-ring${active ? " cat-ink" : ""}`}
+        className={`shrink-0 self-stretch w-11 flex items-center justify-center rounded text-fg-muted hover:text-primary focus-visible:text-primary transition-colors focus-ring ${active && !framed ? "" : "border-s border-border"}${active ? " cat-ink" : ""}`}
         style={active ? catInk(categoryInk) : undefined}
       >
         <CaretRight size={18} weight="regular" aria-hidden="true" className="rtl:rotate-180" />

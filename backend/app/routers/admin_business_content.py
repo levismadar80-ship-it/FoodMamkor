@@ -29,19 +29,11 @@ History:  MEH-3873 (creation — 25/11, משק פורר: a business built in the
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
-from sqlalchemy.orm import Session, joinedload
-
+from app.api_errors import api_error_detail
 from app.auth import require_admin
 from app.database import get_db
 from app.models import Event, Experience, Producer, User
-from app.api_errors import api_error_detail
 from app.rate_limit import limiter
-from app.services.event_views import _serialize_many
-from app.services.event_writes import create_event_for, update_event_row
-from app.services.experience_views import _serialize_detail
-from app.services.experience_writes import submit_experience_for, update_experience_row
-from app.routers.producer_draft_preview import _ownerless_draft
 from app.schemas.admin_on_behalf import (
     AdminEventCreate,
     AdminEventUpdate,
@@ -58,10 +50,21 @@ from app.schemas.schemas import (
     ExperienceDetailOut,
     ExperienceUpdate,
 )
+from app.services import admin_audit, create_once
 from app.services.business_owner import owner_account
-from app.services import admin_audit
-from app.services.registrations import registered_counts
+from app.services.event_views import _serialize_many
+from app.services.event_writes import create_event_for, created_before, update_event_row
+from app.services.experience_views import _serialize_detail
+from app.services.experience_writes import (
+    LIVE_WORKSHOP,
+    submit_experience_for,
+    update_experience_row,
+)
+from app.services.ownerless_draft import _ownerless_draft
 from app.services.producer_queries import get_producer_or_404
+from app.services.registrations import registered_counts
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from sqlalchemy.orm import Session, joinedload
 
 router = APIRouter(tags=["admin-business-content"])
 
@@ -146,13 +149,17 @@ def admin_create_business_event(  # noqa: PLR0913 — all args are FastAPI-injec
     db: Session = Depends(get_db),
 ) -> EventCreatedOut:
     _check_event_consent(db, get_producer_or_404(db, producer_id), data.owner_consent)
-    out = create_event_for(
-        db,
-        producer_id,
-        EventCreate.model_validate(without_consent(data)),
-        actor=admin,
-        background_tasks=background_tasks,
-    )
+    once = create_once.look(request, db, Event, producer_id, Event.is_active)
+    if once.saved is not None:
+        return created_before(db, once)
+    with once.naming(db):
+        out = create_event_for(
+            db,
+            producer_id,
+            EventCreate.model_validate(without_consent(data)),
+            actor=admin,
+            background_tasks=background_tasks,
+        )
     _record_event_consent(admin, data.owner_consent)
     return out
 
@@ -238,13 +245,17 @@ def admin_create_business_experience(  # noqa: PLR0913 — all args are FastAPI-
                 "admin_experience_needs_owner", _NO_OWNER_FOR_EXPERIENCE
             ),
         )
-    out = submit_experience_for(
-        db,
-        host,
-        ExperienceCreate.model_validate(without_consent(data)),
-        actor=admin,
-        background_tasks=background_tasks,
-    )
+    once = create_once.look(request, db, Experience, host.id, *LIVE_WORKSHOP)
+    if once.saved is not None:
+        return _serialize_detail(once.saved)
+    with once.naming(db):
+        out = submit_experience_for(
+            db,
+            host,
+            ExperienceCreate.model_validate(without_consent(data)),
+            actor=admin,
+            background_tasks=background_tasks,
+        )
     _record_consent(admin)
     return out
 

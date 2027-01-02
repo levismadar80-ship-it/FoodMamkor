@@ -22,7 +22,7 @@ import api from "@/lib/api";
 import { refusalText } from "@/lib/errors";
 import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import ModalSendRow from "@/components/ModalSendRow";
-import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
 import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
 import Dialog from "@/components/ui/Dialog";
@@ -104,17 +104,15 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
             className="text-start resize-none"
           />
 
-          <Input
+          <EmailField
             size="sm"
             id="report-info-email"
             error={missing.of("report-info-email")}
-            type="email"
             label={t("email_label")}
             autoComplete="email"
             maxLength={SHARED.field_max.ProducerInfoReportCreate.reporter_email}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="text-start"
           />
 
           <ModalSendRow t={t} loading={loading} onClose={onClose} />

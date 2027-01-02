@@ -162,7 +162,7 @@ describe("Tools tab — dashboard fetch failure (MEH-1777)", () => {
 
     // MEH-3669: the tool titles sit inside a closed card now; the group
     // heading is the first thing a loaded tab always renders.
-    expect(await screen.findByText(he.dashboard.producer.quick_links.groups.offer_heading)).toBeInTheDocument();
+    expect(await screen.findByText(he.dashboard.producer.quick_links.groups.reach_heading)).toBeInTheDocument();
     expect(screen.queryByTestId("tools-load-error")).not.toBeInTheDocument();
   });
 });

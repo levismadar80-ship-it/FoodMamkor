@@ -38,7 +38,7 @@ from app.models.models import (
     ProducerWhatsAppClick,
     Product,
 )
-from app.routers.marketing import create_unsubscribe_token as newsletter_token
+from app.services.unsubscribe_links import create_unsubscribe_token as newsletter_token
 from app.services import weekly_owner_summary as wos
 from app.services.producer_insights import weekly_numbers
 from conftest import auth_header, israel_days_ago, make_producer, make_user

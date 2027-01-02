@@ -249,6 +249,11 @@ async function sendOrder(page: Page, who: { name: string; phone: string }): Prom
   const slot = sheet.getByTestId("order-sheet-slot").getByRole("radio").first();
   await slot.click();
   await expect(slot).toHaveAttribute("aria-checked", "true");
+  // The day row follows the picked time, so this is the day of the order itself.
+  await expect(
+    sheet.getByTestId("order-sheet-day").locator(`[data-value="${israelDayPlus(2)}"]`),
+    "the picked time must be on the picked day",
+  ).toHaveAttribute("aria-checked", "true");
   await sheet.getByTestId("order-sheet-name").fill(who.name);
   await sheet.getByTestId("order-sheet-phone").fill(who.phone);
   // The WhatsApp code: the test numbers get TEST_CODE, and no message is sent.

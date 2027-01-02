@@ -41,9 +41,10 @@ import { OrganicHint, PriceVatHint } from "@/components/dashboard/ListingHints";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { AI_CHECKED_TIMEOUT_MS, createOnce } from "@/lib/create-once";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import useImageUpload from "@/lib/image-upload";
-import { Warning, Lightbulb, X, XCircle } from "@phosphor-icons/react";
+import { Warning, Lightbulb, XCircle } from "@phosphor-icons/react";
 import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
 import Input from "@/components/ui/Input";
@@ -67,10 +68,11 @@ import { useChanged } from "@/lib/use-changed";
 import { applyExperienceDraft, experienceDraftKeys, foodPayload } from "@/lib/experience-draft";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
-import Pressable from "@/components/ui/Pressable";
-import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import ToggleChips from "@/components/ui/ToggleChips";
+import { useChoices } from "@/lib/choice-lists";
+import { WORKSHOP_PLACE } from "@/lib/owner-choice-lists";
 import { withSeen } from "@/lib/use-seen";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { scrollBehavior } from "@/lib/reduced-motion";
 import { clearFieldError, fieldSetter } from "@/lib/field-setter";
 import { MARKET } from "@/lib/site-region";
@@ -80,13 +82,10 @@ import { usePinTown } from "@/lib/use-pin-town";
 import SHARED from "@/lib/server-constants.json";
 import FORM_SHARED from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
+import PhotoField from "@/components/PhotoField";
+import { isWholeNumber } from "@/lib/number-shape";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
-
-const LOCATION_TYPE_KEYS = [
-  { value: "home", labelKey: "location_home" },
-  { value: "public", labelKey: "location_public" },
-];
 
 const EMPTY = {
   title: "",
@@ -260,8 +259,6 @@ const EXPERIENCE_FIELD_ID = {
 // the owner filled in correctly. Server-side `_image_url_validator` (MEH-1222)
 // still governs what the API accepts.
 
-const isWholeNumber = (value) => Number.isInteger(Number(value));
-
 // http(s) only — the server's _url_scheme_validator refuses anything else.
 function isUrl(value) {
   try {
@@ -277,7 +274,7 @@ function validateExperienceForm(f, t, tReg, isEdit) {
   const errors = {};
   if (f.title.trim().length < 4) errors.title = t("error_title_short");
   if (f.description.trim().length < 20) errors.description = t("error_description_short");
-  // MEH-2012: no image_url check — see the note above isWholeNumber. The value
+  // MEH-2012: no image_url check — see the note above the URL check. The value
   // comes from our own upload endpoint now, and an upload failure sets
   // fieldErrors.image_url directly from handleImageUpload.
   // MEH-3898: a course's date is its first meeting; it needs two whole ones.
@@ -343,6 +340,8 @@ function validateExperienceForm(f, t, tReg, isEdit) {
 // up front; a 403 still shows it (and re-mounts it focused) when the prop is stale.
 export default function ExperienceForm({ mode = "create", initial = null, onSuccess, cancelHref = "/experiences", emailUnverified = false, adminProducerId = null, onCancel = undefined }) {
   const t = useTranslations("experiences.new");
+  const workshopPlaces = useChoices(WORKSHOP_PLACE);
+  const tPhoto = useTranslations("settings.products.form"); // "image_replace", one key for every form
   const tReg = useTranslations("registration.form");
   const tApi = useTranslations("error.api");
   const tCat = useTranslations("experiences.categories");
@@ -560,10 +559,10 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       const r = adminProducerId
         ? isEdit
           ? await api.put(`/admin/experiences/${initial.id}`, withSeen({ ...payload, owner_consent: true }, opened))
-          : await api.post(`/admin/producers/${adminProducerId}/experiences`, { ...payload, owner_consent: true })
+          : await createOnce("experience", { ...payload, producer_id: adminProducerId }, (once) => api.post(`/admin/producers/${adminProducerId}/experiences`, { ...payload, owner_consent: true }, { ...once, timeout: AI_CHECKED_TIMEOUT_MS }))
         : isEdit
           ? await api.put(`/experiences/${initial.id}`, withSeen(payload, opened))
-          : await api.post("/experiences", payload);
+          : await createOnce("experience", payload, (once) => api.post("/experiences", payload, { ...once, timeout: AI_CHECKED_TIMEOUT_MS }));
       forgetForm();
       onSuccess?.(r.data);
     } catch (err) {
@@ -628,7 +627,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           </Field>
         </div>
         <Field id="experience-description" label={t("field_description")} required error={fieldErrors.description}>
-          <Textarea
+          <Textarea counter={false}
             id="experience-description"
             aria-required={true}
             {...serverTextLimit(SHARED.experience_description_max)}
@@ -666,93 +665,16 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             Preview seeds from initial.image_url in edit mode for free, because
             `seed()` already puts it in form state. */}
         <div>
-          {/* The field name is a <label htmlFor> only while the input it names is
-              on screen. In the preview branch there is no `experience-image`
-              element, so a `htmlFor` there would point at nothing — a dangling
-              association reads to AT as a labelled control that does not exist.
-              A <span> carries the same visible copy with no such claim.
-              (CI reviewer, PR #2814.) */}
-          {form.image_url ? (
-            <span className="block text-sm font-medium text-text mb-1">
-              {t("field_image")}
-            </span>
-          ) : (
-            <label
-              htmlFor="experience-image"
-              className="block text-sm font-medium text-text mb-1"
-            >
-              {t("field_image")}
-            </label>
-          )}
-          {form.image_url ? (
-            <div className="flex items-center gap-3">
-              {/* raw img: upload preview. `form.image_url` is whatever POST
-                  /upload/image returned — a Cloudinary secure_url OR the local
-                  /placeholder-image.png fallback (upload.py:115). Mixed
-                  provenance, authenticated form chrome, 96px. */}
-              {/* NOT alt="" (decorative). A successful upload has no live region,
-                  so this preview appearing IS the success state — and with an
-                  empty alt a screen-reader user is told nothing at all, inferring
-                  it only from a "הסרת תמונה" button materialising nearby. The
-                  field label is reused rather than inventing copy, so there is no
-                  new key and the en twin already exists. EventForm.jsx has the
-                  same alt="" gap; not touched from here, noted on the PR.
-                  (CI reviewer, PR #2814.) */}
-              {/* eslint-disable-next-line @next/next/no-img-element -- a form preview Cloudinary already sized; next/image would resize it a second time */}
-              <img
-                src={optimizeCloudinary(form.image_url, { width: 320 })}
-                alt={t("field_image")}
-                className="w-24 h-24 object-cover rounded-sm border border-border"
-              />
-              {/* No aria-label: it carried "הסרת התמונה" while the visible text
-                  is "הסרת תמונה", and WCAG 2.5.3 (Label in Name) requires the
-                  accessible name to CONTAIN the visible text — the definite ה
-                  breaks the substring, so a voice-control user saying what she
-                  reads would not match the control. The visible text is already
-                  a complete description, so the fix is to delete the override
-                  rather than to reword it. (EventForm.jsx:380 has the same
-                  mismatch; not touched from here — noted on the PR.)
-                  data-testid, not the Hebrew string, is what the QA harness
-                  targets, so a copy change cannot silently unhook it. */}
-              <Pressable
-                type="button"
-                onClick={() => setForm((f) => ({ ...f, image_url: "" }))}
-                data-testid="experience-image-remove"
-                className="inline-flex min-h-touch items-center gap-1 text-sm text-danger-600 hover:underline md:min-h-8"
-              >
-                <X size={14} weight="bold" aria-hidden="true" />
-                {t("field_image_remove")}
-              </Pressable>
-            </div>
-          ) : (
-            /* `sr-only`, NOT `hidden`. `hidden` is display:none, which removes the
-               input from the tab order — and the wrapping <label> is not natively
-               focusable, so the whole upload control became unreachable by
-               keyboard. That is a regression this PR would have introduced: the
-               field it replaces was a text <Input>, which was reachable. sr-only
-               keeps the input focusable while invisible, and `focus-within` on the
-               wrapper renders the focus ring the sighted keyboard user needs —
-               the same idiom as AddressSearch.jsx:196 / CitiesAutocomplete.jsx:206.
-               EventForm.jsx has the original `hidden`; not touched from here, noted
-               on the PR. (CI reviewer, PR #2814.) */
-            <label className="flex flex-col items-center justify-center text-center text-sm text-fg-muted border border-dashed border-border rounded-sm px-4 py-6 cursor-pointer hover:bg-green-50 transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary">
-              <input
-                id="experience-image"
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                disabled={uploading}
-                onChange={handleImageUpload}
-                aria-invalid={fieldErrors.image_url ? true : undefined}
-                aria-describedby={fieldErrors.image_url ? "experience-image-error" : undefined}
-              />
-              {uploading ? (
-                <span>{t("field_image_uploading")}</span>
-              ) : (
-                <span>{t("field_image_upload_hint")}</span>
-              )}
-            </label>
-          )}
+          <label htmlFor="experience-image" className="block text-sm font-medium text-text mb-1">{t("field_image")}</label>
+          {/* alt is the field's name: the preview appearing is the success state (MEH-2012). */}
+          <PhotoField
+            url={form.image_url} alt={t("field_image")} id="experience-image"
+            words={{ add: t("field_image_upload_hint"), replace: tPhoto("image_replace"), busy: t("field_image_uploading"), remove: t("field_image_remove") }}
+            onPick={handleImageUpload} onRemove={() => setForm((f) => ({ ...f, image_url: "" }))} busy={uploading}
+            removeTestId="experience-image-remove"
+            aria-invalid={fieldErrors.image_url ? true : undefined}
+            aria-describedby={fieldErrors.image_url ? "experience-image-error" : undefined}
+          />
           {fieldErrors.image_url && (
             <span id="experience-image-error" role="alert" className="mt-1 block text-sm text-danger-600">
               {fieldErrors.image_url}
@@ -877,29 +799,16 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                 that attribute is radiogroup-only). */}
             <span className="sr-only">{t("required_sr")}</span>
           </span>
-          <div
-            className="flex flex-wrap gap-2"
-            role="group"
-            aria-labelledby="experience-location-type-label"
-            aria-describedby={fieldErrors.location_type ? "experience-location-type-error" : undefined}
-          >
-            {LOCATION_TYPE_KEYS.map((lt, i) => (
-              <Pressable
-                key={lt.value}
-                id={i === 0 ? EXPERIENCE_FIELD_ID.location_type : undefined}
-                type="button"
-                aria-pressed={form.location_type === lt.value}
-                onClick={() => setLocationType(lt.value)}
-                className={`min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm transition ${
-                  form.location_type === lt.value
-                    ? "bg-primary text-white"
-                    : "bg-surface text-text border border-border hover:bg-green-50"
-                }`}
-              >
-                {t(lt.labelKey)}
-              </Pressable>
-            ))}
-          </div>
+          <ToggleChips
+            tiles
+            firstId={EXPERIENCE_FIELD_ID.location_type}
+            labelledBy="experience-location-type-label"
+            describedBy={fieldErrors.location_type ? "experience-location-type-error" : undefined}
+            testIdPrefix="experience-location-type"
+            value={[form.location_type]}
+            onToggle={setLocationType}
+            options={workshopPlaces}
+          />
           {fieldErrors.location_type && (
             <span id="experience-location-type-error" className="text-xs text-error mt-1 block">
               {fieldErrors.location_type}

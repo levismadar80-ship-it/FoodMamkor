@@ -29,6 +29,8 @@ vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{c
 // MEH-990: ProducersClient now renders MapPin/Plant/Leaf icons too (Emoji LOCK
 // swap of 📍🌱🌿) — mock all four so the partial mock doesn't throw on render.
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowsDownUp: () => null, // MEH-4821: «מיון» (ui/SortSelect.jsx)
+  Bell: () => null, // MEH-4821: "tell me when" (RestockControl.jsx)
   ShoppingBagOpen: () => null, // MEH-3080: the surprise-bag sign (SearchOffers.jsx)
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
@@ -87,7 +89,7 @@ vi.mock("@phosphor-icons/react", () => ({
 // to the partial mock above (search wiring here doesn't render category glyphs).
 // Category-tint: lib/map-categories.js (imported by ProducersClient for the tint
 // lookup) pulls these named glyphs too, so the strict mock must export them.
-vi.mock("@/components/CategoryIcons", () => {
+vi.mock("@/components/icons/CategoryIcons", () => {
   const Glyph = (p) => <span {...p} />;
   return {
     CATEGORY_GLYPHS: {},

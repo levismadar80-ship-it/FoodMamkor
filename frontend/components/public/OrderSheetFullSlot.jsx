@@ -22,6 +22,7 @@ import { useLocale, useTranslations } from "next-intl";
 import OrderSheetSlotAlert from "@/components/public/OrderSheetSlotAlert";
 import PillChoice from "@/components/ui/PillChoice";
 import { dayLabel, israelDay, rangeEnds } from "@/lib/product-orders";
+import useDayTile from "@/lib/use-day-tile";
 
 /** How many open times are offered in place of a full one. */
 const ALTERNATIVES = 3;
@@ -62,6 +63,7 @@ export function nearestOpen(open, wanted, count = ALTERNATIVES) {
 export default function OrderSheetFullSlot({ open, wanted, onPick, wholeDay = false, alert }) {
   const t = useTranslations("producer.detail.order_sheet");
   const locale = useLocale();
+  const tile = useDayTile();
   const day = israelDay(wanted);
   const sameDay = open.some((slot) => israelDay(slot.start) === day);
   const near = nearestOpen(open.filter((slot) => israelDay(slot.start) !== day), wanted);
@@ -80,10 +82,11 @@ export default function OrderSheetFullSlot({ open, wanted, onPick, wholeDay = fa
           options={near.map((slot) => {
             const ends = rangeEnds(slot.start, slot.end);
             const name = dayLabel(slot.start, locale);
-            if (wholeDay) return { value: slot.start, label: name };
+            if (wholeDay) return { value: slot.start, ...tile(slot.start) };
             return { value: slot.start, group: name, label: t("slot_time", ends), ariaLabel: t("slot", { day: name, ...ends }) };
           })}
           onChange={onPick}
+          layout={wholeDay ? "strip" : "grid"}
           testId="order-sheet-full-nearest"
         />
       ) : (

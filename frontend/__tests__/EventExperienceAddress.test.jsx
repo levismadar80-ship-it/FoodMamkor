@@ -89,7 +89,7 @@ describe("MEH-1404 — event create form sends lat/lng", () => {
     fireEvent.click(screen.getByTestId("pick-location"));
     fireEvent.click(container.querySelector('button[type="submit"]'));
 
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/events", expect.anything()));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/events", expect.anything(), expect.anything()));
     const body = api.post.mock.calls.find((c) => c[0] === "/events")[1];
     expect(body.lat).toBe(32.1);
     expect(body.lng).toBe(34.8);
@@ -110,7 +110,7 @@ describe("MEH-1404 — event create form sends lat/lng", () => {
     fireEvent.change(screen.getByLabelText("city"), { target: { value: "תל אביב" } });
     fireEvent.click(container.querySelector('button[type="submit"]'));
 
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/events", expect.anything()));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/events", expect.anything(), expect.anything()));
     const body = api.post.mock.calls.find((c) => c[0] === "/events")[1];
     expect(body.lat).toBeNull();
     expect(body.lng).toBeNull();
@@ -138,7 +138,7 @@ describe("MEH-1404 — experience create form sends lat/lng", () => {
     fireEvent.click(screen.getByTestId("pick-experience-address"));
     fireEvent.click(screen.getByRole("button", { name: N.submit_cta }));
 
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/experiences", expect.anything()));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/experiences", expect.anything(), expect.anything()));
     const body = api.post.mock.calls.find((c) => c[0] === "/experiences")[1];
     expect(body.lat).toBe(32.1);
     expect(body.lng).toBe(34.8);

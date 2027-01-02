@@ -35,7 +35,7 @@ export default function LoadFailedPage({ onRetry, testid }) {
       body={t("message")}
       bodyRole="alert"
       primary={{ label: t("retry"), onClick: onRetry, testid: `${testid}-retry` }}
-      secondary={{ label: tHome("home"), href: "/" }}
+      exit={{ label: tHome("home"), href: "/" }}
     />
   );
 }

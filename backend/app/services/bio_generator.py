@@ -89,7 +89,7 @@ def bio_facts(db: Session, producer_id: object) -> BusinessFacts:
             Product.producer_id == producer.id,
             Product.on_public_page(),  # MEH-3926
         )
-        .order_by(Product.position.asc().nulls_last(), Product.name.asc())
+        .order_by(*Product.shop_order())
         .all()
     )
     products = [r.name for r in rows if not _CLAIM_RE.search(r.name)]

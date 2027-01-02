@@ -1,5 +1,5 @@
 /**
- * MEH-3067 — one look per state: disabled, keyboard focus, elevation.
+ * MEH-3067 — one look per state: disabled, keyboard focus, elevation, motion.
  *
  * DESIGN.md § Elevation / § State management (ADR-019), 13/11/2026:
  *   - disabled  → `disabled:opacity-50`, nothing else
@@ -33,8 +33,28 @@ const SHADOWS = new Set(["shadow-sm", "shadow-lg", "shadow-xl", "shadow-none"]);
 // open PR owns tonight (lift the entry when it lands).
 const EXEMPT = {
   "components/CookieBanner.jsx": "the bottom banner casts its shadow upward — no scale step points up",
-  "components/public/ProductSheet.jsx": "owned by the products PRs (#4417/#4421) tonight; normalised after they land",
 };
+
+// MEH-4821: the speeds and curves of a class are the tokens of tailwind.config.js.
+const MOTION_EXEMPT = {
+  "components/BottomNav.jsx": "timed by the recording Sapir picked the bar from (ADR-023)",
+  "components/BottomNavCart.jsx": "part of the same bar",
+  "components/ui/FloatingShadow.jsx": "answers a finger at the speed of the same bar",
+};
+
+/** «200ms», «.5s» or a bare «ms»: digits with at most one dot, then the unit. */
+function isCssTime(word) {
+  if (!word.endsWith("s")) return false;
+  const unit = word.endsWith("ms") ? "ms" : "s";
+  const number = word.slice(0, -unit.length);
+  return /^[\d.]*$/.test(number) && number.indexOf(".") === number.lastIndexOf(".");
+}
+
+/** @returns {string[]} classes of one string with their own ms or curve; an inline CSS `transition` («200ms ease-out») is not a class */
+export function ownMotion(cls) {
+  if (cls.split(/\s/).slice(0, -1).some((word) => isCssTime(word))) return []; // a time followed by more: inline CSS
+  return cls.split(/\s+/).filter((raw) => /^!?(?:duration-(?:\[|\d)|ease-(?:\[|(?:in|out|in-out|linear)$))/.test(raw.split(":").pop() ?? ""));
+}
 
 /** @returns {string[]} the off-scale tokens in one class string */
 export function offScale(cls) {
@@ -57,10 +77,10 @@ export function offScale(cls) {
   return out;
 }
 
-export function offScaleInSource(src) {
+export function offScaleInSource(src, rule = offScale) {
   const ast = parse(src, { sourceType: "module", plugins: ["jsx"] });
   const hits = [];
-  const take = (text, line) => offScale(text).forEach((t) => hits.push(`${t}@${line}`));
+  const take = (text, line) => rule(text).forEach((t) => hits.push(`${t}@${line}`));
   traverse(ast, {
     StringLiteral(p) { take(p.node.value, p.node.loc.start.line); },
     TemplateElement(p) { take(p.node.value.cooked ?? "", p.node.loc.start.line); },
@@ -123,6 +143,21 @@ describe("MEH-3067 — disabled, focus and elevation each have one look", () => 
     // anchored to a real pre-MEH-3067 line (admin/settings toggle knob)
     expect(offScaleInSource("const X = () => <span className={`absolute rounded-full bg-surface shadow transition ${on}`} />;")).toEqual(["shadow@1"]);
   });
+
+  it("the motion rule reads every prefix, and lets the tokens through", () => {
+    expect(ownMotion("duration-300 md:duration-[120ms] !duration-500 ease-out motion-safe:ease-[ease]")).toHaveLength(5);
+    expect(ownMotion("duration-fast md:duration-base !duration-slow ease-quart ease-words")).toEqual([]);
+    expect(ownMotion("transform 200ms ease-out")).toEqual([]);
+  });
+
+  it("no class with its own duration or curve in app/ or components/", () => {
+    const found = ["app", "components"].flatMap((d) => walk(path.join(ROOT, d))).flatMap((f) => {
+      const hits = offScaleInSource(fs.readFileSync(f, "utf8"), ownMotion);
+      return hits.length ? [[path.relative(ROOT, f).split(path.sep).join("/"), hits]] : [];
+    });
+    expect(found.filter(([rel]) => !MOTION_EXEMPT[rel])).toEqual([]);
+    expect(found.map(([rel]) => rel).filter((rel) => MOTION_EXEMPT[rel]).sort(), "an exemption nobody needs").toEqual(Object.keys(MOTION_EXEMPT).sort());
+  }, 60_000); // reads the whole site; 5 s was not enough on a busy CI machine
 
   it("no off-scale disabled / focus / shadow token in app/ or components/", () => {
     const files = ["app", "components"].flatMap((d) => walk(path.join(ROOT, d)));

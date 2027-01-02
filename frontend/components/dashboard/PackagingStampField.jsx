@@ -15,15 +15,13 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import Image from "next/image";
 import { CheckCircle, Clock, WarningCircle } from "@phosphor-icons/react";
 import useImageUpload from "@/lib/image-upload";
-import Button from "@/components/ui/Button";
 import AiNotice from "@/components/AiNotice";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-form-constants.json";
-import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import PhotoField from "@/components/PhotoField";
 
 // MEH-4467: a check mark stood beside «not approved» too, and an approved stamp
 // said nothing, so its owner could not tell it was on the product's page.
@@ -83,23 +81,13 @@ export default function PackagingStampField({ idPrefix, form, set, tForm, tErr }
       />
       <p id={helpId} className="mt-1 text-xs text-fg-muted">{tForm("stamp_help")}</p>
       <AiNotice kind="stamp" testId="stamp-ai-notice" />
-      <div className="mt-2 flex items-center gap-3">
-        {form.packaging_stamp_url && (
-          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-sm border border-border">
-            <Image src={optimizeCloudinary(form.packaging_stamp_url, { width: 320 })} alt={tFacts("packaging_stamp_photo_alt")} fill className="object-cover" sizes="48px" />
-          </div>
-        )}
-        {/* MEH-2033: sr-only (not hidden) keeps the input in the tab order. */}
-        <label className="cursor-pointer rounded text-sm text-primary underline decoration-primary/35 decoration-[1.5px] underline-offset-[5px] hover:decoration-current focus-within:ring-2 focus-within:ring-primary">
-          {uploading ? tForm("image_uploading") : form.packaging_stamp_url ? tForm("image_replace") : tForm("stamp_upload_cta")}
-          <input type="file" accept="image/*" className="sr-only" data-testid="product-stamp-upload" onChange={onUpload} disabled={uploading} />
-        </label>
-        {form.packaging_stamp_url && (
-          <Button variant="text" size="sm" data-testid="product-stamp-remove"
-            onClick={() => set({ packaging_stamp_url: "", packaging_stamp_status: null })}>
-            {tForm("image_remove")}
-          </Button>
-        )}
+      <div className="mt-2">
+        <PhotoField
+          url={form.packaging_stamp_url} alt={tFacts("packaging_stamp_photo_alt")} shape="tile" contain
+          words={{ add: tForm("stamp_upload_cta"), replace: tForm("image_replace"), busy: tForm("image_uploading"), remove: tForm("image_remove") }}
+          onPick={onUpload} onRemove={() => set({ packaging_stamp_url: "", packaging_stamp_status: null })} busy={uploading}
+          data-testid="product-stamp-upload" removeTestId="product-stamp-remove"
+        />
       </div>
       {StatusIcon && (
         <p className="mt-1 flex items-start gap-1 text-xs text-fg-muted" data-testid={`product-stamp-status-${status}`}>

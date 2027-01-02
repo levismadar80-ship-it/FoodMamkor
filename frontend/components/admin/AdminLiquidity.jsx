@@ -19,13 +19,13 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { CaretDown } from "@phosphor-icons/react";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { collator } from "@/lib/intl-cache";
 import Heading from "@/components/ui/Heading";
 import Card from "@/components/ui/Card";
 import DataTable from "@/components/ui/DataTable";
 import ListLoadError from "@/components/ui/ListLoadError";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 
 /** @typedef {{ id: string, name: string, city: string, has_owner: boolean, views: number, views_prev: number, contacts: number, contacts_prev: number }} Row */
 
@@ -98,15 +98,12 @@ function QuietBusinesses({ rows }) {
   const t = useTranslations("admin.analytics");
   const [open, setOpen] = useState(false);
   return (
-    <details
-      className="group mt-6 border-t border-border"
-      data-testid="liquidity-quiet"
-      onToggle={(e) => setOpen(/** @type {HTMLDetailsElement} */ (e.currentTarget).open)}
+    <DisclosureRow
+      className="mt-6 text-sm"
+      testId="liquidity-quiet"
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+      label={t("liquidity_quiet", { count: rows.length })}
     >
-      <summary className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
-        {t("liquidity_quiet", { count: rows.length })}
-        <CaretDown size={16} aria-hidden="true" className="shrink-0 text-fg-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
-      </summary>
       {open && (
         <AdminPagedList rows={rows}>
           {(shown) => (
@@ -121,7 +118,7 @@ function QuietBusinesses({ rows }) {
           )}
         </AdminPagedList>
       )}
-    </details>
+    </DisclosureRow>
   );
 }
 

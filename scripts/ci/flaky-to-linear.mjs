@@ -10,7 +10,8 @@
  * Usage: node scripts/ci/flaky-to-linear.mjs <merged results.json>
  *        node scripts/ci/flaky-to-linear.mjs --entries <flaky.json>...   (MEH-4763:
  *        vitest flakes from scripts/ci/vitest-flaky-reporter.mjs, already one
- *        entry per test, kind "vitest")
+ *        entry per test, kind "vitest"; and tests close to their time limit
+ *        from scripts/ops/slow_tests.py, kind "slow-pytest" / "slow-vitest" / "slow-job" / "missed-schedule")
  * Env:   LINEAR_API_KEY (absent → dry run: prints what it would do, exit 0)
  *        LINEAR_TEAM_ID, RUN_URL (link to the GitHub run), MAX_NEW (default 5)
  *
@@ -55,13 +56,21 @@ export function stripAnsi(s) {
   return s.replace(/\u001b\[[0-9;]*m/g, "");
 }
 
+const isSlow = (e) => e.kind?.startsWith("slow-") ?? false;
+const isMissed = (e) => e.kind === "missed-schedule";
+const isWatch = (e) => isSlow(e) || isMissed(e); // from slow_tests.py
+
 export function cardTitle(e) {
   const projects = e.projects.length ? ` [${e.projects.join(", ")}]` : "";
+  if (isMissed(e)) return `Scheduled run missing: ${e.key} [GREEN · ci]`;
+  if (isSlow(e)) return `Slow test: ${e.key} [GREEN · tests]`;
   if (e.kind === "vitest") return `Unit flaky: ${e.key} ${e.title} [GREEN · vitest]`.slice(0, 250);
   return `E2E flaky: ${e.key}${projects} ${e.title} [GREEN · e2e]`.slice(0, 250);
 }
 
 export function cardBody(e, runUrl) {
+  if (isMissed(e)) return missedBody(e, runUrl);
+  if (isSlow(e)) return slowBody(e, runUrl);
   return [
     "## מטרה",
     "",
@@ -88,14 +97,62 @@ export function cardBody(e, runUrl) {
     .join("\n");
 }
 
+function missedBody(e, runUrl) {
+  return [
+    "## מטרה",
+    "",
+    "להחזיר את המשימה המתוזמנת הזאת לרוץ, ולהבין למה הפסיקה.",
+    "",
+    "## הבעיה / הקשר",
+    "",
+    `\`${e.file}\` לא רצה לפי הלוח שלה. ריצה שלא התחילה לא נכשלת, ולכן שום התראה אחרת לא רואה אותה:`,
+    "",
+    "```",
+    e.error,
+    "```",
+    "",
+    runUrl ? `נמצאה בריצה: ${runUrl}` : "",
+    "",
+    "נפתח אוטומטית על ידי `scripts/ops/slow_tests.py` (MEH-4467).",
+  ].join("\n");
+}
+
+function slowBody(e, runUrl) {
+  const isJob = e.kind === "slow-job";
+  const run = e.kind === "slow-vitest" ? `cd frontend && npx vitest run ${e.file}` : `python -m pytest ${e.file} --durations=10`;
+  return [
+    "## מטרה",
+    "",
+    `לקצר את ${isJob ? "הריצה" : "הבדיקה"} הזאת לפני שהיא נופלת על מגבלת הזמן. בלי להאריך את המגבלה ובלי לבדוק פחות.`,
+    "",
+    "## הבעיה / הקשר",
+    "",
+    `\`${e.key}\` בקובץ \`${e.file}\` משתמשת בדרך כלל ${isJob ? "ברוב" : "ביותר מחצי"} ${isJob ? "הזמן" : "מהזמן"} שמותר לה:`,
+    "",
+    "```",
+    e.error,
+    "```",
+    "",
+    runUrl ? `נמצאה בריצה: ${runUrl}` : "",
+    "",
+    isJob
+      ? "קודם בודקים איזה שלב לוקח את הזמן (בעמוד הריצה ב-GitHub). אם אלה הבדיקות עצמן, מקצרים אותן או מחלקים אותן לשתי ריצות במקביל."
+      : `איך מודדים מקומית: \`${run}\`. כשהרבה בדיקות איטיות באותה מידה, הסיבה היא בדרך כלל בהכנה המשותפת ולא בבדיקה.`,
+    "",
+    "נפתח אוטומטית על ידי `scripts/ops/slow_tests.py` (MEH-4467).",
+  ].join("\n");
+}
+
 export function dueDate(now = new Date()) {
   const d = new Date(now.getTime() + DUE_DAYS * 24 * 3600 * 1000);
   return d.toISOString().slice(0, 10);
 }
 
-export function keyInTitle(key, title) {
+// `whole`: the key is a name and not a line number, so nothing but the title's
+// own « [GREEN …]» may follow it.
+export function keyInTitle(key, title, whole = false) {
   const esc = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`${esc}(?!\\d)`).test(title);
+  return new RegExp(`${esc}${whole ? "(?= \\[|$)" : "(?!\\w)"}`).test(title);
 }
 
 export const FIND_OPEN = `query($team: ID!, $needle: String!) {
@@ -117,7 +174,7 @@ export function readEntries(paths, read = (p) => readFileSync(p, "utf8")) {
     if (!Array.isArray(list)) throw new Error(`${p}: expected a JSON array of entries`);
     for (const e of list) if (e && e.key && !byKey.has(e.key)) byKey.set(e.key, { projects: [], error: "", ...e });
   }
-  return [...byKey.values()].sort((a, b) => a.key.localeCompare(b.key));
+  return [...byKey.values()].sort((a, b) => (b.share ?? 0) - (a.share ?? 0) || a.key.localeCompare(b.key));
 }
 
 /** Decide and (unless dry) act. `gql(query, variables)` returns `data`. */
@@ -131,13 +188,13 @@ export async function run({ entries, gql, team, runUrl, maxNew = 5, dry = false,
     }
     try {
       // `contains` also matches «a.spec.ts:399» for «a.spec.ts:39»: keep only titles
-      // where the key is not followed by another digit.
+      // where the key ends there: «a.py: test_x» is not «a.py: test_xy».
       const found = (await gql(FIND_OPEN, { team, needle: e.key })).issues.nodes.filter((n) =>
-        keyInTitle(e.key, n.title),
+        keyInTitle(e.key, n.title, isWatch(e)),
       );
       if (found.length) {
         const card = found[0];
-        await gql(COMMENT, { input: { issueId: card.id, body: `עדיין flaky: ${runUrl || "(no run link)"}` } });
+        await gql(COMMENT, { input: { issueId: card.id, body: isWatch(e) ? `${isMissed(e) ? "עדיין לא רצה" : "עדיין איטית"}: ${e.error}. ${runUrl || ""}` : `עדיין flaky: ${runUrl || "(no run link)"}` } });
         out.commented.push(card.identifier);
         log(`${e.key}: open card ${card.identifier}, comment added`);
         continue;

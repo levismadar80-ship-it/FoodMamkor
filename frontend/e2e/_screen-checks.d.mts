@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { EmptyStripResult } from "./_empty-strip-check.mjs";
+import type { LineResult } from "./_line-checks.mjs";
 
 /** See _screen-checks.mjs (MEH-3816). */
 export function waitForLoadedState(page: Page, timeout?: number): Promise<boolean>;
@@ -91,4 +92,5 @@ export function screenChecks(
   emptyStrip: EmptyStripResult;
   looseParts: LoosePartsResult;
   noticeStack: NoticeStackResult;
+  lines: LineResult;
 }>;

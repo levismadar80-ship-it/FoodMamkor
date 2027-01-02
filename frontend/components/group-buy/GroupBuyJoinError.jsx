@@ -10,12 +10,10 @@
  * History:  MEH-4467 (moved out of GroupBuyDetailClient, with the contact link)
  */
 
-import { useTranslations } from "next-intl";
-
-import { Link } from "@/i18n/navigation";
 import { isUnverifiedEmailError } from "@/lib/errors";
 import InlineMessage from "@/components/ui/InlineMessage";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
+import ContactUsLink from "@/components/ContactUsLink";
 
 const NO_SHOW_BLOCK = "group_buy_join_blocked_no_shows";
 
@@ -29,7 +27,6 @@ export function joinErrorKind(err) {
 
 /** @param {{ text: string, kind: JoinErrorKind }} props */
 export default function GroupBuyJoinError({ text, kind }) {
-  const tContact = useTranslations("errors.boundary");
   if (!text) return null;
   if (kind === "unverified") return <UnverifiedEmailNotice text={text} />;
   return (
@@ -38,9 +35,7 @@ export default function GroupBuyJoinError({ text, kind }) {
       {kind === "blocked" && (
         <>
           {" "}
-          <Link href="/contact" className="tap-area font-semibold underline focus-ring" data-testid="group-buy-blocked-contact">
-            {tContact("contact_link")}
-          </Link>
+          <ContactUsLink variant="inherit" className="tap-area font-semibold" data-testid="group-buy-blocked-contact" />
         </>
       )}
     </InlineMessage>

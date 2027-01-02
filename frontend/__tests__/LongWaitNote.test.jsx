@@ -39,6 +39,11 @@ const answer = (data) => act(async () => { answers.shift()({ data }); });
 /** The press led to a request, which now waits. */
 const asked = () => waitFor(() => expect(answers).toHaveLength(1));
 const pick = (el, n) => { fireEvent.change(el, { target: { files: shots(n) } }); return asked(); };
+/** The menu row opens first; its file input is inside. */
+const menuInput = () => {
+  if (!screen.queryByTestId("menu-panel")) fireEvent.click(screen.getByTestId("menu-entry"));
+  return screen.getByTestId("menu-file-input");
+};
 const press = (testId) => { fireEvent.click(screen.getByTestId(testId)); return asked(); };
 
 beforeEach(() => {
@@ -52,7 +57,7 @@ describe("the line under the button", () => {
   it("menu, one request: only while reading, and says «up to a minute»", async () => {
     show(<MenuImport productCount={0} onPublished={vi.fn()} />);
     expect(note()).toBeNull();
-    await pick(screen.getByTestId("menu-file-input"), 2);
+    await pick(menuInput(), 2);
     expect(note()).toHaveTextContent(W.minute);
     await answer({ rows: [] });
     expect(note()).toBeNull();
@@ -64,14 +69,14 @@ describe("the line under the button", () => {
     await pick(screen.getByTestId("wolt-file-input"), 12);
     for (const n of [1, 2, 3]) {
       const part = tWait("reading_part", { n, total: 3 });
-      // «העלאת תפריט» and the open panel's own button.
-      expect(screen.getAllByRole("button", { name: part })).toHaveLength(2);
+      // The open panel's own button, and only it.
+      expect(screen.getAllByRole("button", { name: part })).toHaveLength(1);
       expect(note()).toHaveTextContent(`${part} ${W.each_part}`);
       await answer({ rows: [] });
     }
     expect(note()).toBeNull();
     // A small read after a big one starts clean.
-    await pick(screen.getByTestId("menu-file-input"), 1);
+    await pick(menuInput(), 1);
     expect(note()).toHaveTextContent(W.minute);
   });
 

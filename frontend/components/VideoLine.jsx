@@ -21,7 +21,7 @@ export default function VideoLine({ video, label }) {
         href={video.url}
         newTab
         dir="ltr"
-        className="tap-area inline-block text-primary underline [overflow-wrap:anywhere]"
+        className="tap-area inline-block text-primary text-link [overflow-wrap:anywhere]"
       >
         {video.url}
       </ExternalLink>

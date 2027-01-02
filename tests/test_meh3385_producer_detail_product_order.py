@@ -7,16 +7,22 @@ order is pinned on the relationship: `position` first, unplaced products last.
 
 The rows are inserted in the OPPOSITE order of their positions, with an
 unplaced product first, so insertion (heap) order cannot pass for the owner's
-order. Products with no position keep no promised order among themselves —
-the frontend keeps API order for them (frontend/lib/product-display-order.js:29) — so
-only "after every placed product" is asserted for them.
+order. Products with no position follow, in the order they were added
+(MEH-4467): the frontend keeps API order for them
+(frontend/lib/product-display-order.js:29), and without a last word here the
+database returned them as it liked, so an edit moved them on the page.
 """
+
+import re
+from datetime import timedelta
+from pathlib import Path
 
 from sqlalchemy import event
 
 from app.database import engine
 from app.models import Product
-from tests.conftest import make_category, make_producer
+from app.utils.clock import utc_now
+from tests.conftest import auth_header, make_category, make_producer, make_user
 
 
 def _seed(db):
@@ -55,7 +61,7 @@ def _names(body):
 def _assert_owner_order(names):
     assert "טיוטה" not in names, names
     assert names[:3] == ["ראשון", "שני", "שלישי"], names
-    assert sorted(names[3:]) == ["בלי מקום א", "בלי מקום ב"], names
+    assert names[3:] == ["בלי מקום א", "בלי מקום ב"], names
 
 
 def test_detail_by_id_returns_products_in_position_order(client, db):
@@ -94,3 +100,46 @@ def test_detail_does_not_multiply_rows_across_collections(client, db):
         if "FROM producers" in s and "JOIN products" in s and "JOIN delivery_areas" in s
     ]
     assert joined == [], joined[0][:400] if joined else ""
+
+
+def test_unplaced_products_keep_the_order_they_were_added(client, db):
+    """No position at all, as in most businesses. The row that was added first
+    is written last and under the last name, so neither the heap nor the
+    alphabet can pass for the order they were added."""
+    producer = make_producer(db, category=make_category(db))
+    user = make_user(db, role="producer")
+    user.producer_id = producer.id
+    start = utc_now() - timedelta(days=3)
+    wanted = ["שלישי בשם", "אחרון", "אמצע"]
+    for i in (2, 1, 0):
+        db.add(
+            Product(
+                producer_id=producer.id,
+                name=wanted[i],
+                price_min=10,
+                created_at=start + timedelta(hours=i),
+            )
+        )
+        db.flush()
+    db.commit()
+
+    page = client.get(f"/producers/{producer.id}")
+    mine = client.get("/producers/me/products", headers=auth_header(user))
+    assert _names(page.json()) == wanted
+    assert [p["name"] for p in mine.json()] == wanted
+
+
+_ORDERED_ALONE = re.compile(r"order_by\([^)]*\bProduct\.position\b")
+
+
+def test_no_query_orders_products_its_own_way():
+    """Product.shop_order is the one order; the page, her dashboard, the order
+    sheet and the cards each had their own, and two had no last word."""
+    assert _ORDERED_ALONE.search(".order_by(Product.position)")  # control
+    app = Path(__file__).resolve().parents[1] / "backend" / "app"
+    found = [
+        str(f.relative_to(app))
+        for f in app.rglob("*.py")
+        if _ORDERED_ALONE.search(f.read_text(encoding="utf-8"))
+    ]
+    assert found == []
