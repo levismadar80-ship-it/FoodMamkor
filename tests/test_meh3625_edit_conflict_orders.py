@@ -15,6 +15,7 @@ import pytest
 from app.schemas.product_options import ProductOptionGroupIn
 from app.schemas.rescue_schedule import RescueScheduleEditIn
 from app.services import product_options
+from app.models import product_prices
 from app.services import rescue_routine_writes as routine_writes
 from fastapi import HTTPException
 from tests import test_meh3263_order_route as route
@@ -277,7 +278,7 @@ def _group():
 
 def test_a_group_keeps_a_field_this_form_left_alone():
     group = _group()
-    opened = product_options.group_dict(group)
+    opened = product_prices.group_dict(group)
     group.name = "תוספות לכריך"
     sent = {k: opened[k] for k in EXTRAS} | {"max_select": 1}
     product_options.update_group(

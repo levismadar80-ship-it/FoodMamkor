@@ -32,7 +32,10 @@ before touching `models/`, `schemas/` or shared state
 **A rule computed in both the browser and the server gets one case file**
 (25/12/2026): inputs and expected results in `tests/fixtures/<rule>_cases.json`,
 read by a pytest and by a vitest, so a change on one side fails on the other
-(`next_handover_cases`, `order_cutoff_cases`, `group_buy_unit_price_cases`).
+(`next_handover_cases`). **A business's price, hours, vacation, stock, delivery
+or kashrut is never worked out from the raw field:** the owner of each is in
+`scripts/checks/business-facts.json`. A new rule on one (a sale, a closed date)
+gets a row in `business_now_cases` or `product_compare_price_cases`.
 First ask if one side can stop computing it and read the other's answer.
 
 ### Smell #2 — "Remember to update X when you change Y" in docs

@@ -18,7 +18,6 @@
  */
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowRight } from "@phosphor-icons/react";
 import RescueDisclosure from "@/components/dashboard/RescueDisclosure";
 import RescueHoliday from "@/components/dashboard/RescueHoliday";
 import RescueRoutineEditor from "@/components/dashboard/RescueRoutineEditor";
@@ -27,7 +26,7 @@ import RescueUpcomingDays from "@/components/dashboard/RescueUpcomingDays";
 import { SkeletonRows } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Pressable from "@/components/ui/Pressable";
+import BackLink from "@/components/ui/BackLink";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { ListMySchedulesProducersMeRescueSchedulesGetResponse as SchedulesOut } from "@/lib/generated/api.zod";
@@ -66,7 +65,7 @@ export default function RescueScheduleForm({ today }) {
     return (
       <div className="space-y-3" data-testid="rescue-schedule-no-points">
         <p className="text-sm text-text">{t("no_points")}</p>
-        <LocaleLink href={LOCATIONS} className="inline-flex items-center min-h-touch text-primary underline font-medium">{t("no_points_cta")}</LocaleLink>
+        <LocaleLink href={LOCATIONS} className="inline-flex items-center min-h-touch text-primary text-link font-medium">{t("no_points_cta")}</LocaleLink>
       </div>
     );
   }
@@ -143,10 +142,7 @@ function Schedules({ rows, today, onRows, onSkips, onReread }) {
     <div className={editing ? "grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start" : ""} data-schedule-editing={editing ? "" : undefined}>
       {editing && (
         <div>
-          <Pressable tapArea disabled={busy} onClick={leave} data-testid="rescue-schedule-back" className="lg:hidden mb-3 inline-flex items-center gap-1 text-sm rounded-sm text-primary focus-ring">
-            <ArrowRight size={16} weight="bold" aria-hidden="true" className="ltr:rotate-180" />
-            {t("back")}
-          </Pressable>
+          <BackLink disabled={busy} onClick={leave} data-testid="rescue-schedule-back" className="lg:hidden mb-3" label={t("back")} />
           <RescueRoutineEditor key={editing.points.join()} rows={exact} points={editing.points} origin={editing.origin} single={false} onRows={onRows} onReread={onReread} onDone={close} onBusy={setBusy} />
         </div>
       )}
@@ -162,7 +158,7 @@ function Schedules({ rows, today, onRows, onSkips, onReread }) {
 function LocationsLink() {
   const t = useTranslations("rescue.dashboard");
   return (
-    <LocaleLink href={LOCATIONS} className="inline-flex items-center min-h-touch text-sm font-medium text-primary underline underline-offset-2 focus-ring rounded-sm">
+    <LocaleLink href={LOCATIONS} className="inline-flex items-center min-h-touch text-sm font-medium text-primary text-link focus-ring rounded-sm">
       {t("pickup_note_pointer_link")}
     </LocaleLink>
   );

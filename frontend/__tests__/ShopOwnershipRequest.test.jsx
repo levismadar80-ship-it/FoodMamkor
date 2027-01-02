@@ -1,6 +1,6 @@
 /**
- * MEH-4590 — «העסק שלכם? לניהול החנות» at the end of «אודות»: who sees it, and
- * the window's states (missing, sending, sent, refused). The words are the ones
+ * MEH-4590 — «העסק שלכם? לניהול החנות» at the end of the business page: the words,
+ * and the window's states (missing, sending, sent, refused). The words are the ones
  * Sapir approved on 31/12/2026.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -16,15 +16,13 @@ vi.mock("@/i18n/navigation", async () => ({
   useRouter: () => ({ push }),
 }));
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => null }));
-vi.mock("@/components/OwnerSectionEditLink", () => ({ default: () => null }));
-vi.mock("@/components/FadeInSection", () => ({ default: ({ children }) => <section>{children}</section>, REVEAL_PRESET: {} }));
 
-import AboutSection from "@/app/[locale]/producer/[id]/components/AboutSection";
+import ShopOwnershipLine from "@/app/[locale]/producer/[id]/components/ShopOwnershipLine";
 import OwnershipRequestModal from "@/components/OwnershipRequestModal";
-import { forgetKeptDrafts } from "@/lib/use-kept-draft";
+import { forgetKeptDrafts } from "@/lib/kept-drafts";
 
 const wrap = (ui) => render(<NextIntlClientProvider locale="he" messages={he}>{ui}</NextIntlClientProvider>);
-const about = (extra) => wrap(<AboutSection producer={{ id: "b1", name: "חוות", description: "דבש מהגליל.", ...extra }} />);
+const line = () => wrap(<ShopOwnershipLine producerId="b1" />);
 const openWindow = (onClose = vi.fn()) => {
   wrap(<OwnershipRequestModal producerId="b1" onClose={onClose} />);
   return onClose;
@@ -40,19 +38,15 @@ beforeEach(() => {
   forgetKeptDrafts();
 });
 
-describe("the line at the end of «אודות»", () => {
-  it("is there only when the server says the page can be asked for", () => {
-    about({ can_request_ownership: true });
+// Who sees it, and where: ProducerSectionsOrder.test.jsx.
+describe("the line at the end of the page", () => {
+  it("says the approved words", () => {
+    line();
     expect(screen.getByTestId("shop-ownership-line")).toHaveTextContent("העסק שלכם? לניהול החנות");
   });
 
-  it.each([[false], [undefined]])("is not drawn for %s", (can_request_ownership) => {
-    about({ can_request_ownership });
-    expect(screen.queryByText("לניהול החנות")).toBeNull();
-  });
-
   it("opens the window", async () => {
-    about({ can_request_ownership: true });
+    line();
     fireEvent.click(screen.getByRole("button", { name: "לניהול החנות" }));
     expect(await screen.findByRole("dialog", { name: "לניהול החנות" })).toHaveTextContent(
       "כדי לוודא שהעסק שלכם, ניצור קשר בטלפון או במייל של העסק ששמורים אצלנו.",
@@ -87,10 +81,10 @@ describe("the window", () => {
     await waitFor(() => expect(post).toHaveBeenCalledWith("/producers/b1/ownership-request", { name: "תמר כהן", email: "tamar@example.com" }));
     answer({ data: { sent: true } });
     const done = await screen.findByTestId("ownership-request-sent");
-    expect(done).toHaveTextContent("קיבלנו את הבקשה.");
+    expect(done).toHaveTextContent("קיבלנו את הבקשה");
     expect(done).toHaveTextContent("נחזור אליכם לפי הטלפון או המייל של העסק ששמורים אצלנו.");
     expect(screen.queryByRole("button", { name: "שליחת הבקשה" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "סגרו" }));
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -102,8 +96,8 @@ describe("the window", () => {
     openWindow();
     fill();
     send();
-    expect(await screen.findByRole("alert")).toHaveTextContent("הבקשה לא נשלחה. אפשר לנסות שוב מאוחר יותר, או לכתוב לנו.");
-    expect(screen.getByRole("link", { name: "לכתוב לנו" })).toHaveAttribute("href", expect.stringMatching(/\/contact$/));
+    expect(await screen.findByRole("alert")).toHaveTextContent("הבקשה לא נשלחה. נסו שוב מאוחר יותר, או כתבו לנו.");
+    expect(screen.getByRole("link", { name: "כתבו לנו" })).toHaveAttribute("href", expect.stringMatching(/\/contact$/));
     expect(screen.queryByTestId("ownership-request-sent")).toBeNull();
     expect(screen.getByLabelText(/^שם/)).toHaveValue("תמר כהן");
   });
@@ -163,7 +157,7 @@ describe("when the server can check by itself", () => {
     openWindow();
     fill();
     send();
-    expect(await screen.findByTestId("ownership-request-sent")).toHaveTextContent("שלחנו קישור.");
+    expect(await screen.findByTestId("ownership-request-sent")).toHaveTextContent("שלחנו קישור");
     expect(screen.queryByLabelText(/^קוד אימות/)).toBeNull();
   });
 });

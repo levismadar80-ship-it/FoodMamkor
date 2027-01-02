@@ -3,7 +3,7 @@
  * Real NextIntlClientProvider + he.json, same harness as EditTabKashrutCard.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -32,14 +32,18 @@ beforeEach(() => {
   api.put.mockResolvedValue({ data: {} });
 });
 
+const choice = () => screen.getByTestId("kashrut-kitchen-choice");
+const picked = () => within(choice()).queryByRole("radio", { checked: true })?.dataset.value;
+const pick = (value) =>
+  fireEvent.click(within(choice()).getAllByRole("radio").find((el) => el.dataset.value === value));
+
 describe("dashboard: «המטבח שלכם»", () => {
   it("shows the label, the where-line and the three choices, none picked", () => {
     wrap(<KashrutCard profile={{ kashrut_badges: [] }} />);
-    expect(screen.getByLabelText(K.kitchen_label)).toBeInTheDocument();
+    expect(screen.getByRole("radiogroup", { name: K.kitchen_label })).toBeInTheDocument();
     expect(screen.getByText(K.kitchen_helper)).toBeInTheDocument();
-    const select = screen.getByTestId("kashrut-kitchen-select");
-    expect(select.value).toBe("");
-    expect([...select.options].map((o) => o.textContent)).toEqual([
+    expect(picked()).toBe("");
+    expect(screen.getAllByRole("radio").map((o) => o.textContent)).toEqual([
       K.kitchen_placeholder, "חלבי", "בשרי", "פרווה",
     ]);
   });
@@ -47,7 +51,7 @@ describe("dashboard: «המטבח שלכם»", () => {
   it("a choice saves at once and reports the patch to the page", async () => {
     const onSave = vi.fn();
     wrap(<KashrutCard profile={{ kashrut_badges: [] }} onSave={onSave} />);
-    fireEvent.change(screen.getByTestId("kashrut-kitchen-select"), { target: { value: "meat" } });
+    pick("meat");
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith("/producers/me", { kashrut_dairy: "meat" }),
     );
@@ -57,13 +61,12 @@ describe("dashboard: «המטבח שלכם»", () => {
   it("back to «not chosen» sends null, and a failed save puts the old value back", async () => {
     api.put.mockRejectedValueOnce({ response: { data: { detail: "x" } } });
     wrap(<KashrutCard profile={{ kashrut_badges: [], kashrut_dairy: "dairy" }} />);
-    const select = screen.getByTestId("kashrut-kitchen-select");
-    expect(select.value).toBe("dairy");
-    fireEvent.change(select, { target: { value: "" } });
+    expect(picked()).toBe("dairy");
+    pick("");
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith("/producers/me", { kashrut_dairy: null }),
     );
-    await waitFor(() => expect(select.value).toBe("dairy"));
+    await waitFor(() => expect(picked()).toBe("dairy"));
   });
 });
 
@@ -73,7 +76,7 @@ describe("business page: the kitchen beside the kashrut line", () => {
 
   it("shows «· בשרי» after the badge when the business chose meat", () => {
     strip({ kitchen: "meat" });
-    expect(screen.getByTestId("kashrut-kitchen-mark").textContent).toBe("· בשרי");
+    expect(screen.getByTestId("kashrut-kitchen-mark").textContent).toBe("בשרי");
   });
 
   it("shows nothing when no kitchen was chosen", () => {

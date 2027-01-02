@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 from app.models.models import RESCUE_MAX_ITEMS_PER_POINT_DAY, Product, RescueOffer
 from app.models.product_orders import PRODUCT_PRICE_UNITS, WEIGHED_PRICE_UNITS
 from app.schemas.rescue import RescueOfferCreate
-from app.services import product_sale
+from app.models import product_prices
 from app.utils.money import agorot_from_shekels
 
 # Every price unit counted per item: all of them but the weighed ones.
@@ -58,7 +58,7 @@ def regular_price_agorot(product: Product) -> int | None:
     # A running sale is what the item sells at now, so it is the most the
     # offer may strike: never the higher price the sale replaced.
     sale = (
-        product_sale.public_sale(product)
+        product_prices.public_sale(product)
         if getattr(product, "sale_price_agorot", None) is not None
         else None
     )

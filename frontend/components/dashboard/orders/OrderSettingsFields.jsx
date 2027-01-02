@@ -66,7 +66,7 @@ export function SettingsGroup({ title, choice = false, children }) {
 export function PageDeliveryLink() {
   const t = useTranslations("dashboard.producer.orders.settings");
   return (
-    <Link href="/producer/dashboard/edit#delivery" className="font-semibold text-primary underline underline-offset-4">
+    <Link href="/producer/dashboard/edit#delivery" className="font-semibold text-primary text-link">
       {t("page_delivery_link")}
     </Link>
   );
@@ -97,7 +97,7 @@ export function SlotCapField({ form, set }) {
   const id = useId();
   return (
     <Helped id={id} field="slot_cap" label={t(form.auto_confirm ? "slot_cap" : "slot_cap_optional")}>
-      <Input id={id} inputMode="numeric" dir="ltr" value={form.cap} onChange={(e) => set("cap", e.target.value)} data-testid="orders-slot-cap" />
+      <Input id={id} inputMode="numeric" value={form.cap} onChange={(e) => set("cap", e.target.value)} data-testid="orders-slot-cap" />
     </Helped>
   );
 }

@@ -49,7 +49,7 @@ test.describe("Lightbox", () => {
     await expect(dialog).toBeVisible({ timeout: 5_000 });
 
     // Close button should be focused
-    const closeBtn = dialog.locator('[aria-label="סגרו תצוגה"]');
+    const closeBtn = dialog.locator('[aria-label="סגירת התצוגה"]');
     await expect(closeBtn).toBeFocused();
 
     // ESC closes the lightbox

@@ -12,6 +12,14 @@ import api from "@/lib/api";
 import MenuImport from "@/components/MenuImport";
 import { mergeMenuRows, menuBatches } from "@/lib/menu-batches";
 
+const W = he.screenshot_import.ways;
+
+/** The file field of the menu row, which opens first (MEH-4821). */
+function menuFile() {
+  if (!screen.queryByTestId("menu-panel")) fireEvent.click(screen.getByTestId("menu-entry"));
+  return screen.getByTestId("menu-file-input");
+}
+
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 vi.mock("@/lib/menu-image", () => ({ shrinkMenuImage: async (f) => f }));
 
@@ -31,30 +39,30 @@ function mount(productCount = 0) {
 }
 
 function openWolt() {
-  fireEvent.click(screen.getByRole("button", { name: M.wolt_button }));
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${W.wolt_title}`) }));
   return screen.getByTestId("wolt-panel");
 }
 
 beforeEach(() => vi.clearAllMocks());
 
 describe("«ייבוא מאפליקציית הזמנות» entry", () => {
-  it("closed: one button beside «העלאת תפריט», no panel, on the strip and on the button row", () => {
+  it("closed: one row beside the menu row, no panel, on the strip and on the button row", () => {
     mount(0);
-    const btn = screen.getByRole("button", { name: M.wolt_button });
+    const btn = screen.getByRole("button", { name: new RegExp(`^${W.wolt_title}`) });
     expect(btn).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByTestId("wolt-panel")).toBeNull();
-    expect(within(screen.getByTestId("menu-strip")).getByRole("button", { name: M.button })).toBeInTheDocument();
+    expect(within(screen.getByTestId("menu-strip")).getByRole("button", { name: new RegExp(`^${W.menu_title}`) })).toBeInTheDocument();
   });
 
   it("3+ products: the Wolt button sits on the button row too", () => {
     mount(5);
-    expect(within(screen.getByTestId("menu-button")).getByRole("button", { name: M.wolt_button })).toBeInTheDocument();
+    expect(within(screen.getByTestId("menu-button")).getByRole("button", { name: new RegExp(`^${W.wolt_title}`) })).toBeInTheDocument();
   });
 
   it("open: says how to screenshot, picks images only, and has no link field", () => {
     mount(0);
     const panel = openWolt();
-    expect(screen.getByRole("button", { name: M.wolt_button })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: new RegExp(`^${W.wolt_title}`) })).toHaveAttribute("aria-expanded", "true");
     expect(panel).toHaveTextContent(S.wolt_how);
     expect(within(panel).getByRole("button", { name: S.pick })).toBeInTheDocument();
     expect(screen.getByTestId("wolt-file-input")).toHaveAttribute("accept", "image/jpeg,image/png,image/webp");
@@ -65,7 +73,7 @@ describe("«ייבוא מאפליקציית הזמנות» entry", () => {
   it("open → closed again on a second click", () => {
     mount(0);
     openWolt();
-    fireEvent.click(screen.getByRole("button", { name: M.wolt_button }));
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${W.wolt_title}`) }));
     expect(screen.queryByTestId("wolt-panel")).toBeNull();
   });
 });
@@ -89,7 +97,7 @@ describe("Wolt screenshots → review", () => {
   it("a plain menu upload sends no source and shows no Wolt notes", async () => {
     mount(0);
     api.post.mockResolvedValueOnce({ data: { rows: [row("לחם")] } });
-    fireEvent.change(screen.getByTestId("menu-file-input"), { target: { files: shots(1) } });
+    fireEvent.change(menuFile(), { target: { files: shots(1) } });
     await screen.findByTestId("menu-review");
     expect(api.post.mock.calls[0][1].get("source")).toBeNull();
     expect(screen.queryByTestId("wolt-notes")).toBeNull();
@@ -149,7 +157,7 @@ describe("diet labels written on the menu (MEH-4590)", () => {
     api.post
       .mockResolvedValueOnce({ data: { rows: [{ ...row("קציצות עדשים", "48.00"), diet: ["vegan", "gluten_free"] }, row("שקשוקה")] } })
       .mockResolvedValueOnce({ data: { created: 2, skipped_duplicates: [] } });
-    fireEvent.change(screen.getByTestId("menu-file-input"), { target: { files: shots(1) } });
+    fireEvent.change(menuFile(), { target: { files: shots(1) } });
     await screen.findByTestId("menu-review");
     const [lentils, shakshuka] = screen.getAllByTestId("menu-row");
     expect(within(shakshuka).queryByTestId("menu-row-diet")).toBeNull();

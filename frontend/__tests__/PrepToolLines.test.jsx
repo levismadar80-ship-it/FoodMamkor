@@ -8,7 +8,7 @@
  * bags. Rendered with the real he.json.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -118,6 +118,52 @@ describe("«מה להכין» with group buys and bags", () => {
     await showPrep({ group_buys: [gb()], bags: [bag()] });
     expect(screen.getByTestId("orders-prep-group-buy")).toBeTruthy();
     expect(screen.queryByTestId("orders-prep-tool-link")).toBeNull();
+  });
+});
+
+describe("«מה להכין» by the hour it is needed (Sapir 01/01/2027)", () => {
+  beforeEach(() => {
+    api.get.mockReset();
+    auth.user = { role: "producer" };
+  });
+  const at = (hour) => `${FRI}T${hour}:00:00Z`; // two hours behind the Israel clock in winter
+  const line = (n, name, confirmed, next_at, over = {}) => ({ product_id: ID(n), variant_id: null, name, variant_name: null, confirmed, waiting: 0, next_at, ...over });
+  const blocks = () => screen.getAllByTestId("orders-prep-hour").map((block) => [
+    within(block).queryByRole("heading", { level: 3 })?.textContent.replace(/[\u2066-\u2069]/g, "") ?? null,
+    within(block).getAllByRole("listitem").map((row) => row.textContent.replace(/[\u2066-\u2069]/g, "").match(/× (\S+?)(?=לסמן|\s|$)/)[1]),
+  ]);
+
+  // A bakery's Friday: the server sends the products by name.
+  it("many: products, group buys and bags together, the bigger quantity first, what is over last", async () => {
+    await showPrep({
+      lines: [line(1, "בריוש", 4, at("10")), line(3, "חלה", 12, at("06")), line(4, "כוסמין", 6, null), line(5, "מחמצת", 18, at("06"))],
+      group_buys: [gb({ next_at: at("08") })],
+      bags: [bag({ next_at: at("16") })],
+    });
+    expect(blocks()).toEqual([
+      ["מ-08:00", ["מחמצת", "חלה"]],
+      ["מ-10:00", ["קמח"]],
+      ["מ-12:00", ["בריוש"]],
+      ["מ-18:00", ["סל"]],
+      ["השעה עברה", ["כוסמין"]],
+    ]);
+  });
+
+  it("the sizes of a product and their sum stay together, at the first hour of any of them", async () => {
+    const size = (n, name, next_at) => line(3, "חלה", 2, next_at, { variant_id: ID(n), variant_name: name, product_limit: 20 });
+    await showPrep({ lines: [size(7, "זיתים", at("12")), size(8, "שומשום", at("06")), line(5, "עוגה", 9, at("08"))] });
+    expect(blocks()).toEqual([["מ-08:00", ["חלה", "חלה", "חלה"]], ["מ-10:00", ["עוגה"]]]);
+  });
+
+  it("1 product: one hour; a weighed line is compared in kilos", async () => {
+    await showPrep({ lines: [line(3, "גבינה", 15, at("06"), { price_unit: "100g" }), line(5, "לחם", 3, at("06"))] });
+    expect([...screen.getAllByTestId("orders-prep-line")].at(0).textContent).toContain("לחם");
+    expect(screen.getAllByTestId("orders-prep-hour")).toHaveLength(1);
+  });
+
+  it("an answer with no hours (the server before this) has no hour headings", async () => {
+    await showPrep({ lines: [line(3, "חלה", 2, undefined)] });
+    expect(blocks()).toEqual([[null, ["חלה"]]]);
   });
 });
 

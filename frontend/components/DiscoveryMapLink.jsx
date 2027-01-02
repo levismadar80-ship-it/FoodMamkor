@@ -9,7 +9,7 @@ import { useId } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
-import { DISCOVERY_ACTION_TARGET, DiscoveryActionPill } from "@/components/DiscoveryActionPill";
+import { DISCOVERY_ACTION_TARGET, DiscoveryActionPill } from "@/components/ui/DiscoveryActionPill";
 
 /** Switch the current discovery results to their map view.
  * The accessible name is the visible word («מפה» / «רשימה»), so a voice user

@@ -28,7 +28,7 @@ export default function CourseMeetingsList({ meetings }) {
   const locale = useLocale();
   if (!meetings?.length) return null;
   return (
-    <ol className="px-4 pb-3 space-y-1 text-sm text-text" data-testid="experience-course-meetings">
+    <ol className="ps-[30px] pb-1 space-y-1 text-sm text-text" data-testid="experience-course-meetings">
       {meetings.map((m, i) => (
         <li key={`${m.date}-${m.time ?? ""}`} data-testid="experience-course-meeting">
           <span className="font-medium">{t("course_meeting", { n: i + 1 })}</span>

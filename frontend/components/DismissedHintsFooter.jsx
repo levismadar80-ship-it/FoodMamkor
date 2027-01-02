@@ -36,7 +36,7 @@ export default function DismissedHintsFooter({ dh, part = "all" }) {
         <Pressable
           onClick={() => dh.restore(keys)}
           data-testid="dismissed-hints-restore"
-          className="mt-4 min-h-touch text-sm text-primary underline underline-offset-2 focus-ring rounded"
+          className="mt-4 min-h-touch text-sm text-primary text-link focus-ring rounded"
         >
           {tQ("restore")}
         </Pressable>

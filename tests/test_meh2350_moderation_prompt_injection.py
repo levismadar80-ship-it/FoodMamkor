@@ -64,7 +64,7 @@ SURFACES = [
         ),
     ),
     (
-        "app.routers.reviews",
+        "app.services.review_public_writes",
         "_get_ai_client",
         lambda m: m._moderate_review_body(INJECTION),
     ),

@@ -25,6 +25,7 @@
  */
 
 import { Link } from "@/i18n/navigation";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 // MEH-2850: Link elements here carry prefetch={false} — this renders inside
 // the site chrome on every page it appears on, and its targets are static, so
 // a viewport prefetch would fetch them IN FULL. See Header.jsx.
@@ -46,8 +47,8 @@ const TONES = {
   // error, no warning — and all eight notices silently inherited their
   // parent's colour instead of the brand's muted ink. `fg-muted` is the
   // house token (171 files) and measures ~6.5:1 on cream (globals.css:420).
-  default: { text: "text-fg-muted", link: "text-primary underline" },
-  "on-dark": { text: "text-green-100", link: "text-green-50 underline hover:text-white" },
+  default: { text: "text-fg-muted", link: "text-primary text-link" },
+  "on-dark": { text: "text-green-100", link: "text-green-50 text-link hover:text-white" },
 };
 
 /**
@@ -85,6 +86,7 @@ export default function CollectionNotice({ message, linkLabel, testId, className
       <Link prefetch={false}
         href="/privacy"
         target="_blank"
+        aria-describedby={NEW_WINDOW_ID}
         className={ink.link}
         data-testid={testId ? `${testId}-link` : undefined}
       >

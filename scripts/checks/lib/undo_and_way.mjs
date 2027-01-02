@@ -15,7 +15,7 @@
  *           sent, a key built at run time and a line that is not a toast are
  *           not read.
  * Related:  scripts/checks/undo-and-way-guard.sh (the entry point) ·
- *           frontend/lib/offer-undo.js · frontend/lib/use-ask-first.jsx.
+ *           frontend/lib/offer-undo.js · frontend/components/ui/use-ask-first.jsx.
  * History:  MEH-3135 (26/12/2026: 5 messages and 8 removals).
  *
  * ESCAPES

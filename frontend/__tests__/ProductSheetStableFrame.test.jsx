@@ -16,9 +16,9 @@ vi.mock("next/image", () => ({
     <img data-testid="sheet-image" src={props.src} alt={props.alt} onError={props.onError} />
   ),
 }));
-vi.mock("@phosphor-icons/react", () => {
+vi.mock("@phosphor-icons/react", async (importOriginal) => {
   const Icon = () => null;
-  return { ShareNetwork: Icon, Check: Icon, WhatsappLogo: Icon, X: Icon, Phone: Icon, Globe: Icon, EnvelopeSimple: Icon, InstagramLogo: Icon, FacebookLogo: Icon, Receipt: Icon, CalendarCheck: Icon, CaretLeft: Icon, CaretRight: Icon, CaretDown: Icon, Minus: Icon, Plus: Icon, Bell: Icon, BellRinging: Icon, Leaf: Icon, Calendar: Icon, Clock: Icon, Info: Icon, Warning: Icon };
+  return { ...(await importOriginal()), ShareNetwork: Icon, Check: Icon, WhatsappLogo: Icon, X: Icon, Phone: Icon, Globe: Icon, EnvelopeSimple: Icon, InstagramLogo: Icon, FacebookLogo: Icon, Receipt: Icon, CalendarCheck: Icon, CaretLeft: Icon, CaretRight: Icon, CaretDown: Icon, Minus: Icon, Plus: Icon, Bell: Icon, BellRinging: Icon, Leaf: Icon, Calendar: Icon, Clock: Icon, Info: Icon, Warning: Icon };
 });
 vi.mock("@/lib/contact-tracking", () => ({
   pingWhatsAppBeacon: vi.fn(),

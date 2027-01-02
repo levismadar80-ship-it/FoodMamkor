@@ -58,7 +58,7 @@ def _minting_calls():
 def test_every_sign_in_route_binds_its_token():
     calls = list(_minting_calls())
     # Control: an empty walk would pass the check below.
-    assert any(where.startswith("routers/auth.py") for where, _ in calls)
+    assert any(where.startswith("services/login_session.py") for where, _ in calls)
     unbound = [
         where
         for where, call in calls

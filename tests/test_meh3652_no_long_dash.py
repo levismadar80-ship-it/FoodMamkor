@@ -1,34 +1,23 @@
 """MEH-3652: no long dash in text a model writes for a reader, and an email
 subject loses its brand prefix inside the email, whichever mark joins it."""
 
+import json
+from pathlib import Path
+
 import pytest
 
 from app.services import ai_text, email_layout, moderation_common, owner_assistant_tools
 
 
-@pytest.mark.parametrize(
-    ("raw", "clean"),
-    [
-        ("לחם מחמצת — אפוי כל בוקר", "לחם מחמצת, אפוי כל בוקר"),
-        ("גבינות—מהגליל", "גבינות, מהגליל"),
-        ("פתוח היום. — מחר סגור", "פתוח היום. מחר סגור"),
-        ("אחת – שתיים", "אחת, שתיים"),
-        ("פתוח 10:00–14:00", "פתוח 10:00–14:00"),
-        ("פתוח 10:00 – 14:00", "פתוח 10:00–14:00"),
-        ("9:00 — 14:00", "9:00–14:00"),
-        ("מחיר: ₪20 – ₪30", "מחיר: ₪20–₪30"),
-        ("20₪ — 30₪", "20₪–30₪"),
-        ("נשארו 2. — 3 בדרך", "נשארו 2. 3 בדרך"),
-        ("ראשון — חמישי, 9:00", "ראשון–חמישי, 9:00"),
-        ("יום שני — יום רביעי", "יום שני–יום רביעי"),
-        ("פתוח בשישי — שבת סגור", "פתוח בשישי, שבת סגור"),
-        ("— פריט ברשימה", "— פריט ברשימה"),
-        ("שורה ראשונה\nשורה שנייה", "שורה ראשונה\nשורה שנייה"),
-        ("בלי קו", "בלי קו"),
-    ],
+CASES = json.loads(
+    (Path(__file__).parent / "fixtures" / "long_dash_cases.json").read_text("utf-8")
 )
-def test_strip_long_dash(raw, clean):
-    assert ai_text.strip_long_dash(raw) == clean
+
+
+@pytest.mark.parametrize("case", CASES, ids=lambda case: case["text"][:30])
+def test_strip_long_dash(case):
+    """The site runs the same cases (DescriptionCardLongDash.test.jsx)."""
+    assert ai_text.strip_long_dash(case["text"]) == case["clean"]
 
 
 @pytest.mark.parametrize("mark", [": ", " — ", " - "])

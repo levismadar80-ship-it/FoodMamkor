@@ -367,6 +367,31 @@ class FavoriteAlertHeV1(WhatsAppTemplate):
         ]
 
 
+class FavoriteAlertHeV2(FavoriteAlertHeV1):
+    """v1 with a quick-reply button that stops the updates of this one business
+    (MEH-4467). Before it, the only way out from WhatsApp was «הסר», which
+    stops order messages too. The tap comes back to the webhook as a `button`
+    message carrying `payload`, and routers/alerts.py stop_from_tap handles it.
+    Sent only once routers/alerts.py FAVORITE_STOP_LIVE is on.
+    """
+
+    name: ClassVar[str] = "favorite_alert_he_v2"
+    meta_category: ClassVar[str] = "MARKETING"  # sent for approval 30/12/2026
+    # Not a body parameter: the quick-reply button's payload, the alert row id.
+    payload: str
+
+    def to_components(self) -> list[dict[str, object]]:
+        return [
+            *super().to_components(),
+            {
+                "type": "button",
+                "sub_type": "quick_reply",
+                "index": 1,
+                "parameters": [{"type": "payload", "payload": self.payload}],
+            },
+        ]
+
+
 class KashrutExpiryReminderV2(WhatsAppTemplate):
     """MEH-1673: reminds a business owner ~30 days before her kashrut
     certificate expires, so the badge (and the MEH-1672 certificate display)

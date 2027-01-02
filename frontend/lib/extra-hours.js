@@ -18,7 +18,7 @@
  */
 
 import { DAY_ABBR, parseHours } from "./hours.js";
-import { getOrderWindowStatus, ORDER_DAY_KEYS } from "./order-window-status.js";
+import { getOrderWindowStatus, getUpcomingSpecialDates, ORDER_DAY_KEYS } from "./order-window-status.js";
 import { isOnVacation, isOpeningSoon } from "./availability.js";
 import { israelToday } from "./israel-date.js";
 import SHARED from "./server-constants.json";
@@ -72,14 +72,20 @@ export function stringToExtraHours(text) {
 }
 
 /**
- * Is today a date the owner marked closed in «שעות מיוחדות»?
+ * Is today a date the owner marked closed in «שעות מיוחדות»? The shop's own
+ * open line asks it too (lib/store-open-status.js).
  * @param {any} specialHours
  * @param {Date} now
  */
-function closedToday(specialHours, now) {
-  const today = specialHours?.[israelToday(now)];
-  return Boolean(today) && Array.isArray(today.ranges) && today.ranges.length === 0;
-}
+export const closedToday = (specialHours, now) => closedDates({ special_hours: specialHours }, now).includes(israelToday(now));
+
+/**
+ * The dates marked closed, from today on, in order. A date «שעות רגילות בחג»
+ * that takes no orders is not one: the shop keeps the hours of its week.
+ * @param {{ special_hours?: any }} producer @param {Date} now @returns {string[]}
+ */
+export const closedDates = (producer, now) =>
+  getUpcomingSpecialDates(producer.special_hours, now).filter((day) => day.closed && !day.asUsual).map((day) => day.date);
 
 /**
  * One service: open at `now`? A date the owner marked closed in «שעות

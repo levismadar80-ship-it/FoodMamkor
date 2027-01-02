@@ -23,9 +23,6 @@ import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
 
-// Next to a text link the trigger takes that link's underline (ui/Link.jsx).
-const BESIDE_A_LINK = "font-medium decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current";
-
 /**
  * `beside`: a link that shares the trigger's row; the panel still opens under
  * both, full width (MEH-4821).
@@ -50,7 +47,7 @@ export default function WhatsThis({ content, label, className = "", testId, besi
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((v) => !v)}
-          className={`min-h-touch min-w-touch md:min-w-0 inline-flex items-center text-sm text-primary underline hover:text-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-full transition ${beside ? BESIDE_A_LINK : "underline-offset-2"}`}
+          className={`min-h-touch min-w-touch md:min-w-0 inline-flex items-center text-sm text-primary text-link hover:text-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-full transition ${beside ? "font-medium" : ""}`}
         >
           {t("trigger")}
         </Pressable>

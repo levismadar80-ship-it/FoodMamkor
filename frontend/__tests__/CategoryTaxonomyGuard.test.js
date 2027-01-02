@@ -5,7 +5,7 @@
 // to the seeded and the admin-created rows). This guard fails when a category
 // is missing a glyph, a /map group, or a name in either language, or when a
 // registry carries a slug the list does not know. The seeded Hebrew names are
-// read from category_slug.py as text: nothing in JS runs it.
+// read from hebrew_slug.py as text: nothing in JS runs it.
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -16,7 +16,7 @@ import en from "@/messages/en.json";
 import he from "@/messages/he.json";
 
 const ROOT = path.resolve(__dirname, "../..");
-const SLUG_PY = fs.readFileSync(path.join(ROOT, "backend/app/services/category_slug.py"), "utf8");
+const SLUG_PY = fs.readFileSync(path.join(ROOT, "backend/app/utils/hebrew_slug.py"), "utf8");
 const start = SLUG_PY.indexOf("NAME_TO_SLUG = {");
 const block = SLUG_PY.slice(start, SLUG_PY.indexOf("}", start));
 const BACKEND = [...block.matchAll(/"([^"]+)":\s*"([a-z_]+)"/g)].map((m) => ({ name: m[1], slug: m[2] }));

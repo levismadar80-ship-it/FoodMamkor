@@ -13,24 +13,20 @@
  *           the suggestion is shown by name, not as a field.
  * History:  MEH-3478 (creation)
  */
+import { RowAction } from "@/components/ui/ActionButton";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
-import { Trash } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Select from "@/components/ui/Select";
-import IconButton from "@/components/ui/IconButton";
 import SHARED from "@/lib/server-constants.json";
 
 /** @typedef {{ id: string, name: string }} Product */
 /** @typedef {{ id: string|null, name: string, product_ids: string[] }} Suggested */
 /** @typedef {{ key: string, id: string|null, name: string, original: string }} DraftGroup */
-
-const ICON_BTN =
-  "inline-flex items-center justify-center w-11 h-11 rounded-sm text-fg-muted hover:text-text hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-primary";
 
 /**
  * @param {{
@@ -103,9 +99,7 @@ export default function ProductGroupSuggest({ basePath, products, onApply, t }) 
                   className="flex-1 min-w-0 min-h-touch"
                 />
               )}
-              <IconButton type="button" label={t("group_delete_aria", { name: g.name })} onClick={() => drop(g.key)} className={ICON_BTN}>
-                <Trash size={18} aria-hidden="true" />
-              </IconButton>
+              <RowAction action="delete" label={t("group_delete_aria", { name: g.name })} onClick={() => drop(g.key)} />
             </div>
             <ul className="divide-y divide-border border-y border-border">
               {inPreview.filter((p) => placed[p.id] === g.key).map((p) => (

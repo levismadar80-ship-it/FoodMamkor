@@ -45,6 +45,7 @@ import { CHANNEL_ICONS } from "@/lib/channel-icons";
 import { contactHref, getResolvedMethod } from "@/lib/contact-method";
 import { trackPrimaryCtaClick } from "@/lib/contact-tracking";
 import { storeOpenStatus } from "@/lib/store-open-status";
+import { isPickupPoint } from "./MapPickupPointPanel";
 import { useNow } from "@/lib/use-israel-today";
 import { humanTime } from "@/lib/time-format";
 import { useAuth } from "@/lib/auth-context";
@@ -122,7 +123,11 @@ export default function MapPickedCardExtras({ producer, location = null }) {
   const now = useNow();
   if (!producer) return null;
 
-  const status = storeOpenStatus(producer, now, location);
+  // Sapir 1/1/2027 (option A): at a pickup pin with pickup days the pickup
+  // summary's green line says when; «סגור · נפתח ביום שלישי ב-17:00» repeated
+  // the same hours. A stand with hours only keeps its open-now line.
+  const saysWhen = isPickupPoint(location) && (location.pickup_days || []).some(Boolean);
+  const status = saysWhen ? null : storeOpenStatus(producer, now, location);
   const statusText = statusLine(status, t, tc);
   const statusTone = STATUS_TONE[status?.kind ?? "closed"];
   const hasDeals = Boolean(producer.has_open_group_buy || producer.has_upcoming_event || producer.active_offer);

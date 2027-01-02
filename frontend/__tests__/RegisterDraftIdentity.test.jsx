@@ -217,7 +217,7 @@ describe("MEH-2915 · the draft stops carrying the person", () => {
     const here = path.dirname(fileURLToPath(import.meta.url));
     const src = readFileSync(
       // MEH-3294: EMPTY_FORM moved with the wizard constants.
-      path.join(here, "../app/[locale]/register/producer/registerProducerShared.js"),
+      path.join(here, "../lib/register-producer-shared.js"),
       "utf8",
     );
     const start = src.indexOf("const EMPTY_FORM = {");

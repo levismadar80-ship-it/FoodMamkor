@@ -22,7 +22,8 @@ vi.mock("@/i18n/navigation", () => ({
     <a href={typeof href === "string" ? href : "#"} {...rest}>{children}</a>
   ),
 }));
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()),
   InstagramLogo: () => <span />,
   FacebookLogo: () => <span />,
   TiktokLogo: () => <span />,
@@ -30,7 +31,7 @@ vi.mock("@phosphor-icons/react", () => ({
   ArrowRight: () => <span />,
   CaretDown: () => <span data-testid="caret" />,
 }));
-vi.mock("@/components/ButtonSpinner", () => ({ default: () => <span /> }));
+vi.mock("@/components/ui/ButtonSpinner", () => ({ default: () => <span /> }));
 // MEH-2554: Footer reads the signed-in user (the guest-only login link).
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }), useOptionalAuth: () => ({ user: null }) }));
 vi.mock("@/lib/api", () => ({

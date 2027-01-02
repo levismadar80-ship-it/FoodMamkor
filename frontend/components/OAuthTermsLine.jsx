@@ -3,6 +3,7 @@
 
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 /**
  * Module:   OAuthTermsLine
@@ -24,12 +25,12 @@ export function OAuthTermsLine({ termsKey, testId, className }) {
     <p data-testid={testId} className={className}>
       {t.rich(`auth.login.${termsKey}`, {
         tos: (chunks) => (
-          <Link href="/terms" target="_blank" className="text-primary underline">
+          <Link href="/terms" target="_blank" aria-describedby={NEW_WINDOW_ID} className="text-primary text-link">
             {chunks}
           </Link>
         ),
         privacy: (chunks) => (
-          <Link href="/privacy" target="_blank" className="text-primary underline">
+          <Link href="/privacy" target="_blank" aria-describedby={NEW_WINDOW_ID} className="text-primary text-link">
             {chunks}
           </Link>
         ),

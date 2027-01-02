@@ -106,7 +106,7 @@ function toneClasses() {
   expect(block, "TONES not found in CollectionNotice.jsx — the parse broke").toBeTruthy();
   const classes = [...block[1].matchAll(/"([^"]+)"/g)]
     .flatMap((m) => m[1].split(/\s+/))
-    .filter((c) => /^(text|bg|border)-/.test(c));
+    .filter((c) => /^(text|bg|border)-/.test(c) && c !== "text-link"); // a class of globals.css (TextLinkOwner)
   expect(classes.length, "parsed no colour classes from TONES").toBeGreaterThan(2);
   return [...new Set(classes)];
 }

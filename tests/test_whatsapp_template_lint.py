@@ -41,6 +41,8 @@ _CLASSES = {
 # Fields that fill a button or the map in the header, not the body (see each class's to_components).
 _BUTTON_ONLY_FIELDS = {
     "favorite_alert_he_v1": {"url_path"},
+    # MEH-4467: v1's link button plus the stop button's payload.
+    "favorite_alert_he_v2": {"url_path", "payload"},
     # MEH-4467: the quick-reply button's payload (the order id), not a body var.
     "product_order_tomorrow_v3": {"payload"},
     # MEH-4467: v4's two quick-reply buttons' payloads (arrive:/cant:).

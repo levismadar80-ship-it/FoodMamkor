@@ -163,13 +163,13 @@ test.describe("what a business prints is whole on the paper (MEH-4467)", () => {
       await openAsOwner(page, "/producer/dashboard/qr-card", name);
       const print = page.getByTestId("print-kit-print");
       await expect(print).toBeEnabled({ timeout: 20_000 });
-      const formats = await page.locator("[data-testid^=print-kit-format-]").evaluateAll((all) =>
-        all.map((el) => (el.getAttribute("data-testid") ?? "").replace("print-kit-format-", "")),
+      const formats = await page.getByTestId("print-kit-format").locator("[data-value]").evaluateAll((all) =>
+        all.map((el) => el.getAttribute("data-value") ?? ""),
       );
       expect(formats.length).toBeGreaterThan(3);
       for (const format of formats) {
         await page.emulateMedia({ media: "screen" });
-        await page.getByTestId(`print-kit-format-${format}`).click();
+        await page.getByTestId("print-kit-format").locator(`[data-value="${format}"]`).click();
         const layout = page.getByTestId(`print-kit-${format}`);
         await expect(layout.locator("svg").first()).toBeVisible();
         const words = await expectOnOneSheet(page, A4, `QR kit, ${format}`);

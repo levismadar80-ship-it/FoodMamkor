@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+site	עמודים אחרי כניסה: קישורים וכפתורים שנשמעים אותו דבר	access	2	passed	2026-12-31	04b67a8671	project-files:audits/found-91-recheck-3112/README.md		האחרון, פעולות נוספות ב-/admin/users, נקרא עכשיו עם שם השורה. נבדק בטסט, לא על המסך

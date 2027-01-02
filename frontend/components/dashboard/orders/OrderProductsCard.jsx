@@ -46,6 +46,7 @@ import { loadProductsOrdering, saveProductOrdering } from "@/lib/orderable-produ
 import { draftProductIds } from "@/lib/order-setup-draft";
 import { MAX_QTY_PER_ITEM } from "@/lib/order-cart-picks";
 import { showToast } from "@/lib/toast";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 
 /** MEH-4344: from this many products a search box sits above the list. */
 const SEARCH_FROM = 9;
@@ -175,11 +176,7 @@ function ProductRow({ product, onSaved, help = undefined, pending = false, onPen
       </div>
       <RestockWaiting count={product.restock_waiting ?? 0} />
       {/* MEH-4344: the less daily settings fold under «הגדרות». */}
-      <details className="group/settings" data-testid={`order-product-settings-${key}`}>
-        <summary className="flex items-center gap-1 cursor-pointer list-none min-h-touch text-sm text-primary focus-ring rounded-sm [&::-webkit-details-marker]:hidden">
-          {tMenu("settings")}
-          <CaretDown size={14} aria-hidden="true" className="transition-transform group-open/settings:rotate-180 motion-reduce:transition-none" />
-        </summary>
+      <DisclosureRow look="fields" testId={`order-product-settings-${key}`} label={tMenu("settings")}>
         <div className="space-y-1 ps-1">
           <SwitchLine
             id={`sold-out-${key}`}
@@ -199,7 +196,7 @@ function ProductRow({ product, onSaved, help = undefined, pending = false, onPen
               busy={Boolean(state.busy)} onChange={(on) => save({ ships: on })} />
           )}
         </div>
-      </details>
+      </DisclosureRow>
       {(state.error || error) && <InlineMessage tone="error">{state.error || error}</InlineMessage>}
     </li>
   );

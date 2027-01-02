@@ -8,7 +8,7 @@
  *           the row's ⋮ (Eventbrite and Airbnb keep the rarer moves behind the
  *           listing's overflow menu).
  * Does NOT: confirm or call the API — the page's handlers do (cancel and
- *           delete ask first, lib/use-ask-first.jsx).
+ *           delete ask first, components/ui/use-ask-first.jsx).
  * Related:  app/[locale]/producer/dashboard/events/page.js ·
  *           app/[locale]/producer/dashboard/experiences/page.js ·
  *           components/admin/AdminRowMenu.jsx (the ⋮, `touch` = 44px).

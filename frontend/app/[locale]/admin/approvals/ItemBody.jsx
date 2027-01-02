@@ -41,7 +41,7 @@ import { useApprovalWords } from "./words";
 
 const DAY_MS = 86_400_000;
 const CERT_MAX_DAYS = 400; // KASHRUT_EXPIRY_MAX_DAYS on the server
-const LINK = "tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current";
+const LINK = "tap-area text-primary text-link";
 /** @type {Intl.DateTimeFormatOptions} */
 const SENT_AT = { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" };
 

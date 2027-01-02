@@ -44,6 +44,7 @@ const GROUP_BUYS_PREVIEW = 2;
 // (MEH-3585 — the bag card uses it too); re-exported for the group-buy page.
 export { GroupBuyProgressMark, SEEDS_BESIDE_TEXT } from "@/components/ui/SeedProgressMark";
 import { GroupBuyProgressMark } from "@/components/ui/SeedProgressMark";
+import { distinctFrom } from "@/lib/distinct-text";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
@@ -93,7 +94,7 @@ function GroupBuyRow({ gb }) {
       trailing={<CaretLeft size={20} aria-hidden="true" className="text-primary shrink-0 mt-1 ltr:rotate-180" />}
       lines={
         <>
-          {gb.product_name && (
+          {distinctFrom(gb.product_name, gb.title) && (
             <p className="text-sm text-fg-muted" data-testid="group-buy-product-name" lang={hebrewLang(gb.product_name)}>{gb.product_name}</p>
           )}
           {/* MEH-3585: where / how the goods arrive — the first thing a member
@@ -194,7 +195,7 @@ export default function ProducerActivities({ producerId, events = [], experience
           data-testid="producer-events"
         >
           <SectionHeading size="content" className="mb-4">{t("events.heading")}</SectionHeading>
-          <div className="border-t border-border">
+          <div className="md:border-t border-border">
             {entries.slice(0, eventsFold.shown).map((entry) => (
               <EventEntryRow key={`${entry.accent}-${entry.id}`} entry={entry} freeLabel={t("events.free")} />
             ))}

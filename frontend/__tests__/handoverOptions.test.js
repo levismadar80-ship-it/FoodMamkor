@@ -101,6 +101,15 @@ describe("handoverOptions — delivery", () => {
     }
   });
 
+  it("nationwide, and the buyer's town is excluded: no delivery there, a row for the town or not", () => {
+    const shop = { offers_delivery: true, delivery_nationwide: true, delivery_excluded_cities: ["אילת"] };
+    const areas = [{ id: "a1", city: "אילת", delivery_days: ["שלישי"] }];
+    for (const delivery_areas of [[], areas]) {
+      expect(handoverOptions({ ...shop, delivery_areas }, { now: NOW, city: "אילת" })).toEqual([]);
+      expect(handoverOptions({ ...shop, delivery_areas }, { now: NOW, city: "חיפה" })).toHaveLength(1);
+    }
+  });
+
   it("nationwide with no areas: one generic delivery option", () => {
     const out = handoverOptions({ offers_delivery: true, delivery_nationwide: true }, { now: NOW });
     expect(out).toEqual([expect.objectContaining({ kind: "delivery", place: null })]);

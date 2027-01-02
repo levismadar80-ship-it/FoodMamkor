@@ -135,5 +135,5 @@ it("the edit page of a business that is gone says so in its title, with a way ba
   api.get.mockImplementation((url) => Promise.resolve({ data: url === "/admin/producers/p1" ? null : [] }));
   show(<EditProducer />);
   expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(A.producers.edit.not_found);
-  expect(screen.getByText(A.common.back)).toBeInTheDocument();
+  expect(screen.getByText(A.producers.list.back)).toBeInTheDocument();
 });

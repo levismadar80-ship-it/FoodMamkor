@@ -17,11 +17,9 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import Image from "next/image";
-import { optimizeCloudinary } from "@/lib/cloudinary";
-import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { sendCheckedImage, uploadErrorMessage } from "@/lib/image-upload";
+import PhotoField from "@/components/PhotoField";
 
 /**
  * @param {{ name: string, url: string, uploading: boolean,
@@ -48,24 +46,12 @@ export default function MenuRowPhoto({ name, url, uploading, onChange }) {
 
   return (
     <div data-testid="menu-row-photo">
-      <div className="flex items-center gap-3">
-        {url && (
-          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-sm border border-border">
-            <Image src={optimizeCloudinary(url, { width: 320 })} alt={name} fill className="object-cover" sizes="48px" />
-          </div>
-        )}
-        {/* MEH-2033: sr-only (not hidden) keeps the input in the tab order. */}
-        <label className="inline-flex min-h-touch cursor-pointer items-center rounded text-sm text-primary underline decoration-primary/35 decoration-[1.5px] underline-offset-[5px] hover:decoration-current focus-within:ring-2 focus-within:ring-primary">
-          {action}
-          <input type="file" accept="image/*" className="sr-only" aria-label={`${action}: ${name}`}
-            onChange={onPick} disabled={uploading} />
-        </label>
-        {url && !uploading && (
-          <Button type="button" variant="text" size="sm" onClick={() => onChange({ image_url: "" })}>
-            {t("form.image_remove")}
-          </Button>
-        )}
-      </div>
+      <PhotoField
+        url={url} alt={name} shape="row"
+        words={{ add: t("form.image_upload_cta"), replace: t("form.image_replace"), busy: t("form.image_uploading"), remove: t("form.image_remove") }}
+        onPick={onPick} onRemove={() => onChange({ image_url: "" })} busy={uploading}
+        aria-label={`${action}: ${name}`}
+      />
       {error && <InlineMessage size="xs" className="mt-1">{error}</InlineMessage>}
     </div>
   );

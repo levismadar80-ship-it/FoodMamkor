@@ -12,21 +12,22 @@
  *           this): paying in full sets it on the server.
  * Related:  OrderPaymentForm.jsx, lib/order-payments.js
  * History:  MEH-3962 (creation, 09/12/2026)
+ *           MEH-4467 (27/12/2026: a payment sent again after a lost answer is one)
  */
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Trash } from "@phosphor-icons/react";
 
-import Button from "@/components/ui/Button";
-import IconButton from "@/components/ui/IconButton";
+import { AddButton, RowAction } from "@/components/ui/ActionButton";
+
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
 import { canMarkPaid } from "@/lib/order-paid";
 import { addOrderPayment, deleteOrderPayment, leftAgorot, paidAgorot } from "@/lib/order-payments";
 import { dayLabel, israelDay, shekelsText, toPayAgorot } from "@/lib/product-orders";
+import { answerLost } from "@/lib/send-once";
 import { showToast } from "@/lib/toast";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import useIsraelToday from "@/lib/use-israel-today";
 
 import OrderPaymentForm from "./OrderPaymentForm";
@@ -70,15 +71,13 @@ function PaymentRow({ payment, busy, onDelete }) {
   return (
     <li className="flex items-center justify-between gap-2 text-sm" data-testid="order-payment-row">
       <span>{text}</span>
-      <IconButton
+      <RowAction
+        action="delete"
         label={t("delete")}
         busy={busy}
         onClick={() => ask({ title: tAsk("payment.title"), body: tAsk("payment.body", { payment: text }), confirm: t("delete"), run: onDelete })}
-        className="flex items-center justify-center w-11 h-11 rounded-full text-fg-muted"
         data-testid="order-payment-delete"
-      >
-        <Trash size={16} aria-hidden="true" />
-      </IconButton>
+      />
       {question}
     </li>
   );
@@ -90,21 +89,49 @@ function usePaymentCall(onChanged) {
   const tActions = useTranslations("dashboard.producer.orders.actions");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  /** @param {() => Promise<any>} call */
-  const run = async (call) => {
+  /** @param {() => Promise<any>} call @param {string} [lost] what to say when no answer came */
+  const run = async (call, lost) => {
     setBusy(true);
     setError("");
     try {
       onChanged(await call());
       return true;
     } catch (error_) {
-      setError(detailToMessage(/** @type {any} */ (error_)?.response?.data?.detail) || tActions("failed"));
+      const response = /** @type {any} */ (error_)?.response;
+      setError(detailToMessage(response?.data?.detail) || (lost && answerLost(response) ? lost : tActions("failed")));
       return false;
     } finally {
       setBusy(false);
     }
   };
   return { busy, error, run };
+}
+
+/**
+ * The key of each payment whose answer has not come. The same amount, method and
+ * day on the same order is the same payment, also after the card was closed,
+ * for as long as the order shows the same logged payments. Once it shows
+ * another one, the lost send was saved and the next is a payment of its own.
+ * A reload needs none: the order comes back with the payment if it was saved.
+ * @type {Map<string, string>}
+ */
+const unanswered = new Map();
+
+/** @param {string} orderId @param {any[]} logged */
+function paymentKeys(orderId, logged) {
+  /** @param {object} payment */
+  const textOf = (payment) => JSON.stringify([orderId, logged.map((one) => one.id), payment]);
+  return {
+    /** @param {object} payment */
+    keyOf: (payment) => {
+      const text = textOf(payment);
+      const key = unanswered.get(text) ?? crypto.randomUUID();
+      unanswered.set(text, key);
+      return key;
+    },
+    /** @param {object} payment */
+    settle: (payment) => unanswered.delete(textOf(payment)),
+  };
 }
 
 /** @param {{ order: any, onChanged: (order: any) => void }} props */
@@ -115,6 +142,7 @@ export default function OrderPayments({ order, onChanged }) {
   const [open, setOpen] = useState(false);
   const { busy, error, run } = usePaymentCall(onChanged);
   const logged = order.payments ?? [];
+  const { keyOf, settle } = paymentKeys(order.id, logged);
 
   return (
     <div className="space-y-2" data-testid="order-payments">
@@ -136,16 +164,18 @@ export default function OrderPayments({ order, onChanged }) {
           busy={busy}
           onCancel={() => setOpen(false)}
           onSave={async (payment) => {
-            if (!(await run(() => addOrderPayment(order.id, payment)))) return;
+            const sent = { ...payment, idempotency_key: keyOf(payment) };
+            if (!(await run(() => addOrderPayment(order.id, sent), t("no_answer")))) return;
+            settle(payment);
             setOpen(false);
             showToast.success(tSettings("saved"));
           }}
         />
       )}
       {!open && !order.paid_at && canMarkPaid(order) && (
-        <Button variant="text" size="sm" onClick={() => setOpen(true)} data-testid="order-payment-add">
+        <AddButton size="small" onClick={() => setOpen(true)} data-testid="order-payment-add">
           {t("add")}
-        </Button>
+        </AddButton>
       )}
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
     </div>

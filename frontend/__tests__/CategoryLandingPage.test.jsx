@@ -29,6 +29,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
+vi.mock("@/lib/rating-sort-source", () => ({ fetchRatingSortEnabled: async () => false }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ children }) => children }));
 vi.mock("@/components/landing/LandingListingPage", () => ({ default: () => null }));
 

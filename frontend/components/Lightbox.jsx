@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
+import { OVERLAY_CONTROL_CLS } from "@/components/ui/overlay-icon-button";
 import useBackCloses from "@/lib/use-back-closes";
 import { useFocusReturn } from "@/lib/use-focus-return";
 import usePhotoSwipe from "@/lib/use-photo-swipe";
@@ -30,30 +31,6 @@ import usePhotoSwipe from "@/lib/use-photo-swipe";
  * and reintroduce the bypass.
  */
 const LIGHTBOX_MAX_WIDTH = 1920;
-
-/**
- * MEH-1931: shared class string for the three overlay controls (close, prev,
- * next). One owner so the contrast fix cannot drift between them.
- *
- * All four ratios below are MEASURED from composited pixels by
- * qa-meh1931-lightbox-visibility.mjs [deleted probe, docs/media-archive.md], not computed by hand. An earlier
- * draft of this comment carried hand-arithmetic (1.17 / 7.3) that the
- * measurement contradicted; the probe is the source of truth.
- *
- *   bg-white/10 (prior)  -> rgb(38,38,37)    = 1.29:1  FAILS WCAG 1.4.11 (3:1)
- *   bg-white/40 (now)    -> rgb(110,110,110) = 3.84:1  passes on the fill
- *   ring-white/70 at 1px -> rgb(182,182,182) = 9.65:1  passes again on the border
- *   focus-visible        -> 1px white/70 becomes 2px opaque white
- *
- * Sizes (w-11/w-12 = 44/48px) are unchanged — the hit area was never the bug.
- * The focus row matters because the base ring is NEW: focus-visible now has to
- * distinguish itself from a ring rather than from nothing, so it is asserted
- * rather than assumed.
- */
-const OVERLAY_CONTROL_CLS =
-  "rounded-full bg-white/40 hover:bg-white/60 ring-1 ring-white/70 " +
-  "flex items-center justify-center text-white transition " +
-  "focus-visible:ring-2 focus-visible:ring-white/70";
 
 /**
  * Lightbox — full-screen image viewer opened from ImageGallery.

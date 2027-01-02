@@ -44,7 +44,7 @@ describe("/about/process: what is checked, by category", () => {
     }
   });
 
-  it("«דברו איתנו» under the table opens the contact page", () => {
+  it("«כתבו לנו» under the table opens the contact page", () => {
     render(<AboutProcessClient />);
     expect(screen.getByRole("link", { name: "contact us" })).toHaveAttribute("href", expect.stringMatching(/\/contact$/));
   });

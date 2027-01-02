@@ -59,3 +59,20 @@ export function pinIcon(html, { size, className, move }) {
  * @param {[number, number]} at @param {import("leaflet").MarkerOptions} options
  */
 export const placePin = (at, options) => L.marker(at, options);
+
+/**
+ * Leaflet gives a pin a tab stop and role="button" but opens it on a mouse
+ * click only. This adds the two keys a button answers to (ARIA button pattern).
+ * Space would scroll the page, and a held key would open the pin again and again.
+ * @param {import("leaflet").Evented} pin a marker, or a cluster group with its own event names
+ * @param {(event: any) => void} open
+ * @param {{ event?: string, keys?: string[] }} [options]
+ */
+export function openOnKeys(pin, open, { event = "keydown", keys = ["Enter", " "] } = {}) {
+  pin.on(event, (/** @type {any} */ e) => {
+    const key = e.originalEvent;
+    if (!key || !keys.includes(key.key)) return;
+    key.preventDefault();
+    if (!key.repeat) open(e);
+  });
+}

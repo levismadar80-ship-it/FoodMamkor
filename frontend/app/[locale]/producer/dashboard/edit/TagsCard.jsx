@@ -7,9 +7,10 @@ import { Warning } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
-import CardSaveButton from "./cards/CardSaveButton";
+import CardSaveButton from "@/components/dashboard/edit/cards/CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Heading from "@/components/ui/Heading";
+import PillChoice from "@/components/ui/PillChoice";
 import Checkbox from "@/components/ui/Checkbox";
 import DietaryScopeNotes from "@/components/DietaryScopeNotes";
 import { showsGrassFed } from "@/lib/dietary-scope-conflict";
@@ -35,30 +36,6 @@ import { useSeen } from "@/lib/use-seen";
  * History:  MEH-2729 (creation) — merges DietaryScopeCard (MEH-1508 ch2 Phase
  *           B) and GrassFedCard (MEH-1851 row 23), whose copy is reused as is.
  */
-
-// Module-level so it is not recreated each render (no radio remount/focus loss).
-function RadioGroup({ legend, name, value, options, onChange }) {
-  return (
-    <fieldset className="space-y-1.5">
-      <legend className="text-sm font-medium text-text">{legend}</legend>
-      <div className="flex flex-col gap-1.5">
-        {options.map(([v, label]) => (
-          <label key={v} className="flex items-center gap-1.5 text-sm cursor-pointer">
-            <input
-              type="radio"
-              name={name}
-              value={v}
-              checked={value === v}
-              onChange={() => onChange(v)}
-              className="w-4 h-4 accent-primary"
-            />
-            {label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
 
 /** How many declared tags are ON — drives the card's summary line. */
 export function activeTagCount(profile) {
@@ -143,8 +120,8 @@ export default function TagsCard({ profile, onSave, reportDirty = () => {} }) {
   // YES → all, NO → some. 'unknown' is the not-yet-answered state (MEH-1508
   // §6.2): neither radio is selected until the owner answers.
   const yesNo = [
-    ["all", tDiet("opt_yes")],
-    ["some", tDiet("opt_no")],
+    { value: "all", label: tDiet("opt_yes") },
+    { value: "some", label: tDiet("opt_no") },
   ];
 
   return (
@@ -154,31 +131,31 @@ export default function TagsCard({ profile, onSave, reportDirty = () => {} }) {
         <p className="text-xs text-fg-muted">{tDiet("helper")}</p>
         {/* MEH-1597: the payoff half — which surface the answers drive. */}
         <p className="text-xs text-fg-muted">{tDiet("scope_helper")}</p>
-        <RadioGroup
-          legend={tDiet("q_vegan")}
-          name="vegan_scope"
+        <PillChoice
+          label={tDiet("q_vegan")}
+          testId="vegan_scope"
           value={vegan}
           options={yesNo}
           onChange={edit(setVegan)}
         />
         {/* MEH-3982: what «טבעוני» means + a soft warning on an animal category. */}
         <DietaryScopeNotes axis="vegan" scope={vegan} categories={profile?.categories} />
-        <RadioGroup
-          legend={tDiet("q_vegetarian")}
-          name="vegetarian_scope"
+        <PillChoice
+          label={tDiet("q_vegetarian")}
+          testId="vegetarian_scope"
           value={vegetarian}
           options={yesNo}
           onChange={edit(setVegetarian)}
         />
         <DietaryScopeNotes axis="vegetarian" scope={vegetarian} categories={profile?.categories} />
-        <RadioGroup
-          legend={tDiet("q_gluten")}
-          name="gluten_free_facility"
+        <PillChoice
+          label={tDiet("q_gluten")}
+          testId="gluten_free_facility"
           value={gluten}
           options={[
-            ["dedicated", tDiet("gluten_dedicated")],
-            ["shared", tDiet("gluten_shared")],
-            ["unknown", tDiet("opt_unknown")],
+            { value: "dedicated", label: tDiet("gluten_dedicated") },
+            { value: "shared", label: tDiet("gluten_shared") },
+            { value: "unknown", label: tDiet("opt_unknown") },
           ]}
           onChange={edit(setGluten)}
         />

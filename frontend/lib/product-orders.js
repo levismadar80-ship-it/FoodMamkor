@@ -39,6 +39,7 @@ import { sumDigits } from "@/lib/utils";
 import { withSeen } from "@/lib/use-seen";
 import { languageOf } from "@/i18n/languages";
 import SHARED from "@/lib/server-constants.json";
+import { ORDER_ACCEPTED_STATUSES, ORDER_CALLED_OFF_STATUSES } from "@/lib/server-lists";
 
 export { israelDay, weighedAmount };
 
@@ -112,7 +113,7 @@ export function groupOrders(orders, now = new Date()) {
 export function pastDueOrders(orders, now = new Date()) {
   return (orders ?? []).filter(
     (order) =>
-      ["confirmed", "ready"].includes(order.status) && order.fulfilment !== "shipping" && new Date(handoverOf(order).end) <= now,
+      ORDER_ACCEPTED_STATUSES.includes(order.status) && order.fulfilment !== "shipping" && new Date(handoverOf(order).end) <= now,
   );
 }
 
@@ -173,7 +174,7 @@ export function toPayAgorot(order) {
   return goods + (order.delivery_fee_agorot ?? 0);
 }
 
-const NO_DEAL = new Set(["declined", "cancelled", "expired"]);
+const NO_DEAL = new Set(ORDER_CALLED_OFF_STATUSES);
 
 /** The order fell through with nothing paid, so no amount is shown (MEH-4467). */
 export function nothingOwed(order) {
@@ -409,7 +410,7 @@ export async function loadOrdersBetween(from, to) {
  * still ahead (MEH-4467).
  */
 export async function loadAcceptedOrders() {
-  const lists = await Promise.all(["confirmed", "ready"].map((status) => allOf(status)));
+  const lists = await Promise.all(ORDER_ACCEPTED_STATUSES.map((status) => allOf(status)));
   return lists.flat();
 }
 

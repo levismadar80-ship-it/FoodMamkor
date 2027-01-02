@@ -96,7 +96,7 @@ export default function AdminReviewChecklist({
               <Pressable
                 type="button"
                 onClick={onReloadItems}
-                className="underline"
+                className="text-link"
               >
                 {t("retry")}
               </Pressable>

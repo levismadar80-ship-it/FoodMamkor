@@ -9,6 +9,7 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 // chrome on every page and links a dozen static pages; on a short page (or
 // once scrolled into view) each would be prefetched IN FULL. See Header.jsx.
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { useState, useEffect } from "react";
 import { InstagramLogo, FacebookLogo, TiktokLogo, YoutubeLogo, CaretDown } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
@@ -29,7 +30,6 @@ import { useHubNavGate } from "@/lib/use-hub-nav-gate";
 import { useAuth } from "@/lib/auth-context";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import { openCookieSettings } from "@/lib/cookie-consent";
-import ShareSiteActions from "@/components/ShareSiteActions";
 import Seed from "@/components/brand/Seed";
 import { useSeedRainTaps } from "@/components/brand/SeedRain";
 import { SEEDS_DARK } from "@/lib/brand-seeds";
@@ -42,6 +42,11 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import FieldAction from "@/components/ui/FieldAction";
 import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";
+import { contactPageHref } from "@/lib/contact-topics";
+import { optionalChunk } from "@/lib/optional-chunk";
+
+// Shown only after a sign-up to the newsletter, so it loads then (first-load budget, spec 60).
+const ShareSiteActions = dynamic(optionalChunk(() => import("@/components/ShareSiteActions"), "ShareSiteActions"), { ssr: false });
 
 // MEH-2109: the icon for each footer profile in lib/brand-profiles FOOTER_PROFILES.
 const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok: TiktokLogo, youtube: YoutubeLogo };
@@ -316,6 +321,7 @@ export default function Footer({ year }) {
                     <ExternalLink
                       href={href}
                       newTab
+                      hint={false} // the label says it
                       className="inline-flex size-touch items-center justify-center text-green-100 hover:text-white transition"
                     >
                       <Icon size={20} aria-hidden="true" />
@@ -468,7 +474,7 @@ export default function Footer({ year }) {
               {status === "success" && (
                 <div className="mt-4 rounded-lg border border-background/15 bg-background/5 p-4" data-testid="newsletter-share">
                   <p className="text-sm font-semibold text-background">{t("share_page.h1")}</p>
-                  <ShareSiteActions layout="compact" tone="dark" className="mt-3" />
+                  <ShareSiteActions layout="compact" className="mt-3" />
                 </div>
               )}
             </div>
@@ -520,13 +526,13 @@ export default function Footer({ year }) {
               // MEH-867: IL IS 5568 — accessibility statement must be reachable
               // from the global footer.
               { href: "/accessibility", label: t("nav.footer.accessibility") },
-              // The help page, next to «צרו קשר»: a question often has an
+              // The help page, next to «כתבו לנו»: a question often has an
               // answer there already (Sapir 23/12/2026, Refs MEH-4467).
               { href: "/help", label: t("nav.footer.help") },
-              // MEH-1312: "צרו קשר" — Sapir-approved ADR-024 exception (18/07),
+              // MEH-1312 (Sapir 18/07; «כתבו לנו» since 01/01/2027, MEH-4821):
               // contact is a top-3 expected footer utility link. MEH-2832: the
               // target is /contact, the site's one contact form (was /about#contact).
-              { href: "/contact", label: t("nav.footer.contact") },
+              { href: contactPageHref(), label: t("nav.footer.contact") },
             ].map((link) => (
               <li key={link.href}>
                 {/* MEH-1103: 11px → 13px (DESIGN.md interactive floor is 14px

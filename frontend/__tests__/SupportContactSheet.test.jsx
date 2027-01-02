@@ -27,7 +27,6 @@ const { openAssistant } = vi.hoisted(() => ({ openAssistant: vi.fn() }));
 vi.mock("@/lib/owner-page-updated", async (orig) => ({ ...(await orig()), openOwnerAssistant: openAssistant }));
 
 import SupportContactSheet from "@/components/SupportContactSheet";
-import OwnerWelcomeCard from "@/components/producer/OwnerWelcomeCard";
 import ContactClient from "@/app/[locale]/contact/ContactClient";
 
 const wrap = (ui) => render(<NextIntlClientProvider locale="he" messages={he}>{ui}</NextIntlClientProvider>);
@@ -59,7 +58,7 @@ describe("SupportContactSheet (MEH-3720)", () => {
   it("«סגרו» calls onClose", () => {
     const onClose = vi.fn();
     wrap(<SupportContactSheet onClose={onClose} />);
-    fireEvent.click(screen.getByRole("button", { name: "סגרו" }));
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
     expect(onClose).toHaveBeenCalledOnce();
   });
 
@@ -68,17 +67,6 @@ describe("SupportContactSheet (MEH-3720)", () => {
     wrap(<SupportContactSheet onClose={onClose} />);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(onClose).toHaveBeenCalledOnce();
-  });
-});
-
-describe("OwnerWelcomeCard question line (MEH-3720)", () => {
-  it("opens the support sheet instead of linking straight to wa.me", () => {
-    const onSupport = vi.fn();
-    wrap(<OwnerWelcomeCard onClose={() => {}} onSupport={onSupport} />);
-    const line = screen.getByTestId("owner-welcome-support");
-    expect(line.tagName).toBe("BUTTON");
-    fireEvent.click(line);
-    expect(onSupport).toHaveBeenCalledOnce();
   });
 });
 

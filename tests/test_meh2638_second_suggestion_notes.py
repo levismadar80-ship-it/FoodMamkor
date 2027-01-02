@@ -14,7 +14,7 @@ History:  MEH-2638 follow-up (creation, 09/12/2026).
 from datetime import date, datetime, time, timedelta, timezone
 
 from app.models.models import OutreachLead
-from app.routers.business_suggestions import SECOND_SUGGESTION_PREFIX
+from app.services.suggestion_prefix import SECOND_SUGGESTION_PREFIX
 from app.services.retention_purge import run_purge
 from app.utils.clock import ISRAEL_TZ
 

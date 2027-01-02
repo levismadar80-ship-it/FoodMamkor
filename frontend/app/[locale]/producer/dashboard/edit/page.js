@@ -50,16 +50,13 @@ import CityName from "@/components/i18n/CityName";
 import { BADGE_CONFIG } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { CHANNEL_ICONS } from "@/lib/channel-icons"; // MEH-1158: header previews
-// ArrowRight — the "back to all sections" arrow, as in ui/BackLink: it points
-// back in Hebrew, and ltr:rotate-180 turns it for English.
 // (X dropped — unused since MEH-1157 moved BioPanelCard to cards.jsx.
 //  MapPin dropped MEH-2058 — its only use was the deleted "location" header preview.)
-import {
-  Warning,
-  ArrowRight,
-} from "@phosphor-icons/react";
+import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { hasWorkshops } from "@/lib/submission-gate"; // MEH-4467
+import { infoRowsOf } from "@/app/[locale]/producer/[id]/lib/info-rows";
+import useIsraelToday from "@/lib/use-israel-today";
 import { useAuth } from "@/lib/auth-context";
 import EditAccordionCard, {
   EditAccordionKindContext,
@@ -72,7 +69,7 @@ import Heading from "@/components/ui/Heading";
 import ProductsSection from "@/components/ProductsSection";
 import PageFillPanel from "@/components/PageFillPanel"; // MEH-3483
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
-import LocationsEditor from "./LocationsEditor";
+import LocationsEditor from "@/components/dashboard/edit/LocationsEditor";
 import GoogleProfileHubTile from "@/components/dashboard/google-profile/GoogleProfileHubTile";
 import { DescriptionCard, OwnerStoryCard, CategoriesCard, ImagesCard, LogoCard, VideoCard, PricingCard, DeliveryCard, LicenseCard, KashrutCard, SupervisorCard, CertBadgesCard, BusinessNameCard, ViewOnPageLink } from "./cards";
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
@@ -87,7 +84,7 @@ import ReservistOwnedCard from "./ReservistOwnedCard";
 import HoursCard from "./HoursCard";
 // MEH-2264: per-date overrides above the weekly window (own file, same reason).
 // MEH-3035 chunk 2: «איך משלמים לעסק?» (producers.payment_info).
-import PaymentInfoEditor from "./PaymentInfoEditor";
+import PaymentInfoEditor from "@/components/dashboard/edit/PaymentInfoEditor";
 import { paymentAnswer } from "@/lib/payment-info";
 import { upcomingSpecialCount } from "@/lib/special-hours";
 import { hasLiveKashrutBadge, kashrutLapsed } from "@/lib/kashrut-lapsed"; // MEH-2572
@@ -112,6 +109,7 @@ import { CustomQuestionsCard } from "./cards/CustomQuestionsCard";
 import { FaqCard } from "./cards/FaqCard"; // MEH-3506
 import { autoOpenKeyFor } from "@/lib/edit-auto-open"; // MEH-3762
 import { ContactChannelsCard, METHOD_FIELD } from "./cards/ContactChannelsCard";
+import BackLink from "@/components/ui/BackLink";
 import Pressable from "@/components/ui/Pressable";
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import useTextOffers from "@/hooks/useTextOffers"; // MEH-2572
@@ -233,6 +231,7 @@ function EditPageInner() {
   const tName = useTranslations("dashboard.producer.name_change");
   const tProducts = useTranslations("settings.products");
   const tLoc = useTranslations("settings.locations");
+  const today = useIsraelToday();
   const tStands = useTranslations("market_stands"); // MEH-4423
   const { user, loading: authLoading } = useAuth();
   const [profile, setProfile] = useState(null);
@@ -492,6 +491,8 @@ function EditPageInner() {
   // MEH-2937: the live list from LocationsEditor, else the mount-time profile.
   const currentLocations = liveLocations ?? profile.locations ?? [];
   const locationCount = currentLocations.length;
+  // The page's own gate: a link to a part the page does not draw leads nowhere.
+  const onPage = new Set(infoRowsOf({ ...profile, locations: currentLocations }, today).map((row) => row.id));
   const nextStepKey =
     (profile.images?.length ?? 0) === 0
       ? "images"
@@ -694,15 +695,7 @@ function EditPageInner() {
   // mounted, so returning to the hub never risks unsaved work. Reused across
   // every group wrapper.
   const backLink = (
-    <Pressable
-      type="button"
-      onClick={backToHub}
-      data-testid="hub-back"
-      className="inline-flex items-center gap-1.5 min-h-touch text-sm font-medium text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
-    >
-      <ArrowRight size={16} aria-hidden="true" className="ltr:rotate-180" />
-      {tAcc("hub_back")}
-    </Pressable>
+    <BackLink onClick={backToHub} data-testid="hub-back" label={tAcc("hub_back")} />
   );
   // Which section is open, under the way back: the title was on the hub only, so
   // an open section had no heading at all (MEH-4467).
@@ -744,7 +737,7 @@ function EditPageInner() {
                   tapArea
                   onClick={() => jumpToCard(key)}
                   data-testid={`unsaved-jump-${key}`}
-                  className="underline underline-offset-2 font-medium hover:text-primary transition-colors"
+                  className="text-link font-medium hover:text-primary transition-colors"
                 >
                   {DIRTY_CARD_NAMES[key]}
                 </Pressable>
@@ -971,7 +964,7 @@ function EditPageInner() {
         >
           {/* MEH-1306: back-link to the public products section — lives in the
               expanded body (the header is a <button>; no nested interactives). */}
-          <ViewOnPageLink producerId={profile.id} status={profile.status} anchor="section-products" />
+          <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-products" />
           {/* MEH-2094: the top-product choice lives in the product row now.
               Same onSave patch shape every other card here uses, so the
               pricing completeness check (:627) and the accordion summary
@@ -1011,6 +1004,8 @@ function EditPageInner() {
           open={openKey === "pricing"}
           onToggle={() => toggleKey("pricing")}
         >
+          {/* MEH-4467: the page has no such part while it is empty, so there is nothing to look at. */}
+          {(profile.top_product_name || profile.price_range || productsForMarker > 0) ? <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-products" testId="view-on-page-pricing" /> : null}
           <PricingCard
             profile={profile}
             onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
@@ -1019,7 +1014,7 @@ function EditPageInner() {
         </EditAccordionCard>
 
         {/* MEH-3785: «הטבה» moved to its own page, /producer/dashboard/offer,
-            reached from «כלים» › «להציע ללקוחות» (Shopify keeps discounts apart
+            reached from «כלים» › «מבצעים והטבות» (Shopify keeps discounts apart
             from products). */}
 
 
@@ -1057,9 +1052,9 @@ function EditPageInner() {
           {t("badge_request.prompt")}{" "}
           <Link
             href="/contact?topic=business"
-            className="inline-flex items-center min-h-touch font-medium text-primary underline underline-offset-2"
+            className="inline-flex items-center min-h-touch font-medium text-primary text-link"
           >
-            {t("badge_request.link")}
+            {t("help_row.cta")}
           </Link>
         </p>
       </div>
@@ -1095,6 +1090,7 @@ function EditPageInner() {
           open={openKey === "locations"}
           onToggle={() => toggleKey("locations")}
         >
+          {onPage.has("section-location") ? <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-location" testId="view-on-page-locations" /> : null}
           <LocationsEditor onLocationsChange={setLiveLocations} onReadFailed={setLocationsFailed} hoursElsewhere refreshKey={locationsRefresh} daysFromOrders={Boolean(profile?.takes_site_orders)} />
         </EditAccordionCard>
 
@@ -1121,6 +1117,7 @@ function EditPageInner() {
           open={openKey === "delivery"}
           onToggle={() => toggleKey("delivery")}
         >
+          {onPage.has("section-delivery") ? <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-delivery" testId="view-on-page-delivery" /> : null}
           <DeliveryCard
             profile={profile}
             catalog={catalogDelivery}

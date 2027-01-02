@@ -7,8 +7,9 @@ import { useScroll, useMotionValueEvent } from "framer-motion";
 
 /**
  * Module:   useHideOnScrollDown
- * Purpose:  The phone category rail of /producers leaves on a scroll down and
- *           comes back on a scroll up (Sapir 15/12, «נעלמת למטה, חוזרת
+ * Status:   Nothing uses it since 31/12/2026, when Sapir asked for the rail to stay pinned.
+ * Purpose:  The phone category rail of /producers left on a scroll down and
+ *           came back on a scroll up (Sapir 15/12, «נעלמת למטה, חוזרת
  *           למעלה»; Smashing Magazine «Designing Sticky Menus», 2023: reveal on
  *           scroll-up). Returns `hidden`; the caller moves the rail with a
  *           transform only, so nothing below it shifts (rule: layout chrome

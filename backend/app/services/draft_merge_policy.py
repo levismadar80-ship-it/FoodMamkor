@@ -289,9 +289,14 @@ REPLACE_TABLES = frozenset(
         # by her business and her pickup points, like her orders.
         "product_order_slot_alerts",
         "producer_customer_notes",
+        # MEH-4821: what she marked as ready today, keyed by her orders' lines.
+        "prep_done_marks",
         "producer_reviews",
         "favorites",
         "favorite_alerts",
+        # MEH-4467: an alert that waits for a customer's next free morning, one
+        # per customer and business in a unique constraint, like her favorites.
+        "waiting_alerts",
         # Refs MEH-4069: buyers' carts at her business, one per buyer in a
         # unique constraint, like favorites; the picks name her products,
         # which move to the draft.

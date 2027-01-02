@@ -21,7 +21,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import VideoLine from "@/components/VideoLine";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";

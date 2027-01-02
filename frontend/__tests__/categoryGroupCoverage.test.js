@@ -3,7 +3,7 @@
 // eggs, soaps… had no chip. Shown red against the 4-group CATEGORY_CHIPS.
 //
 // The canonical list is read from the REAL backend table
-// (backend/app/services/category_slug.py NAME_TO_SLUG), never a copy.
+// (backend/app/utils/hebrew_slug.py NAME_TO_SLUG), never a copy.
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -11,7 +11,7 @@ import { CATEGORY_CHIPS, resolveCategoryIds, withResolvedIcons } from "@/lib/map
 import { resolveCategoryGlyph } from "@/lib/category-registry";
 
 const SRC = fs.readFileSync(
-  path.resolve(__dirname, "../../backend/app/services/category_slug.py"),
+  path.resolve(__dirname, "../../backend/app/utils/hebrew_slug.py"),
   "utf8",
 );
 const block = SRC.slice(SRC.indexOf("NAME_TO_SLUG = {"), SRC.indexOf("}", SRC.indexOf("NAME_TO_SLUG = {")));

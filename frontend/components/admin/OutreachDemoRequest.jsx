@@ -23,9 +23,9 @@ import { showToast } from "@/lib/toast";
 import { getWhatsAppHref, normalizePhone } from "@/lib/utils";
 import Button from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
+import { OUTREACH_OPEN_STATUSES } from "@/lib/server-lists";
 
 export const SELF_REQUEST_SOURCE = "self_request";
-const OPEN_STATUSES = ["new", "contacted", "replied"];
 
 const URL_LINE = /^https?:\/\/\S+$/;
 // A line of its own that a finger has to hit: 44 px on a phone, 32 on a computer.
@@ -118,7 +118,7 @@ async function openWhatsAppWithLink({ phone, draftId, t }) {
  */
 export function DemoDraftCell({ lead, t, onSent }) {
   const [pending, setPending] = useState(false);
-  if (!OPEN_STATUSES.includes(lead.status)) return null;
+  if (!OUTREACH_OPEN_STATUSES.includes(lead.status)) return null;
   const draft = lead.matching_draft;
   if (!draft) {
     if (lead.source !== SELF_REQUEST_SOURCE) return null;

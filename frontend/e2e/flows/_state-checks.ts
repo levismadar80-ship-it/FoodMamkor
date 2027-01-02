@@ -201,6 +201,13 @@ function windowAtBigText(read: (scope: Element) => Reading): string[] {
   const still = document.createElement("style");
   still.textContent = "*,*::before,*::after{transition:none!important}";
   document.head.append(still);
+  // An explanation bubble on the page behind moves itself back onto the screen
+  // when the text grows (lib/use-inside-screen.js), one frame after this read:
+  // it made the page 510px wide, and the window was measured against that.
+  // Out of the page's width for the read; a bubble inside a window stays in it.
+  const behind = Array.from(document.querySelectorAll<HTMLElement>("[role=tooltip]")).filter((b) => !windows.some((d) => d.contains(b)));
+  const positions = behind.map((b) => b.style.position);
+  for (const b of behind) b.style.position = "fixed";
   root.style.fontSize = "200%";
   try {
     for (const d of windows) {
@@ -226,6 +233,7 @@ function windowAtBigText(read: (scope: Element) => Reading): string[] {
     }
   } finally {
     root.style.fontSize = before;
+    behind.forEach((b, i) => { b.style.position = positions[i] ?? ""; });
     still.remove();
     if (window.scrollX !== x || window.scrollY !== y) window.scrollTo({ left: x, top: y, behavior: "instant" });
   }

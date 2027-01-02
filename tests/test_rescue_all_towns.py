@@ -6,6 +6,7 @@ still means only those towns. Only the explicit "*" means all of them.
 
 from app.config import settings
 from app.routers import chat
+from app.services import chat_shared
 from app.services import rescue_reads
 from app.services.offer_supply import rescue_today_query
 from tests.conftest import auth_header
@@ -71,7 +72,7 @@ def test_star_reaches_the_map_supply(db, shop, monkeypatch, rescue_on):  # noqa:
 def test_chat_says_every_town_and_never_prints_the_star(monkeypatch):
     monkeypatch.setattr(settings, "rescue_bags_enabled", True, raising=False)
     monkeypatch.setattr(settings, "rescue_bags_cities", "*", raising=False)
-    prompt = chat._base_system_prompt()
+    prompt = chat_shared._base_system_prompt()
     assert "הם פועלים בכל הארץ." in prompt
     assert "*." not in prompt and ": *" not in prompt
 

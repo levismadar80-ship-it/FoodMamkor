@@ -39,10 +39,10 @@ vi.mock("next-intl", () => {
     "admin.content.categories.name_placeholder": "שם קטגוריה",
     "admin.content.categories.add": "+ הוסף",
     "admin.content.categories.empty": "אין נתונים להצגה",
-    "admin.content.categories.save": "שמרו",
-    "admin.users.actions.delete": "מחקו",
+    "admin.content.categories.save": "שמירה",
+    "admin.users.actions.delete": "מחיקה",
     "admin.content.categories.producer_count": "{count} בתי עסק",
-    "admin.content.categories.save_error": "שמירת הקטגוריה נכשלה. נסו שוב.",
+    "admin.content.categories.save_error": "לא הצלחנו לשמור את הקטגוריה. נסו שוב.",
     "admin.common.cancel": "ביטול",
   };
   const resolve = (fullKey, values) => {
@@ -68,7 +68,7 @@ const renameTo = async (newName) => {
   fireEvent.click(await screen.findByTestId("category-edit-7"));
   const input = screen.getByDisplayValue("חלב וגבינות");
   fireEvent.change(input, { target: { value: newName } });
-  fireEvent.click(screen.getByText("שמרו"));
+  fireEvent.click(screen.getByText("שמירה"));
 };
 
 describe("AdminContentPage — category rename error surfacing (MEH-1589)", () => {
@@ -97,7 +97,7 @@ describe("AdminContentPage — category rename error surfacing (MEH-1589)", () =
     apiMock.put.mockImplementationOnce(reject422({ code: "x" }));
     await renameTo("שם אחר");
     await waitFor(() =>
-      expect(toastMock.error).toHaveBeenCalledWith("שמירת הקטגוריה נכשלה. נסו שוב."),
+      expect(toastMock.error).toHaveBeenCalledWith("לא הצלחנו לשמור את הקטגוריה. נסו שוב."),
     );
   });
 
@@ -118,8 +118,8 @@ describe("AdminContentPage — category rename error surfacing (MEH-1589)", () =
     apiMock.get.mockImplementationOnce(() =>
       Promise.resolve({ data: [{ id: 7, name: "קטגוריה קיימת", emoji: null, producer_count: 3 }] }),
     );
-    screen.getByText("שמרו").focus();
-    fireEvent.click(screen.getByText("שמרו"));
+    screen.getByText("שמירה").focus();
+    fireEvent.click(screen.getByText("שמירה"));
     expect(await screen.findByTestId("category-edit-7")).toHaveFocus();
     expect(screen.queryByDisplayValue("קטגוריה קיימת")).toBeNull();
   });

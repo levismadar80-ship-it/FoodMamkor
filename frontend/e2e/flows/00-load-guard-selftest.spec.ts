@@ -1,5 +1,6 @@
 import { test, expect } from "./_cloudinary-stub";
 import { installLoadGuard, loadGuardFailures, apiErrorSource, CONSOLE_ALLOW, CLS_LIMIT, KNOWN_CLS, type LoadGuardState } from "./_load-guard";
+import { resizeLoopLines } from "./_resize-loop";
 
 /**
  * MEH-3809 self-test for the load guard (testing.md «A classifier ships a
@@ -352,6 +353,23 @@ test.describe("load guard self-test (MEH-3809)", () => {
     expect(by("/api/cities")).toContain("no backend header came back");
     expect(by("/api/auth/me")).toBe("the backend (x-request-id abc123)");
     expect(apiErrorSource({ "x-railway-request-id": "r1" })).toBe("the backend (x-railway-request-id r1)");
+  });
+
+  test("a ResizeObserver loop names the element that was left out, and observers still get their sizes", async ({ page }) => {
+    // The inner box is told its size, and its answer resizes the outer one, which the browser cannot report in the same frame.
+    await servePage(`<div id="outer" style="width:200px"><div id="inner" style="height:20px"></div></div>
+      <script>
+        window.told = [];
+        new ResizeObserver((e) => window.told.push(Math.round(e[0].contentRect.width))).observe(document.getElementById("outer"));
+        const inner = new ResizeObserver(() => { document.getElementById("outer").style.width = "300px"; });
+        setTimeout(() => inner.observe(document.getElementById("inner")), 100);
+      </script>`)({ page });
+    const state = await installLoadGuard(page);
+    await page.goto(SELFTEST);
+    await expect.poll(() => (state.resizeLoops ?? []).length).toBeGreaterThan(0);
+    expect(resizeLoopLines(state.resizeLoops)).toContain("not delivered div#outer 200x20 → 300x20");
+    expect(resizeLoopLines(state.resizeLoops)).toContain("div#inner 200x20");
+    await expect.poll(() => page.evaluate(() => (window as unknown as { told: number[] }).told), { message: "control: the page's own observer was called as usual" }).toEqual([200, 300]);
   });
 
   test("on Chromium, a probe that never reported fails instead of reading green", () => {

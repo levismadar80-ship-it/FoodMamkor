@@ -366,6 +366,22 @@ describe("HomeHolidayShelf — fetches only near the viewport", () => {
     expect(shelf()).not.toBeNull();
   });
 
+  it("a page seeded with one holiday loads the next one's businesses when the holiday changes", async () => {
+    const seed = { key: "sukkot", asOf: "2026-10-05T09:00:00.000Z", rows: many(3), href: "/producers?category=7", categoryCount: 3 };
+    let releaseMode;
+    const mode = new Promise((res) => { releaseMode = res; });
+    await mount({ rows: many(3), holiday: SUKKOT, mode, props: { seed } });
+    expect(shelf(), "control: the seeded shelf is on the page").not.toBeNull();
+    getActiveHoliday.mockImplementation((key) => (key === "chanuka" ? CHANUKA : SUKKOT));
+    await act(async () => { releaseMode({ data: { enabled: true, key: "chanuka" } }); });
+    expect(producersCalls(), "no request before the shelf is near").toHaveLength(0);
+    expect(observers.at(-1)?.els).toEqual([screen.getByTestId("home-holiday-shelf-sentinel")]);
+    await act(async () => { observers.at(-1).fire(); });
+    await settle();
+    expect(categoryCalls().at(-1)[1].params.category).toBe(19);
+    expect(shelf()).not.toBeNull();
+  });
+
   it("no holiday → no observer at all", async () => {
     await mount({ rows: many(3), holiday: null });
     expect(observers).toHaveLength(0);

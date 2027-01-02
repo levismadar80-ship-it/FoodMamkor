@@ -45,6 +45,7 @@ vi.mock("@/lib/api", () => ({
 }));
 
 const C = he.claim;
+const CONTACT = he.nav.footer.contact;
 const R = he.auth.register.producer;
 const TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJwLTEifQ.sig";
 const PREVIEW = {
@@ -139,7 +140,7 @@ describe("states from the preview", () => {
     wrap(<ClaimClient />);
     const box = await screen.findByTestId("claim-claimed");
     expect(box).toHaveTextContent(C.claimed.title);
-    expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual([C.claimed.login, C.claimed.contact]);
+    expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual([C.claimed.login, CONTACT]);
   });
 
   it("409 for a signed-in visitor hides the sign-in link", async () => {
@@ -161,7 +162,7 @@ describe("states from the preview", () => {
     wrap(<ClaimClient />);
     await screen.findByTestId("claim-claimed");
     const links = screen.getAllByRole("link");
-    expect(links.map((a) => a.textContent)).toEqual([C.has_business.dashboard, C.claimed.contact]);
+    expect(links.map((a) => a.textContent)).toEqual([C.has_business.dashboard, CONTACT]);
     expect(links[0]).toHaveAttribute("href", expect.stringContaining("/producer/dashboard"));
   });
 
@@ -170,7 +171,7 @@ describe("states from the preview", () => {
     api.post.mockRejectedValue(httpError(409, "x"));
     wrap(<ClaimClient />);
     await screen.findByTestId("claim-claimed");
-    expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual([C.claimed.contact]);
+    expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual([CONTACT]);
   });
 
   it.each([

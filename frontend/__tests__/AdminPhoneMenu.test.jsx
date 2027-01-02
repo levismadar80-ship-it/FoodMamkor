@@ -63,6 +63,14 @@ describe("admin phone menu", () => {
     expect(hrefs()).toEqual(["/admin", "/admin/producers", "/admin/reports", ...MORE_HREFS]);
   });
 
+  it("open: the rows' words start under the title, their padding is pulled out of the list", async () => {
+    await renderAt("/admin", ZERO);
+    await open();
+    const list = screen.getByTestId("admin-menu").querySelector("nav");
+    expect(list).toHaveClass("-mx-3");
+    expect(list.querySelector("a")).toHaveClass("px-3");
+  });
+
   it("open, every queue with items: all of them are listed", async () => {
     await renderAt("/admin", Object.fromEntries(QUEUES.map((q) => [q.stat, 3])));
     await open();

@@ -14,7 +14,7 @@
  */
 import { useLocale, useTranslations } from "next-intl";
 
-import { getVacationReturnDate } from "@/app/[locale]/producer/[id]/lib/producer-format";
+import { getVacationReturnDate } from "@/lib/producer-format";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { isOnVacation } from "@/lib/availability";
 

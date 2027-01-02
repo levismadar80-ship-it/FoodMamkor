@@ -18,10 +18,7 @@ from app.api_errors import api_error_detail
 from app.auth import require_producer
 from app.models import User
 from app.rate_limit import limiter
-from app.routers.product_describe import (  # REUSES: per-business daily key
-    DAILY_CAP,
-    _business_key,
-)
+from app.services.ai_helper_limits import DAILY_CAP, _business_key
 from app.schemas.writing_help import WritingHelpIn, WritingHelpOut
 from app.services import writing_helper
 

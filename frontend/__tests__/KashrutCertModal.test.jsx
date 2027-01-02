@@ -20,6 +20,7 @@ vi.mock("next-intl", () => ({
       "cert.dialog_label": "תעודת כשרות",
       "cert.close": "סגירה",
       "cert.image_alt": "צילום תעודת הכשרות",
+      "cert.source": "צילום התעודה הגיע מבית העסק",
       "cert.verified_by": "צוות מהמקור בדק את התעודה",
       "cert.original_at_business": "התעודה המקורית מוצגת בבית העסק",
       "cert.image_unavailable": "צילום התעודה לא זמין כרגע",
@@ -90,6 +91,8 @@ describe("KashrutBadgeStrip certificate viewer — chips variant (MEH-1672)", ()
     expect(screen.getByText(/בתוקף עד/)).toBeTruthy();
     expect(screen.getByText("צוות מהמקור בדק את התעודה")).toBeTruthy();
     expect(screen.getByText("התעודה המקורית מוצגת בבית העסק")).toBeTruthy();
+    // Who gave it to us is said where the photo is (Sapir 01/01/2027).
+    expect(screen.getByText("צילום התעודה הגיע מבית העסק")).toBeTruthy();
   });
 
   it("exactly ONE modal is open even with two certified badges", () => {
@@ -198,7 +201,7 @@ describe("CertModal dialog contract (MEH-2039)", () => {
   it("traps Tab inside the panel", () => {
     setup();
     fireEvent.click(screen.getByTestId("kashrut-cert-trigger-badatz"));
-    const panel = screen.getByTestId("kashrut-cert-close").closest("div");
+    const panel = screen.getByTestId("kashrut-cert-modal");
     const focusables = panel.querySelectorAll(
       'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
     );

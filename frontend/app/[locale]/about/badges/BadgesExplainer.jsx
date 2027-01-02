@@ -14,13 +14,14 @@
  */
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { badgesByEvidence } from "@/lib/badges";
+import { SEASON_BADGES, badgesByEvidence } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { badgeIcon } from "@/lib/chip-icons";
 import { COLOR_CLASSES, VerifiedChip } from "@/components/BadgeRow";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import SectionHeading from "@/components/ui/SectionHeading";
 import PageTitle from "@/components/ui/PageTitle";
+import { contactPageHref } from "@/lib/contact-topics";
 
 // Target of the <link> tag inside a group's intro, when it has one. The link
 // text lives inside the sentence (t.rich), so no locale is left with a
@@ -28,12 +29,13 @@ import PageTitle from "@/components/ui/PageTitle";
 const GROUP_LINKS = {
   "admin-verified": "/about/process",
   // MEH-2832: a self-declared badge that looks wrong is a correction.
-  "self-declared": "/contact?topic=correction",
+  "self-declared": contactPageHref("correction"),
 };
 
-// Plain rows with a line between them, no box around a group: the badge at the
-// start and what it says beside it, under it on a phone.
-const LIST_CLASS = "divide-y divide-border border-y border-border";
+// Each group is one card (screen review 1/1/2027, "cleaner"): the rows inside
+// it with a line between them, the badge at the start and what it says beside
+// it, under it on a phone.
+const LIST_CLASS = "divide-y divide-border rounded-lg border border-border bg-surface-card px-4 sm:px-6";
 const ITEM_CLASS = "grid gap-x-6 gap-y-1.5 py-4 sm:grid-cols-[11rem_minmax(0,1fr)] sm:items-start sm:[&>*:not(:first-child)]:col-start-2";
 const ITEM_TEXT_CLASS = "text-base leading-[1.7] text-text/85";
 
@@ -72,6 +74,19 @@ function EditorsPickBody() {
 }
 
 const LONG_BODY = { verified: VerifiedBody, recommended: EditorsPickBody };
+
+/** The «בעונה» badges that can show, in one row with one line. */
+function SeasonItem({ badges }) {
+  const t = useTranslations("about_badges");
+  return (
+    <li id="in-season" data-testid="badges-item-in_season" className={`scroll-mt-24 ${ITEM_CLASS}`}>
+      <span className="flex flex-wrap gap-1.5">
+        {badges.map((badge) => <BadgeFace key={badge.key} badge={badge} icon={badgeIcon(badge.key)} />)}
+      </span>
+      <p className={ITEM_TEXT_CLASS}>{t("season_body")}</p>
+    </li>
+  );
+}
 
 function BadgeBody({ badge }) {
   const Body = LONG_BODY[badge.key];
@@ -141,8 +156,10 @@ export default function BadgesExplainer() {
           <p className="text-lg sm:text-xl leading-[1.8] text-text/90">{t("intro")}</p>
         </header>
 
-        {groups.map(({ evidence, badges }) => {
+        {groups.map(({ evidence, badges: all }) => {
           const href = GROUP_LINKS[evidence];
+          const season = all.filter((b) => SEASON_BADGES.includes(b.key));
+          const badges = all.filter((b) => !SEASON_BADGES.includes(b.key));
           return (
             <section
               key={evidence}
@@ -156,7 +173,7 @@ export default function BadgesExplainer() {
               <p className="mb-4 text-base sm:text-lg leading-[1.8] text-text/90">
                 {t.rich(`groups.${evidence}.intro`, {
                   link: (chunks) => (
-                    <Link href={href} className="underline text-primary hover:opacity-90 focus-ring rounded-sm">
+                    <Link href={href} className="text-link text-primary hover:opacity-90 focus-ring rounded-sm">
                       {chunks}
                     </Link>
                   ),
@@ -164,17 +181,23 @@ export default function BadgesExplainer() {
               </p>
               <ul className={LIST_CLASS}>
                 {evidence === "system" && <CommunityLeaderItem />}
-                {badges.map((badge) => (
-                  <li
-                    key={badge.key}
-                    id={ITEM_ID[badge.key]}
-                    data-testid={`badges-item-${badge.key}`}
-                    className={`scroll-mt-24 ${ITEM_CLASS}`}
-                  >
-                    <BadgeFace badge={badge} icon={badgeIcon(badge.key)} />
-                    <BadgeBody badge={badge} />
-                  </li>
-                ))}
+                {badges.map((badge) => {
+                  // A group of one named like its badge says the name once, as
+                  // the heading, and its text takes the whole row.
+                  const named = badge.label !== t(`groups.${evidence}.heading`);
+                  return (
+                    <li
+                      key={badge.key}
+                      id={ITEM_ID[badge.key]}
+                      data-testid={`badges-item-${badge.key}`}
+                      className={`scroll-mt-24 ${named ? ITEM_CLASS : "space-y-1.5 py-4"}`}
+                    >
+                      {named && <BadgeFace badge={badge} icon={badgeIcon(badge.key)} />}
+                      <BadgeBody badge={badge} />
+                    </li>
+                  );
+                })}
+                {season.length > 0 && <SeasonItem badges={season} />}
               </ul>
             </section>
           );

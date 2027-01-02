@@ -44,7 +44,8 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()), // an icon the screen gains later is the real one
   CheckCircle: (p) => <span {...p} />, // StepMark
   Circle: (p) => <span {...p} />, // StepMark
   ArrowLeft: (p) => <span {...p} />,

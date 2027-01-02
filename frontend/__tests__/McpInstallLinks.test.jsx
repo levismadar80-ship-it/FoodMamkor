@@ -85,7 +85,7 @@ describe("InstallLinks", () => {
     ["he", he.mcp_docs.install],
     ["en", en.mcp_docs.install],
   ])("%s has every label, and names each editor", (_locale, copy) => {
-    expect(Object.keys(copy).toSorted()).toEqual(["cursor", "note", "open", "vscode"]);
+    expect(Object.keys(copy).toSorted()).toEqual(["add", "cursor", "note", "open", "vscode"]);
     expect(copy.open).toContain("<ui>{name}</ui>");
     expect(copy.cursor).toContain("<ui>Cursor</ui>");
     expect(copy.vscode).toContain("<ui>VS Code</ui>");

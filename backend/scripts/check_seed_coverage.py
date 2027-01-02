@@ -374,6 +374,7 @@ EXEMPT_TABLES = {
     "producer_search_terms_monthly": "MEH-4613 search terms are derived only from real visitor searches; do not fabricate customer queries in the demo seed",
     "producer_posts": "MEH-4569 owner-authored business updates; do not fabricate announcements or imply the demo business published them",
     "producer_unanswered_topics_monthly": "MEH-3506 counts of what real visitors asked the chat; do not fabricate them in the demo seed",
+    "site_unanswered_topics_monthly": "MEH-4821 counts of what real visitors asked the chat; do not fabricate them in the demo seed",
     "producer_faqs": "MEH-3506 answers a business writes in its own words; do not fabricate them in the demo seed",
     "search_queries": "analytics — runtime telemetry, item 10 (out of scope)",
     "agent_usage_daily": "analytics — runtime telemetry, AI assistant call counts (MEH-2109)",
@@ -450,6 +451,8 @@ EXEMPT_TABLES = {
     "product_order_payments": "MEH-3962 a business's payment log on an order — written only by an owner or staff at runtime; the demo seed has no orders to pay for",
     "producer_customer_notes": "MEH-4038 a business's private notes on its customers — written only by an owner at runtime, about a customer who ordered through the site; the demo seed has no orders",
     "producer_staff": "MEH-3526 order staff — written only when an owner invites by email; a seeded invite would be a live token, and a seeded member would give a demo account access to another business's orders",
+    "marketing_whatsapp_days": "MEH-4467 which phone already got a marketing message today, hashed — written only when one goes out, runtime only",
+    "waiting_alerts": "MEH-4467 updates that wait for the morning or for a phone's next day — written at runtime only; a seed row would be sent to a real phone by the dispatcher",
     "email_outbox": "MEH-3535 durable email queue — an email the site owes, written at runtime only; a seed row would be sent to a real address by the dispatcher",
     "oauth_grants": "owner MCP connections of an AI app — created only when an owner approves on the consent page; tokens are stored as hashes, so a seeded row could never be used",
     "share_links": "MEH-3896 short preview / claim links — minted only by an admin button at runtime, and a code is never stored, so a seeded row could not be opened",
@@ -465,6 +468,7 @@ EXEMPT_TABLES = {
     # empty in a real environment; that is an operational gap, not a code-drift
     # one, so it is out of this gate's reach (see the scope limit above).
     "cities": "owned by seed_cities.py, not the demo seed — see MEH-1349",
+    "prep_done_marks": "MEH-4821 «הוכן» on a line of «מה להכין» — written only by a tap on the dashboard, deleted after its day, runtime only",
     "product_order_no_show_tombstones": "MEH-4467 hashed no-shows of orders that lost their buyer — written only when an account is deleted, runtime only",
     "rescue_no_show_tombstones": "MEH-3225 hashed no-shows of a deleted account — written only when an account is deleted, runtime only",
     "catalog_connections": "MEH-4422 catalog sync (ADR-044) — a link to a business's outside catalog, written only when an owner connects one; a seeded row would make the sync job fetch a real address",

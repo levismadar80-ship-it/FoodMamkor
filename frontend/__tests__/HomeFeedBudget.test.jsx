@@ -249,7 +249,7 @@ describe("the grid's labels say how many", () => {
     // From md up the counter answers a filter (15/12, preview direction); on a
     // phone the line above the list always has it (28/12).
     const { unmount } = await renderGrid();
-    expect(screen.getByTestId("home-results-toolbar")).toHaveClass("md:hidden");
+    expect(screen.getByTestId("producers-counter")).toHaveClass("md:invisible");
     expect(screen.getByTestId("home-results-toolbar").textContent).toContain(`"total":34`);
     unmount();
     await renderGrid({ chips: { has_delivery: true } });

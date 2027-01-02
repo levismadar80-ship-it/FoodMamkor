@@ -68,6 +68,7 @@
 | `home_products` | users |
 | `inbound_messages` | — |
 | `kashrut_badge_requests` | producers, users |
+| `marketing_whatsapp_days` | — |
 | `newsletter_past_consents` | — |
 | `newsletter_subscribers` | — |
 | `oauth_grants` | producers, users |
@@ -75,6 +76,7 @@
 | `outbound_messages` | — |
 | `outreach_leads` | — |
 | `phone_otp_tokens` | producers |
+| `prep_done_marks` | producers |
 | `producer_agent_daily` | producers |
 | `producer_analytics_daily` | producers |
 | `producer_categories` | categories, producers |
@@ -129,10 +131,12 @@
 | `saved_items` | users |
 | `search_queries` | — |
 | `share_links` | producers, users |
+| `site_unanswered_topics_monthly` | — |
 | `social_posts` | producers |
 | `static_pages` | — |
 | `user_phone_otp_tokens` | users |
 | `users` | producers |
+| `waiting_alerts` | producer_posts, producers, users |
 
 ### `admin_audit_log`
 
@@ -273,6 +277,7 @@
 | `alert_type` | `VARCHAR(32)` | NOT NULL |  |  | technical |
 | `sent_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | technical |
 | `post_id` | `UUID` | yes |  |  | technical |
+| `push_fallback` | `JSONB` | yes |  |  | technical |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()` |  | technical |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | technical |
 
@@ -1410,6 +1415,16 @@
 - `ix_kashrut_badge_requests_producer_id` (producer_id)
 - `ix_kashrut_badge_requests_reviewed_by` (reviewed_by)
 
+### `marketing_whatsapp_days`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `phone_hash` | `CHAR(64)` | NOT NULL |  | PK | messages |
+| `day` | `DATE` | NOT NULL |  | PK | messages |
+| `kind` | `VARCHAR(40)` | NOT NULL |  |  | messages |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | messages |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | messages |
+
 ### `newsletter_past_consents`
 
 | column | type | null | default | key | privacy |
@@ -1531,6 +1546,7 @@
 | `error_message` | `TEXT` | yes |  |  | messages |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | messages |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | messages |
+| `alert_log_id` | `UUID` | yes |  |  | messages |
 
 **UNIQUE**
 
@@ -1588,6 +1604,26 @@
 **Indexes**
 
 - `ix_phone_otp_tokens_producer_id` (producer_id)
+
+### `prep_done_marks`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | not-personal |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | not-personal |
+| `day` | `DATE` | NOT NULL |  |  | not-personal |
+| `line_key` | `CHAR(64)` | NOT NULL |  |  | not-personal |
+| `qty` | `INTEGER` | NOT NULL |  |  | not-personal |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | not-personal |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | not-personal |
+
+**CHECK**
+
+- `ck_prep_done_marks_qty`: `qty >= 1`
+
+**UNIQUE**
+
+- `uq_prep_done_marks_line`: (producer_id, day, line_key)
 
 ### `producer_agent_daily`
 
@@ -1945,6 +1981,7 @@
 | `expires_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | business |
 | `alert_due_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `alert_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `alert_told_nobody` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
@@ -3206,6 +3243,16 @@
 - `ix_share_links_expires_at` (expires_at)
 - `ix_share_links_producer_id` (producer_id)
 
+### `site_unanswered_topics_monthly`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `month` | `DATE` | NOT NULL |  | PK | not-personal |
+| `topic` | `VARCHAR(30)` | NOT NULL |  | PK | not-personal |
+| `asked` | `INTEGER` | NOT NULL | server: `0` |  | not-personal |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | not-personal |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | not-personal |
+
 ### `social_posts`
 
 | column | type | null | default | key | privacy |
@@ -3330,4 +3377,26 @@
 - `ix_users_last_active_at` (last_active_at)
 - `ix_users_producer_id` (producer_id)
 - `ix_users_reset_token` (reset_token)
+
+### `waiting_alerts`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | technical |
+| `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | technical |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | technical |
+| `post_id` | `UUID` | yes |  | FK → `producer_posts.id` ON DELETE CASCADE | technical |
+| `alert_type` | `VARCHAR(40)` | NOT NULL |  |  | technical |
+| `content` | `JSONB` | NOT NULL |  |  | technical |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | technical |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | technical |
+
+**UNIQUE**
+
+- `uq_waiting_alerts_user_producer`: (user_id, producer_id)
+
+**Indexes**
+
+- `ix_waiting_alerts_post_id` (post_id)
+- `ix_waiting_alerts_producer_id` (producer_id)
 <!-- END GENERATED -->

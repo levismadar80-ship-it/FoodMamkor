@@ -102,14 +102,16 @@ class FavoriteOut(BaseModel):
 
 # --- Report ---
 class ReportCreate(BaseModel):
+    """A report on one item of a business. `category` is optional only for a
+    page opened before the window asked for it."""
+
     reason: str = Field(..., min_length=1, max_length=500)
+    category: Literal["food_safety", "misleading", "order", "other"] | None = None
 
 
 class BusinessReportCreate(ReportCreate):
-    """A report on a business, from anyone. `category` is optional only for a
-    page opened before the dialog asked for it."""
+    """A report on a business, from anyone."""
 
-    category: Literal["food_safety", "misleading", "order", "other"] | None = None
     # Goes into the admin's email, never onto the report row.
     reporter_email: EmailStr | None = Field(None, max_length=EMAIL_MAX)
 

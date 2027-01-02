@@ -15,7 +15,8 @@ from app.database import SessionLocal
 from app.models import Producer, User
 from app.models.models import PhoneOtpToken
 from app.routers import producer_me_review
-from app.routers.producer_owner_invite import _hash_token
+from app.services import phone_code_send
+from app.services.owner_invite_link import _hash_token
 from app.services import access_request, auth_emails, auth_notifications
 from app.utils.clock import utc_now
 from conftest import auth_header, make_producer, make_user
@@ -58,7 +59,7 @@ def delivered(mail, monkeypatch):
 def whatsapp(monkeypatch):
     sent = []
     monkeypatch.setattr(
-        producer_me_review, "_send_whatsapp_otp", lambda *a, **k: sent.append(a)
+        phone_code_send, "_send_whatsapp_otp", lambda *a, **k: sent.append(a)
     )
     return sent
 
@@ -66,7 +67,7 @@ def whatsapp(monkeypatch):
 @pytest.fixture
 def fixed_code(monkeypatch):
     monkeypatch.setattr(
-        producer_me_review,
+        phone_code_send,
         "_otp_test_code_for",
         lambda phone: CODE if phone == PHONE else None,
     )

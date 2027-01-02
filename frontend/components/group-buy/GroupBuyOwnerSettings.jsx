@@ -21,7 +21,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import GroupBuyPickupWindowFields, { pickupWindowPayload } from "@/components/group-buy/GroupBuyPickupWindowFields"; // MEH-3597
-import { pickupWindowFields } from "@/lib/group-buy-pickup";
+import { isDeliveryOnlyGroup, pickupWindowFields } from "@/lib/group-buy-pickup";
 import OpenCaret from "@/components/ui/OpenCaret";
 import GroupBuySafetyFields from "@/components/group-buy/GroupBuySafetyFields"; // MEH-3610
 import SHARED from "@/lib/server-form-constants.json";
@@ -66,7 +66,7 @@ export default function GroupBuyOwnerSettings({ gb, onSaved }) {
   };
 
   // A delivery-only group has no pickup time (the page hides it too).
-  const deliveryOnly = Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note;
+  const deliveryOnly = isDeliveryOnlyGroup(gb);
   const saveAll = () => {
     // Only what changed is sent. Caps can change only while the group runs,
     // the time, the branch and the allergens also after joining closed (the
@@ -114,8 +114,8 @@ export default function GroupBuyOwnerSettings({ gb, onSaved }) {
       {open && (
         <div className="mt-3 space-y-3">
           <div className="grid grid-cols-2 gap-3">
-            <Input label={t("max_people")} type="number" min={PEOPLE_MIN} value={maxPeople} onChange={(e) => setMaxPeople(e.target.value)} placeholder={t("no_cap")} dir="ltr" />
-            <Input label={t("max_units")} type="number" min={1} value={maxUnits} onChange={(e) => setMaxUnits(e.target.value)} placeholder={t("no_cap")} dir="ltr" />
+            <Input label={t("max_people")} type="number" min={PEOPLE_MIN} value={maxPeople} onChange={(e) => setMaxPeople(e.target.value)} placeholder={t("no_cap")} />
+            <Input label={t("max_units")} type="number" min={1} value={maxUnits} onChange={(e) => setMaxUnits(e.target.value)} placeholder={t("no_cap")} />
           </div>
           <p className="text-xs text-fg-muted">{t("caps_hint")}</p>
           {!deliveryOnly && (
