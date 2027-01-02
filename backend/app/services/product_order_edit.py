@@ -325,7 +325,7 @@ def _free_the_delivery(
         return
     free_from = free_delivery_from(db, order)
     if free_from is not None and after >= free_from:
-        order.delivery_fee_agorot = 0  # type: ignore[assignment]
+        order.delivery_fee_agorot = 0  # type: ignore[assignment]  # an Integer Column() field mypy types as Column[int]
 
 
 def refuse_past_the_cap(db: Session, order: ProductOrder) -> None:
