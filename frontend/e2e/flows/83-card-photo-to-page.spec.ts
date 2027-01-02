@@ -44,6 +44,8 @@ async function open(page: Page, path: string, reducedMotion: "no-preference" | "
         run.read = true;
         if (!w.__hold) return;
         for (const a of document.getAnimations()) {
+          // One that follows the scroll (the top bar's fade) has no time to set, and throws.
+          if (a.timeline !== document.timeline) continue;
           if (Number(a.effect?.getTiming().duration) < 1) continue; // React's own switches
           a.pause();
           a.currentTime = 60;
