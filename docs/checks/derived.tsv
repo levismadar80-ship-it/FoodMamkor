@@ -13,7 +13,8 @@ email	waitlist_confirmation registration_repeat	gap: המועד או המחיר 
 email	group_buy_closed_business	tests/test_every_group_message.py::test_a_group_that_missed_its_goal_says_how_many_it_had
 email	billing_bill billing_bill_reminder billing_last_month billing_month billing_notice billing_notice_reminder billing_track billing_report_answer billing_stopped billing_unmarked_orders	gap: הסכום במייל על חיוב לא מושווה למסך ולקובץ. הגבייה כבויה
 email	weekly_summary	gap: המספרים בסיכום השבועי לא מושווים ללוח הבקרה
-email	cart_reminder back_in_stock	gap: המחיר במייל על עגלה או על מוצר שחזר לא מושווה לעמוד
+email	cart_reminder	tests/test_meh4069_cart_reminder.py::test_the_reminder_names_what_the_order_page_still_sells_and_no_price
+email	back_in_stock	tests/test_meh4000_restock_requests.py::test_a_product_back_during_a_sale_is_named_with_no_price
 email	order_copy order_mark_reminder	gap: ההעתק לצוות והבקשה לסמן הזמנה לא מושווים להזמנה
 email	order_repeat_skipped_business order_repeat_skipped_buyer order_repeat_stopped_business order_repeat_stopped_buyer	gap: היום במייל על הזמנה קבועה לא מושווה להזמנה
 email	holiday_hours	gap: שעות החג במייל לא מושוות לעמוד
