@@ -787,9 +787,8 @@ class ProductOrder(OrderMoveColumns, OrderBuyerColumns, Base):
     )
     guests = Column(SmallInteger, nullable=True)
     inspiration_image_url = Column(String(500), nullable=True)
-    # MEH-4467: what the carrier gave the business for this parcel; NULL = none.
-    # The buyer sees it on her order page and in the «shipped» email. Written
-    # only by services/product_order_parcel.py; erased with the buyer's details.
+    # MEH-4467: what the carrier gave for this parcel; NULL = none. Written only
+    # by services/product_order_parcel.py; erased with the buyer's details.
     tracking_number = Column(String(TRACKING_NUMBER_MAX), nullable=True)
     # MEH-4467: what «נגמר» took off this order, oldest first:
     # [{"name": str, "variant_name": str | None, "qty": int, "price_unit": str}].

@@ -198,13 +198,14 @@ def _workshop_subject(db: Session, experience_id: UUID) -> Subject | None:
     owner = ex.host.producer
     shown = _serialize_list(ex)
     method = str(shown["registration_method"])
-    repeats = bool(
-        ex.is_recurring or ex.by_arrangement
-    )  # guard-ok: the workshop's own field, not a shop's
+    arranged = ex.by_arrangement  # guard-ok: a workshop's own field, not a shop's
+    repeats = bool(ex.is_recurring or arranged)
     status = _status(ex, never_over=repeats)
     full = _is_full(method, shown["spots_left"], shown["sessions"])
     interest = takes_interest(ex)
     sign_up = _sign_up_state(db, ex, method, status, full=full)
+    # A workshop has one list; _allergen_rule says what it does not say.
+    allergens = list(ex.allergens or [])  # guard-ok: a workshop's only list
     return _as_subject(
         owner,
         {
@@ -224,9 +225,7 @@ def _workshop_subject(db: Session, experience_id: UUID) -> Subject | None:
             "fewest_participants_to_run": ex.min_participants,
             "included": _page_text(owner, ex.included),
             "what_to_bring_or_know": _page_text(owner, ex.requirements),
-            "allergens_on_page": list(
-                ex.allergens or []
-            ),  # guard-ok: a workshop has one list; _allergen_rule says what it does not say
+            "allergens_on_page": allergens,
             # No date yet = an expression of interest, not a place.
             **(
                 {} if interest else extras._workshop_places(shown, paid_stopped(db, ex))
