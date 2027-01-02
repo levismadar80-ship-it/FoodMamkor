@@ -39,7 +39,7 @@ export const CUT_ON_PURPOSE: { selector: string; why: string }[] = [
     why: "MyOrdersRow.jsx: the name takes one line so the date and the status are never pushed away; whole on the order's page",
   },
   {
-    selector: '[data-testid="producer-posts-row"]',
+    selector: '[data-testid="producer-posts-row"] .line-clamp-1',
     why: "ProducerPosts.jsx: the closed row shows the first line of the newest update (Sapir 31/12/2026); a tap opens it whole under the row",
   },
   {
