@@ -3866,6 +3866,63 @@
         "title": "ApprovalText",
         "type": "object"
       },
+      "AskChangeIn": {
+        "additionalProperties": false,
+        "description": "MEH-4467: another time (one of ChangeOptionsOut.slots), another address\nin the same city, or both.",
+        "properties": {
+          "delivery_address": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Address"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "slot_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot Start"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token"
+          }
+        },
+        "title": "AskChangeIn",
+        "type": "object"
+      },
       "AuthorizeApproveIn": {
         "description": "The approve body: the authorize request, plus the passkey proof that an\nadmin connection needs (ignored for owner and customer connections).",
         "properties": {
@@ -6259,6 +6316,16 @@
             "title": "Can Mark Sold Out",
             "type": "boolean"
           },
+          "change_request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChangeRequestOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -6586,6 +6653,18 @@
             ],
             "title": "Repeat"
           },
+          "repeat_slot_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repeat Slot Start"
+          },
           "runs_out": {
             "anyOf": [
               {
@@ -6636,6 +6715,17 @@
             "default": false,
             "title": "Time Coordinated",
             "type": "boolean"
+          },
+          "tracking_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Number"
           },
           "via_app": {
             "anyOf": [
@@ -6962,6 +7052,11 @@
             ],
             "title": "Buyer Answer"
           },
+          "can_ask_change": {
+            "default": false,
+            "title": "Can Ask Change",
+            "type": "boolean"
+          },
           "can_cancel": {
             "title": "Can Cancel",
             "type": "boolean"
@@ -6992,6 +7087,16 @@
             "default": false,
             "title": "Cant Come",
             "type": "boolean"
+          },
+          "change_request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnChangeRequestOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "created_at": {
             "format": "date-time",
@@ -7207,6 +7312,17 @@
             ],
             "title": "Pickup Note"
           },
+          "pickup_private_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Private Address"
+          },
           "place_label": {
             "anyOf": [
               {
@@ -7308,6 +7424,18 @@
             ],
             "title": "Repeat"
           },
+          "repeat_slot_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repeat Slot Start"
+          },
           "review_url": {
             "anyOf": [
               {
@@ -7380,6 +7508,17 @@
             "default": false,
             "title": "Time Coordinated",
             "type": "boolean"
+          },
+          "tracking_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Number"
           },
           "whatsapp_off": {
             "default": false,
@@ -8153,6 +8292,139 @@
         "title": "CeremonyOptions",
         "type": "object"
       },
+      "ChangeAnswerIn": {
+        "additionalProperties": false,
+        "description": "MEH-4467: the business's answer to the request it saw.",
+        "properties": {
+          "accept": {
+            "title": "Accept",
+            "type": "boolean"
+          },
+          "asked_at": {
+            "format": "date-time",
+            "title": "Asked At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accept",
+          "asked_at"
+        ],
+        "title": "ChangeAnswerIn",
+        "type": "object"
+      },
+      "ChangeOptionsOut": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "boolean"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeSlotOut"
+            },
+            "title": "Slots",
+            "type": "array"
+          }
+        },
+        "required": [
+          "slots",
+          "address"
+        ],
+        "title": "ChangeOptionsOut",
+        "type": "object"
+      },
+      "ChangeRequestOut": {
+        "description": "MEH-4467: the buyer's request, for the business to answer. `asked_at`\ngoes back with the answer, so an old card cannot answer a newer request.",
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "asked_at": {
+            "format": "date-time",
+            "title": "Asked At",
+            "type": "string"
+          },
+          "slot_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot End"
+          },
+          "slot_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot Start"
+          }
+        },
+        "required": [
+          "asked_at"
+        ],
+        "title": "ChangeRequestOut",
+        "type": "object"
+      },
+      "ChangeSlotOut": {
+        "properties": {
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "ChangeSlotOut",
+        "type": "object"
+      },
+      "ChatGuide": {
+        "description": "MEH-4821: a guide for businesses, by its key in chat_guides.json.",
+        "properties": {
+          "key": {
+            "pattern": "^[a-z_]{1,40}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "const": "guide",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "key"
+        ],
+        "title": "ChatGuide",
+        "type": "object"
+      },
       "ChatLink": {
         "description": "A name the reply uses and the page it leads to (a path on our site).",
         "properties": {
@@ -8198,6 +8470,15 @@
       },
       "ChatRequest": {
         "properties": {
+          "locale": {
+            "default": "he",
+            "enum": [
+              "he",
+              "en"
+            ],
+            "title": "Locale",
+            "type": "string"
+          },
           "messages": {
             "items": {
               "$ref": "#/components/schemas/ChatMessage"
@@ -8218,6 +8499,35 @@
               }
             ],
             "title": "Producer Id"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "event": "#/components/schemas/ChatSubject",
+                    "experience": "#/components/schemas/ChatSubject",
+                    "group_buy": "#/components/schemas/ChatSubject",
+                    "guide": "#/components/schemas/ChatGuide",
+                    "organizer": "#/components/schemas/ChatSubject",
+                    "rescue_bag": "#/components/schemas/ChatSubject"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ChatSubject"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ChatGuide"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
           }
         },
         "required": [
@@ -8245,6 +8555,33 @@
           "reply"
         ],
         "title": "ChatResponse",
+        "type": "object"
+      },
+      "ChatSubject": {
+        "description": "MEH-4821: the page the chat was opened on, when it is about one thing.\nThe id only: the server reads the facts (services/chat_page_subject.py).",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "event",
+              "experience",
+              "group_buy",
+              "rescue_bag",
+              "organizer"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "title": "ChatSubject",
         "type": "object"
       },
       "CheckPasswordRequest": {
@@ -8706,6 +9043,11 @@
               "confirmed_email",
               "closed_email",
               "ready_email",
+              "late",
+              "items_removed",
+              "edited",
+              "change_answered",
+              "shipped",
               "ready"
             ],
             "title": "Kind",
@@ -13002,6 +13344,17 @@
             ],
             "title": "Name"
           },
+          "price_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Unit"
+          },
           "qty": {
             "title": "Qty",
             "type": "integer"
@@ -13038,6 +13391,17 @@
               }
             ],
             "title": "Customer Name"
+          },
+          "fulfilment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfilment"
           },
           "items": {
             "items": {
@@ -13125,6 +13489,7 @@
           "customer_name",
           "pickup_code",
           "status",
+          "fulfilment",
           "source",
           "items",
           "total_agorot",
@@ -15349,6 +15714,17 @@
               }
             ],
             "title": "Pickup Code"
+          },
+          "tracking_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Number"
           }
         },
         "title": "HandedIn",
@@ -18790,6 +19166,11 @@
             ],
             "title": "Buyer Answer"
           },
+          "can_ask_change": {
+            "default": false,
+            "title": "Can Ask Change",
+            "type": "boolean"
+          },
           "can_cancel": {
             "title": "Can Cancel",
             "type": "boolean"
@@ -18820,6 +19201,16 @@
             "default": false,
             "title": "Cant Come",
             "type": "boolean"
+          },
+          "change_request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnChangeRequestOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "created_at": {
             "format": "date-time",
@@ -19035,6 +19426,17 @@
             ],
             "title": "Pickup Note"
           },
+          "pickup_private_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Private Address"
+          },
           "place_label": {
             "anyOf": [
               {
@@ -19136,6 +19538,18 @@
             ],
             "title": "Repeat"
           },
+          "repeat_slot_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repeat Slot Start"
+          },
           "review_url": {
             "anyOf": [
               {
@@ -19212,6 +19626,17 @@
             "default": false,
             "title": "Time Coordinated",
             "type": "boolean"
+          },
+          "tracking_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Number"
           },
           "whatsapp_off": {
             "default": false,
@@ -19701,6 +20126,11 @@
           "late": {
             "default": false,
             "title": "Late",
+            "type": "boolean"
+          },
+          "moved": {
+            "default": false,
+            "title": "Moved",
             "type": "boolean"
           },
           "to_status": {
@@ -21958,6 +22388,54 @@
         "title": "OutreachPrefillResponse",
         "type": "object"
       },
+      "OwnChangeRequestOut": {
+        "description": "MEH-4467: the change this buyer asked for after the confirmation. The\naddress she typed is not repeated here: whoever holds the link sees the\npage.",
+        "properties": {
+          "address": {
+            "default": false,
+            "title": "Address",
+            "type": "boolean"
+          },
+          "slot_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot End"
+          },
+          "slot_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot Start"
+          },
+          "status": {
+            "enum": [
+              "waiting",
+              "accepted",
+              "declined"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "OwnChangeRequestOut",
+        "type": "object"
+      },
       "OwnedMergeOut": {
         "properties": {
           "accounts_unlinked": {
@@ -22866,6 +23344,16 @@
             "title": "Can Mark Sold Out",
             "type": "boolean"
           },
+          "change_request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChangeRequestOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -23193,6 +23681,18 @@
             ],
             "title": "Repeat"
           },
+          "repeat_slot_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repeat Slot Start"
+          },
           "runs_out": {
             "anyOf": [
               {
@@ -23247,6 +23747,17 @@
             "default": false,
             "title": "Time Coordinated",
             "type": "boolean"
+          },
+          "tracking_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Number"
           },
           "via_app": {
             "anyOf": [
@@ -24787,6 +25298,17 @@
               }
             ],
             "title": "Pickup Code"
+          },
+          "tracking_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Number"
           }
         },
         "required": [
@@ -31251,6 +31773,18 @@
               }
             ],
             "title": "Place Features"
+          },
+          "private_pickup_address": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Private Pickup Address"
           }
         },
         "required": [
@@ -31594,6 +32128,17 @@
               }
             ],
             "title": "Place Features"
+          },
+          "private_pickup_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Private Pickup Address"
           }
         },
         "required": [
@@ -31804,6 +32349,18 @@
               }
             ],
             "title": "Place Features"
+          },
+          "private_pickup_address": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Private Pickup Address"
           },
           "seen": {
             "anyOf": [
@@ -44529,7 +45086,7 @@
         "type": "object"
       },
       "SoldOutOut": {
-        "description": "changed: orders the product came off (they stay open, total lowered).\nclosed: orders that held only it (declined or cancelled, buyer told).\nskipped: orders left for her card (a proposal waiting, a weighed line\nalready priced). emailed: how many of `changed` the site emails the buyer of\n(MEH-4467). asked: orders whose buyer asked for a replacement or a word\nfirst, left as they were (MEH-4875). marked: the product is now\n«אזל כרגע» (owner only).",
+        "description": "changed: orders the product came off (they stay open, total lowered).\nclosed: orders that held only it (declined or cancelled, buyer told).\nskipped: orders left for her card (a proposal waiting, a weighed line\nalready priced). emailed: how many of `changed` the site tells the buyer of,\nby WhatsApp or by email (MEH-4467). asked: orders whose buyer asked for a replacement or a word\nfirst, left as they were (MEH-4875). marked: the product is now\n«אזל כרגע» (owner only).",
         "properties": {
           "asked": {
             "default": [],
@@ -45037,6 +45594,28 @@
           "access_token"
         ],
         "title": "Token",
+        "type": "object"
+      },
+      "TrackingIn": {
+        "additionalProperties": false,
+        "description": "MEH-4467: the number of a parcel that already left; None takes it off.",
+        "properties": {
+          "tracking_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Number"
+          }
+        },
+        "required": [
+          "tracking_number"
+        ],
+        "title": "TrackingIn",
         "type": "object"
       },
       "UnansweredTopicOut": {
@@ -65830,6 +66409,16 @@
           },
           {
             "in": "query",
+            "name": "to_answer",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "To Answer",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
             "name": "q",
             "required": false,
             "schema": {
@@ -66550,6 +67139,65 @@
         ]
       }
     },
+    "/producers/me/product-orders/{order_id}/change-request/answer": {
+      "post": {
+        "description": "Accept or decline what the buyer asked for; she is told either way.",
+        "operationId": "answer_change_request_producers_me_product_orders__order_id__change_request_answer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeAnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Answer Change Request",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
     "/producers/me/product-orders/{order_id}/confirm": {
       "post": {
         "operationId": "confirm_order_producers_me_product_orders__order_id__confirm_post",
@@ -66824,7 +67472,7 @@
     },
     "/producers/me/product-orders/{order_id}/late": {
       "post": {
-        "description": "A later hour on the same day; the buyer is told by email.",
+        "description": "A later hour on the same day; the buyer is told.",
         "operationId": "mark_order_late_producers_me_product_orders__order_id__late_post",
         "parameters": [
           {
@@ -67443,6 +68091,65 @@
           }
         ],
         "summary": "Stop Order Repeat",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/{order_id}/tracking": {
+      "put": {
+        "description": "Add, correct or take off the number; the buyer sees it on her page.",
+        "operationId": "set_order_tracking_producers_me_product_orders__order_id__tracking_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Set Order Tracking",
         "tags": [
           "product-orders"
         ]
@@ -71767,6 +72474,53 @@
         ]
       }
     },
+    "/product-orders/status/ask-change": {
+      "post": {
+        "description": "MEH-4467: the order stays as it is until the business answers.",
+        "operationId": "ask_to_change_own_order_product_orders_status_ask_change_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskChangeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Ask To Change Own Order",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
     "/product-orders/status/cancel": {
       "post": {
         "operationId": "cancel_own_order_product_orders_status_cancel_post",
@@ -71808,6 +72562,53 @@
           }
         ],
         "summary": "Cancel Own Order",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/product-orders/status/change-options": {
+      "post": {
+        "description": "MEH-4467: what this buyer can ask to change in a confirmed order.",
+        "operationId": "own_change_options_product_orders_status_change_options_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuyerRefIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeOptionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Own Change Options",
         "tags": [
           "product-orders"
         ]

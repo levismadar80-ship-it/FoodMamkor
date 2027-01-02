@@ -67,7 +67,7 @@ const WORDS_ONLY = {
   "app/[locale]/admin/requests/page.js": [1, "admin: waiting or answered, a view of the list"],
   "app/[locale]/admin/testimonials/page.js": [1, "admin: waiting or approved, a view of the list"],
   "app/[locale]/order/[id]/OrderShabbatReminder.jsx": [1, "the days of the week"],
-  "components/dashboard/edit/LocationsEditor.jsx": [1, "an exact pin or only the area"],
+  "components/dashboard/edit/AddressAudienceField.jsx": [1, "who sees the address: everyone, or buyers after a confirmed order"],
   "components/dashboard/edit/PaymentInfoEditor.jsx": [1, "when one pays, a time (how one pays has its icons)"],
   "app/[locale]/producer/dashboard/edit/TagsCard.jsx": [3, "yes, no or unknown about the whole business"],
   "app/[locale]/producer/dashboard/edit/cards/CuisineStylesField.jsx": [1, "cuisine styles, which have no icon on the site"],

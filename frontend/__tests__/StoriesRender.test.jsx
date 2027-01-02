@@ -17,6 +17,7 @@ const stories = Object.entries(files).flatMap(([file, { default: about, ...all }
 /** Nothing to see: each of these puts no letter and no box on the page. */
 const DRAWS_NOTHING = {
   SlowLoadingWatch: "a hidden mark that counts how long a loader stands",
+  UiNames: "a function that marks the names of buttons inside a text; the text is the caller's",
   NewWindowHint: "hidden words that links which open a window point at, once a page",
   "autofill-scope": "tells the fields inside it not to offer saved details",
 };
