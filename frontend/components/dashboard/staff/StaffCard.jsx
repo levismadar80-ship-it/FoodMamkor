@@ -207,6 +207,7 @@ export default function StaffCard() {
       <DisclosureRow
         look="box"
         testId="staff-card"
+        summaryTestId="staff-open"
         icon={<UsersFour size={20} aria-hidden="true" className="shrink-0 text-primary" />}
         label={<Heading level={3} size={4}>{t("heading")}</Heading>}
         sub={state.failed ? undefined : <span data-testid="staff-count">{t("count", { count: counted, max: state.max })}</span>}

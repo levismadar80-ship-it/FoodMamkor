@@ -21,6 +21,7 @@
 
 import { useEffect, useRef } from "react";
 import { CheckCircle } from "@phosphor-icons/react";
+import { keepInRow } from "@/lib/keep-in-row";
 
 // REUSES: components/public/ProductGroupChips.jsx:18 — the pill look.
 export const PILL =
@@ -125,15 +126,11 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
     // MEH-3658: «מועדים נוספים» unmounts on click, so focus goes to the first new slot.
     if (focusAt >= 0) /** @type {HTMLElement | undefined} */ (group.current?.querySelectorAll("[role=radio]")[focusAt])?.focus();
   }, [focusAt]);
-  const inView = useRef(value);
   useEffect(() => {
     // MEH-4600: the picked tile stays in view when the row scrolls sideways.
     if (!strip && !pictures) return;
-    // Pictures stand in the page, not in a sheet: opening it must not scroll down to them.
-    if (pictures && inView.current === value) return;
-    inView.current = value;
-    const on = /** @type {HTMLElement | null | undefined} */ (group.current?.querySelector('[aria-checked="true"]'));
-    on?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    const on = group.current?.querySelector('[aria-checked="true"]');
+    keepInRow(on?.parentElement, on);
   }, [strip, pictures, value]);
   /** @param {import("react").KeyboardEvent<HTMLButtonElement>} event @param {number} at */
   const onKey = (event, at) => {
