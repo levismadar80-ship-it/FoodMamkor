@@ -250,6 +250,18 @@ describe("MEH-3315 — «כמה אנשים»", () => {
     expect(api.post.mock.calls[0][1].waitlist).toBe(true);
   });
 
+  it("no room to add people to her own sign-up → says how many, and offers no waitlist (MEH-4821)", async () => {
+    api.post.mockRejectedValue({ response: { status: 409, data: { detail: { code: "registration_change_no_room", message: "יש מקום רק לעוד אדם אחד. ההרשמה שלכם לא השתנתה." } } } });
+    cta({ method: "site_form" });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    fireEvent.change(screen.getByLabelText(/שם/), { target: { value: "נועה כהן" } });
+    fireEvent.change(screen.getByLabelText(/טלפון/), { target: { value: "050-1112233" } });
+    fireEvent.change(document.getElementById("signup-email"), { target: { value: "noa@example.com" } });
+    fireEvent.click(screen.getByTestId("registration-submit"));
+    expect(await screen.findByText("יש מקום רק לעוד אדם אחד. ההרשמה שלכם לא השתנתה.")).toBeInTheDocument();
+    expect(screen.queryByTestId("registration-join-waitlist")).toBeNull();
+  });
+
   it("too many tries → says so in the banner", async () => {
     api.post.mockRejectedValue({ response: { status: 429, data: { error: "Rate limit exceeded: 5 per 1 minute", detail: { code: "rate_limited_day", message: "עברית מהשרת" } } } });
     registerApiErrorResolver((code) => (code === "rate_limited_day" ? "Try again tomorrow" : null));

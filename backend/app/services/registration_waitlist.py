@@ -33,7 +33,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.models.models import Event, Experience, Producer, Registration
-from app.schemas.schemas import RegistrationCreatedOut
+from app.schemas.schemas import RegistrationCreate, RegistrationCreatedOut
 from app.sentry import one_row
 from app.services import capabilities  # MEH-3180
 from app.services.booking_cancellations import _host_name_for, _message, is_test_item
@@ -43,7 +43,7 @@ from app.services.email import emails_owed_in
 from app.services.experience_interest import page_is_up
 from app.services.producer_listing import is_live_owner_row
 from app.services.registration_emails import RegistrantEmail, send_waitlist_offer
-from app.services.registrations import registered_counts
+from app.services.registrations import registered_counts, same_phone
 from app.utils.clock import utc_now
 from app.constants import SIGNUP_ACTIVE_STATUSES
 
@@ -160,6 +160,14 @@ def active_row(
         )
         .first()
     )
+
+
+def own_row(
+    db: Session, column: Any, item_id: Any, data: RegistrationCreate, *scope: Any
+) -> Registration | None:
+    """MEH-4821: the active row this form may change: same email and phone."""
+    row = active_row(db, column, item_id, data.email, *scope)
+    return row if row is not None and same_phone(row, data) else None
 
 
 def missed_offer(row: Registration | None) -> TypeGuard[Registration]:
@@ -303,13 +311,24 @@ def pass_on_missed_offers(db: Session) -> int:
                 # An offer made since, by a cancel or by this job in a second
                 # process, is counted here, under the lock (_on_offer).
                 found = offer_open_places(db, item.populate_existing().one(), never)
-                with emails_owed_in(db):
-                    for to, message, url, test_cause in found:
-                        send_waitlist_offer(to, message, url, test_cause=test_cause)
-                db.flush()
+                _owe_offers(db, found)
                 told += len(found)
     db.commit()
     return told
+
+
+def _owe_offers(db: Session, offers: list[Offer]) -> None:
+    """The offer emails, in the caller's own transaction."""
+    with emails_owed_in(db):
+        for to, message, url, test_cause in offers:
+            send_waitlist_offer(to, message, url, test_cause=test_cause)
+    db.flush()
+
+
+def pass_on_freed_places(db: Session, item: Event | Experience) -> None:
+    """MEH-4821: a sign-up changed to fewer people. Offer what it freed, as a
+    cancel does; the caller commits."""
+    _owe_offers(db, offer_open_places(db, item))
 
 
 def queue_offers(background_tasks: BackgroundTasks, offers: list[Offer]) -> None:

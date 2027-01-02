@@ -38,8 +38,8 @@ def mail(monkeypatch):
     return calls
 
 
-def _join(client, ev, email, waitlist=True, path="events"):
-    body = {**_signup(email=email), "waitlist": waitlist}
+def _join(client, ev, email, waitlist=True, path="events", **over):
+    body = {**_signup(email=email), "waitlist": waitlist, **over}
     return client.post(f"/{path}/{ev.id}/registrations", json=body)
 
 
@@ -86,10 +86,15 @@ def test_joining_twice_or_when_registered_writes_nothing(client, db, mail):
     ev = _full_event(client, db, mail)
     _join(client, ev, "w1@example.com")
     again = _join(client, ev, "w1@example.com")
-    listed = _join(client, ev, "first@example.com")
+    listed = _join(client, ev, "first@example.com", phone="0539998877")
+    new = _join(client, ev, "new@example.com", phone="0539998877")
     # the same answer for all three: capacity alone decides it
-    assert again.json() == listed.json() == {"status": "waitlisted"}
-    assert db.query(Registration).count() == 2
+    assert again.json() == listed.json() == new.json() == {"status": "waitlisted"}
+    # MEH-4821: with the phone she signed up with she is no stranger, and is
+    # told the truth: she has a place, not a turn on the list.
+    hers = _join(client, ev, "first@example.com")
+    assert hers.json() == {"status": "registered"}
+    assert db.query(Registration).count() == 3
 
 
 def test_a_cancel_offers_the_spot_to_the_first_waiting_once(client, db, mail):

@@ -150,6 +150,7 @@ class VisitorEmail:
     locale: str = DEFAULT_LANGUAGE
     about: str | None = None  # MEH-4467: the sign-up, for a late send
     party_size: int = 1  # MEH-3315: the places she asked for
+    party_changed: bool = False  # MEH-4821: a changed number is named, 1 too
 
 
 def compose_visitor_confirmation(m: VisitorEmail) -> Mail:
@@ -206,13 +207,17 @@ class OwnerNewEmail:
     session_text: str = ""
     about: str | None = None  # MEH-4467: the sign-up, for a late send
     note: str = ""  # MEH-4467: a «הערה» line, when she wrote one
+    party_changed: bool = False  # MEH-4821: a changed number is named, 1 too
 
 
 def compose_owner_new_registration(m: OwnerNewEmail) -> Mail:
     title = _one_line(m.title)
     subject = f"הרשמה חדשה ל«{title}»"
+    if m.party_changed:
+        # MEH-4821: not one more sign-up; the number below replaces the old one.
+        subject = f'מספר האנשים השתנה בהרשמה ל"{title}"'
     lines = [("שם", m.name), ("טלפון", m.phone), ("מייל", m.email)]
-    if m.party_size > 1:
+    if m.party_size > 1 or m.party_changed:
         lines.append(("כמה אנשים", str(m.party_size)))
     if m.session_text:
         lines.append(("המועד", m.session_text))
@@ -376,6 +381,7 @@ class RegistrantEmail:
     price: str = ""  # MEH-4467: per person, on a paid sign-up only
     may_have_paid: bool = False  # MEH-4467: a paid place, now cancelled
     party_size: int = 1  # MEH-3315: the places she asked for
+    party_changed: bool = False  # MEH-4821: a changed number is named, 1 too
 
 
 def _paid_line(m: RegistrantEmail) -> str:
@@ -779,7 +785,7 @@ def _rows(
     rows = [(words.WHEN, _event_when(m)), (words.PLACE, m.place)]
     if host:
         rows.append((words.HOST, _one_line(m.host_name)))
-    if m.party_size > 1:  # MEH-3315: as in the business's email
+    if m.party_size > 1 or m.party_changed:  # MEH-3315: as in the business's email
         rows.append((words.HOW_MANY_PEOPLE, str(m.party_size)))
     return [(k, v) for k, v in rows if v]
 

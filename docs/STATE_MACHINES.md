@@ -231,8 +231,9 @@ Places are people: capacity sums `party_size` (MEH-3315). `attendance`
 
 | Transition | Who | Where | Guard |
 |---|---|---|---|
-| → registered | anyone (no account) | `routers/registrations.py` | item row locked; owner live; item active and not past; capacity; a repeat email is a silent success |
+| → registered | anyone (no account) | `routers/registrations.py` | item row locked; owner live; item active and not past; capacity; a repeat email with nothing to change is a silent success |
 | → waitlisted | anyone, on a full item, with `waitlist: true` | `routers/registrations.py` `_signup_row` | item row locked; full; fewer than 50 waiting; no owner email, no ledger row |
+| registered or waitlisted (status unchanged, `party_size` changed) | the same email and phone, with another number of people (MEH-4821) | `routers/registrations.py` `_room_for_party`, `_signup_row` | item row locked; capacity without her own places, else 409 and nothing changes; both sides mailed (a waitlisted one: only her); fewer people offers the freed places (`pass_on_freed_places`) |
 | waitlisted → registered | the same email re-submits once a place is free | `routers/registrations.py` `_signup_row` | capacity; her row is promoted, not duplicated |
 | waitlisted → cancelled | the holder of the emailed link; host cancels the item; business delisted | `cancel_registration` · `services/booking_cancellations.py` | as the registered rows below |
 | registered → cancelled | the holder of the emailed link | `routers/registrations.py` `cancel_registration` | row lock; ledger voided when the item is still upcoming; an upcoming item emails the next waitlisted visitor (`registration_waitlist.offer_next`) |
