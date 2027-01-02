@@ -55,7 +55,8 @@ DATA = (
     "frontend/lib/question-words.json",
     "frontend/lib/signup-field-homes.json",
     "frontend/lib/llms-txt.json",
-    *(f"backend/app/data/form_maps/{m}.json" for m in ("delivery", "event", "experience", "group_buy", "order_setup")),
+    # Every data file of the server, so a new one is not missed (chat_answers.json was, 2/1/2027).
+    *sorted(str(p.relative_to(ROOT)) for p in (ROOT / "backend/app/data").rglob("*.json")),
 )
 
 

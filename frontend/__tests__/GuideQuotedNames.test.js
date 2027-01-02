@@ -95,7 +95,7 @@ describe("buttons the AI helper names", () => {
   // The prompt is text inside Python, so it is read as text on purpose.
   const prompt = fs.readFileSync(path.resolve(__dirname, "../../backend/app/services/chat_shared.py"), "utf8");
   // The help page's own answers need no row here: the helper gets them from he.json.
-  const written = fs.readFileSync(path.resolve(__dirname, "../..", ANSWERS), "utf8");
+  const written = strings(JSON.parse(fs.readFileSync(path.resolve(__dirname, "../..", ANSWERS), "utf8"))).map(([, text]) => text).join("\n");
   const sources = { [`chat_shared.py and ${ANSWERS}`]: `${prompt}\n${written}`, "chat.answers": JSON.stringify(he.chat.answers).replace(/\\"/g, '"') };
 
   for (const [where, source] of Object.entries(sources)) {

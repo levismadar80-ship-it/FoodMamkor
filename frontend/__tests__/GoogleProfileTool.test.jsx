@@ -9,6 +9,7 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), put: vi.fn() } }));
 
 import api from "@/lib/api";
 import GoogleProfileTool from "@/components/dashboard/google-profile/GoogleProfileTool";
+import { shown as asShown } from "./helpers/shown-text";
 
 const t = he.google_profile;
 const ME = { id: "7e57a6f0-0000-4000-8000-000000000007", slug: "ruti", status: "approved", kind: "producer" };
@@ -71,7 +72,7 @@ describe("GoogleProfileTool", () => {
     await act(async () => { await new Promise((resolve) => { setTimeout(resolve, 0); }); });
     const steps = within(screen.getByTestId("google-profile-guide")).getAllByRole("listitem").map((li) => li.textContent);
     const expected = shown ? [t.step_1, t.step_2, t.step_order_link, t.step_3] : [t.step_1, t.step_2, t.step_3];
-    expect(steps).toEqual(expected);
+    expect(steps).toEqual(expected.map(asShown));
   });
 
   it("not linked: searches by name and city when the box is empty, and says when nothing was found", async () => {

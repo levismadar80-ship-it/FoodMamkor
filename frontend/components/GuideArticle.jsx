@@ -19,6 +19,7 @@
  *           1/12/2026 (Refs MEH-4121): `slug` adds the dashboard screenshots +
  *           links (`dashboard` blocks) and «מדריכים נוספים» at the end.
  */
+import { Fragment } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { BRAND_NAME } from "@/lib/constants";
 import { urlForLocalePath } from "@/lib/i18n-seo";

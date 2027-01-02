@@ -129,9 +129,9 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Our mailbox shown as text (contact, legal pages, sign-up): breaks only before «@», never inside a word; never `break-all` | `ui/EmailAddress.jsx` | `EmailAddress`, `scripts/checks/text-wrap-guard.sh` |
 | Loading bar / box · the seeds that light up in a button that works · a detail page (`SkeletonEventDetail`, `SkeletonDetail`) · rows of text (`SkeletonRows`) · a dashboard page (`SkeletonDashboardPage`) | `Skeleton.jsx` (`SkeletonBlock`), `BrandLoader.jsx`, `ui/ButtonSpinner.jsx`, `ui/SlowLoadingWatch.jsx`, `ui/LongWaitNote.jsx` | `LoadingGuard`, `LoadingTextGuard`, `LongWaitNote` |
 | Copy a link | `lib/clipboard.js`; the button and its failure line: `ui/CopyButton.jsx`; link + icon: `ui/CopyLine.jsx`; own layout: `lib/use-copied.js` | `ClipboardGuard`, ESLint `structural/clipboard-owner`, `McpServerUrl.test.jsx` |
-| Inside of a copy button: copy icon, then a check that pops in with «הועתק» (the caller owns `copied`) | `ui/CopyLabel.jsx` | `CopyLabel` |
-| A button, tab or field named in text: bold | `ui/UiNames.jsx` | `UiNames` |
-| «שליחה בוואטסאפ» + «העתקת ההודעה» under a ready message a business sends to her customers or to one number (`phone`) | `ShareMessageActions.jsx` | — |
+| Inside of a copy button: copy icon, then «הועתק» (the caller owns `copied`) | `ui/CopyLabel.jsx` | `CopyLabel` |
+| A button named in text: bold | `ui/UiNames.jsx` | `UiNames` |
+| «שליחה בוואטסאפ» + «העתקת ההודעה» under a ready message to customers or one number (`phone`) | `ShareMessageActions.jsx` | — |
 | Page about one thing: photo | `EntityCover.jsx` | `EntityRegistryGuard` (imports only) |
 | · its card: title, business, price | `business/EntityHead.jsx`; `business/EntityTicket.jsx` | `EntityCard` |
 | «ניווט» (Waze, Google Maps) · button with short window | `NavigateButton.jsx` · `WindowButton.jsx` | `EntityCard` |
@@ -148,7 +148,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Where a page sits on the site: the trail «בית › …» on a computer (the current page is for screen readers only; nothing on a phone, no «→ חזרה» button) | `Breadcrumb.jsx` | `Breadcrumb` |
 | Horizontal chip row | `ChipScrollRow.jsx` | — |
 | An applied filter the visitor can remove (city, search text, a refinement): one tint pill in a 44px target | `AppliedFilterPill.jsx` | — |
-| City, search and «סינון» in one box in the header of lists and map | `DiscoverySearchBar.jsx`, `DiscoveryFilterButton.jsx`, `DiscoveryMapLink.jsx`, `ui/DiscoveryActionPill.jsx` | `HomeHeroSearchZone` |
+| City, search, «סינון» in one box: lists and map | `DiscoverySearchBar.jsx`, `DiscoveryFilterButton.jsx`, `DiscoveryMapLink.jsx`, `ui/DiscoveryActionPill.jsx` | `HomeHeroSearchZone` |
 | Ratings per number of stars, 5★ first | `ui/RatingDistribution.jsx` | — |
 | The phone's floating white shape | `ui/FloatingShadow.jsx` | — |
 | The city of an earlier visit offered in a city button (window; «חיפה», one tap applies it) | `LocationQuickActions.jsx` | — |
