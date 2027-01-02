@@ -24,7 +24,7 @@ export default function BusinessLogo({ url, size = 56, className = "", loading }
       fit="contain"
       decorative
       loading={loading}
-      className={`bg-surface border border-border ${className}`}
+      className={className}
       data-testid="business-logo"
     />
   );

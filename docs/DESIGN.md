@@ -1675,8 +1675,8 @@ reads as a rendering bug (the ghost-strip class). Rules:
 A ground, a frame and a corner are picked together, by name, from
 `components/ui/surface-look.js` (`ui/Box.jsx` draws it): tones such as `white`,
 `cream`, `sand`, `green`, `warning`; corners `field` 8px, `row` 12px, `card` 16px.
-No screen writes them itself: `DrawnByHand.test.js` reads every screen file and its
-list of exceptions is empty. Other values with one owner (screen widths, 44px,
+No screen writes them itself: `DrawnByHand.test.js` reads every screen file;
+an exception needs a reason and a month to look at it again. Other values with one owner (screen widths, 44px,
 see-through green, the veil, the ring of a text link): `DesignRuleOwners.test.js`.
 
 ## Do's and Don'ts

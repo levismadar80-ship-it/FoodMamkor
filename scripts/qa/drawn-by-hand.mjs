@@ -41,6 +41,7 @@ export const KINDS = {
   "label": "a small rounded label: ui/Badge, ui/StatePill",
   "circle": "a dot or a circle: ui/Avatar, a count",
   "shadow": "a shadow with no frame",
+  "repaint": "a shared part given a ground or a line of its own: add a tone to the part",
 };
 
 /** Every class written under a node, without its width (md:) or state (hover:). @param {any} node @returns {string[]} */
@@ -59,6 +60,7 @@ function classesIn(node) {
   return text.split(/\s+/).filter((c) => !/(^|:)(hover|focus|active|group|peer|disabled|aria|data|print|motion)[-\w[\]=/]*:/.test(c)).map((c) => c.replace(/^(?:[\w-]+:|\[[^\]]+\]:)+/, ""));
 }
 
+const PAINT = /^!?(bg-(?!transparent|none|cover|center|contain|clip|no-repeat|\[)|border-(?!dashed|separate|collapse|spacing|transparent|[xytbse0]\b)[a-z])/;
 const PRESSED = /^(Pressable|button|a|\w*Link|summary|FloatingShape)$/;
 
 /** @param {string[]} classes @param {string} [tag] @returns {keyof typeof KINDS | null} */
@@ -84,6 +86,11 @@ export function kindOf(classes, tag = "") {
  */
 export function readFile(file, source) {
   const ast = parse(source, { sourceType: "module", plugins: ["jsx"] });
+  // A part of components/ui whose look is its own. A bare control (Pressable, a link) has none.
+  const shared = new Set(ast.program.body
+    .filter((/** @type {any} */ n) => n.type === "ImportDeclaration" && /components\/ui\//.test(n.source.value))
+    .flatMap((/** @type {any} */ n) => n.specifiers.map((/** @type {any} */ s) => s.local.name))
+    .filter((/** @type {string} */ name) => !/^(Pressable|\w*Link|\w*Heading)$/.test(name)));
   let elements = 0;
   /** @type {{ kind: string, line: number }[]} */
   const found = [];
@@ -92,7 +99,8 @@ export function readFile(file, source) {
     JSXOpeningElement(p) {
       elements += 1;
       const attr = p.node.attributes.find((/** @type {any} */ a) => a.type === "JSXAttribute" && /^(className|\w+ClassName)$/.test(a.name.name));
-      const kind = attr && kindOf(classesIn(attr.value), p.node.name.name ?? p.node.name.property?.name);
+      const tag = p.node.name.name ?? p.node.name.property?.name;
+      const kind = attr && (kindOf(classesIn(attr.value), tag) ?? (shared.has(tag) && classesIn(attr.value).some((c) => PAINT.test(c)) ? "repaint" : null));
       if (kind) found.push({ kind, line: p.node.loc.start.line });
     },
     // A look kept in a constant: const ROW = "rounded-lg border …".

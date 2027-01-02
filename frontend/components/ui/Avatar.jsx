@@ -34,6 +34,7 @@
  * <Avatar src={user.avatar_url} name={user.name} size={34} />
  */
 
+import { surfaceLook } from "@/components/ui/surface-look";
 import AvatarPhoto from "@/components/ui/AvatarPhoto";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
@@ -83,6 +84,9 @@ export default function Avatar({
   style,
   ...rest
 }) {
+  // A logo is not cropped, so it stands on white with a line round it.
+  const logo = fit === "contain" ? surfaceLook("white", "round") : "";
+  const look = src && tone !== "photo" ? logo : TONES[tone];
   const position = PLACED.test(className) ? "" : "relative ";
   const letterCls = letterClassName ?? `${letterClass(size)} font-semibold leading-none`;
   const letter = decorative ? (
@@ -98,7 +102,7 @@ export default function Avatar({
       data-avatar=""
       {...(decorative ? { "aria-hidden": "true" } : {})}
       {...rest}
-      className={`${position}inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ${src && tone !== "photo" ? "" : TONES[tone]} ${className}`}
+      className={`${position}inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ${look} ${className}`}
       style={{ width: size, height: size, ...style }}
     >
       {src ? (

@@ -88,7 +88,7 @@ export function GroupIconSet({ group, onPick, t }) {
             label={t(`group_icons.${id}`)}
             aria-pressed={id === shown}
             onClick={() => onPick(id)}
-            className={`${TILE} text-primary ${id === shown ? "border-primary ring-1 ring-primary bg-green-50" : "border-border hover:border-primary/40"}`}
+            className={`${TILE} text-primary ${surfaceLook(id === shown ? "green" : "white", "field", id === shown ? "strong" : "plain")}`}
             data-testid="product-group-icon"
           >
             <GroupIcon id={id} size={24} />

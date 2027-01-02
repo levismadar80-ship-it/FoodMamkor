@@ -2,7 +2,11 @@
 # components/ui (MEH-4821), one row per kind and file. Read by
 # frontend/__tests__/DrawnByHand.test.js: a new one is red, and so is a row that
 # says more than there is, so the list only gets shorter. First choice is always a
-# shared part. It is empty since 2/1/2027 (620 places then): a row needs a
+# shared part. Down from 620 on 2/1/2027: a row needs a
 # reason no part can answer, and the month to look at it again, «Re-check: 07/2027».
 # After a change or a merge: node scripts/qa/drawn-by-hand.mjs --write
 # kind	file	count	reason
+repaint	app/[locale]/producer/dashboard/edit/cards/DescriptionCard.jsx	1	the field lights up for a moment when a suggestion is put into it, and goes back by itself: no other field does this, so the part has no tone for it. Re-check: 07/2027
+repaint	components/ProducerCard.jsx	1	the ground a photo loads on; on a map card the same photo stands on white, so the card picks it. Re-check: 07/2027
+repaint	components/rescue/BagRow.jsx	1	the ground a photo loads on. Re-check: 07/2027
+repaint	components/StatusPage.jsx	1	on a phone the buttons stick over the page, and the page ground keeps the text under them from showing through. Re-check: 07/2027

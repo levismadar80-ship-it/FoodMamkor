@@ -33,7 +33,7 @@ export default function OwnerRow({ business, role = null, testId }) {
   const body = (
     <>
       {business.logo_url ? (
-        <Avatar src={optimizeCloudinary(business.logo_url, { width: 88 })} size={44} fit="contain" aria-hidden="true" className="shrink-0 bg-surface border border-border" />
+        <Avatar src={optimizeCloudinary(business.logo_url, { width: 88 })} size={44} fit="contain" aria-hidden="true" className="shrink-0" />
       ) : (
         <Avatar name={business.name} fallback="" size={44} tone="soft" aria-hidden="true" letterClassName="font-headline-md text-lg font-bold" />
       )}

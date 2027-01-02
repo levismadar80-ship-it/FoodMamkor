@@ -20,6 +20,12 @@ describe("drawn-by-hand (MEH-4821)", () => {
     expect(findDrawn([{ file: "components/A.jsx", source }]).found).toMatchObject([{ kind: "box", count: 1 }]);
   });
 
+  it("sees a shared part painted over by the screen that uses it", () => {
+    const at = (/** @type {string} */ jsx) => findDrawn([{ file: "components/A.jsx", source: `import Notice from "@/components/ui/Notice";\nexport default () => ${jsx};` }]).found.map((f) => f.kind);
+    expect(at('<Notice className="mt-4 bg-gold-50" />')).toEqual(["repaint"]);
+    expect(at('<Notice className="mt-4 border-t" />')).toEqual([]);
+  });
+
   it("leaves alone what draws no surface, and a look that is there only under a finger", () => {
     expect(drawn('<div className="flex gap-2 border-b border-border text-sm" />')).toEqual([]);
     expect(drawn('<Pressable className="rounded hover:bg-background" />')).toEqual([]);
