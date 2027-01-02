@@ -34,6 +34,7 @@
  * History:  MEH-4467 (creation, 24/12/2026)
  */
 
+import { oneTabAtATime } from "@/lib/one-tab";
 import { nationalFor } from "@/lib/phone";
 
 const PREFIX = "meh_send_";
@@ -148,21 +149,6 @@ function whatIsSent(body) {
   return numberOf(JSON.stringify({ ...body, code: undefined, expected_total_agorot: undefined, items, phone: nationalFor(body.phone, "mobile") ?? body.phone }));
 }
 
-/**
- * Run `pick` while no other tab runs one for the same `name`: two tabs that
- * send the same order at the same moment then read and write one key, not two.
- * A browser without Web Locks, or one that refuses them, runs it unguarded.
- * @param {string} name @param {() => string} pick @returns {Promise<string>}
- */
-async function oneTabAtATime(name, pick) {
-  if (typeof navigator === "undefined" || !navigator.locks) return pick();
-  try {
-    return await navigator.locks.request(name, async () => pick());
-  } catch {
-    return pick();
-  }
-}
-
 const CONFLICT = 409;
 const SERVER_ERROR = 500;
 
@@ -180,6 +166,7 @@ const SERVER_ERROR = 500;
 export async function sendOnce({ kind, body, now = Date.now() }, post) {
   const slot = `${PREFIX}${kind}_${body.producer_id}`;
   const name = `${PREFIX}${kind}_${body.producer_id}_${whatIsSent(body)}`;
+  // Two tabs that send the same order at the same moment read and write one key, not two.
   const key = await oneTabAtATime(name, () => {
     const same = readKept(name, now);
     if (same) return same.key;

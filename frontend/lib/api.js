@@ -28,6 +28,7 @@ export const UPLOAD_TIMEOUT_MS = 120000;
 // sent. So the cap is enforced here, below Vercel's: a file above 4MB never
 // leaves the browser, and any 413 that does come back carries one Hebrew line.
 import { addEmailLocale } from "./buyer-locale";
+import { oneTabAtATime } from "./one-tab";
 import { pagePaused } from "./page-in-use";
 import { isSessionVerdict } from "./session-verdict";
 import { MAX_UPLOAD_BYTES, uploadTooLargeDetail } from "./upload-limits";
@@ -109,6 +110,28 @@ api.interceptors.request.use(async (config) => {
 
 // MEH-326: in-flight refresh dedup — concurrent 401s share one /auth/refresh call.
 let refreshPromise = null;
+
+/**
+ * MEH-4467: the same across tabs. /auth/refresh answers with a token and with
+ * the cookie that token is checked against, so two tabs that renew together
+ * leave one tab's token beside the other's cookie: the next request is a 401
+ * and every open tab is signed out (31/12, five business pages in the admin).
+ * One tab renews at a time, and a tab whose turn comes after another one
+ * renewed takes the token that is already stored.
+ * @param {unknown} sent the Authorization header the server refused
+ * @returns {Promise<string>} the access token to send now
+ */
+function renewToken(sent) {
+  return oneTabAtATime("auth-refresh", async () => {
+    // eslint-disable-next-line no-restricted-syntax -- the session token, read to send a request or pick a code path; it is never painted
+    const stored = localStorage.getItem("token");
+    if (stored && sent && sent !== `Bearer ${stored}`) return stored;
+    const res = await api.post("/auth/refresh");
+    // Inside the turn: the next tab must find it.
+    localStorage.setItem("token", res.data.access_token);
+    return res.data.access_token;
+  }, api.defaults.timeout);
+}
 
 // URLs where a 401 must NOT trigger a refresh attempt (auth endpoints themselves).
 const SKIP_REFRESH = [
@@ -251,14 +274,13 @@ api.interceptors.response.use(
       }
       try {
         if (!refreshPromise) {
-          refreshPromise = api.post("/auth/refresh");
+          refreshPromise = renewToken(error.config.headers?.Authorization);
         }
-        const res = await refreshPromise;
-        localStorage.setItem("token", res.data.access_token);
+        const token = await refreshPromise;
         // MEH-4467: somebody else signed in while this request was on its way.
         // It was the first person's, so it is not sent again in the second's name.
         const sender = _holder(error.config.headers?.Authorization);
-        if (sender && sender !== (_holder(res.data.access_token) ?? sender)) {
+        if (sender && sender !== (_holder(token) ?? sender)) {
           return Promise.reject(error); // «throw» would land in the catch and end the new session
         }
         // Retry the original request — config already has the old Bearer
