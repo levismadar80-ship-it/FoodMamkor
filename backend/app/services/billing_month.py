@@ -69,6 +69,8 @@ from app.services.job_heartbeat import (
     heartbeat,
 )
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
+from fastapi import HTTPException, Query
+from app.api_errors import api_error_detail
 
 logger = logging.getLogger(__name__)
 
@@ -677,3 +679,20 @@ def register_billing_month(scheduler: Any) -> None:
         coalesce=True,
         misfire_grace_time=50 * 60,
     )
+
+
+_MONTH = Query(
+    None, pattern=r"^[0-9]{4}-[0-9]{2}$", description="YYYY-MM (Israel month)"
+)
+
+
+def _month(text: str | None) -> Month:
+    if text is None:
+        return Month.current()
+    try:
+        return Month.parse(text)
+    except ValueError:
+        raise HTTPException(
+            status_code=422,
+            detail=api_error_detail("orders_month_invalid", "חודש לא תקין"),
+        ) from None

@@ -10,11 +10,12 @@ import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 
 import { TOGGLE_CHIPS } from "@/lib/map-chips";
-import { FILTER_AXES } from "@/lib/filter-taxonomy";
+import { COMMON_ALLERGEN_KEYS, FILTER_AXES } from "@/lib/filter-taxonomy";
 import { BADGE_CONFIG } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { SupervisorFilterNote } from "@/components/KashrutSupervision";
+import MoreAllergens from "@/components/MoreAllergens";
 import FilterOption, { FilterOptionList } from "@/components/FilterOption";
 import { facetCountFor, useHoldChoices } from "@/lib/use-facet-counts";
 import FilterSheetSection from "@/components/FilterSheetSection";
@@ -98,9 +99,11 @@ import { scrollBehavior } from "@/lib/reduced-motion";
 // MEH-4467: the supervising bodies are a topic of their own, never under a kosher
 // heading: some have no rabbinate certificate (lib/filter-taxonomy.js).
 // MEH-4467 (Sapir 28/12): from what rules a business out to what only helps
-// choose. When and how to receive, then kashrut, who supervises (its sibling, not
-// under it), diet, allergens, cuisine, and price with quality last.
-const GROUP_ORDER = ["when", "service", "kashrut", "supervisor", "diet", "allergens", "cuisine", "quality", "offers"];
+// choose. When and how to receive, then kashrut, diet, who supervises, allergens,
+// cuisine, and price with quality last. Who supervises stood between kashrut and
+// diet, one closed topic between two open ones, and read as a fault (Sapir
+// 1/1/2027): it is the first of the closed topics.
+const GROUP_ORDER = ["when", "service", "kashrut", "diet", "supervisor", "allergens", "cuisine", "quality", "offers"];
 // What rules a business out stands open; long lists that matter to a few, and what
 // only narrows, wait closed behind their heading (it opens when one of their
 // choices is on, and says how many are). The phone budget: e2e flow 76.
@@ -488,6 +491,21 @@ export default function FilterSheet({
     return count === null && FILTER_AXES[chip.key]?.gate === "facet" ? seen.has(chip.key) : count !== 0;
   };
   const refinementsOf = (chip) => chips.filter((c) => FILTER_AXES[c.key]?.parent === chip.key && leavesSome(c));
+  const renderRow = (chip) => {
+    // MEH-4379: the refinements of a picked option («מהדרין ומעלה»
+    // under «כשרות מאומתת»), only while it is on.
+    const children = chipState[chip.key] ? refinementsOf(chip).map(withChipCopy) : [];
+    return (
+      <Fragment key={chip.key}>
+        {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy), describedBy: GROUP_NOTE_ID[chip.group] })}
+        {children.length > 0 && (
+          <div role="group" aria-label={chip.label} data-testid={`chip-children-${chip.key}`} className="divide-y divide-border">
+            {children.map((c) => renderOption(c, { inset: true }))}
+          </div>
+        )}
+      </Fragment>
+    );
+  };
 
   const overlay = (
     <div>
@@ -529,17 +547,18 @@ export default function FilterSheet({
 
         {/* MEH-3271 (Sapir 18/11): a visible close on the phone sheet — the
             drag handle and the scrim are not discoverable, and WCAG 2.2 2.5.7
-            wants a non-drag way out. end-3 mirrors the X to the reading end
-            (rtl.md MEH-2038); the title reserves 12 + 44 − 16 = 40px → pe-11. */}
+            wants a non-drag way out. On the title's line, the drawn X on the edge of
+            the boxes under it (ui/WindowHead.jsx does the same); the title reserves
+            pe-11 for it. */}
         <Pressable
           type="button"
           onClick={onClose}
           aria-label={t("filters.sheet.close_aria")}
           data-testid="filter-sheet-close"
           data-phone-only
-          className="absolute top-3 end-3 w-11 h-11 rounded-full flex items-center justify-center text-text hover:bg-green-50 transition-colors lg:hidden"
+          className="absolute top-[19px] end-1 w-11 h-11 rounded-full flex items-center justify-center text-text hover:bg-green-50 transition-colors lg:hidden"
         >
-          <X size={18} weight="regular" aria-hidden="true" />
+          <X size={20} weight="regular" aria-hidden="true" />
         </Pressable>
 
         <Heading level={2} size={3} id="filter-sheet-title" className="m-0 shrink-0 pe-11 pb-1 lg:pe-0">
@@ -581,6 +600,10 @@ export default function FilterSheet({
           const dietAnyProduct =
             group === "diet" ? groupChips.filter((chip) => chip.scope === "any-product") : [];
           const rest = groupChips.filter((chip) => !dietAnyProduct.includes(chip));
+          // The less common allergens wait behind «עוד אלרגיות», unless they are all there is.
+          const common = group === "allergens" ? rest.filter((chip) => COMMON_ALLERGEN_KEYS.includes(chip.key)) : rest;
+          const shownRest = common.length > 0 ? common : rest;
+          const more = rest.filter((chip) => !shownRest.includes(chip));
           const on = groupChips.filter((chip) => chipState[chip.key]).length;
           return (
           <FilterSheetSection
@@ -605,30 +628,19 @@ export default function FilterSheet({
               testId: `filter-fold-${group}`,
             } : null}
           >
-            {extra}
             {/* Said before the choice, not behind an ⓘ: it is about safety. */}
             {group === "allergens" && <AllergenNote id="filter-allergens-note" />}
             {/* A business-scope diet choice (none ships today, MEH-2677) carries its own line. */}
             {dietAnyProduct.length > 0 && <FilterOptionList data-testid="filter-diet-any-list">
               {dietAnyProduct.map((chip) => renderOption(chip, { describedBy: "filter-diet-scope" }))}
             </FilterOptionList>}
-            {rest.length > 0 && <FilterOptionList data-testid={`filter-group-${group}`}>
-              {rest.map((chip) => {
-                // MEH-4379: the refinements of a picked option («מהדרין ומעלה»
-                // under «כשרות מאומתת»), only while it is on.
-                const children = chipState[chip.key] ? refinementsOf(chip).map(withChipCopy) : [];
-                return (
-                  <Fragment key={chip.key}>
-                    {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy), describedBy: GROUP_NOTE_ID[group] })}
-                    {children.length > 0 && (
-                      <div role="group" aria-label={chip.label} data-testid={`chip-children-${chip.key}`} className="divide-y divide-border">
-                        {children.map((c) => renderOption(c, { inset: true }))}
-                      </div>
-                    )}
-                  </Fragment>
-                );
-              })}
+            {(rest.length > 0 || extra) && <FilterOptionList data-testid={`filter-group-${group}`}>
+              {extra}
+              {shownRest.map(renderRow)}
             </FilterOptionList>}
+            {more.length > 0 && <MoreAllergens testId="filter-more-allergens" picked={more.filter((chip) => chipState[chip.key]).length}>
+              <FilterOptionList data-testid="filter-group-allergens-more">{more.map(renderRow)}</FilterOptionList>
+            </MoreAllergens>}
             {group === "service" && serviceExtra}
           </FilterSheetSection>
           );

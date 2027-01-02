@@ -5,8 +5,8 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import LocationHoursField from "@/app/[locale]/producer/dashboard/edit/LocationHoursField";
-import OrderWindowEditor from "@/app/[locale]/producer/dashboard/edit/OrderWindowEditor";
+import LocationHoursField from "@/components/dashboard/edit/LocationHoursField";
+import OrderWindowEditor from "@/components/dashboard/edit/OrderWindowEditor";
 
 vi.mock("next-intl", () => {
   const t = (key) => key;

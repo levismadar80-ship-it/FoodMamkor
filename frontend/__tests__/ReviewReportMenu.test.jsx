@@ -29,7 +29,7 @@ const he = {
   "reviews.report.submit": "שליחת הדיווח",
   "modals.report_info.submit": "שליחת העדכון",
   "modals.report_info.submit_loading": "בשליחה…",
-  "modals.report_info.close": "סגרו",
+  "modals.report_info.close": "סגירה",
   "modals.report_info.toasts.error": "שגיאה בשליחה. נסו שוב",
 };
 vi.mock("next-intl", () => ({
@@ -174,7 +174,7 @@ describe("MEH-3260 review report menu", () => {
   it("close button closes the dialog without sending", async () => {
     renderMenu();
     const d = await openDialog();
-    fireEvent.click(within(d).getByRole("button", { name: "סגרו" }));
+    fireEvent.click(within(d).getByRole("button", { name: "סגירה" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(apiMock.post).not.toHaveBeenCalled();
   });
@@ -210,6 +210,6 @@ it("MEH-4467: the dialog can be closed while the robot check waits for a tick", 
   fireEvent.click(within(d).getAllByRole("radio")[0]);
   fireEvent.click(submit(d));
   await waitFor(() => expect(humanCheck).toHaveBeenCalled());
-  fireEvent.click(within(d).getByRole("button", { name: "סגרו" }));
+  fireEvent.click(within(d).getByRole("button", { name: "סגירה" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });

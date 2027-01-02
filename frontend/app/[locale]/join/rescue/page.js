@@ -50,7 +50,7 @@ export default async function RescueGuidePage({ params }) {
       answers={["cost", "nothing_left", "address"]}
       customerSteps={3}
       ownerItems={["email", "list", "counter"]}
-      setupSteps={4}
+      setupSteps={3}
       handover={["code", "no_show", "leftover"]}
       faq={["buyer_cancel", "cancel", "no_show", "prepay", "receipts"]}
       shots={SHOTS}

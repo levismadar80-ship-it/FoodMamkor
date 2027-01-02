@@ -19,17 +19,25 @@ History:  MEH-4462 (creation)
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy.orm import Session, selectinload
 
 from app.models.models import GroupBuy, ProducerLocation, RescueOffer
+from app.models.utc_datetime import as_utc
 from app.services.order_scope import OrderScope
+from app.constants import GROUP_BUY_LIVE_STATUSES
 
 # A group buy still collecting people may yet reach its goal, so it is shown
 # apart («עוד לא הגיעה ליעד»); a cancelled or delivered one is not work.
-GROUP_BUY_PREP_STATUSES = ("open", "funded")
+GROUP_BUY_PREP_STATUSES = GROUP_BUY_LIVE_STATUSES
+
+
+def still_ahead(starts: Any, ends: Any, now: datetime) -> Any:
+    """When this pickup starts, or None once it is over: the day's work is
+    listed by it, and what is over goes last (Sapir 01/01/2027)."""
+    return starts if as_utc(ends or starts) > now else None
 
 
 def group_buys_by_day(  # noqa: PLR0913 — the week as days and as bounds
@@ -39,6 +47,7 @@ def group_buys_by_day(  # noqa: PLR0913 — the week as days and as bounds
     lo: Any,
     hi: Any,
     scope: OrderScope,
+    now: datetime,
 ) -> dict[date, list[dict[str, Any]]]:
     """Group buys whose pickup starts on one of `days`, with units committed.
 
@@ -78,13 +87,14 @@ def group_buys_by_day(  # noqa: PLR0913 — the week as days and as bounds
                 "unit": gb.unit,
                 "units": units,
                 "funded": gb.status == "funded",
+                "next_at": still_ahead(gb.pickup_starts_at, gb.pickup_ends_at, now),
             }
         )
     return out
 
 
 def bags_by_day(
-    db: Session, producer_id: Any, days: list[date], scope: OrderScope
+    db: Session, producer_id: Any, days: list[date], scope: OrderScope, now: datetime
 ) -> dict[date, list[dict[str, Any]]]:
     """The business's live surprise-bag offers on each of `days`."""
     rows = (
@@ -113,6 +123,7 @@ def bags_by_day(
                 "reserved": offer.qty_total - offer.qty_left,
                 "pickup_start": offer.pickup_start,
                 "pickup_end": offer.pickup_end,
+                "next_at": still_ahead(offer.pickup_start, offer.pickup_end, now),
             }
         )
     return out

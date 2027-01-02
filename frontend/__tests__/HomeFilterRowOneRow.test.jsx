@@ -113,7 +113,7 @@ describe("the compact row holds no date control", () => {
   it("«מתי?» leads the «סינון» panel, and its pick goes to onWhen (MEH-4074)", () => {
     const p = props({ onWhen: vi.fn(), filterSheetOpen: true });
     render(<HomeProducersGrid {...p} />);
-    const dates = within(screen.getByRole("dialog")).getByTestId("order-date");
+    const dates = within(screen.getByRole("dialog")).getByTestId("order-date-row");
     expect(row().contains(dates)).toBe(false);
     fireEvent.click(within(dates).getByText("today"));
     expect(p.onWhen).toHaveBeenCalledExactlyOnceWith(today);

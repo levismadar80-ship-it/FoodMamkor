@@ -26,7 +26,7 @@ from typing import Any, cast
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.models.catalog import DeliveryArea, Product, ProductVariant
+from app.models.catalog import DeliveryArea, Product
 from app.models.models import Producer
 from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
 from app.schemas.schemas import DELIVERY_DAYS
@@ -51,6 +51,7 @@ from app.services.product_order_slots import (
     rules_of,
     windows_for,
 )
+from app.services.product_variants import has_stock_clause
 from app.utils.clock import ISRAEL_TZ
 
 # A weekly cutoff can fall almost two weeks before the holiday, so three weeks
@@ -292,9 +293,7 @@ def _shortest_leads(
     on_menu = [
         and_(
             Product.producer_id == producer_id,
-            Product.in_stock.isnot(False),
-            # product_variants.has_stock: every variant out = the product is out.
-            or_(~Product.variants.any(), Product.variants.any(ProductVariant.in_stock)),
+            has_stock_clause(),
             menu_product_clause(bool(row.alcohol_licensed)),
         )
         for producer_id, row in settings.items()

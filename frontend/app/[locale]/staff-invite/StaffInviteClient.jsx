@@ -193,9 +193,9 @@ function SignedInInvite({ accountEmail, otherAccount, title, intro, email, join,
       body={otherAccount || intro}
       bodyRole={otherAccount ? "alert" : undefined}
       primary={otherAccount ? change : join}
-      secondary={otherAccount ? { href: "/", label: t("home") } : change}
+      exit={otherAccount ? { href: "/", label: t("home") } : change}
     >
-      {email && !otherAccount && (
+      {email && (
         <p className="mt-3 text-text break-words">{t.rich("sent_to", { email: () => email })}</p>
       )}
       {accountEmail && (

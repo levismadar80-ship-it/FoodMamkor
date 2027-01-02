@@ -17,6 +17,7 @@ let authState = { user: null, loading: false };
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => authState }));
 
 const J = he.join;
+const CONTACT = he.nav.footer.contact;
 const DASHBOARD = he.account.menu.dashboard;
 
 function renderBand(props = {}) {
@@ -106,7 +107,7 @@ describe("ClosingCtaBand — the one look", () => {
     const band = screen.getByTestId("band");
     expect(band.textContent).not.toContain(J.meta_line);
     expect(band.textContent).not.toContain(J.closing.question);
-    expect(screen.queryByRole("link", { name: J.draft.cta })).toBeNull();
+    expect(screen.queryByRole("link", { name: CONTACT })).toBeNull();
   });
 
   it("meta line and «שאלה לפני? כתבו לנו» when asked for", () => {
@@ -114,10 +115,10 @@ describe("ClosingCtaBand — the one look", () => {
     const band = screen.getByTestId("band");
     expect(band.textContent).toContain(J.meta_line);
     expect(band.textContent).toContain(J.closing.question);
-    expect(screen.getByRole("link", { name: J.draft.cta }).getAttribute("href")).toMatch(/\/contact$/);
+    expect(screen.getByRole("link", { name: CONTACT }).getAttribute("href")).toMatch(/\/contact$/);
     // MEH-4399: the /join card got its own «שלחו קישור» key; this line still
     // invites a question to /contact, so its link text stays «כתבו לנו».
-    expect(J.draft.cta).toBe("כתבו לנו");
+    expect(CONTACT).toBe("כתבו לנו");
   });
 
   it("call-site attributes reach the section (the /join sticky bar watches data-join-closing)", () => {
@@ -143,7 +144,7 @@ describe("ClosingCtaBand — the one look", () => {
     );
     const band = screen.getByTestId("band");
     expect(band.textContent).toContain(J.closing.question);
-    expect(screen.getByRole("link", { name: J.draft.cta })).toBeTruthy();
+    expect(screen.getByRole("link", { name: CONTACT })).toBeTruthy();
   });
 
   it("a caller cannot drop the footer marker", () => {

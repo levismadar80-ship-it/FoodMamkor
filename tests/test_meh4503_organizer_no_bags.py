@@ -18,6 +18,7 @@ from conftest import auth_header
 
 from app.models.models import RescueOffer
 from app.routers import rescue as rescue_module
+from app.services import rescue_offer_writes
 from app.services.capabilities import ORGANIZER_NO_BAGS_DETAIL
 from app.services.rescue_schedule import publish_due
 from test_meh3703_rescue_schedule import THU, THU_MORNING, _pilot, _routine, _set
@@ -68,7 +69,8 @@ class TestRoutine:
     def _morning(self, monkeypatch):
         today = rescue_module.israel_today()
         now = datetime(today.year, today.month, today.day, 7, 0)
-        monkeypatch.setattr(rescue_module, "utc_now", lambda: now)
+        for module in (rescue_module, rescue_offer_writes):
+            monkeypatch.setattr(module, "utc_now", lambda: now)
 
     def test_an_organizer_cannot_save_a_routine(self, client, db, shop, rescue_on, monkeypatch):
         self._morning(monkeypatch)

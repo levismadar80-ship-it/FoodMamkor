@@ -94,6 +94,17 @@ function dedupeSuggestions(suggestions) {
 
 // --- Nominatim (fallback) ----------------------------------------------------
 
+/**
+ * The provider's one-line address without the country it ends with: a place
+ * with no street is saved by this line, and the town is printed after it.
+ * @param {string | undefined} line @param {string | undefined} country
+ */
+function withoutCountry(line, country) {
+  const parts = (line || "").split(",").map((part) => part.trim()).filter(Boolean);
+  if (country && parts.length > 1 && parts.at(-1) === country) parts.pop();
+  return parts.join(", ");
+}
+
 /** Pull the fields we care about out of a Nominatim row (fully resolved). */
 function normalizeNominatim(r) {
   const a = r.address || {};
@@ -103,7 +114,7 @@ function normalizeNominatim(r) {
     a.neighbourhood || a.suburb || a.quarter || a.city_district || "";
   const street = [a.road, a.house_number].filter(Boolean).join(" ");
   return {
-    displayName: r.display_name || "",
+    displayName: withoutCountry(r.display_name, a.country),
     street,
     neighborhood,
     city,
@@ -245,7 +256,7 @@ function normalizeGoogleDetails(place) {
     get("neighborhood") || get("sublocality") || get("sublocality_level_1") || "";
   const loc = place.location || {};
   return {
-    displayName: place.formattedAddress || "",
+    displayName: withoutCountry(place.formattedAddress, get("country")),
     street,
     neighborhood,
     city,

@@ -8,7 +8,7 @@
  *           list); read a second place (the primary exact one speaks for the
  *           page, like the map pin). Any exact kind counts: a branch, a pickup
  *           point or a market stand can each declare an accessible entrance.
- * Related:  app/[locale]/producer/dashboard/edit/PlaceFeaturesField.jsx (the
+ * Related:  components/dashboard/edit/PlaceFeaturesField.jsx (the
  *           owner's picker), backend app.constants.PLACE_FEATURES (the list).
  * History:  MEH-4478 (creation).
  */

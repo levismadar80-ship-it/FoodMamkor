@@ -19,7 +19,7 @@ import { canLocate, getDeviceFix } from "@/lib/locate-city";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { CoordSchema } from "@/lib/schemas";
 import { styleForProducer } from "@/lib/category-registry";
-import { discHtml, pinIcon, placePin } from "@/lib/map-pin";
+import { discHtml, openOnKeys, pinIcon, placePin } from "@/lib/map-pin";
 import { categoryGlyphSvg } from "@/lib/marker-glyph";
 import { mapPinPoints, producerPoints } from "@/lib/producer-points";
 import { readMapViewState, writeMapViewState } from "@/lib/map-view-state";
@@ -651,6 +651,7 @@ export default function MapComponent({
     // selected-card can show the point's label (business name + label).
     // ALL of a producer's markers still open the SAME producer card.
     marker.on("click", () => onProducerClickRef.current?.(p, loc));
+    openOnKeys(marker, () => onProducerClickRef.current?.(p, loc));
     marker.on("mouseover", () => onProducerHoverRef.current?.(p.id));
     marker.on("mouseout", () => onProducerHoverRef.current?.(null));
 
@@ -877,6 +878,12 @@ export default function MapComponent({
             ">${count}</div>`, { size: 40, className: "mehamakor-cluster" });
       },
     });
+    // The plugin opens a group on Enter only; Space does what Enter does.
+    openOnKeys(clusterGroupRef.current, (e) => {
+      e.layer.fire("click", undefined, true);
+      // The group it opens leaves the page, so the focus goes to the map, as on Enter.
+      mapInstanceRef.current?.getContainer().focus();
+    }, { event: "clusterkeydown", keys: [" "] });
     mapInstanceRef.current.addLayer(clusterGroupRef.current);
     // MEH-3066: re-place name labels when the view or the clusters change.
     pinLabelsRef.current = installPinLabels(mapInstanceRef.current, () => activeIdRef.current);

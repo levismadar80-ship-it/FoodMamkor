@@ -35,6 +35,9 @@ export const capAskedHere = (/** @type {any} */ form) => Boolean(form.auto_confi
 /** @param {any} form @returns {Approval} */
 const answerOf = (form) => (form.auto_confirm ? "all" : form.auto_confirm_repeats ? "repeats" : "hand");
 
+/** The words that say who approves, for the stored settings. @param {any} settings */
+export const approvalKey = (settings) => `approval_${dayOnly(settings) ? "hand" : answerOf(settings)}`;
+
 /**
  * The form after an answer. «all» starts with a cap; leaving it gives back the
  * cap she had before, so the default never becomes a silent limit.

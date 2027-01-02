@@ -176,7 +176,7 @@ def campaign_sender() -> str | None:
 
 def _send_one(campaign: HolidayCampaign, email: str, sender: str | None = None) -> str:
     """Resend's outcome for one address ("sent", "failed", "skipped", …)."""
-    from app.routers.marketing import create_unsubscribe_token
+    from app.services.unsubscribe_links import create_unsubscribe_token
 
     token = create_unsubscribe_token(email)
     unsubscribe_url = f"{settings.frontend_url}/newsletter/unsubscribe?token={token}"

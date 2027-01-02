@@ -10,11 +10,13 @@ Does NOT: move money (ADR-042 §5). Does NOT change `status` (the state
           service is its only writer). Does NOT decide who may reach the
           order: the router does, with visible_orders.
 Related:  services/product_order_paid.py (PAYABLE_STATUSES, the manual mark),
-          services/product_order_outbox.py:413 (_to_pay, the same price),
+          services/product_order_paid.py (to_pay_agorot, the price),
           routers/product_order_payments.py
 History:  MEH-3962 (creation, 09/12/2026)
+          MEH-4467 (27/12/2026: the same form sent twice is one payment)
 """
 
+import uuid
 from collections import defaultdict
 from collections.abc import Iterable
 from datetime import date
@@ -31,7 +33,11 @@ from app.models.product_order_payments import (
 )
 from app.models.product_orders import ProductOrder
 from app.services.product_order_actions import NOT_FOUND_DETAIL
-from app.services.product_order_paid import NOT_PAYABLE_DETAIL, PAYABLE_STATUSES
+from app.services.product_order_paid import (
+    NOT_PAYABLE_DETAIL,
+    PAYABLE_STATUSES,
+    to_pay_agorot,
+)
 from app.utils.clock import israel_today, utc_now
 
 TOO_MANY_DETAIL = api_error_detail(
@@ -42,15 +48,6 @@ TOO_MANY_DETAIL = api_error_detail(
 FUTURE_DAY_DETAIL = api_error_detail(
     "order_payment_future_day", "תאריך התשלום לא יכול להיות אחרי היום"
 )
-
-
-def to_pay_agorot(order: ProductOrder) -> int:
-    """What the buyer owes in all: the final price, else the estimate, plus
-    delivery. REUSES: services/product_order_outbox.py:413 (_to_pay)."""
-    goods = order.final_total_agorot
-    if goods is None:
-        goods = order.estimated_total_agorot
-    return int(goods) + int(order.delivery_fee_agorot or 0)
 
 
 def left_agorot(order: ProductOrder, paid: int) -> int:
@@ -86,9 +83,19 @@ def add_payment(  # noqa: PLR0913 — one payment's fields
     method: str,
     paid_on: date | None,
     user_id: Any,
+    idempotency_key: uuid.UUID | None = None,
 ) -> ProductOrder:
-    """Log one payment. Paid in full (or more) marks the order paid."""
+    """Log one payment. Paid in full (or more) marks the order paid.
+
+    The same form sent again (its first answer got lost) has the same key, so it
+    gives the same row id: the order comes back as it is, with one payment. The
+    order row is locked first, so two sends at once are read one by one."""
     order = _locked_order(db, order_id)
+    row_id = uuid.uuid4()
+    if idempotency_key is not None:
+        row_id = uuid.uuid5(order.id, str(idempotency_key))  # type: ignore[arg-type]  # a loaded row: order.id is a UUID here
+        if db.get(ProductOrderPayment, row_id) is not None:
+            return order
     if order.status not in PAYABLE_STATUSES:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=NOT_PAYABLE_DETAIL
@@ -110,6 +117,7 @@ def add_payment(  # noqa: PLR0913 — one payment's fields
         )
     db.add(
         ProductOrderPayment(
+            id=row_id,
             order_id=order.id,
             amount_agorot=amount_agorot,
             method=method,

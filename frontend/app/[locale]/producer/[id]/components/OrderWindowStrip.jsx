@@ -50,7 +50,7 @@
  *           list without spending the vertical space by default.
  *           DO NOT add a live open/closed status line here — MEH-1917 asked for
  *           one and it was NOT built, deliberately. The header already renders
- *           that exact sentence (lib/order-status.js:84-97 →
+ *           that exact sentence (lib/header-status.js:84-97 →
  *           `header.status.orders_closed` = "ההזמנות סגורות עכשיו · נפתחות …"),
  *           so a second one is the duplicate MEH-1691 deleted, not a new
  *           feature. The "Does NOT" clause above and its guard test in
@@ -75,6 +75,7 @@
  *           above it and is gone. Rendering inside each set is unchanged.
  */
 
+import { visitsByArrangement } from "@/lib/availability";
 import { Fragment, useMemo, useState } from "react";
 import { CalendarCheck, Clock, Storefront } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -97,6 +98,7 @@ import Heading from "@/components/ui/Heading";
 import { extraHoursOf, extraOpenAt } from "@/lib/extra-hours";
 import { useNow } from "@/lib/use-israel-today";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { DAY_KEYS } from "@/lib/weekday-keys";
 
 
 /**
@@ -108,12 +110,6 @@ import { hebrewLang } from "@/lib/hebrew-lang";
 function formatSpecialDate(isoDate, locale) {
   return formatDate(isoDate, locale, "dayMonth");
 }
-
-// MEH-1875: index-aligned with lib/order-window-status.js ORDER_DAY_KEYS, so index 0 is
-// Sunday on every axis. REUSES: components/DeliveryBlock.jsx:13 (same
-// dayIndex → label-key mapping); the labels themselves are a separate, compact
-// set ("ראשון") because "יום ראשון–יום חמישי" reads badly as a merged range.
-const DAY_LABEL_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
 // MEH-4467: one row of hours. The day never breaks before the times do, and
 // with enlarged text the times move under it instead of off the screen.
@@ -265,8 +261,8 @@ export function OrderWindowScheduleBlock({
             >
               <span className={HOURS_DAY}>
                 {row.fromDay === row.toDay
-                  ? tDays(DAY_LABEL_KEYS[row.fromDay])
-                  : `${tDays(DAY_LABEL_KEYS[row.fromDay])}–${tDays(DAY_LABEL_KEYS[row.toDay])}`}
+                  ? tDays(DAY_KEYS[row.fromDay])
+                  : `${tDays(DAY_KEYS[row.fromDay])}–${tDays(DAY_KEYS[row.toDay])}`}
               </span>
               {/* dir="ltr" so the numerals keep their reading order on the RTL
                   page — same treatment OpeningHours gives every time range.
@@ -316,7 +312,7 @@ export function OrderWindowScheduleBlock({
                       data-today={isToday ? "true" : undefined}
                     >
                       <span className={`flex flex-wrap items-center gap-x-1.5 ${HOURS_DAY}`}>
-                        {tDays(DAY_LABEL_KEYS[day.dayIndex])}
+                        {tDays(DAY_KEYS[day.dayIndex])}
                         {isToday && (
                           <span
                             data-testid={tid("today-chip")}
@@ -444,8 +440,8 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
   const rows = expanded || !hasMergedRows ? days.map((d) => ({ from: d, to: d })) : groups;
   const dayLabel = ({ from, to }) =>
     from === to
-      ? tDays(DAY_LABEL_KEYS[from])
-      : `${tDays(DAY_LABEL_KEYS[from])}–${tDays(DAY_LABEL_KEYS[to])}`;
+      ? tDays(DAY_KEYS[from])
+      : `${tDays(DAY_KEYS[from])}–${tDays(DAY_KEYS[to])}`;
   const cell = (ranges) =>
     ranges?.length ? (
       // dir="ltr" keeps the digits in order; items-end puts each range
@@ -645,7 +641,7 @@ export function ProducerHoursSection({ producer }) {
   if (!hasOrders && !storeHours && !hasExtra) return null;
   // MEH-2447: «פתוח למבקרים» would contradict her «בתיאום מראש» answer.
   const visitLabel =
-    producer.by_arrangement && producer.has_physical_location !== false
+    visitsByArrangement(producer)
       ? t("label_visit_arranged")
       : t("label_visit");
   const merged =

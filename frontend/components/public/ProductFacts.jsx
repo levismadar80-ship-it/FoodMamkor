@@ -16,7 +16,7 @@
  *           MEH-3443 (ticked «מכיל» words emphasised inside the ingredients);
  *           MEH-3585 (no «לא ציין» line per product — once per list instead).
  */
-import { CaretDown } from "@phosphor-icons/react";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 import { useTranslations } from "next-intl";
 import { ALLERGEN_CODES, highlightAllergens } from "@/lib/allergens";
 import { hebrewLang } from "@/lib/hebrew-lang";
@@ -118,22 +118,14 @@ export default function ProductFacts({ product }) {
 
   return (
     <div data-testid="product-sheet-facts">
-      <details className="group rounded-lg border border-border" data-testid="product-sheet-details">
-        <summary
-          className="flex min-h-touch cursor-pointer list-none items-start justify-between gap-3 px-3 py-2.5 [&::-webkit-details-marker]:hidden"
-          data-testid="product-sheet-details-summary"
-        >
-          <span className="min-w-0">
-            <span className="block text-sm font-medium text-text">{t(`${FACTS}.details_heading`)}</span>
-            {allergenLines}
-          </span>
-          <CaretDown
-            size={18}
-            aria-hidden="true"
-            className="mt-0.5 shrink-0 text-fg-muted transition-transform group-open:rotate-180"
-          />
-        </summary>
-        <div className="space-y-2 px-3 pb-3">
+      <DisclosureRow
+        look="box"
+        testId="product-sheet-details"
+        summaryTestId="product-sheet-details-summary"
+        label={<span className="text-sm font-medium">{t(`${FACTS}.details_heading`)}</span>}
+        sub={allergenLines}
+      >
+        <div className="space-y-2 px-4 pb-3">
           {hasIngredients && (
             <div>
               <h3 className="text-xs font-medium text-fg-muted">{t(`${FACTS}.ingredients_heading`)}</h3>
@@ -165,7 +157,7 @@ export default function ProductFacts({ product }) {
           )}
           {declaredLine}
         </div>
-      </details>
+      </DisclosureRow>
     </div>
   );
 }

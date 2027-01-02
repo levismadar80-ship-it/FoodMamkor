@@ -124,9 +124,10 @@ describe("ExperienceForm in admin mode", () => {
       expect(api.post).toHaveBeenCalledWith(
         "/admin/producers/p1/experiences",
         expect.objectContaining({ owner_consent: true }),
+        expect.anything(),
       ),
     );
-    expect(api.post).not.toHaveBeenCalledWith("/experiences", expect.anything());
+    expect(api.post).not.toHaveBeenCalledWith("/experiences", expect.anything(), expect.anything());
   });
 
   it("the owner's form has no consent box and still saves to PUT /experiences/{id}", async () => {

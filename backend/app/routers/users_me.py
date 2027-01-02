@@ -8,19 +8,8 @@ MEH-460 Pkg 2: Pydantic schemas live in app.schemas.schemas per ADR-006 R1.
 """
 
 import asyncio
-from typing import cast
 from datetime import datetime, timezone
-
-from fastapi import (
-    APIRouter,
-    BackgroundTasks,
-    Depends,
-    HTTPException,
-    Request,
-    Response,
-    status,
-)
-from sqlalchemy.orm import Session
+from typing import cast
 
 from app.auth import (
     generate_fingerprint,
@@ -30,6 +19,19 @@ from app.auth import (
 from app.database import get_db
 from app.models import User
 from app.rate_limit import limiter
+from app.schemas.schemas import (
+    EmailStatusOut,
+    PasswordChange,
+    ProfileUpdate,
+    UserOut,
+    UserPhoneOtpConfirmIn,
+)
+from app.services import (  # MEH-3425
+    email_change,
+    email_change_guard,
+    owner_passkey,
+    user_phone_verify,
+)
 
 # MEH-306: cookie-issuance helpers live in routers/auth.py because login /
 # register / OAuth all share them. change_password needs the same helpers
@@ -42,39 +44,40 @@ from app.services.account_guards import (  # MEH-3104, MEH-3248
     is_owner_address,
     is_super_admin,
 )
-from app.services import email_change, email_change_guard  # MEH-3425
-from app.services.signup_race import user_by_email  # Refs MEH-4259
-from app.services.email_failure_digest import email_undeliverable  # Refs MEH-4259
-from app.routers.auth import (
-    me_out,
-    _commit_and_refresh,
-    _set_fingerprint_cookie,
-    _set_refresh_cookie,
-)
-from app.schemas.schemas import (
-    EmailStatusOut,
-    PasswordChange,
-    ProfileUpdate,
-    UserOut,
-    UserPhoneOtpConfirmIn,
-)
-from app.services import owner_passkey, user_phone_verify
-from app.services.business_identity import (  # MEH-4077
-    alert_after_edit,
-    snapshot_before_edit,
-)
-from app.utils.phone import canonical_il_msisdn
 from app.services.auth_emails import (
     send_password_changed_notice,
     send_verify_email,
+)
+from app.services.business_identity import (  # MEH-4077
+    alert_after_edit,
+    snapshot_before_edit,
 )
 from app.services.buyer_language import (  # MEH-4467
     SiteLocale,
     known_language,
     page_language,
 )
+from app.services.email_failure_digest import email_undeliverable  # Refs MEH-4259
+from app.services.login_session import (
+    _commit_and_refresh,
+    _set_fingerprint_cookie,
+    _set_refresh_cookie,
+    me_out,
+)
 from app.services.password_policy import validate_password
+from app.services.signup_race import user_by_email  # Refs MEH-4259
 from app.utils.db_worker import run_db_worker_for_session
+from app.utils.phone import canonical_il_msisdn
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+    status,
+)
+from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/users/me", tags=["users"])
 
@@ -342,8 +345,8 @@ def send_user_phone_otp(
     # Local import: producer_me_review imports a large router graph; the
     # helpers are shared on purpose (one WhatsApp OTP template, one test-mode
     # gate), not copied.
-    from app.routers.producer_me import OTP_NOT_SENT
-    from app.routers.producer_me_review import (
+    from app.services.phone_code_send import (
+        OTP_NOT_SENT,
         _otp_test_code_for,
         _send_whatsapp_otp,
     )

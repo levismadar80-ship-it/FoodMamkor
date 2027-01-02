@@ -21,8 +21,8 @@
  * same component through the same seams.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import LocationsEditor from "@/app/[locale]/producer/dashboard/edit/LocationsEditor";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import LocationsEditor from "@/components/dashboard/edit/LocationsEditor";
 
 const LOCATIONS_URL = "/producers/me/locations";
 
@@ -178,6 +178,9 @@ describe("MEH-2144 — collapsed by default on a new location", () => {
   });
 });
 
+const kindChoice = (value) =>
+  within(screen.getByTestId("location-kind")).getAllByRole("radio").find((el) => el.dataset.value === value);
+
 // MEH-4544 (pilot 10/12): an owner adding a pickup point could not find where
 // to name it; the name is what buyers see, so picking the kind opens it.
 describe("MEH-4544 — a pickup point shows its name field", () => {
@@ -185,7 +188,7 @@ describe("MEH-4544 — a pickup point shows its name field", () => {
     await openAddForm();
     expect(isOpen()).toBe(false);
 
-    fireEvent.change(screen.getByTestId("location-kind"), { target: { value: "pickup" } });
+    fireEvent.click(kindChoice("pickup"));
 
     await waitFor(() => expect(isOpen()).toBe(true));
     expect(details().contains(screen.getByTestId("location-label"))).toBe(true);
@@ -198,7 +201,7 @@ describe("MEH-4544 — a pickup point shows its name field", () => {
 
   it("picking a market stand leaves them shut", async () => {
     await openAddForm();
-    fireEvent.change(screen.getByTestId("location-kind"), { target: { value: "market_stand" } });
+    fireEvent.click(kindChoice("market_stand"));
     expect(isOpen()).toBe(false);
   });
 });
@@ -250,7 +253,7 @@ describe("MEH-2144 — values entered in the collapsed section survive", () => {
       target: { value: "דרך שרה 1" },
     });
     fireEvent.change(cityInput(), { target: { value: "זכרון יעקב" } });
-    const phone = screen.getByPlaceholderText("settings.locations.form.phone_placeholder");
+    const phone = screen.getByLabelText("settings.locations.form.phone_label", { selector: "input" });
     fireEvent.change(phone, { target: { value: "0521234567" } });
 
     // Collapse again BEFORE submitting — the AC's exact scenario.

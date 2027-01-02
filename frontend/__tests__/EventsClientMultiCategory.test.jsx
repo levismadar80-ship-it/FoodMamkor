@@ -48,9 +48,9 @@ vi.mock("next-intl", () => ({
 vi.mock("next/link", () => ({
   default: ({ children, href }) => <a href={href}>{children}</a>,
 }));
-vi.mock("@phosphor-icons/react", () => {
+vi.mock("@phosphor-icons/react", async (importOriginal) => {
   const Stub = () => null;
-  return Object.fromEntries(
+  return { ...(await importOriginal()), ...Object.fromEntries(
     [
       "ArrowCounterClockwise", "ArrowRight", "Basket", "CalendarBlank", "CalendarPlus",
       "CalendarX", "Faders", "CookingPot", "ChefHat", "Ticket", "ForkKnife", "MapTrifold", "Path", "Plant",
@@ -58,7 +58,7 @@ vi.mock("@phosphor-icons/react", () => {
       "ShoppingBagOpen", "UsersThree", // the other hub tabs (MEH-4821)
       "X",
     ].map((name) => [name, Stub]),
-  );
+  ) };
 });
 // One row PER CATEGORY of both tabs on every call: an EMPTY unfiltered dataset
 // withholds the chip row altogether (MEH-1865), and MEH-3124 hides a chip whose

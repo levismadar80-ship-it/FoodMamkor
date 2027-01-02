@@ -25,13 +25,13 @@ beforeEach(() => {
 // test in the file would find it. Imported here and not at the top: a module
 // loaded before a test file's vi.mock keeps the real imports.
 beforeEach(async () => {
-  (await import("../lib/use-kept-draft")).forgetKeptDrafts();
+  (await import("../lib/kept-drafts")).forgetKeptDrafts();
 });
 
 // The filter panel's numbers are shared for a few seconds between callers of
 // the same list (lib/use-facet-counts.js); each test asks afresh.
 beforeEach(async () => {
-  (await import("../lib/use-facet-counts")).resetFacetCountsShare();
+  (await import("../lib/facet-counts-share")).resetFacetCountsShare();
 });
 
 // MEH-729: jsdom omits a few browser APIs that components touch during
@@ -88,12 +88,13 @@ vi.mock("@/i18n/navigation", async () => {
   };
 });
 
-// MEH-3987: `cacheLife` (next/cache) throws outside a Next build with
+// MEH-3987: `cacheLife` and `cacheTag` (next/cache) throw outside a Next build with
 // `cacheComponents`. Files that are cached (`"use cache"`: app/sitemap.js,
-// lib/llms-text.js, the locale layout) call it; under vitest the
-// directive is a plain string and the call is a no-op. A test that needs
+// lib/llms-text.js, the locale layout) call them; under vitest the
+// directive is a plain string and the calls are no-ops. A test that needs
 // another part of next/cache still vi.mock()s it in its own file.
 vi.mock("next/cache", async (importOriginal) => ({
   ...(await importOriginal()),
   cacheLife: () => {},
+  cacheTag: () => {},
 }));

@@ -57,6 +57,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "owner.is_test (test_cause)",
     ),
+    ("services/order_mark_reminder.py", "_remind", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test (both refused before the queue)",
+    ),
     ("routers/admin_kashrut.py", "kashrut_expiry_reminders", "send_template"): (
         1,
         OWN,
@@ -67,10 +72,25 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         NONE,
         "thanks a visitor who suggested a lead — no business row yet",
     ),
-    ("routers/alerts.py", "_send_whatsapp_alert", "send_template"): (
+    ("services/alert_sends.py", "_send_whatsapp_alert", "send_template"): (
         1,
         CON,
         "wrapper param ← fire_alerts: alert.user.is_test or producer.is_test",
+    ),
+    ("services/alert_sends.py", "stop_from_tap", "send_text"): (
+        1,
+        CON,
+        "alert.user.is_test or producer.is_test",
+    ),
+    ("services/alert_sends.py", "resume_from_tap", "send_text"): (
+        1,
+        CON,
+        "alert.user.is_test or producer.is_test",
+    ),
+    ("services/alert_reply.py", "point_to_business", "send_text"): (
+        1,
+        CON,
+        "producer.is_test",
     ),
     ("routers/marketing.py", "_send_newsletter_welcome", "send_email"): (
         1,
@@ -98,25 +118,30 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "public contact form",
     ),
     # --- MEH-3535: the email outbox ---
-    ("routers/registrations.py", "sign_up_for_event", "_queue_mail"): (
+    ("services/signup_writes.py", "sign_up_for_event", "_queue_mail"): (
         2,
         CON,
         "producer.is_test (visitor + owner emails)",
     ),
-    ("routers/registrations.py", "_queue_experience_visitor_mail", "_queue_mail"): (
+    ("services/signup_writes.py", "_queue_experience_visitor_mail", "_queue_mail"): (
         1,
         CON,
         "host_test_cause(host) (visitor email)",
     ),
-    ("routers/registrations.py", "_queue_host_mail", "_queue_mail"): (
+    ("services/signup_writes.py", "_queue_host_mail", "_queue_mail"): (
         1,
         CON,
         "host_test_cause(host) (owner email)",
     ),
-    ("routers/registrations.py", "_queue_mail", "enqueue_email"): (
+    ("services/signup_writes.py", "_queue_mail", "enqueue_email"): (
         1,
         CON,
         "wrapper param",
+    ),
+    ("services/registration_repeat.py", "tell_already_signed_up", "enqueue_email"): (
+        1,
+        CON,
+        "is_test_item(item)",
     ),
     # --- MEH-4019: a workshop «בתיאום מראש» ---
     ("services/experience_interest.py", "sign_up", "enqueue_email"): (
@@ -213,7 +238,7 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         CON,
         "producer.is_test or owner.is_test or buyer.is_test (order_people)",
     ),
-    ("routers/producer_me_review.py", "_send_whatsapp_otp", "send_template"): (
+    ("services/phone_code_send.py", "_send_whatsapp_otp", "send_template"): (
         1,
         OWN,
         "wrapper param ← producer.is_test or user.is_test",

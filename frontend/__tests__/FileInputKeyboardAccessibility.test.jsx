@@ -92,20 +92,15 @@ describe("dashboard ImagesCard gallery (MEH-2033)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Leg 3 — source contract over the three fixed files. Catches ProductsSection
-// (whose UploadZone is not exported) and any regression that re-introduces a
-// hidden file input in these files.
+// Leg 3 — source contract over every file input in app/ and components/ (it
+// named five files until MEH-4821 moved most of them onto PhotoField).
 // ---------------------------------------------------------------------------
 
 const ROOT = path.resolve(__dirname, "..");
-const FIXED_FILES = [
-  "components/ProductsSection.jsx",
-  "components/RecipeForm.jsx",
-  // MEH-3152: the cards moved out of edit/cards.jsx into one file each.
-  "app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx",
-  "app/[locale]/producer/dashboard/edit/cards/OwnerStoryCard.jsx",
-  "app/[locale]/producer/dashboard/edit/cards/BadgeRequestForm.jsx",
-];
+const FILES_WITH_INPUT = ["app", "components"].flatMap((dir) =>
+  fs.readdirSync(path.join(ROOT, dir), { recursive: true })
+    .map((f) => path.join(dir, String(f)))
+    .filter((f) => /\.jsx?$/.test(f) && scanFileInputs(fs.readFileSync(path.join(ROOT, f), "utf8")).total > 0));
 
 /** Return the {srOnly, hidden} counts of type="file" input tags in a source. */
 function scanFileInputs(source) {
@@ -130,18 +125,22 @@ describe("source contract — no hidden file inputs remain (MEH-2033)", () => {
     // Synthetic old shape — the exact pre-fix idiom:
     const oldShape = '<label><input\n  type="file"\n  accept="image/*"\n  className="hidden"\n/></label>';
     expect(scanFileInputs(oldShape)).toEqual({ total: 1, srOnly: 0, hidden: 1 });
-    // Real repo file with the known-good shape (EventForm, fixed in #2824) —
+    // Real repo file with the known-good shape (PhotoField) —
     // anchors the scanner to the shape the repo actually uses:
-    const eventForm = fs.readFileSync(path.join(ROOT, "components/EventForm.jsx"), "utf8");
-    const ev = scanFileInputs(eventForm);
+    const photoField = fs.readFileSync(path.join(ROOT, "components/PhotoField.jsx"), "utf8");
+    const ev = scanFileInputs(photoField);
     expect(ev.total).toBeGreaterThan(0);
     expect(ev.hidden).toBe(0);
     expect(ev.srOnly).toBe(ev.total);
   });
 
-  it.each(FIXED_FILES)("%s: every file input is sr-only, none hidden", (rel) => {
+  it("finds the files that hold one", () => {
+    expect(FILES_WITH_INPUT).toContain("components/PhotoField.jsx");
+    expect(FILES_WITH_INPUT.length).toBeGreaterThan(5);
+  });
+
+  it.each(FILES_WITH_INPUT)("%s: every file input is sr-only, none hidden", (rel) => {
     const scan = scanFileInputs(fs.readFileSync(path.join(ROOT, rel), "utf8"));
-    expect(scan.total).toBeGreaterThan(0);
     expect(scan.hidden).toBe(0);
     expect(scan.srOnly).toBe(scan.total);
   });

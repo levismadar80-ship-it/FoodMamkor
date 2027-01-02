@@ -212,7 +212,7 @@ def test_every_token_the_app_mints_names_its_session():
         in ("create_access_token", "create_refresh_token")
     ]
     # Control: the scan reached the one place the sign-in routes share.
-    assert any(where.startswith("routers/auth.py") for where, _ in calls)
+    assert any(where.startswith("services/login_session.py") for where, _ in calls)
     unnamed = [
         where
         for where, node in calls

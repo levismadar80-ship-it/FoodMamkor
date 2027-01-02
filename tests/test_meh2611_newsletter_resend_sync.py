@@ -18,7 +18,8 @@ from resend.exceptions import ResendError
 from app.config import settings
 from app.models import NewsletterSubscriber
 from app.routers import marketing
-from app.routers.marketing import create_unsubscribe_token
+from app.services import unsubscribe_links
+from app.services.unsubscribe_links import create_unsubscribe_token
 from app.services import newsletter_sync
 
 
@@ -29,7 +30,7 @@ def calls(monkeypatch):
         marketing, "sync_subscribe", lambda e, **k: seen.append(("sub", e))
     )
     monkeypatch.setattr(
-        marketing, "sync_unsubscribe", lambda e: seen.append(("unsub", e))
+        unsubscribe_links, "sync_unsubscribe", lambda e: seen.append(("unsub", e))
     )
     monkeypatch.setattr(marketing, "send_email", lambda *a, **k: None)
     return seen

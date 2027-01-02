@@ -93,3 +93,14 @@ part	ui/SlowLoadingWatch	look	2	unchecked
 part	ui/BusinessRating	look	2	unchecked					
 part	ui/OpenCaret	look	2	unchecked					
 part	ui/AvatarPhoto	look	2	unchecked					
+part	ui/EmailField	look	2	unchecked					
+part	ui/PhoneField	look	2	unchecked					
+part	ui/WindowHead	look	2	unchecked					
+part	ui/NewWindowHint	look	2	unchecked					
+part	ui/TextCount	look	2	unchecked					
+part	ui/ProgressBar	look	2	unchecked					
+part	ui/ButtonSpinner	look	2	unchecked					
+part	ui/DiscoveryActionPill	look	2	unchecked					
+part	ui/use-ask-first	look	2	unchecked					
+part	ui/ActionButton	look	2	unchecked					
+part	ui/PlanTable	look	2	unchecked					

@@ -41,6 +41,7 @@ from app.services.mcp_business_out import (
 )
 from app.services.mcp_search_args import ARG_SCHEMAS, BASE_ARG_AXES
 from app.services.mcp_search_args import parse as parse_search_args
+from app.services.review_conflicts import shown_rating
 from app.services.search_service import SearchFilters, search_result  # MEH-4366
 from app.services.kashrut_status import kashrut_current  # MEH-4476
 from app.utils.money import AGOROT_PER_SHEKEL
@@ -109,7 +110,7 @@ def _summary(card: ProducerListOut) -> dict[str, Any]:
         # 08/12: the order sheet's own answer, set on every row by search() ->
         # build_producers_query (_attach_site_orders); get_order_menu has the menu.
         "takes_orders": card.takes_site_orders,
-        "rating": round(card.avg_rating, 1) if card.reviews_count else None,
+        "rating": shown_rating(card.avg_rating) if card.reviews_count else None,
         "reviews_count": card.reviews_count,
         "verification": card.verification_tier,
         # MEH-2109: the MCP Apps card's thumbnail (services/mcp_apps.py).

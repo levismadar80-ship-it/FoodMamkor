@@ -150,6 +150,12 @@ QUESTIONS: list[Question] = [
         "open_saturday",
     ),
     Question(
+        "visits_by_arrangement",
+        "At which Mehamakor businesses do I have to arrange my visit in advance?",
+        "get_business",
+        "visits_by_arrangement",
+    ),
+    Question(
         "delivers", "Which Mehamakor businesses deliver?", "get_business", "delivers"
     ),
     Question(

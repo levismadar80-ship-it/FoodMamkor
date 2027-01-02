@@ -1,0 +1,138 @@
+{
+  "_doc": "The facts of a business that a later rule can change, and who answers each. scripts/checks/business-facts-guard.sh fails a new file that reads the raw field itself. A new rule (as the sale and the closed date were): change the owner, and add a row to tests/fixtures/product_compare_price_cases.json or business_now_cases.json, which every place is asked.",
+  "facts": [
+    {
+      "id": "price",
+      "fields": [
+        "price_min",
+        "price_max",
+        "sale_price_agorot",
+        "sale_percent"
+      ],
+      "owners": [
+        "frontend/lib/product-price.js",
+        "frontend/lib/product-variants.js",
+        "frontend/lib/product-price-order.js",
+        "backend/app/services/product_sale.py",
+        "backend/app/models/product_prices.py",
+        "backend/app/services/product_variants.py",
+        "backend/app/services/product_price_order.py"
+      ],
+      "why": "price_min is the regular price. While a sale runs, or when sizes have prices of their own, it is not what the buyer pays.",
+      "site": "priceNow(product, now) from lib/product-price.js, or <ProductPrice>; for one size sizeAgorotNow() from lib/product-variants.js.",
+      "server": "product_sale.unit_now() for what is charged, product_price_order.compare_agorot_sql() in a query."
+    },
+    {
+      "id": "shop-hours",
+      "fields": [
+        "opening_hours"
+      ],
+      "owners": [
+        "frontend/lib/hours.js",
+        "frontend/lib/store-open-status.js",
+        "backend/app/services/chat_business_context.py"
+      ],
+      "why": "The weekly hours do not know of a vacation, a date marked closed, an opening day or visits by arrangement.",
+      "site": "storeOpenStatus(producer, now) from lib/store-open-status.js for open or closed; resolveStoreHours() from lib/hours.js for the week's text.",
+      "server": "open_now() and next_opening() in services/store_hours.py, with closed_days() from services/product_order_menu.py."
+    },
+    {
+      "id": "order-hours",
+      "fields": [
+        "order_window",
+        "special_hours"
+      ],
+      "owners": [
+        "frontend/lib/order-window-status.js",
+        "frontend/lib/extra-hours.js",
+        "frontend/lib/special-hours.js",
+        "backend/app/services/producer_listing.py",
+        "backend/app/services/product_order_menu.py"
+      ],
+      "why": "The order hours of the week give way to the date's own hours («סגורים בחג»), and no order is taken on vacation or before the opening day.",
+      "site": "getOrderWindowStatus() from lib/order-window-status.js, called with special_hours; closedToday() from lib/extra-hours.js.",
+      "server": "closed_days(producer) from services/product_order_menu.py; ?open_for_orders_now in services/producer_listing.py."
+    },
+    {
+      "id": "away",
+      "fields": [
+        "availability_state",
+        "vacation_until",
+        "opening_date"
+      ],
+      "owners": [
+        "frontend/lib/availability.js",
+        "backend/app/services/availability_validation.py",
+        "backend/app/services/producer_listing.py",
+        "backend/app/services/product_order_menu.py"
+      ],
+      "why": "A vacation whose date has passed is over, and the opening day itself is open. Both end by themselves, by the Israel calendar.",
+      "site": "isOnVacation() and isOpeningSoon() from lib/availability.js.",
+      "server": "opening_soon() from services/availability_validation.py, closed_days() from services/product_order_menu.py."
+    },
+    {
+      "id": "stock",
+      "fields": [
+        "in_stock"
+      ],
+      "owners": [
+        "frontend/lib/product-variants.js",
+        "frontend/lib/product-menu-filter.js",
+        "frontend/lib/daily-stock.js",
+        "backend/app/services/product_variants.py",
+        "backend/app/services/product_options.py",
+        "backend/app/models/product_prices.py"
+      ],
+      "why": "A product can be marked in stock while every one of its sizes is gone, or a choice it requires is.",
+      "site": "`sold_out` of the page's product, or `in_stock` of the order menu's: both are the whole answer.",
+      "server": "product_options.is_in_stock(); product_variants.has_stock_clause() in a query."
+    },
+    {
+      "id": "by-arrangement",
+      "fields": [
+        "by_arrangement"
+      ],
+      "owners": [
+        "frontend/lib/availability.js",
+        "frontend/lib/store-open-status.js",
+        "backend/app/services/store_condition.py"
+      ],
+      "why": "It counts only for a business with a place to visit (has_physical_location), and then the opening hours are not walk-in hours.",
+      "site": "visitsByArrangement() from lib/availability.js.",
+      "server": "visits_by_arrangement() from services/store_condition.py."
+    },
+    {
+      "id": "delivery",
+      "fields": [
+        "delivery_areas",
+        "delivery_nationwide",
+        "delivery_excluded_cities"
+      ],
+      "owners": [
+        "frontend/lib/delivery-coverage.js",
+        "frontend/lib/delivery-groups.js",
+        "backend/app/services/product_order_delivery.py",
+        "backend/app/services/listing_delivery_filters.py"
+      ],
+      "why": "A town left out beats «כל הארץ», a town has more than one way to be written, and rows stay stored after a business stops delivering.",
+      "site": "lib/delivery-coverage.js, and the answer of DeliveryChecker.",
+      "server": "services/product_order_delivery.py for an order, services/listing_delivery_filters.py in a query."
+    },
+    {
+      "id": "kashrut",
+      "fields": [
+        "kashrut_verified_at",
+        "kashrut_expires_at",
+        "kashrut_badges"
+      ],
+      "owners": [
+        "frontend/lib/badges.js",
+        "frontend/lib/kashrut-lapsed.js",
+        "backend/app/services/kashrut_status.py"
+      ],
+      "why": "A certificate that lapsed may not be named: saying «כשר» without one in force is against the law.",
+      "site": "isKashrutCurrent() from lib/badges.js.",
+      "server": "kashrut_current() from services/kashrut_status.py."
+    }
+  ]
+}

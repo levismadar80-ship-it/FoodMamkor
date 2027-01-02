@@ -20,6 +20,7 @@ from app.auth import verify_password
 from app.database import Base
 from app.models import PhoneOtpToken, Producer, User, UserPhoneOtpToken
 from app.routers import producer_me_review
+from app.services import phone_code_send
 from app.services import one_time_secret
 from conftest import auth_header, make_producer, make_user
 
@@ -30,7 +31,7 @@ PHONE = "0501234567"
 def sent(monkeypatch):
     calls = []
     monkeypatch.setattr(
-        producer_me_review,
+        phone_code_send,
         "_send_whatsapp_otp",
         lambda phone, code, test_cause=False: calls.append((phone, code)) or True,
     )

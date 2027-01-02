@@ -17,6 +17,8 @@ vi.mock("@/components/SaveButton", () => ({ default: () => null }));
 vi.mock("next/navigation", () => ({ useParams: () => ({ id: "ev-1" }) }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("@/i18n/navigation", () => ({
+  // The business row prefetches on intent (BusinessLink → useRouter).
+  useRouter: () => ({ prefetch: () => {} }),
   Link: ({ children, href, ...rest }) => (
     <a href={href} {...rest}>
       {children}
@@ -27,9 +29,9 @@ vi.mock("next-intl", () => ({
   useTranslations: (ns) => (k) => `${ns}.${k}`,
   useLocale: () => "he",
 }));
-vi.mock("@phosphor-icons/react", () => {
+vi.mock("@phosphor-icons/react", async (importOriginal) => {
   const Stub = () => null;
-  return { ArrowLeft: Stub, ArrowRight: Stub, Check: Stub, Basket: Stub, ShoppingBagOpen: Stub, CalendarBlank: Stub, CookingPot: Stub, ChefHat: Stub, Ticket: Stub, ForkKnife: Stub, MapTrifold: Stub, Path: Stub, Plant: Stub, Storefront: Stub, Calendar: Stub, CalendarPlus: Stub, CaretLeft: Stub, Coins: Stub, Leaf: Stub, MapPin: Stub, UsersThree: Stub };
+  return {  ...(await importOriginal()), ArrowLeft: Stub, ArrowRight: Stub, Check: Stub, Basket: Stub, ShoppingBagOpen: Stub, CalendarBlank: Stub, CookingPot: Stub, ChefHat: Stub, Ticket: Stub, ForkKnife: Stub, MapTrifold: Stub, Path: Stub, Plant: Stub, Storefront: Stub, Calendar: Stub, CalendarPlus: Stub, CaretLeft: Stub, Coins: Stub, Leaf: Stub, MapPin: Stub, UsersThree: Stub };
 });
 vi.mock("@/components/ShareButton", () => ({ default: () => null }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));

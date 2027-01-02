@@ -18,7 +18,7 @@ import {
   israelTime,
   resolveHeaderStatus,
   statusTagTone,
-} from "@/app/[locale]/producer/[id]/lib/order-status";
+} from "@/lib/header-status";
 
 const OPEN = { state: "open", nextChange: new Date("2026-07-26T11:00:00Z") };
 const CLOSING = { state: "closing_soon", nextChange: new Date("2026-07-26T11:00:00Z") };

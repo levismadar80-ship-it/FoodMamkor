@@ -11,6 +11,7 @@
  * fresh ticket, and that is the "try again".
  */
 
+import ActionButton from "@/components/ui/ActionButton";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
@@ -68,9 +69,9 @@ export default function PasskeyRecoveryPanel({ onSignedIn }) {
       <Button type="submit" loading={busy} data-testid="passkey-recovery-submit">
         {t("submit")}
       </Button>
-      <Button type="button" variant="text" onClick={cancelPasskeyStep}>
+      <ActionButton action="back" size="md" onClick={cancelPasskeyStep}>
         {t("back")}
-      </Button>
+      </ActionButton>
     </form>
   );
 }

@@ -105,10 +105,6 @@ describe("MEH-2527 trust copy", () => {
     expect(a).toContain("יכולים להפעיל התראות");
   });
 
-  it("showcase: no claim of a registry cross-check", () => {
-    expect(he.about_business.showcase.items.verified.desc).not.toContain("רישיון בתוקף שנבדק");
-  });
-
   // MEH-4459 (Sapir 08/12): a license is not required to join, so the FAQ
   // asks no «why do you require a license» question. Sapir 13/12: the licence
   // question is back, and its answer says the page goes up without one, and

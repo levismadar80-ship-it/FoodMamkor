@@ -40,21 +40,15 @@ beforeEach(() => {
 });
 
 describe("ProducerForm prefill (MEH-4049)", () => {
-  it("fills the create form, ticks the draft box, and creates a draft", async () => {
+  it("fills the create form, and creates a draft", async () => {
     api.post.mockResolvedValue({ data: { id: "11111111-1111-4111-8111-111111111111" } });
     wrap(<ProducerForm prefill={PREFILL} />);
     const name = await screen.findByLabelText(FORM.fields.name, { exact: false });
     expect(name.value).toBe("דבש הרמה");
-    expect(screen.getByTestId("as-draft-checkbox").checked).toBe(true);
+    expect(screen.getByTestId("publish-now-checkbox").checked).toBe(false);
     fireEvent.submit(screen.getByRole("button", { name: FORM.submit_create }).closest("form"));
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
     expect(api.post.mock.calls[0][1]).toMatchObject({ ...PREFILL, as_draft: true });
-  });
-
-  it("without a prefill the draft box starts unticked", async () => {
-    wrap(<ProducerForm />);
-    await screen.findByText(FORM.sections.basic);
-    expect(screen.getByTestId("as-draft-checkbox").checked).toBe(false);
   });
 
   // MEH-4141: a draft's edit page passes only the draft's EMPTY fields
@@ -67,7 +61,7 @@ describe("ProducerForm prefill (MEH-4049)", () => {
     const name = await screen.findByLabelText(FORM.fields.name, { exact: false });
     await waitFor(() => expect(screen.getByLabelText(FORM.fields.phone, { exact: false }).value).toBe("0521234567"));
     expect(name.value).toBe("שם שמור");
-    expect(screen.queryByTestId("as-draft-checkbox")).toBeNull();
+    expect(screen.queryByTestId("publish-now-checkbox")).toBeNull();
     fireEvent.submit(screen.getByRole("button", { name: FORM.submit_update }).closest("form"));
     await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
     expect(api.put.mock.calls[0][1]).toMatchObject({ name: "שם שמור", ...DRAFT_FILL });

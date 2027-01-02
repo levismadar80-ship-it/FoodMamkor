@@ -8,13 +8,13 @@
  * Does NOT: say that a business is closed for orders; the business page says
  *           when it opens. Decide the status itself (resolveHeaderStatus does).
  * Related:  components/ProducerCard.jsx (the only caller),
- *           app/[locale]/producer/[id]/lib/order-status.js.
+ *           lib/header-status.js.
  * History:  MEH-1880, MEH-4563, MEH-4571: these were lines in the card's body,
  *           which made every card another height.
  */
 import { useLocale, useTranslations } from "next-intl";
-import { orderStatusLabel, israelTime } from "@/app/[locale]/producer/[id]/lib/order-status";
-import { getVacationReturnDate } from "@/app/[locale]/producer/[id]/lib/producer-format";
+import { orderStatusLabel, israelTime } from "@/lib/header-status";
+import { getVacationReturnDate } from "@/lib/producer-format";
 import { openExtraService } from "@/lib/extra-hours";
 import { humanTime } from "@/lib/time-format";
 

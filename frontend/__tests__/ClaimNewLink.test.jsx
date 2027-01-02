@@ -58,7 +58,7 @@ describe("claim: ask for a new link", () => {
     expect(C.new_link_sent).toBe("קיבלנו את הבקשה. אם הקישור מוכר לנו, קישור חדש יגיע אליכם.");
   });
 
-  it("a bare /claim with no link has only «צרו קשר»: there is no business to ask for", () => {
+  it("a bare /claim with no link has only «כתבו לנו»: there is no business to ask for", () => {
     wrap(<ClaimClient />);
     expect(screen.getByTestId("claim-invalid")).toBeTruthy();
     expect(screen.queryByTestId("claim-new-link")).toBeNull();
@@ -66,7 +66,7 @@ describe("claim: ask for a new link", () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
-  it("a link the server refused shows the button first and «צרו קשר» beside it", async () => {
+  it("a link the server refused shows the button first and «כתבו לנו» beside it", async () => {
     server(() => Promise.resolve({ data: { ok: true } }));
     const button = await deadLink();
     expect(button.textContent).toBe(C.new_link);

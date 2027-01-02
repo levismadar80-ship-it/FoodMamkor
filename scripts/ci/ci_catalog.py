@@ -411,7 +411,7 @@ def job_names(workflows_dir: Path = WORKFLOWS) -> set[str]:
     for p in workflows_dir.glob("*.y*ml"):
         for m in re.finditer(r"^    name:\s*(.+)$", p.read_text(encoding="utf-8"), re.M):
             raw = _unquote(_strip_comment(m.group(1)).strip())
-            names.add(re.sub(r"\s*\$\{\{.*?\}\}(/\$\{\{.*?\}\})?", "", raw).strip())
+            names.add(re.sub(r"\s*\$\{\{.*?\}\}(/(?:\d+|\$\{\{.*?\}\}))?", "", raw).strip())
     return names
 
 

@@ -18,23 +18,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useOptionalAuth } from "@/lib/auth-context";
+import { drafts, forgetKeptDrafts, round } from "@/lib/kept-drafts";
 import { onSignOut } from "@/lib/sign-out-cleanup";
 
-/** @type {Map<string, { from: string, by: string | null, value: any }>} `by`: who typed it, null for a guest */
-const drafts = new Map();
 // `from` of a draft whose form decides by itself what of it to use.
 const BY_FORM = "";
 /** Which open form keeps under a key: the last one opened.
  * @type {Map<string, object>} */
 const holders = new Map();
-// Counts sign-outs: a form still open from before one no longer keeps.
-let round = 0;
 
-/** On sign-out, and in tests. */
-export function forgetKeptDrafts() {
-  drafts.clear();
-  round += 1;
-}
 onSignOut(forgetKeptDrafts);
 
 /** Two starts that read the same. A list row's React `key` differs each time. @param {any} start */

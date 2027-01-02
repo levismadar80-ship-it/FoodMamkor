@@ -16,8 +16,9 @@
  * History:  MEH-4572 (creation)
  */
 
+import { AddButton, RowAction } from "@/components/ui/ActionButton";
 import { useId, useState } from "react";
-import { ArrowDown, ArrowUp, Trash } from "@phosphor-icons/react";
+import { ArrowDown, ArrowUp } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
@@ -158,11 +159,11 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
           {draft.rule === "custom" && (
             <div className="flex gap-3">
               <div className="w-24">
-                <Input size="sm" label={t("min_label")} type="number" min={0} max={MAX_SELECT} dir="ltr" value={draft.min}
+                <Input size="sm" label={t("min_label")} type="number" min={0} max={MAX_SELECT} value={draft.min}
                   onChange={(e) => patch({ min: e.target.value })} data-testid="option-group-min" />
               </div>
               <div className="w-24">
-                <Input size="sm" label={t("max_label")} type="number" min={1} max={MAX_SELECT} dir="ltr" value={draft.max}
+                <Input size="sm" label={t("max_label")} type="number" min={1} max={MAX_SELECT} value={draft.max}
                   onChange={(e) => patch({ max: e.target.value })} data-testid="option-group-max" />
               </div>
             </div>
@@ -175,7 +176,7 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
               </Checkbox>
               {draft.repeat && (
                 <div className="w-52">
-                  <Input size="sm" label={t("per_option_label")} type="number" min={2} max={MAX_PER_OPTION} dir="ltr"
+                  <Input size="sm" label={t("per_option_label")} type="number" min={2} max={MAX_PER_OPTION}
                     value={draft.perOption} onChange={(e) => patch({ perOption: e.target.value })} data-testid="option-group-per" />
                 </div>
               )}
@@ -191,10 +192,10 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
           ))}
           <RemovedRow name={draft.rows.length < MAX_OPTIONS ? removed.gone?.name.trim() : null} row={removed.gone} onUndo={removed.putBack} />
           {draft.rows.length < MAX_OPTIONS ? (
-            <Button type="button" variant="outlined" size="sm" data-testid="option-add"
+            <AddButton data-testid="option-add"
               onClick={() => patch({ rows: [...draft.rows, blankRow(draft.rows.length)] })}>
               {t("add_option")}
-            </Button>
+            </AddButton>
           ) : (
             <p className="text-xs text-fg-muted" data-testid="option-cap">{t("options_cap", { max: MAX_OPTIONS })}</p>
           )}
@@ -237,7 +238,7 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
         {error && <InlineMessage tone="error" className="mb-2">{error}</InlineMessage>}
         <ActionRow>
           <Button type="submit" busy={busy} data-testid="option-group-save">{t("save")}</Button>
-          <Button type="button" variant="outlined" onClick={cancel}>{tp("delete_confirm.cancel")}</Button>
+          <Button type="button" variant="outlined" onClick={cancel}>{tp("cancel_edit_cta")}</Button>
         </ActionRow>
       </DialogFooter>
     </Dialog>
@@ -266,9 +267,7 @@ function OptionRowFields({ row, index, last, sizes, edit, move, remove }) {
         <IconButton className={ICON_BTN} disabled={last} onClick={() => move(index, 1)} label={tv("move_down", { name: label })}>
           <ArrowDown size={18} aria-hidden="true" />
         </IconButton>
-        <IconButton className={`${ICON_BTN} ms-auto`} onClick={remove} label={tv("remove", { name: label })}>
-          <Trash size={18} aria-hidden="true" />
-        </IconButton>
+        <RowAction action="delete" className="ms-auto" onClick={remove} label={tv("remove", { name: label })} />
       </div>
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-0 flex-1 basis-16">
@@ -276,7 +275,7 @@ function OptionRowFields({ row, index, last, sizes, edit, move, remove }) {
             onChange={(e) => edit(index, { name: e.target.value })} data-testid="option-name" />
         </div>
         <div className="w-28 max-w-full shrink-0">
-          <Input size="sm" label={t("option_price_label")} startAdornment={MARKET.currencySymbol} value={row.price} inputMode="decimal" dir="ltr" placeholder="0"
+          <Input size="sm" label={t("option_price_label")} startAdornment={MARKET.currencySymbol} value={row.price} inputMode="decimal" placeholder="0"
             onChange={(e) => edit(index, { price: e.target.value })} data-testid="option-price" />
         </div>
       </div>
@@ -303,7 +302,7 @@ function OptionRowFields({ row, index, last, sizes, edit, move, remove }) {
         <div className="flex flex-wrap gap-2" data-testid="option-size-prices">
           {sizes.map((size) => (
             <div key={size} className="w-32">
-              <Input size="sm" label={t("size_price_label", { size })} startAdornment={MARKET.currencySymbol} value={row.sizes[size] ?? ""} inputMode="decimal" dir="ltr"
+              <Input size="sm" label={t("size_price_label", { size })} startAdornment={MARKET.currencySymbol} value={row.sizes[size] ?? ""} inputMode="decimal"
                 placeholder={row.price} onChange={(e) => edit(index, { sizes: { ...row.sizes, [size]: e.target.value } })} />
             </div>
           ))}

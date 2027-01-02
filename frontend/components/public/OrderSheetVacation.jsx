@@ -13,7 +13,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { isOnVacation } from "@/lib/availability";
-import { getVacationReturnDate } from "@/app/[locale]/producer/[id]/lib/producer-format";
+import { getVacationReturnDate } from "@/lib/producer-format";
 
 /** @param {{ producer: any }} props */
 export default function OrderSheetVacation({ producer }) {

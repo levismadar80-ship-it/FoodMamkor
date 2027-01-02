@@ -35,7 +35,7 @@ export default function NameTakenBy({ businesses = [] }) {
       <ul className="space-y-1 text-sm text-text">
         {listed.slice(0, SHOWN).map((b) => (
           <li key={b.id}>
-            <Link href={`/admin/producers/${b.id}/edit`} className="tap-area font-medium underline">
+            <Link href={`/admin/producers/${b.id}/edit`} className="tap-area font-medium text-link">
               {b.name}
             </Link>
             {tStatus.has(b.status) && <span className="text-muted"> · {tStatus(b.status)}</span>}

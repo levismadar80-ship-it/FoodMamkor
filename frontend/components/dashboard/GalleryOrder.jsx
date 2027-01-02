@@ -7,7 +7,7 @@
  *           up / down arrows, until «סיום».
  * Does NOT: save (ImagesCard.finishOrder does), upload or remove a photo.
  * Related:  components/ProductOrganizer.jsx (the same handle and arrows, for
- *           products); app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx.
+ *           products); components/dashboard/edit/cards/ImagesCard.jsx.
  * Why a list: framer-motion's Reorder, already used for products, orders along
  *           one axis and not in a wrapping grid. The arrows do the same job
  *           with one tap or a key (WCAG 2.5.7).

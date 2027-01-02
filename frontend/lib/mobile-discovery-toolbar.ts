@@ -4,7 +4,7 @@
  * Purpose: How a page hands its search, filter and location actions to the shared mobile header.
  */
 import type { ReactNode } from "react";
-import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 type ScopedSearch = (actions: { close: () => void; searchSite: (query: string) => void }) => ReactNode;
 
@@ -38,6 +38,8 @@ const entries = new Map<string, { owner: object; data: Toolbar }>();
  * it registers, so the tap is not lost. Kept briefly: a request older than
  * PENDING_MS is dropped, not replayed on a later visit (MEH-3080). */
 const PENDING_MS = 5_000;
+/** A whole page may have to arrive first, on a slow network too. */
+const ARRIVAL_MS = 20_000;
 const pendingLocation = new Map<string, number>();
 
 /** The header's area button: run the route's action, or keep the request
@@ -46,6 +48,43 @@ export function requestDiscoveryLocation(route: string) {
   const action = entries.get(route)?.data.onLocation;
   if (action) action();
   else pendingLocation.set(route, Date.now());
+}
+
+/** «סינון» pressed on a page with no filters of its own (a category page): the
+ * list it goes to opens its panel (MEH-4821). */
+const pendingFilters = new Map<string, number>();
+export function openFiltersOnArrival(route: string) {
+  pendingFilters.set(route, Date.now());
+}
+/** On the list: opens the panel once its first answer is on screen. Not before:
+ * the page can be hidden while it arrives, and a panel whose page is hidden
+ * closes itself (FilterSheet.jsx). */
+export function useFiltersOnArrival(route: string, ready: boolean, openPanel: () => void) {
+  const run = useRef(openPanel);
+  useLayoutEffect(() => { run.current = openPanel; }, [openPanel]);
+  useEffect(() => {
+    const asked = pendingFilters.get(route);
+    if (!ready || asked === undefined) return;
+    pendingFilters.delete(route);
+    if (Date.now() - asked <= ARRIVAL_MS) run.current();
+  }, [route, ready]);
+}
+
+/** The same for an order picked on such a page: the list applies it once it is
+ * there, as if picked on it, so «מרחק» can ask for a place (MEH-4821). */
+const pendingSort = new Map<string, { sort: string; at: number }>();
+export function sortOnArrival(route: string, sort: string) {
+  pendingSort.set(route, { sort, at: Date.now() });
+}
+export function useSortOnArrival(route: string, ready: boolean, apply: (sort: string) => void) {
+  const run = useRef(apply);
+  useLayoutEffect(() => { run.current = apply; }, [apply]);
+  useEffect(() => {
+    const asked = pendingSort.get(route);
+    if (!ready || !asked) return;
+    pendingSort.delete(route);
+    if (Date.now() - asked.at <= ARRIVAL_MS) run.current(asked.sort);
+  }, [route, ready]);
 }
 const chrome = new Map<string, Set<object>>();
 const listeners = new Set<() => void>();

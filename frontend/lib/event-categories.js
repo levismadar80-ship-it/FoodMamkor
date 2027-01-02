@@ -9,7 +9,7 @@
  * Touches:  nothing — pure data. Labels resolve via next-intl
  *           `events.categories.*` / `experiences.categories.*`.
  * Does NOT: cover PRODUCER categories (that's lib/category-registry.js +
- *           components/CategoryIcons.jsx — the MEH-472 lib/categories.js
+ *           components/icons/CategoryIcons.jsx — the MEH-472 lib/categories.js
  *           slug map was unused and deleted in MEH-1567) nor own the
  *           category icon map (EventsClient.jsx CATEGORY_ICON).
  * Related:  frontend/app/[locale]/events/EventsClient.jsx (both filter sets),

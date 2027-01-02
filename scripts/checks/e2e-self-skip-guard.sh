@@ -22,10 +22,11 @@
 #   here under the required Repo guards job.
 #
 # WHAT A RISE IS
-#   The per-rule TOTAL in the baseline, compared with its copy at the commit
-#   where this branch left staging (the PR merge commit's first parent in CI).
-#   Rows may move between files; a total may fall. A total that rises fails,
-#   unless this branch also changes the ratchet script or its ESLint config
+#   A (file, rule) row, or a per-rule total, above its copy at the commit where
+#   this branch left staging (the PR merge commit's first parent in CI). Until
+#   MEH-4467 (01/01/2027) only the total counted, so one skip fixed paid for a
+#   new one in another spec. A renamed or split spec may hand its rows on
+#   (rowRises in the ratchet, which has its own cases). A rise fails, unless this branch also changes the ratchet script or its ESLint config
 #   (a new detector finds old code — same exception as test-honesty-guard.sh).
 #   That case prints a WARNING so run-all.sh surfaces it.
 #
@@ -155,8 +156,11 @@ git show "$BASE:$BL" > "$TMP/base.tsv" || { echo "e2e-self-skip-guard FAILED —
 totals "$TMP/base.tsv" > "$TMP/base.tot" || { echo "e2e-self-skip-guard: the base copy of $BL did not parse."; exit 1; }
 totals "$BL" > "$TMP/head.tot" || { echo "e2e-self-skip-guard: $BL did not parse."; exit 1; }
 RISES="$(rises "$TMP/base.tot" "$TMP/head.tot")"
+ROWS="$(node "$RATCHET" --baselines "$TMP/base.tsv" "$BL" 2>&1)"; ROWS_RC=$?
+# A crash exits 1 as well; its text lands in ROWS and is a rise, never a pass.
+if [ "$ROWS_RC" -ne 0 ]; then RISES="$(printf '%s\n%s' "$RISES" "${ROWS:-the row comparison failed with no output}")"; fi
 if [ -z "$RISES" ]; then
-  echo "e2e-self-skip-guard OK — no rule's baseline total is above $BASE_REF."
+  echo "e2e-self-skip-guard OK — no row and no total of the baseline is above $BASE_REF."
   exit 0
 fi
 git diff --quiet "$BASE" HEAD -- "$RATCHET" "$CONFIG" 2>/dev/null; DIFF_RC=$?
@@ -171,7 +175,7 @@ if [ "$DIFF_RC" -eq 1 ]; then
   printf '%s\n' "$RISES" | sed 's/^/  /'
   exit 0
 fi
-echo "e2e-self-skip-guard FAILED — $BL has a higher total than $BASE_REF:"
+echo "e2e-self-skip-guard FAILED — $BL has a higher row or total than $BASE_REF:"
 printf '%s\n' "$RISES" | sed "s|^|  $BL: |"
 echo "A baseline number rises only together with a change to the ratchet or its lint config."
 echo "Otherwise fix the new skip or branch in the spec, or give it a disable with a reason."

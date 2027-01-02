@@ -34,6 +34,7 @@ import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
 import Link from "@/components/ui/Link";
 import SectionHeading from "@/components/ui/SectionHeading";
 
@@ -52,6 +53,7 @@ const hasName = (name) => (name.match(/[\u05d0-\u05eaa-zA-Z\u0621-\u063f\u0641-\
 function DetailsForm({ details, onSaved, onCancel }) {
   const t = useTranslations("dashboard.producer.billing.receipts");
   const tReport = useTranslations("report");
+  const tForms = useTranslations("forms");
   const [name, setName] = useState(details?.payer_name ?? "");
   const [email, setEmail] = useState(details?.email ?? "");
   // Never ticked in advance: each save is a new consent.
@@ -60,7 +62,7 @@ function DetailsForm({ details, onSaved, onCancel }) {
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const missing = useMissingFields([
     { id: NAME_ID, problem: !hasName(name) && t("name_missing") },
-    { id: EMAIL_ID, problem: !validateEmail(email.trim()) && t("email_invalid") },
+    { id: EMAIL_ID, problem: !validateEmail(email.trim()) && tForms(email.trim() ? "missing.email_invalid" : "missing.email") },
     { id: CONSENT_ID, problem: !agreed && t("consent_missing") },
   ]);
   const consentProblem = missing.of(CONSENT_ID);
@@ -97,11 +99,9 @@ function DetailsForm({ details, onSaved, onCancel }) {
         value={name}
         onChange={(/** @type {import("react").ChangeEvent<HTMLInputElement>} */ e) => setName(e.target.value)}
       />
-      <Input
+      <EmailField
+        autoComplete="email"
         id={EMAIL_ID}
-        type="email"
-        inputMode="email"
-        dir="ltr"
         required
         label={t("email")}
         helperText={t("email_hint")}
@@ -172,7 +172,7 @@ export default function BillingReceiptDetails({ account, onSaved }) {
         )}
       </div>
       {!open && (
-        <Button id={CHANGE_ID} variant="text" size="sm" className="-ms-3 underline underline-offset-4" onClick={() => turn(true)}>{t("change")}</Button>
+        <Button id={CHANGE_ID} variant="text" size="sm" className="-ms-3 text-link" onClick={() => turn(true)}>{t("change")}</Button>
       )}
       {open && (
         <DetailsForm

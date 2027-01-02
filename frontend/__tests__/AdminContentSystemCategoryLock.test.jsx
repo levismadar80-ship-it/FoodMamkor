@@ -36,7 +36,7 @@ vi.mock("next-intl", () => {
     "admin.content.categories.name_placeholder": "שם קטגוריה",
     "admin.content.categories.add": "+ הוסף",
     "admin.content.categories.empty": "אין נתונים להצגה",
-    "admin.content.categories.save": "שמרו",
+    "admin.content.categories.save": "שמירה",
     "admin.users.actions.delete": "מחיקה",
     "admin.content.categories.producer_count": "{count} בתי עסק",
     "admin.content.categories.system_badge": "קטגוריית מערכת",
@@ -126,7 +126,7 @@ describe("AdminContentPage — system category lock (MEH-1456 chunk 2b)", () => 
     fireEvent.click(screen.getByTestId("category-edit-8"));
     const del = screen.getByTestId("category-delete-8");
     const daily = screen.getByTestId("category-save-8").closest("[data-action-row]");
-    expect(within(daily).getAllByRole("button").map((b) => b.textContent)).toEqual(["שמרו", "ביטול"]);
+    expect(within(daily).getAllByRole("button").map((b) => b.textContent)).toEqual(["שמירה", "ביטול"]);
     expect(daily).not.toContainElement(del);
     fireEvent.click(within(daily).getByText("ביטול"));
     expect(screen.queryByTestId("category-delete-8")).toBeNull();
@@ -143,7 +143,7 @@ describe("AdminContentPage — system category lock (MEH-1456 chunk 2b)", () => 
     fireEvent.change(within(row).getByDisplayValue("קטגוריה שנוצרה באדמין"), {
       target: { value: "שם חדש ותקין" },
     });
-    fireEvent.click(within(row).getByText("שמרו"));
+    fireEvent.click(within(row).getByText("שמירה"));
     expect(apiMock.put).toHaveBeenCalledWith("/admin/categories/8", {
       name: "שם חדש ותקין",
     });

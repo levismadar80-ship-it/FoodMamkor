@@ -132,3 +132,13 @@ export function formatDate(value, locale, style = "numeric") {
 /** A billing month, "2027-03" → "מרץ 2027". @param {string} label @param {string} locale */
 export const monthName = (label, locale) =>
   formatEventDate(`${label}-15T12:00:00Z`, locale, { month: "long", year: "numeric" });
+
+/**
+ * «05.03.26», or a dash when there is no date: a date cell in an admin table.
+ * @param {string | null | undefined} iso
+ * @param {string} locale
+ */
+export function shortDate(iso, locale) {
+  if (!iso) return "—";
+  return formatEventDate(iso, locale, { day: "2-digit", month: "2-digit", year: "2-digit" });
+}

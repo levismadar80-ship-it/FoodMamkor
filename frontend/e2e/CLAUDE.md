@@ -80,7 +80,7 @@ passes, but silently bills real bandwidth. A spec that opens its own context use
 
 What each check cannot see: [notes](../../docs/rules-notes/frontend-e2e.md).
 
-- **Home specs run on a weekday noon (MEH-3905).** home-01/02/03 pin the browser clock to Wednesday 12:00 (`pinWeekdayNoon` in `flows/manual/_home-shared.ts`), so Friday mode appears only where a test forces `friday_mode_override`.
+- **Home specs run on a weekday noon (MEH-3905).** home-01/02/03 pin the browser clock to Wednesday 12:00 (`pinWeekdayNoon` in `flows/manual/_home-shared.ts`), so Friday mode appears only where a test calls `forceFridayMode`.
 - **The default `/stats` stub passes the backend's answer through (MEH-4427)** unless the test passes `stats`: the server shell reads `/stats` too, and a fixed default made the page shift.
 - **`_chunk-route.ts`** (`routeChunks`): read or block a page's own JS chunks by content. End the test with its `settle()`, or a chunk still being read fails it with «Response has been disposed».
 - **Split specs (MEH-3540).** `flows/manual/home-NN.spec.ts` and `map-NN.spec.ts` share fixtures and helpers through `flows/manual/_home-shared.ts` / `_map-shared.ts` (not a spec — `testMatch` needs `.spec.ts`). A new home or map test goes in the part whose describes it sits beside; a new fixture goes in the shared file, exported. Each part repeats the top-level `beforeAll` fixture check.
@@ -147,13 +147,13 @@ coverage runs on every E2E run.
 
 **Any new spec that opts into a storageState MUST guard on the fixture**, or it
 turns the default CI run permanently red at fixture setup with
-`ENOENT: e2e/.auth/<role>.json`. Two guards exist; copy one:
+`ENOENT: e2e/.auth/<role>.json`. Use `notProvisioned(role)` of `flows/_every-page.ts`,
+as spec 21 does: it skips only when the fixture is missing **and** the password is
+unset, so broken provisioning fails loud. Never skip on `localhost`: a PR run is local.
 
-- `flows/21-account-menu-auth.spec.ts` — `test.skip(isLocal || !fs.existsSync(...))`
-- `flows/25-role-reachability.spec.ts` `skipUnlessProvisioned()` — stricter and
-  preferred: skips only when the fixture is missing **and** that role's password
-  is unset, so a *set* password with a missing fixture still fails loud (real
-  provisioning breakage must not hide behind a skip).
+**Missing data fails, it never skips**: a PR run seeds its own backend (spec 59).
+Choose the row by its data, not with the product function under test (spec 49).
+
 - Nightly, never on staging: `flows/97-every-form.spec.ts`, `gallery/every-window.pictures.ts`. A new form, photo field or window gets a line in its list.
 
 ## Gotchas

@@ -16,8 +16,10 @@ History:  MEH-2109 (26/12: «תיקון שורשי» — the bags page had five 
           and the assistant had the town only).
 """
 
+from app.constants import GROUP_BUY_LIVE_STATUSES
+
 # The status tabs of /group-buys (routers/group_buys.py reads this).
-PUBLIC_STATUS_TABS: tuple[str, ...] = ("open", "funded", "fulfilled")
+PUBLIC_STATUS_TABS: tuple[str, ...] = (*GROUP_BUY_LIVE_STATUSES, "fulfilled")
 
 # The date shortcuts of /events and /experiences (lib/event-date-filter.js).
 WHEN_KEYS: tuple[str, ...] = ("today", "tomorrow", "weekend")

@@ -29,7 +29,8 @@ vi.mock("@/lib/cloudinary", async (importOriginal) => ({
 }));
 // MEH-1901: CaretLeft joins the set — the product grid row and signature card
 // carry a forward chevron (LEFT in RTL) now that they open the detail sheet.
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()),
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null, ShoppingBagOpen: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon

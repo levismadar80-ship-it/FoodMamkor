@@ -1,7 +1,9 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
 import { loneButtonPlaceChecks } from "../_lone-button-check.mjs";
 import { emptyStripChecks } from "../_empty-strip-check.mjs";
+import { entityCardChecks } from "../_entity-card-check.mjs";
 import { axeChecks, buttonGroupChecks, loneButtonChecks, navRowChecks, headingSpaceChecks, looseBetweenCardsChecks, noticeStackChecks, repeatedCardChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
+import { lineChecks } from "../_line-checks.mjs";
 
 /**
  * MEH-3816 — self-test for `screenChecks`, the measurement the
@@ -756,11 +758,12 @@ test.describe("headingSpaceChecks self-test", () => {
     ["a paragraph between the band and the heading", `${BAND}<p style="margin:0 0 20px">פסקה</p>${head(4, 32)}${CARDS}`, 0],
     ["a section of the page's own colour is not a block", `<div style="height:120px"></div>${head(4, 32)}${CARDS}`, 0],
     ["a card's heading is not measured from the card before it", `${CARDS}<div style="background:#eeeeee;padding:4px">${head(0, 32)}<p>תוכן</p></div>`, 0],
+    ["a heading for screen readers only", `${BAND}<h2 style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">רשימת בתי העסק</h2><div style="height:60px"></div>${CARDS}`, 0],
     ["the name on a card in a list", `<ul><li><div style="background:#dddddd;height:80px"></div>${head(4, 32, "דבש")}<p>תוכן</p></li></ul>`, 0],
     ["a heading for a screen reader only", `${BAND}${unseen(head(4, 32))}<div style="height:120px"></div>${CARDS}`, 0],
     ["a heading named for a screen reader, but drawn", `${BAND}${head(4, 32).replace("<h2", '<h2 class="sr-only"')}${CARDS}`, 1],
     ["a heading under words for a screen reader", `${BAND}${unseen("<p>רשימה</p>")}${head(4, 32)}${CARDS}`, 1],
-    ["a heading for screen readers only", `${BAND}<h2 style="position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;margin:-1px">רשימת בתי העסק</h2><div style="height:32px"></div>${CARDS}`, 0],
+    ["a heading for screen readers only, 32px over the cards", `${BAND}<h2 style="position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;margin:-1px">רשימת בתי העסק</h2><div style="height:32px"></div>${CARDS}`, 0],
     ["a heading in a closed details", `${BAND}<details><summary>פתיחה</summary>${head(4, 32)}${CARDS}</details>`, 0],
   ] as const) {
     test(what, async ({ page }) => {
@@ -772,6 +775,41 @@ test.describe("headingSpaceChecks self-test", () => {
   test("screenChecks lists it", async ({ page }) => {
     await load(page, doc(`${CLEAN}${BAND}${head(4, 32)}${CARDS}`));
     expect((await screenChecks(page, "heading")).problems.join("\n")).toContain("Heading pressed under the block above it");
+  });
+});
+
+/** Sapir 31/12: «יש עוד מקומות שכדאי לתקן», in the whole site. */
+test.describe("lineChecks self-test (MEH-4821)", () => {
+  const DOT = "Lone dot at the edge of a row";
+  const TITLE = "Line repeats the title above it";
+  const row = (width: number, dot = "<span>·</span>") => `<p style="display:flex;flex-wrap:wrap;gap:4px;width:${width}px"><span style="width:90px">שוק גלם</span>${dot}<span style="width:90px">חיפה</span></p>`;
+  // What components/ui/DotFacts.jsx draws: the dot in the room before its fact, clipped at a row's start.
+  const fact = (text: string, dot = "") => `<span style="position:relative;padding-inline-start:12px;width:90px">${dot}${text}</span>`;
+  const dotLine = (width: number) => `<p style="width:${width}px"><span style="display:block;overflow-x:clip"><span style="display:flex;flex-wrap:wrap;margin-inline-start:-12px">${fact("שוק גלם")}${fact("חיפה", '<span style="position:absolute;inset-inline-start:0;width:12px;text-align:center"> · </span>')}</span></span></p>`;
+  const card = (line: string) => `<ul><li><h3>סדנת קומבוצ'ה</h3>${line}</li></ul>`;
+  for (const [what, body, found] of [
+    ["a dot between two facts on one row", row(300), []],
+    ["the second fact fell, the dot ends the row", row(110), [DOT]],
+    ["the dot fell with the second fact and starts its row", row(110, "").replace("<span style=\"width:90px\">חיפה", "<span style=\"width:90px\">· חיפה"), [DOT]],
+    ["a plain sentence that breaks right after its dot", '<p style="width:80px">שוק גלם · חיפה</p>', [DOT]],
+    ["DotFacts on one row", dotLine(300), []],
+    ["DotFacts over two rows: the dot is clipped", dotLine(110), []],
+    ["a dot typed as a bullet", '<p style="white-space:pre-line">מוצרים\n· חלה\n· עוגה</p><p>· דבש</p>', []],
+    ["a line of a card that says its title again", card("<p>סדנת קומבוצ'ה.</p>"), [TITLE]],
+    ["a line that says more than the title", card("<p>סדנת קומבוצ'ה, בתיאום מראש</p>"), []],
+    ["the title of another card", `${card("<p>טעימות</p>")}${card("<p>טעימות</p>")}`, []],
+    ["a name plate in place of a photo", card("<div aria-hidden=\"true\"><span>סדנת קומבוצ'ה</span></div>"), []],
+    ["a repeat that is not painted", card("<p style=\"display:none\">סדנת קומבוצ'ה</p>"), []],
+  ] as const) {
+    test(what, async ({ page }) => {
+      await load(page, doc(body));
+      expect((await lineChecks(page)).out.map((f) => f.checkName)).toEqual(found);
+    });
+  }
+
+  test("screenChecks lists it", async ({ page }) => {
+    await load(page, doc(`${CLEAN}${row(110)}`));
+    expect((await screenChecks(page, "line")).problems.join("\n")).toContain(DOT);
   });
 });
 
@@ -833,6 +871,35 @@ test.describe("emptyStripChecks self-test", () => {
     await load(page, doc(`${CLEAN}${band()}${space(48)}${band()}`));
     expect((await screenChecks(page, "strip")).problems.join("\n")).toContain("Empty strip between two bands of one colour");
   });
+});
+
+/** Sapir 31/12: the business's row looked different on every page. */
+test.describe("entityCardChecks self-test", () => {
+  const shop = (size: number) => `<div data-business-link style="display:flex"><span style="width:${size}px;height:${size}px;background:#ddd"></span><b>מאפייה</b></div>`;
+  const part = (css: string) => `margin:0 16px;padding:16px;background:#fff;${css}`;
+  const sheet = ({ over = 44, logo = 44, gap = 0, side = 16, line = "dashed", first = "", ticket = true } = {}) =>
+    `<div data-entity-photo style="height:210px;background:#333"></div>
+     <div data-entity-head="over-photo" data-testid="x-head" style="position:relative;${part(`margin-top:-${over}px`)}">${first}<h1 style="margin:0">סדנת לחם</h1>${shop(logo)}</div>
+     ${ticket ? `<div data-entity-ticket style="${part(`margin:${gap}px ${side}px 0`)}"><div data-testid="ticket-stub" style="border-top:2px ${line} #a85">220</div></div>` : ""}`;
+  const CASES: [string, string, string | null][] = [
+    ["the card in its shape", sheet(), null],
+    ["a head with no ticket (a recipe)", sheet({ ticket: false }), null],
+    ["a card under the photo", sheet({ over: 0 }), "covers 0px"],
+    ["a smaller picture of the business", sheet({ logo: 32 }), "is 32px"],
+    ["two cards with a gap", sheet({ gap: 12 }), "12px between"],
+    ["halves of two widths", sheet({ side: 8 }), "not one width"],
+    ["a plain line before the price", sheet({ line: "solid" }), "no dashed line"],
+    ["the business above the title", sheet().replace(/(<h1.*<\/h1>)(<div data-business-link.*?<\/div>)/, "$2$1"), "above the title"],
+  ];
+  for (const [what, body, found] of CASES) {
+    test(`${what}: ${found ?? "clean"}`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await load(page, doc(body));
+      const { out, metrics } = await entityCardChecks(page);
+      expect(metrics.heads).toBe(1);
+      expect(out.map((f) => f.detail).join()).toEqual(found ? expect.stringContaining(found) : "");
+    });
+  }
 });
 
 /** Sapir 30/12, the order page: «החלק הזה נראה לא קשור». */

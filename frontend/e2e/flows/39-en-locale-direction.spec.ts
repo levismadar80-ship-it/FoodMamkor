@@ -96,12 +96,14 @@ test.describe("MEH-1892 — base direction follows the locale", () => {
 // A hint has no box of its own in the DOM, so its side is read off a picture. Firefox (not run here) ignores the rule.
 
 for (const [path, side, other] of [["/forgot-password", "right", "left"], ["/en/forgot-password", "left", "right"]] as const) {
-  test(`${path}: the hint in the empty email field sits on the ${side}`, async ({ page }) => {
+  test(`${path}: a hint in an empty email field sits on the ${side}`, async ({ page }) => {
     await page.goto(path);
     const field = page.getByTestId("forgot-email");
     await expect(field).toBeVisible();
     // What is typed stays left to right in both languages.
     await expect(field).toHaveCSS("direction", "ltr");
+    // The email field has no hint of its own (EmailField.jsx), so the page's rule is read with one put in.
+    await field.evaluate((el, hint) => el.setAttribute("placeholder", hint), side === "right" ? "כתובת המייל" : "Your email");
     const png = (await field.screenshot()).toString("base64");
     const ink = await page.evaluate(async (data) => {
       const img = new Image();

@@ -9,8 +9,8 @@
  * Related:  lib/use-duplicate-source.js (the same for events and workshops).
  * History:  MEH-4467 (creation: the first two moved from ProductsSection unchanged).
  */
-import { costFormFields } from "@/components/dashboard/ProductCostFields";
-import { seasonOver, seasonPayload } from "@/components/dashboard/ProductSeasonField";
+import { costFormFields } from "@/lib/product-cost";
+import { seasonOver, seasonPayload } from "@/lib/product-season";
 import { alcoholFormFields } from "@/lib/alcohol-name";
 
 /** @type {Record<string, any>} */

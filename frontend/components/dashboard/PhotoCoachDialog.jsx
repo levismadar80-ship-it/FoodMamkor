@@ -9,7 +9,7 @@
  *           blurred) with one line on what to do. One button uploads them all.
  * Does NOT: check or change a photo (lib/photo-coach*.js), upload (the caller),
  *           or list photos with nothing to say about them — they just go up.
- * Related:  app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx
+ * Related:  components/dashboard/edit/cards/ImagesCard.jsx
  * History:  MEH-4817 (creation, 25/12/2026). Placement «inside the upload»
  *           chosen by Sapir; DoorDash and Wolt offer the same step.
  */

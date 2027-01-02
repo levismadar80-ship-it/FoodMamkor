@@ -2,9 +2,10 @@
  * MEH-2325 — the admin half of the owner-claim flow.
  *
  * Two surfaces, one contract each:
- *   - ProducerForm (create mode) sends `as_draft: true` ONLY when the box is
- *     ticked, and then lands on the new draft's edit page. Unticked, the
- *     payload is byte-for-byte what it was before (no key at all).
+ *   - ProducerForm (create mode) sends `as_draft: true` unless «publish now»
+ *     is ticked, and then lands on the new draft's edit page (MEH-4821: one
+ *     forgotten tick used to publish a business that had not agreed). Ticked,
+ *     the payload has no such key and the page goes live.
  *   - ClaimLinkPanel mints a link, shows it with its expiry, and shows the
  *     server's 409 detail verbatim when the business can't be claimed.
  */
@@ -52,10 +53,8 @@ function wrap(ui) {
   );
 }
 
-const submitCreate = () =>
-  fireEvent.submit(
-    screen.getByRole("button", { name: he.admin.producers.form.submit_create }).closest("form"),
-  );
+const submitCreate = async (name = he.admin.producers.form.submit_create) =>
+  fireEvent.submit((await screen.findByRole("button", { name })).closest("form"));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -67,15 +66,12 @@ beforeEach(() => {
 const NEW_DRAFT = "7e1d2c3b-4a5f-4e6d-8c7b-6a5f4e3d2c1b";
 
 describe("ProducerForm — as_draft (MEH-2325)", () => {
-  it("ticked: posts as_draft:true and lands on the draft's edit page", async () => {
+  it("as it opens: posts as_draft:true and lands on the draft's edit page", async () => {
     api.post.mockResolvedValue({ data: { id: NEW_DRAFT } });
     wrap(<ProducerForm />);
 
-    fireEvent.click(await screen.findByTestId("as-draft-checkbox"));
-    // MEH-4273 review: the section still reads its title from claim.title,
-    // which the edit-page panel no longer uses — deleting it broke this form.
-    expect(screen.getByTestId("as-draft-section")).toHaveTextContent(C.title);
-    submitCreate();
+    expect((await screen.findByTestId("publish-now-checkbox")).checked).toBe(false);
+    await submitCreate();
 
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
     const [url, payload] = api.post.mock.calls[0];
@@ -90,47 +86,46 @@ describe("ProducerForm — as_draft (MEH-2325)", () => {
   it.each([
     ["no id", {}],
     ["an empty id", { id: "" }],
-  ])("ticked, response with %s: lands on the list, never on an undefined edit page", async (_label, data) => {
+  ])("a draft, response with %s: lands on the list, never on an undefined edit page", async (_label, data) => {
     api.post.mockResolvedValue({ data });
     wrap(<ProducerForm />);
 
-    fireEvent.click(await screen.findByTestId("as-draft-checkbox"));
-    submitCreate();
+    await submitCreate();
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/producers"));
     expect(push).toHaveBeenCalledTimes(1);
   });
 
-  it("ticked, the create fails: no navigation, and the server's reason is shown", async () => {
+  it("a draft, the create fails: no navigation, and the server's reason is shown", async () => {
     api.post.mockRejectedValue({ response: { data: { detail: "שם העסק חסר" } } });
     wrap(<ProducerForm />);
 
-    fireEvent.click(await screen.findByTestId("as-draft-checkbox"));
-    submitCreate();
+    await submitCreate();
 
     await waitFor(() => expect(showToast.error).toHaveBeenCalledWith("שם העסק חסר"));
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("unticked: the payload carries no as_draft key and redirects to the list", async () => {
+  it("publish now ticked: the button says so, the payload carries no as_draft key, and it goes to the list", async () => {
     api.post.mockResolvedValue({ data: { id: "new-8" } });
     wrap(<ProducerForm />);
 
-    await screen.findByTestId("as-draft-checkbox");
-    submitCreate();
+    fireEvent.click(await screen.findByTestId("publish-now-checkbox"));
+    expect(screen.queryByRole("button", { name: he.admin.producers.form.submit_create })).toBeNull();
+    await submitCreate(he.admin.producers.form.submit_publish);
 
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
     expect("as_draft" in api.post.mock.calls[0][1]).toBe(false);
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/producers"));
   });
 
-  it("edit mode: no draft option, and the PUT never carries as_draft", async () => {
+  it("edit mode: no publish option, and the PUT never carries as_draft", async () => {
     api.put.mockResolvedValue({ data: {} });
     wrap(<ProducerForm producerId="p-1" initial={{ name: "קיים" }} />);
 
     await screen.findByText(he.admin.producers.form.sections.basic);
-    expect(screen.queryByTestId("as-draft-checkbox")).not.toBeInTheDocument();
-    expect(screen.queryByText(F.as_draft)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("publish-now-checkbox")).not.toBeInTheDocument();
+    expect(screen.queryByText(F.publish_now)).not.toBeInTheDocument();
 
     fireEvent.submit(
       screen.getByRole("button", { name: he.admin.producers.form.submit_update }).closest("form"),

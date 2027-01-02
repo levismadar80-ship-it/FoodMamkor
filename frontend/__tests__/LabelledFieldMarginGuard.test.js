@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const ROOT = path.resolve(__dirname, "..");
-const FIELD = /<(Input|Textarea|Select|DateField|PasswordField)\b/g;
+const FIELD = /<(Input|EmailField|PhoneField|Textarea|Select|DateField|PasswordField)\b/g;
 
 /** The opening tag that starts at `from`: up to the first «>» outside braces. */
 function openingTag(src, from) {

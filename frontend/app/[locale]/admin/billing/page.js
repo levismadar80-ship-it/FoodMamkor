@@ -17,9 +17,11 @@ import BillingSignals from "@/components/admin/BillingSignals";
 import BillingPayments from "@/components/admin/BillingPayments";
 import BillingStatementsAdmin from "@/components/admin/BillingStatementsAdmin";
 import { formatAgorot } from "@/lib/money";
+import { amountOf } from "@/components/admin/amount-of";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
+import ProgressBar from "@/components/ui/ProgressBar";
 
 /**
  * Module:   admin/billing/page
@@ -46,12 +48,6 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
  * States (5-state rule): loading · error · 0 businesses · 1 · many. A row is
  * a card, not a table, so the list reads the same on a phone.
  */
-
-/** An amount inside a sentence, kept left-to-right. @param {number} agorot */
-const amountOf = (agorot) =>
-  function Amount() {
-    return <span>{formatAgorot(agorot)}</span>;
-  };
 
 const CARD = "rounded-lg border border-border bg-surface p-4";
 
@@ -90,15 +86,7 @@ function ReadyCard({ data, charging }) {
           amount: amountOf(data.threshold_agorot),
         })}
       </p>
-      <div
-        className="mt-3 h-2 max-w-md overflow-hidden rounded-full bg-border"
-        aria-hidden="true"
-      >
-        <div
-          className="h-full rounded-full bg-primary"
-          style={{ width: `${Math.min(100, (count / goal) * 100)}%` }}
-        />
-      </div>
+      <ProgressBar className="mt-3 max-w-md" share={count / goal} />
       <p
         className="mt-2 text-sm font-medium text-text"
         data-testid="admin-billing-two-months"
@@ -244,7 +232,7 @@ export default function AdminBillingPage() {
 
   const header = (
     <div className="mb-6">
-      <BackLink href="/admin" label={t("common.back_to_dashboard")} />
+      <BackLink href="/admin" label={t("common.back")} />
       <PageTitle kind="tool" className="mt-1">
         {t("billing.title")}
       </PageTitle>

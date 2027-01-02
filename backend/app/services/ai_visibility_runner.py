@@ -47,9 +47,9 @@ MAX_BUSINESSES = 10
 MAX_REPEATS = 3
 
 # ── Hard limits (calls, not dollars, so they can never be mis-estimated) ──
-# Gemini: the free tier of Grounding with Google Search allows about 500
-# grounded requests a day on Flash; a key with no billing account cannot be
-# charged at all, it gets 429. We stay well under it.
+# Gemini: the free tier of Grounding with Google Search allows up to 500
+# grounded requests a day, shared by the 2.5 Flash models; a key with no
+# billing account cannot be charged at all, it gets 429. We stay under it.
 # Claude: ~2 cents a call (one web search + Haiku tokens), so 250 calls a
 # month is about $5 of the $200 console credit.
 LIMITS: dict[str, dict[str, int]] = {
@@ -70,7 +70,12 @@ _MAX_FAILURES_IN_A_ROW = 3
 # 4xx answers that will not get better on the next call.
 _FATAL_STATUS = frozenset({400, 401, 403, 404})
 
-GEMINI_MODEL = "gemini-2.5-flash"
+# MEH-4467: the free Google Search decides the model. On Google's pricing page
+# (read 1/1/2027) this is the one Flash model that still has it on the free
+# tier; Gemini 3 and newer do not. gemini-2.5-flash is passed on to one of those
+# since 1/12/2026. Google gives this model only to keys that used Gemini 2.5
+# before; for any other key the run stops Gemini (_FATAL_STATUS) and goes on.
+GEMINI_MODEL = "gemini-2.5-flash-lite"
 _GEMINI_URL = (
     "https://generativelanguage.googleapis.com/v1beta/models/"
     f"{GEMINI_MODEL}:generateContent"

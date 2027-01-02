@@ -5,7 +5,7 @@
  * Module:   producer/dashboard/punch-card/page
  * Purpose:  «כרטיסייה ללקוחות» — the owner switches the card on, says after
  *           how many orders and what the gift is, and sees the card as her
- *           customers do. Reached from «כלים» › «להציע ללקוחות».
+ *           customers do. Reached from «כלים» › «מבצעים והטבות».
  * Touches:  GET / PUT /producers/me/punch-card; GET /producers/me/order-settings
  *           (only to say when customers cannot order yet).
  * Does NOT: hold the rules (the server refuses a raise while the card is on)
@@ -217,7 +217,7 @@ export default function ProducerDashboardPunchCardPage() {
           {!data.takesOrders && (
             <p className="mb-4 text-sm text-text" data-testid="punch-card-no-orders">
               {t.rich("no_orders", {
-                link: (chunks) => <Link href="/producer/dashboard/orders" className="text-primary underline">{chunks}</Link>,
+                link: (chunks) => <Link href="/producer/dashboard/orders" className="text-primary text-link">{chunks}</Link>,
               })}
             </p>
           )}

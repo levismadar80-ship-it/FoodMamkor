@@ -11,8 +11,7 @@
  *           happens next in this stage, and that stage's buttons.
  * Does NOT: decide when it shows (hooks/useWhatsNew.js useOwnerWelcome), own
  *           the checklist (ProfileCompletenessCard, passed as children), or
- *           pick a contact channel — «שאלה? כתבו לנו» opens the one contact
- *           sheet (SupportContactSheet), which lists every channel.
+ *           link to the shop or to the team: the tabs and the end of the home do.
  * History:  MEH-3200 (creation) · MEH-3720 (question line opens the support
  *           sheet) · MEH-4467 (Sapir 9/12: one card with stages and the
  *           checklist inside; «צוות מהמקור»; no «להשלמת העמוד» on a complete
@@ -21,6 +20,7 @@
  *           the tabs and the team in «צריכים עזרה?» at the end of the home).
  */
 
+import { ActionIcon, ACTION_PAD } from "@/components/ui/ActionButton";
 import Pressable from "@/components/ui/Pressable";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
@@ -64,14 +64,14 @@ function StageBar({ stage }) {
 /**
  * @param {{
  *   onClose: () => void,
- *   onSupport?: () => void,
+ *   ready?: boolean,
  *   stage?: "draft" | "pending" | "live" | null,
  *   children?: import("react").ReactNode,
  * }} props
  * `stage` null (a status outside the three, e.g. rejected) shows no stage bar,
- * no stage text and no stage buttons. `children` is the setup checklist while it has something to do.
+ * no stage text and no stage buttons. `ready`: a draft with every step done. `children` is the setup checklist while it has something to do.
  */
-export default function OwnerWelcomeCard({ onClose, onSupport, stage = null, children = null }) {
+export default function OwnerWelcomeCard({ onClose, ready = false, stage = null, children = null }) {
   const t = useTranslations("dashboard.producer.welcome_card");
   const close = (
     <Pressable
@@ -95,8 +95,9 @@ export default function OwnerWelcomeCard({ onClose, onSupport, stage = null, chi
           {t("next.live")}
         </p>
         {children}
-        <div className="flex items-center gap-3 mt-3">
-          <Link href="/producer/dashboard/share" data-testid="owner-welcome-share" className={OUTLINED}>
+        <div className="flex flex-wrap items-center gap-x-3 mt-3">
+          <Link href="/producer/dashboard/share" data-testid="owner-welcome-share" className={`${OUTLINED} ${ACTION_PAD}`}>
+            <ActionIcon action="share" />
             {t("share")}
           </Link>
           {close}
@@ -119,30 +120,12 @@ export default function OwnerWelcomeCard({ onClose, onSupport, stage = null, chi
       {children}
       {stage && (
         <Notice as="p" className="mt-4" data-testid="owner-welcome-next">
-          {t(`next.${stage}`)}
+          {t(stage === "draft" && ready ? "next.draft_ready" : `next.${stage}`)}
         </Notice>
       )}
-      {stage === "pending" && (
-        <div className="flex flex-wrap items-center gap-3 mt-4">
-          <Link href="/producer/dashboard/preview" data-testid="owner-welcome-preview" className={OUTLINED}>
-            {t("preview")}
-          </Link>
-        </div>
-      )}
-      <div className="flex items-center gap-3 mt-3">
-        {/* MEH-3720: opens the one «צרו קשר» sheet, every channel in it. */}
-        {onSupport && (
-          <Pressable
-            type="button"
-            onClick={onSupport}
-            data-testid="owner-welcome-support"
-            className="min-h-touch inline-flex items-center text-sm text-fg-muted underline decoration-[1.5px] underline-offset-[5px] decoration-current/35 hover:text-text text-start focus-ring rounded"
-          >
-            {t("question")}
-          </Pressable>
-        )}
-        {close}
-      </div>
+      {/* Sapir 01/01/2027: no preview button and no question line. The tabs hold
+          «צפייה בחנות», the end of the home «צריכים עזרה? כתבו לנו». */}
+      <div className="flex items-center mt-3">{close}</div>
     </Card>
   );
 }

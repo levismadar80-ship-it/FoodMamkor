@@ -57,9 +57,8 @@ FLAGGED = {"status": "FLAGGED", "reason": "לא ברור", "suggestion": None}
 
 
 def _recipe_verdict(monkeypatch, verdict):
-    import app.routers.producer_recipes as router_mod
 
-    monkeypatch.setattr(router_mod, "validate_producer_recipe", lambda _: verdict)
+    monkeypatch.setattr("app.services.recipe_writes.validate_producer_recipe", lambda _: verdict)
 
 
 def _experience_verdict(monkeypatch, verdict):
@@ -70,11 +69,10 @@ def _experience_verdict(monkeypatch, verdict):
 
 @pytest.fixture
 def recipe_spies(monkeypatch):
-    import app.routers.producer_recipes as router_mod
     import app.services.content_notifications as cn
 
     spies = {"admin": MagicMock(), "owner": MagicMock(), "alert": MagicMock()}
-    monkeypatch.setattr(router_mod, "notify_admin_new_recipe", spies["admin"])
+    monkeypatch.setattr("app.services.recipe_writes.notify_admin_new_recipe", spies["admin"])
     monkeypatch.setattr(cn, "notify_recipe_approved", spies["owner"])
     monkeypatch.setattr(
         "app.services.content_publish._fire_new_recipe_alert", spies["alert"]
@@ -212,7 +210,7 @@ def test_an_edit_never_lifts_an_admin_decision(
         "/producers/me/recipes", json=_recipe_payload(), headers=auth_header(owner)
     ).json()["id"]
     body = {"feedback": "נא לפרט כמויות"} if admin_action == "request-changes" else {
-        "reason": "התוכן לא מתאים לפלטפורמה"
+        "reason": "התוכן לא מתאים למהמקור"
     }
     resp = client.post(
         f"/admin/recipes/{recipe_id}/{admin_action}", json=body, headers=auth_header(admin)

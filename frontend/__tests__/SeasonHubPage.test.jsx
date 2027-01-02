@@ -15,6 +15,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { formatDate } from "@/lib/format-date";
 
 vi.mock("@/lib/env", () => ({ SITE_URL: "https://mehamakor.co.il", API_URL: "https://api.example.test" }));
 const clock = vi.hoisted(() => ({ today: "2026-12-04" }));
@@ -200,7 +201,7 @@ describe("season hub", () => {
       const shelf = shelfOf(view);
       expect(count(shelf, "card")).toBe(drawn);
       expect(shelf).toContain("holidays.tu_bishvat.shelf_heading");
-      expect(shelf).toContain("holiday_pages.date_line");
+      expect(shelf).toContain(formatDate("2027-01-23", "he", "longYear"));
       expect(shelf).toContain('href="/producers/holiday/tu-bishvat"');
       // The holiday is said once; the list goes on from the next one.
       expect(view.split('data-testid="season-holidays"')[1]).not.toContain("holidays.tu_bishvat.name");
