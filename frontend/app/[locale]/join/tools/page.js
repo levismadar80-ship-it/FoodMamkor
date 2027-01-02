@@ -6,7 +6,6 @@ import JoinFreeTools from "@/components/join/JoinFreeTools";
 import JoinCompare from "@/components/join/JoinCompare";
 import JoinLiveDemo from "@/components/join/JoinLiveDemo";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
-import BackLink from "@/components/ui/BackLink";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 
 /**
@@ -35,16 +34,12 @@ export default async function JoinToolsPage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "join" });
-  const tPricing = await getTranslations({ locale, namespace: "pricing.page" });
   return (
     <div className="min-h-svh bg-background text-text">
       <JoinFeatures headingAs="h1" after={<JoinFreeTools />} />
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-16 px-4 py-14 sm:px-6 md:gap-24 md:py-24">
         <JoinLiveDemo />
         <JoinCompare />
-        <p>
-          <BackLink href="/join" label={tPricing("back_link")} data-testid="join-tools-back" />
-        </p>
       </div>
       <ClosingCtaBand
         data-testid="join-tools-closing"

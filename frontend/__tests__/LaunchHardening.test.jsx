@@ -95,6 +95,6 @@ describe("/producers server page on a backend failure", () => {
       json: async () => [{ id: 1 }],
     });
     const { default: Page } = await import("@/app/[locale]/producers/page.jsx");
-    await expect(Page({ searchParams: Promise.resolve({}) })).resolves.toBeTruthy();
+    await expect(Page({ params: Promise.resolve({ locale: "he" }), searchParams: Promise.resolve({}) })).resolves.toBeTruthy();
   });
 });

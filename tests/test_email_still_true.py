@@ -214,14 +214,14 @@ def test_an_email_queued_before_the_column_goes_out(db, resend, out, kind):  # n
 @pytest.mark.parametrize("kind", sorted(email_still_true.CHECKS))
 def test_the_cause_was_deleted(db, resend, out, kind):  # noqa: F811
     causes = ("registration", "rescue_order", "group_buy", "group_buy_commit")
-    for what in (*causes, "delivery_waitlist", "producer"):
+    for what in (*causes, "delivery_waitlist", "producer", "order"):
         about = f"{what}:00000000-0000-4000-8000-000000000000"
         email_outbox.enqueue_email(db, kind, HER, "נושא", "גוף", about=about)
     db.commit()
     _later(db)
     dropped = _later(db, minutes=6)  # a check that raised is asked once more
     if kind == "page_hidden":  # «your page was removed» is true of a deleted one
-        assert not dropped and len(out) == 6
+        assert not dropped and len(out) == 7
         return
     # One cause is this kind's own; about any other the check raises, and the
     # email goes out (test_a_check_that_breaks_never_costs_the_email).

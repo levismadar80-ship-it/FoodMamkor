@@ -29,7 +29,9 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("next/link", () => ({
   default: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()), // an icon the screen gains later is the real one
+  PaperPlaneTilt: () => <span />,
   ChatText: (p) => <span {...p} />,
   ClipboardText: (p) => <span {...p} />,
   Eye: (p) => <span {...p} />,
@@ -43,7 +45,7 @@ vi.mock("@phosphor-icons/react", () => ({
 }));
 vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
 vi.mock("@/components/PhoneVerifyCard", () => ({ default: () => null }));
-vi.mock("@/components/ProfileCompletenessCard", () => ({ default: () => null }));
+vi.mock("@/components/ProfileCompletenessCard", () => ({ default: () => null, draftIsReady: () => false }));
 vi.mock("@/lib/holidays", () => ({ getUpcomingHoliday: () => null }));
 // MEH-1687 D: the holiday hint renders HolidayIcon (Phosphor names this file's icon mock lacks).
 vi.mock("@/components/HolidayIcon", () => ({ default: () => null }));

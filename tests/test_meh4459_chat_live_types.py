@@ -9,6 +9,7 @@ from sqlalchemy import text
 
 from app.models import Producer
 from app.routers import chat
+from app.services import chat_shared
 from app.services import top_categories
 from app.services.top_categories import rank_category_names
 from tests.conftest import make_category, make_producer
@@ -28,7 +29,7 @@ def test_rank_orders_by_count_then_slug_and_drops_empty():
 
 def test_the_anchor_is_in_the_prompt():
     # If someone edits the intro sentence, the swap would silently stop.
-    assert f": {chat.TYPES_FALLBACK} ועוד." in chat.SYSTEM_PROMPT
+    assert f": {chat_shared.TYPES_FALLBACK} ועוד." in chat_shared.SYSTEM_PROMPT
 
 
 def test_prompt_names_the_live_categories(db):
@@ -49,23 +50,23 @@ def test_prompt_names_the_live_categories(db):
         test_row.is_test = True
     db.flush()
 
-    prompt = chat._base_system_prompt(db)
+    prompt = chat_shared._base_system_prompt(db)
     assert ": דבש בדיקה, עוגות בדיקה" in prompt
     assert "מוסתר בדיקה" not in prompt
-    assert chat.TYPES_FALLBACK not in prompt
+    assert chat_shared.TYPES_FALLBACK not in prompt
 
 
 def test_nothing_live_keeps_the_hand_list(db):
     db.query(Producer).update({Producer.status: "pending"})
     db.flush()
-    assert chat.TYPES_FALLBACK in chat._base_system_prompt(db)
-    assert chat.TYPES_FALLBACK in chat._base_system_prompt()
+    assert chat_shared.TYPES_FALLBACK in chat_shared._base_system_prompt(db)
+    assert chat_shared.TYPES_FALLBACK in chat_shared._base_system_prompt()
 
 
 def test_a_failed_count_keeps_the_hand_list_and_the_session(db, monkeypatch):
     def boom(_db):
         _db.execute(text("SELECT 1/0"))  # a real DB error inside the savepoint
 
-    monkeypatch.setattr(chat, "top_category_names", boom)
-    assert chat.TYPES_FALLBACK in chat._base_system_prompt(db)
+    monkeypatch.setattr(chat_shared, "top_category_names", boom)
+    assert chat_shared.TYPES_FALLBACK in chat_shared._base_system_prompt(db)
     db.query(Producer).count()  # raises if the transaction was left broken

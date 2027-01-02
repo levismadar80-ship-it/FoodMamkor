@@ -10,6 +10,7 @@ import { pageUpdated } from "@/lib/page-dates";
 import MailLink from "@/components/legal/TermsMailLink";
 import TermsOperatorBlock from "@/components/legal/TermsOperatorBlock";
 import Heading from "@/components/ui/Heading";
+import ContactUsLink from "@/components/ContactUsLink";
 
 // MEH-475 PR-C4b/chunk-3: terms of use i18n. SECTIONS-array shape
 // matches accessibility + privacy. Operator section (MEH-630) preserved
@@ -114,9 +115,7 @@ function renderBody(id, t) {
             <li>
               {t.rich("sections.report.item_form", {
                 contactlink: (chunks) => (
-                  <Link href="/contact" className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
-                    {chunks}
-                  </Link>
+                  <ContactUsLink className="tap-area">{chunks}</ContactUsLink>
                 ),
               })}
             </li>
@@ -154,7 +153,7 @@ function renderBody(id, t) {
     case "privacy":
       return t.rich("sections.privacy.body", {
         privacylink: (chunks) => (
-          <Link href="/privacy" className="text-primary underline">
+          <Link href="/privacy" className="text-primary text-link">
             {chunks}
           </Link>
         ),
@@ -162,7 +161,7 @@ function renderBody(id, t) {
     case "business":
       return t.rich("sections.business.body", {
         link: (chunks) => (
-          <Link href={BUSINESS_TERMS_PATH} className="text-primary underline">
+          <Link href={BUSINESS_TERMS_PATH} className="text-primary text-link">
             {chunks}
           </Link>
         ),
@@ -192,7 +191,7 @@ function renderBody(id, t) {
             {t.rich("open_source", {
               link: (chunks) => (
                 // eslint-disable-next-line design-system/no-html-anchor -- a text file outside the locale routes; ui/Link would add /en
-                <a href="/third-party-licenses.txt" className="text-primary underline">
+                <a href="/third-party-licenses.txt" className="text-primary text-link">
                   {chunks}
                 </a>
               ),

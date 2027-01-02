@@ -6,7 +6,7 @@
  * Purpose:  «עדכונים והטבות» — the updates a business writes on its page
  *           (PostsCard, MEH-4569) on top, and its one offer to customers
  *           (OffersCard) below, on a page of its own reached from «כלים» ›
- *           «להציע ללקוחות», beside events, group buys and surprise bags.
+ *           «מבצעים והטבות», beside the punch card.
  * Touches:  GET /producers/me (the profile the cards read); OffersCard
  *           saves `active_offer` on PUT /producers/me; PostsCard reads and
  *           writes /producers/me/posts itself.
@@ -122,7 +122,7 @@ export default function ProducerDashboardOfferPage() {
           {/* Both are called «מבצע» by owners: this card is the whole-order offer, the product form holds a product's own discount. */}
           <p className="text-sm text-fg-muted mt-4">
             {tOffer("product_discount")}{" "}
-            <Link href="/producer/dashboard/edit#products" className="inline-flex min-h-11 items-center text-primary font-semibold underline">
+            <Link href="/producer/dashboard/edit#products" className="inline-flex min-h-11 items-center text-primary font-semibold text-link">
               {tOffer("product_discount_cta")}
             </Link>
           </p>

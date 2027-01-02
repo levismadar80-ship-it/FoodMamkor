@@ -21,11 +21,12 @@ import StruckPrice from "@/components/ui/StruckPrice";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
 import { buttonLook } from "@/components/ui/Button";
 import StatePill from "@/components/ui/StatePill";
+import { GROUP_BUY_STATUSES } from "@/lib/server-lists";
 
 // Status class map; labels resolved via t() in render
 const STATUS_TONE = {
@@ -37,8 +38,6 @@ const STATUS_TONE = {
 
 // One message at a time: a success takes the place of the error before it.
 const STATUS_TOAST = "admin-group-buy-status";
-
-const STATUS_OPTIONS = ["open", "funded", "cancelled", "fulfilled"];
 
 export default function AdminGroupBuysPage() {
   const t = useTranslations("admin");
@@ -92,7 +91,7 @@ export default function AdminGroupBuysPage() {
   };
 
   const statusLabel = (s) => {
-    if (STATUS_OPTIONS.includes(s)) return t(`group_buys.status.${s}`);
+    if (GROUP_BUY_STATUSES.includes(s)) return t(`group_buys.status.${s}`);
     return s;
   };
 
@@ -101,7 +100,7 @@ export default function AdminGroupBuysPage() {
       {question}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <BackLink href="/admin" label={t("common.back_to_dashboard")} />
+          <BackLink href="/admin" label={t("common.back")} />
           <PageTitle kind="tool" className="mt-1">
             {t("group_buys.title")}
           </PageTitle>
@@ -118,7 +117,7 @@ export default function AdminGroupBuysPage() {
         >
           {t("group_buys.all")}
         </Pressable>
-        {STATUS_OPTIONS.map((s) => (
+        {GROUP_BUY_STATUSES.map((s) => (
           <Pressable
             key={s}
             onClick={() => setStatusFilter(s)}

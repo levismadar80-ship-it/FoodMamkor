@@ -66,7 +66,7 @@ the changelog) keeps the words of its time.
 | AI models we call | prompts that say what the site is | `backend/app/services/`: `llm_query_fallback.py`, `producer_recipe_moderation.py`, `experience_moderation.py`, `approved_edit_moderation.py`, `producer_risk.py`, `review_photos.py`, `owner_assistant.py`; `backend/app/routers/reviews.py` | — |
 | Visitors | share images and logo lockups | image files that carry a slogan | — |
 | Visitors | home closing block, «why local» page | `home.cta.body_l1`, `about_why_local.start_body` | — |
-| Visitors | site assistant | `backend/app/routers/chat.py` (`SYSTEM_PROMPT`) | — |
+| Visitors | site assistant | `backend/app/routers/chat.py`, `backend/app/services/chat_shared.py` (`SYSTEM_PROMPT`) | — |
 | Visitors | privacy policy | `privacy.sections.who.body` | — |
 | Subscribers | email footer | `backend/app/routers/marketing.py`, `backend/app/services/delivery_waitlist.py`, `backend/app/services/holiday_campaigns.py` | — |
 | New users | welcome email | `backend/app/services/auth_emails.py` | — |

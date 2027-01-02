@@ -3,15 +3,17 @@
 
 import { useState } from "react";
 import Dialog from "@/components/ui/Dialog";
+import DotFacts from "@/components/ui/DotFacts";
 import { useTranslations, useFormatter } from "next-intl";
-import { Certificate, StarOfDavid, X } from "@phosphor-icons/react";
+import { Certificate, StarOfDavid } from "@phosphor-icons/react";
 import { parseNaiveUtc } from "@/lib/dates";
 import { useNow } from "@/lib/use-israel-today";
 import { Link } from "@/i18n/navigation";
 import Pressable from "@/components/ui/Pressable";
 import { SupervisedBy } from "@/components/KashrutSupervision";
-import IconButton from "@/components/ui/IconButton";
+import WindowHead from "@/components/ui/WindowHead";
 import { CODE_TO_KEY } from "@/lib/badges";
+import { KASHRUT_KITCHENS } from "@/lib/server-lists";
 
 function daysUntil(dateStr, now) {
   const date = dateStr ? parseNaiveUtc(dateStr) : null;
@@ -40,33 +42,13 @@ function CertModal({ src, expiryText, onClose, t }) {
   // from ui/Dialog. Initial focus is the close button (data-autofocus) — once
   // per open, which is what MEH-2129's mount-only effect protected.
   return (
-    <Dialog label={t("cert.dialog_label")} onClose={onClose} testId="kashrut-cert-modal" className="relative">
-        <IconButton
-          data-autofocus
-          type="button"
-          onClick={onClose}
-          label={t("cert.close")}
-          data-testid="kashrut-cert-close"
-          className="absolute top-3 end-3 w-11 h-11 rounded-full hover:bg-green-50 flex items-center justify-center text-fg-muted"
-        >
-          <X size={16} weight="bold" aria-hidden="true" />
-        </IconButton>
+    <Dialog label={t("cert.dialog_label")} onClose={onClose} testId="kashrut-cert-modal">
+        <WindowHead title={t("cert.dialog_label")} onClose={onClose} closeLabel={t("cert.close")} closeTestId="kashrut-cert-close" autofocusClose className="mb-4" />
         {/* raw img: src is our own /kashrut-cert proxy route, not a Cloudinary
             URL — lib/cloudinary.js has nothing to transform, and the host is
             not in next.config.js images.remotePatterns (frozen this ticket). */}
-        {/* MEH-3096: Dialog's p-6 panel → mt-9: top-3 + h-11 = 56px, content
-            starts at 24px, 32px needed, 36px given (the same 4px slack).
-            MEH-2038: the top margin is STILL REQUIRED and had to grow 6→11. The
-            image is w-full, so moving the close button to end-3 does not clear
-            it horizontally — only vertical separation works. Button: top-3
-            (12px) + h-11 (44px) = 56px from the card top; the p-4 content box
-            starts at 16px, so 40px (mt-10) is the EXACT clearance and mt-11
-            (44px) buys a 4px gap. Exact was measured working, but a 0px
-            knife-edge overlaps on any sub-pixel rounding or future type change,
-            so the margin carries the slack. At the old w-8/mt-6 the numbers
-            were 44px vs 40px and the image already tucked 4px under. */}
         {failedSrc === src ? (
-          <p data-testid="kashrut-cert-image-unavailable" className="mt-9 text-sm text-fg-muted">
+          <p data-testid="kashrut-cert-image-unavailable" className="text-sm text-fg-muted">
             {t("cert.image_unavailable")}
           </p>
         ) : (
@@ -75,11 +57,12 @@ function CertModal({ src, expiryText, onClose, t }) {
             alt={t("cert.image_alt")}
             data-testid="kashrut-cert-image"
             onError={() => setFailedSrc(src)}
-            className="w-full max-h-[70vh] object-contain rounded mt-9"
+            className="w-full max-h-[70vh] object-contain rounded"
           />
         )}
         <div className="mt-3 space-y-1 text-sm">
           {expiryText && <p className="font-medium text-text">{expiryText}</p>}
+          <p className="text-fg-muted">{t("cert.source")}</p>
           <p className="text-fg-muted">{t("cert.verified_by")}</p>
           {/* Over-claim guard (MEH-579): we show the document and say who
               checked it — we never assert the business "is kosher". */}
@@ -87,11 +70,50 @@ function CertModal({ src, expiryText, onClose, t }) {
           {/* MEH-4159: every other badge popover links to its group on
               /about/badges (BadgeRow); the certificate dialog did not. Reuses
               the footer's label, so no new copy. */}
-          <Link href="/about/badges#admin-verified" className="tap-area inline-block text-primary underline underline-offset-2">
+          <Link href="/about/badges#admin-verified" className="tap-area inline-block text-primary text-link">
             {tNav("footer.badges")}
           </Link>
         </div>
     </Dialog>
+  );
+}
+
+/** MEH-1672: a label with a certificate opens it; any other is plain text. */
+function BadgeLabel({ code, label, onOpen }) {
+  if (!onOpen) return label;
+  return (
+    <Pressable
+      type="button"
+      onClick={() => onOpen(code)}
+      aria-haspopup="dialog"
+      data-testid={`kashrut-cert-trigger-${code}`}
+      className="tap-area inline-flex items-center gap-0.5 text-link hover:text-primary transition focus-visible:ring-2 focus-visible:ring-primary rounded"
+    >
+      {label}
+      {/* MEH-4159: a phone has no hover, so the underline alone did not say
+          «tap to see the certificate» (Sapir 02/12). The icon marks only
+          labels that open one. */}
+      <Certificate size={14} aria-hidden="true" data-testid={`kashrut-cert-icon-${code}`} />
+    </Pressable>
+  );
+}
+
+/** The quiet line's facts, with « · » between them. */
+function QuietFacts({ codes, certCodes, kitchen, supervised, nearExpiry, onOpen }) {
+  const t = useTranslations("kashrut");
+  return (
+    <DotFacts
+      as="span"
+      className="min-w-0"
+      facts={[
+        ...codes.map((code) => (
+          <BadgeLabel key={code} code={code} label={t(`badges.${CODE_TO_KEY[code]}.label`)} onOpen={certCodes.has(code) ? onOpen : null} />
+        )),
+        KASHRUT_KITCHENS.includes(kitchen) && <span data-testid="kashrut-kitchen-mark">{t(`kitchen.${kitchen}`)}</span>,
+        supervised && <SupervisedBy supervision={supervised} />,
+        nearExpiry && <span className="text-accent">{t("expiry.near_expiry")}</span>,
+      ]}
+    />
   );
 }
 
@@ -124,9 +146,6 @@ function CertModal({ src, expiryText, onClose, t }) {
  *   caller's win. Layout classes (flex, wrap, gap) always stay. Ignored by
  *   "chips".
  */
-// MEH-4379: the values the API returns for kashrut_dairy.
-const KITCHENS = ["dairy", "meat", "parve"];
-
 export default function KashrutBadgeStrip({
   badges,
   verified_at,
@@ -184,44 +203,19 @@ export default function KashrutBadgeStrip({
       // before MEH-1672.
       <>
         <p
-          className={`flex flex-wrap items-center gap-x-1.5 ${className || "text-xs text-muted"}`}
+          className={`flex items-center gap-x-1.5 ${className || "text-xs text-muted"}`}
           title={[...tooltips, expiryText].filter(Boolean).join(" · ")}
           data-testid="kashrut-quiet-line"
         >
-          <StarOfDavid size={14} aria-hidden="true" />
-          {/* Same "label · label" row as before. MEH-1672 only changes the
-              labels that HAVE a certificate into buttons — the separator, the
-              order, and every label without a cert are untouched. */}
-          {shown.map((code, i) => {
-            const label = t(`badges.${CODE_TO_KEY[code]}.label`);
-            return (
-              <span key={code} className="flex items-center gap-x-1.5">
-                {i > 0 && <span aria-hidden="true">·</span>}
-                {certCodes.has(code) ? (
-                  <Pressable
-                    type="button"
-                    onClick={() => setOpenCert(code)}
-                    aria-haspopup="dialog"
-                    data-testid={`kashrut-cert-trigger-${code}`}
-                    className="tap-area inline-flex items-center gap-0.5 underline underline-offset-2 hover:text-primary transition focus-visible:ring-2 focus-visible:ring-primary rounded"
-                  >
-                    {label}
-                    {/* MEH-4159: a phone has no hover, so the underline alone
-                        did not say «tap to see the certificate» (Sapir 02/12).
-                        The icon marks only labels that open one. */}
-                    <Certificate size={14} aria-hidden="true" data-testid={`kashrut-cert-icon-${code}`} />
-                  </Pressable>
-                ) : (
-                  label
-                )}
-              </span>
-            );
-          })}
-          {KITCHENS.includes(kitchen) && (
-            <span data-testid="kashrut-kitchen-mark">· {t(`kitchen.${kitchen}`)}</span>
-          )}
-          {supervised && <SupervisedBy supervision={supervised} />}
-          {nearExpiry && <span className="text-accent">· {t("expiry.near_expiry")}</span>}
+          <StarOfDavid size={14} aria-hidden="true" className="shrink-0" />
+          <QuietFacts
+            codes={shown}
+            certCodes={certCodes}
+            kitchen={kitchen}
+            supervised={supervised}
+            nearExpiry={nearExpiry}
+            onOpen={setOpenCert}
+          />
         </p>
         {openCert && (
           <CertModal

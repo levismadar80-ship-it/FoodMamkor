@@ -10,7 +10,7 @@ same path, so a 404 / empty answer is the gate and not a broken route.
 import pytest
 
 from app.models import DeliveryArea, Favorite, FavoriteAlert, ProducerReview
-from app.routers.alerts import fire_alerts
+from app.services.alert_sends import fire_alerts
 from app.schemas.schemas import AlertContent
 from conftest import auth_header, make_producer, make_user
 from app.api_errors import detail_text
@@ -89,7 +89,7 @@ def test_fire_alerts_silent_for_unapproved(db, monkeypatch, status):
         "app.services.push.send_push_notification",
         lambda sub, **kw: calls.append(kw["url"]),
     )
-    monkeypatch.setattr("app.routers.alerts.send_template", lambda to, tmpl, **kw: True)
+    monkeypatch.setattr("app.services.alert_sends.send_template", lambda to, tmpl, **kw: True)
     business = make_producer(db, name="עסק מאושר")
     hidden = make_producer(db, name="עסק מוסתר", status=status)
     user = make_user(db)

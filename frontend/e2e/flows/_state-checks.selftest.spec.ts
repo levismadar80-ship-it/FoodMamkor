@@ -232,4 +232,23 @@ test.describe("windowAtBigText", () => {
       expect(await page.evaluate(() => document.documentElement.style.fontSize)).toBe("");
     });
   }
+
+  // 2/1/2027: a phone lays the window out on the page's width, and an open bubble had made that 510px.
+  test.describe("on a phone, with an explanation bubble open", () => {
+    test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+    const bubble = `<span role="tooltip" style="position:absolute;top:0;inset-inline-start:10rem;width:14rem">about</span>`;
+    const days = `<div style="display:flex">${["one", "two", "three"].map((w) => `<button style="width:25vw;font-size:12px">${w}</button>`).join("")}</div>`;
+    for (const [where, inside, outside, found] of [["on the page behind a window that fits", days, bubble, 0], ["on the page behind a window that does not", row("nowrap"), bubble, 1], ["in the window itself", days + bubble, "", 0]] as const) {
+      test(`${where}: ${found ? "a problem" : "none"}`, async ({ page }) => {
+        await page.addInitScript({ content: stateChecksInitScript() });
+        await page.route("http://state-checks.test/", (r) => r.fulfill({ contentType: "text/html; charset=utf-8", body: `<!doctype html><html dir="rtl"><meta name="viewport" content="width=device-width"><main id="m">x</main>` }));
+        await page.goto("http://state-checks.test/");
+        await page.evaluate((html) => (document.getElementById("m")!.innerHTML = html), outside + `<div role="dialog" data-testid="w" style="position:fixed;inset:0;top:100px">${inside}</div>`);
+        await page.evaluate(() => (window as unknown as { __stateChecksRunNow: () => Promise<unknown> }).__stateChecksRunNow());
+        const problems = await page.evaluate(() => (window as unknown as { __stateProblems: string[] }).__stateProblems.filter((p) => p.startsWith("window-big-text")));
+        expect(problems.length > 0, problems.join("\n")).toBe(found > 0);
+        expect(await page.locator("[role=tooltip]").evaluate((el) => el.style.position)).toBe("absolute");
+      });
+    }
+  });
 });

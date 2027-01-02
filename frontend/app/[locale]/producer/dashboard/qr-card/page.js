@@ -13,7 +13,7 @@ import BackLink from "@/components/ui/BackLink";
 import ListLoadError from "@/components/ui/ListLoadError";
 import PrintButton from "@/components/producer/PrintButton";
 import { LAYOUTS, PRINT_FORMATS } from "@/components/producer/print-kit/PrintKitLayouts";
-import Pressable from "@/components/ui/Pressable";
+import PillChoice from "@/components/ui/PillChoice";
 
 /**
  * Route:    /producer/dashboard/qr-card
@@ -146,23 +146,8 @@ export default function QrCardPage() {
         <div className="mx-auto max-w-5xl px-4">
           {/* MEH-3749: the QR card lives on the «שיתוף» page (was «כלים» → #share). */}
           <BackLink href="/producer/dashboard/share" label={t("back")} />
-          <div role="group" aria-label={t("formats.label")} className="flex flex-wrap gap-2 mt-3">
-            {PRINT_FORMATS.map((f) => (
-              <Pressable
-                key={f}
-                type="button"
-                data-testid={`print-kit-format-${f}`}
-                aria-pressed={format === f}
-                onClick={() => setFormat(f)}
-                className={`min-h-11 px-4 rounded-full border text-sm font-medium transition-colors ${
-                  format === f
-                    ? "bg-primary text-white border-primary"
-                    : "bg-surface text-fg border-border hover:bg-bg-subtle"
-                }`}
-              >
-                {t(`formats.${f}`)}
-              </Pressable>
-            ))}
+          <div className="mt-3">
+            <PillChoice label={t("formats.label")} hideLabel value={format} options={PRINT_FORMATS.map((f) => ({ value: f, label: t(`formats.${f}`) }))} onChange={setFormat} testId="print-kit-format" />
           </div>
           <p data-testid="print-kit-hint" className="font-body-sm text-sm text-fg-muted mt-2">
             {t(`hints.${format}`)}

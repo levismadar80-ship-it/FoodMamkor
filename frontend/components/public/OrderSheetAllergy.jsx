@@ -43,7 +43,7 @@ export default function OrderSheetAllergy({ producer }) {
       {t.rich("producer.detail.order_sheet.allergy", {
         link: (words) => (method && href ? (
           <ExternalLink href={href} newTab={NEW_TAB.has(method)} onClick={() => trackPrimaryCtaClick(producer?.id, method)}
-            className="text-primary underline focus-ring" data-testid="order-sheet-allergy-link">
+            className="text-primary text-link focus-ring" data-testid="order-sheet-allergy-link">
             {words}
           </ExternalLink>
         ) : words),

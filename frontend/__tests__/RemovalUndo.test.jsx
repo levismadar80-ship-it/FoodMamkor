@@ -357,5 +357,5 @@ describe("a deleted product group", () => {
 it("the cart-reminder page links to the settings it names", async () => {
   show(<CartRemindersUnsubscribe token="tok" />);
   const link = await screen.findByRole("link", { name: he.cart_reminder_unsubscribe.cta_settings });
-  expect(link).toHaveAttribute("href", expect.stringMatching(/\/settings$/));
+  expect(link).toHaveAttribute("href", expect.stringMatching(/\/settings\?tab=emails$/));
 });

@@ -121,7 +121,7 @@ export const LIST_SCREENS: ListScreen[] = [
   { ...CHARGED, feed: "/producers/me/billing/receipts", name: "number", sample: { document_url: "https://example.com/r" } },
   { role: "producer", example: true, flag: "/rescue", route: "/producer/dashboard/rescue", feed: "/producers/me/rescue/offers", name: "item_name", bare: ["/producers/me/rescue/orders", "/producers/me/rescue/schedules"], sample: { status: "active", date: israelToday(), pickup_start: inHours(-1), pickup_end: inHours(1), leftover: 0 } },
   { role: "producer", example: true, flag: "/rescue", route: "/producer/dashboard/rescue/schedule", feed: "/producers/me/rescue/schedules", name: "label", own: { producer_location_id: uuid }, sample: { exact: true }, alone: "RescueScheduleForm.jsx: with one pickup point there is nothing to tell apart" },
-  { role: "producer", route: "/producer/dashboard/tools", feed: "/producers/me/staff", key: "staff", name: "email", most: 10 },
+  { role: "producer", route: "/producer/dashboard/tools", feed: "/producers/me/staff", key: "staff", name: "email", most: 10, opener: { press: "staff-open", shows: "staff-card" } },
   { role: "consumer", route: "/settings?tab=security", feed: "/oauth/connections", name: "app_name" },
   // What waits for a decision is one row for each kind (ApprovalsStart.jsx); the licences are the list here.
   { role: "admin", route: "/admin", feed: "/admin/license-expiry-reminders", key: "rows", name: "name", own: { producer_id: uuid }, sample: { days_remaining: 9 }, quiet: "AdminLicenceExpiry.jsx: the home page lists only what needs a decision" },

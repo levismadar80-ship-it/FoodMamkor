@@ -2,7 +2,7 @@
 business. `producer_id` in the request names the page; a business named in the
 question still wins; a page that is not a public business adds nothing.
 
-The model is never called: chat._get_client is a recording stub (the MEH-3481
+The model is never called: chat_shared._get_client is a recording stub (the MEH-3481
 helpers are reused, not copied).
 """
 
@@ -16,6 +16,7 @@ from pydantic import ValidationError
 from test_meh3481_chat_business_context import PRIVATE, _business, _stub_client
 
 from app.routers import chat
+from app.services import chat_shared
 from app.schemas.schemas import ChatRequest
 from app.services import chat_business_context as ctx
 

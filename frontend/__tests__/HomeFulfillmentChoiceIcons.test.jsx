@@ -8,7 +8,7 @@ vi.mock("next-intl", () => ({
   useTranslations: (ns) => (k) => `${ns}.${k}`,
 }));
 
-import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
+import HomeFulfillmentChoice from "@/components/HomeFulfillmentChoice";
 
 // The glyphs sit inside the radio, hidden from its name.
 const glyphs = (radio) => radio.querySelectorAll('[aria-hidden="true"] svg').length;

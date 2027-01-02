@@ -16,14 +16,14 @@
  *           MEH-4467 (27/12/2026: the list reads itself again while it is open)
  */
 
+import ActionButton from "@/components/ui/ActionButton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowsClockwise, LinkBreak, Phone } from "@phosphor-icons/react";
+import { LinkBreak, Phone } from "@phosphor-icons/react";
 
-import { AddressNavLinks } from "@/components/NavAppGlyphs";
+import NavigateButton from "@/components/NavigateButton";
 import { SkeletonList } from "@/components/Skeleton";
 import StatusPage from "@/components/StatusPage";
-import Button from "@/components/ui/Button";
 import ExternalLink from "@/components/ui/ExternalLink";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PageTitle from "@/components/ui/PageTitle";
@@ -80,7 +80,7 @@ function Reach({ order }) {
   return (
     <>
       {address && <p className="text-sm text-text" data-testid="handover-address">{isolate(address)}</p>}
-      {links && <div className="-mx-4"><AddressNavLinks links={links} testId="handover-nav" /></div>}
+      <NavigateButton links={links} testId="handover-nav" place={isolate(address)} className="w-full sm:w-auto" />
       {order.customer_phone && (
         <ExternalLink href={telHref(`+${order.customer_phone}`)} className="inline-flex items-center gap-1.5 min-h-touch text-sm font-semibold text-primary focus-ring rounded-sm" data-testid="handover-call">
           <Phone size={16} aria-hidden="true" />
@@ -154,9 +154,9 @@ function HandoverList({ list, busy, onRefresh }) {
           </ul>
         </>
       )}
-      <Button variant="outlined" size="sm" onClick={onRefresh} busy={busy} leadingIcon={<ArrowsClockwise size={18} aria-hidden="true" />} data-testid="handover-refresh">
+      <ActionButton action="refresh" onClick={onRefresh} busy={busy} data-testid="handover-refresh">
         {t("refresh")}
-      </Button>
+      </ActionButton>
       <p className="text-xs text-fg-muted">{t("live_note", { day: dayLabel(list.expires_at, locale), time: hhmm(list.expires_at) })}</p>
     </div>
   );
@@ -234,7 +234,7 @@ export default function HandoverListClient() {
       {state.failed && (
         <div className="space-y-2" data-testid="handover-failed">
           <InlineMessage tone="error">{t("failed")}</InlineMessage>
-          {!state.list && <Button variant="outlined" size="sm" onClick={refresh} busy={state.busy} data-testid="handover-retry">{t("refresh")}</Button>}
+          {!state.list && <ActionButton action="refresh" onClick={refresh} busy={state.busy} data-testid="handover-retry">{t("refresh")}</ActionButton>}
         </div>
       )}
       {/* Always mounted, so a list that dies on refresh is read out. StatusPage

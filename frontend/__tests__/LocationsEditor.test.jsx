@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useState } from "react";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import LocationsEditor from "@/app/[locale]/producer/dashboard/edit/LocationsEditor";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import LocationsEditor from "@/components/dashboard/edit/LocationsEditor";
 import { registerApiErrorResolver } from "@/lib/errors";
 import { confirmAsked } from "./helpers/ask-first";
 
@@ -147,6 +147,11 @@ async function openEditForm(row) {
   fireEvent.click(screen.getByLabelText("settings.locations.edit_aria"));
   await screen.findByTestId("location-form");
 }
+
+const precisionButtons = () => screen.getByTestId("location-precision");
+const precision = () => within(precisionButtons()).queryByRole("radio", { checked: true })?.dataset.value;
+const pickPrecision = (value) =>
+  fireEvent.click(within(precisionButtons()).getAllByRole("radio").find((el) => el.dataset.value === value));
 
 describe("LocationsEditor (MEH-1421)", () => {
   it("renders the empty state when there are no locations", async () => {
@@ -381,28 +386,26 @@ describe("precision derivation (MEH-1936)", () => {
   it("city with no address derives approximate", async () => {
     await openAddForm();
     fireEvent.change(cityInput(), { target: { value: "זכרון יעקב" } });
-    expect(screen.getByTestId("location-precision").value).toBe("approximate");
+    expect(precision()).toBe("approximate");
   });
 
   it("a picked address derives exact even after a city-only downgrade", async () => {
     await openAddForm();
     fireEvent.change(cityInput(), { target: { value: "זכרון יעקב" } });
-    expect(screen.getByTestId("location-precision").value).toBe("approximate");
+    expect(precision()).toBe("approximate");
 
     fireEvent.click(screen.getByTestId("address-pick"));
-    expect(screen.getByTestId("location-precision").value).toBe("exact");
+    expect(precision()).toBe("exact");
   });
 
   it("never overrules a precision the owner set herself", async () => {
     await openAddForm();
     // Owner deliberately chooses approximate…
-    fireEvent.change(screen.getByTestId("location-precision"), {
-      target: { value: "approximate" },
-    });
+    pickPrecision("approximate");
     // …then picks a street address, which WOULD derive "exact".
     fireEvent.click(screen.getByTestId("address-pick"));
 
-    expect(screen.getByTestId("location-precision").value).toBe("approximate");
+    expect(precision()).toBe("approximate");
   });
 
   it("opening an existing row does not rewrite its saved precision", async () => {
@@ -414,7 +417,7 @@ describe("precision derivation (MEH-1936)", () => {
       lng: 34.999,
       location_precision: "approximate",
     });
-    expect(screen.getByTestId("location-precision").value).toBe("approximate");
+    expect(precision()).toBe("approximate");
   });
 
   it.each([
@@ -424,7 +427,7 @@ describe("precision derivation (MEH-1936)", () => {
     await openEditForm({ id: 7, kind: "branch", city: "חיפה", address: "הנמל 5", lat: 32.818, lng: 34.999, location_precision: saved });
     fireEvent.click(screen.getByTestId("address-pick"));
     expect(screen.getByTestId("location-lat")).toHaveValue("32.5731");
-    expect(screen.getByTestId("location-precision").value).toBe(after);
+    expect(precision()).toBe(after);
   });
 });
 
@@ -892,17 +895,13 @@ describe("place features only for an exact place (MEH-4478)", () => {
 
   it("hides the picker once the place is approximate", async () => {
     await openEditForm(exactRow);
-    fireEvent.change(screen.getByTestId("location-precision"), {
-      target: { value: "approximate" },
-    });
+    pickPrecision("approximate");
     expect(screen.queryByTestId("place-features")).toBeNull();
   });
 
   it("saves an approximate place with an empty list, not the old one", async () => {
     await openEditForm(exactRow);
-    fireEvent.change(screen.getByTestId("location-precision"), {
-      target: { value: "approximate" },
-    });
+    pickPrecision("approximate");
     fireEvent.click(screen.getByTestId("location-save"));
     await waitFor(() => expect(apiMock.put).toHaveBeenCalled());
     expect(apiMock.put.mock.calls.at(-1)[1].place_features).toEqual([]);
@@ -1010,7 +1009,7 @@ describe("LocationsEditor — dragging the pin", () => {
     await openEditForm({ id: 5, kind: "branch", city: "חיפה", address: "", lat: 32.8, lng: 35, location_precision: "approximate", is_primary: true });
     dropPin();
     expect(screen.getByTestId("location-lat")).toHaveValue("32.123457");
-    expect(screen.getByTestId("location-precision")).toHaveValue("approximate");
+    expect(precision()).toBe("approximate");
   });
 });
 

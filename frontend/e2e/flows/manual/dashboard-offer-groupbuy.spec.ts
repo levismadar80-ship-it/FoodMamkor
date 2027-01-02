@@ -134,15 +134,10 @@ test.describe("offer card — the custom type", () => {
   // MEH-3785: the way in is the «כלים» tile, one tap from the tab.
   test("the «הטבה» tile in «כלים» opens the offer page", async ({ page }) => {
     await stubEdit(page);
-    // «כלים» also mounts the request-a-review card for an approved business,
-    // which reads the review link; unstubbed, the fake token draws a 401
-    // (run 45349726596, the unstubbed-call guard).
-    await page.route("**/producers/me/review-link", (r) =>
-      r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ url: "https://mehamakor.co.il/p/e2e?rt=e2e-review-invite" }) }));
     await page.goto("/producer/dashboard/tools");
     const tile = page.getByTestId("tools-offer-tile");
     await expect(tile).toBeVisible({ timeout: 15_000 });
-    // The grid's group cards and the review card render after their reads, so
+    // The grid's group cards render after their reads, so
     // the tile can move under the pointer (MEH-3449).
     await layoutSettled(tile);
     await tile.click();
@@ -158,7 +153,7 @@ test.describe("offer card — the custom type", () => {
     await openOffer(page);
     const options = typeSelect(page).locator("option");
     await expect(options).toHaveCount(6);
-    await expect(options).toHaveText(["אין הטבה פעילה", "משלוח חינם", "מתנה", "הטבה להזמנה ראשונה", "הנחה באיסוף עצמי", "הטבה בניסוח חופשי"]);
+    await expect(options).toHaveText(["אין הטבה פעילה", "משלוח חינם", "מתנה", "הטבה בהזמנה ראשונה", "הנחה באיסוף עצמי", "הטבה בניסוח חופשי"]);
     await expect(options.last()).toHaveAttribute("value", "custom");
   });
 
@@ -167,7 +162,7 @@ test.describe("offer card — the custom type", () => {
     await stubEdit(page);
     await openOffer(page);
     const options = typeSelect(page).locator("option");
-    await expect(options).toHaveText(["אין הטבה פעילה", "מתנה", "הטבה להזמנה ראשונה", "הנחה באיסוף עצמי", "הטבה בניסוח חופשי"]);
+    await expect(options).toHaveText(["אין הטבה פעילה", "מתנה", "הטבה בהזמנה ראשונה", "הנחה באיסוף עצמי", "הטבה בניסוח חופשי"]);
   });
 
   // MT:MEH-1898:2 — the threshold pair is unmounted, not disabled.
@@ -230,26 +225,6 @@ test.describe("offer card — the custom type", () => {
 });
 
 // ── MT:MEH-992 — the group-buy creation form ───────────────────────────────
-
-test.describe("group-buys screen — the two explanations", () => {
-  test("«מה זה?» and the guide link share one line, and the text opens under both", async ({ page }) => {
-    await stubEdit(page);
-    await page.goto("/producer/dashboard/group-buys");
-    const trigger = page.getByTestId("whats-this-group-buy");
-    const guide = page.getByTestId("group-buys-guide-link");
-    await expect(guide).toBeVisible();
-    await trigger.click();
-    const panel = page.getByText(he.whats_this.group_buy);
-    await expect(panel).toBeVisible();
-    // Read together and asked again: the page may still be settling.
-    await expect(async () => {
-      const [one, two, text] = await Promise.all([trigger.boundingBox(), guide.boundingBox(), panel.boundingBox()]);
-      expect(Math.abs(one!.y + one!.height / 2 - (two!.y + two!.height / 2)), "on one line").toBeLessThanOrEqual(1);
-      expect(two!.x + two!.width, "the guide link comes second, on the left").toBeLessThanOrEqual(one!.x);
-      expect(text!.y, "the text is under both").toBeGreaterThanOrEqual(Math.max(one!.y + one!.height, two!.y + two!.height) - 1);
-    }).toPass({ timeout: 5000 });
-  });
-});
 
 test.describe("group-buy form — clarity", () => {
   async function openForm(page: Page) {

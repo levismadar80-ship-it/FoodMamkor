@@ -68,7 +68,7 @@ export default function FeatureTip({ label, text, describedBy, source }) {
             <Link
               href={source.href}
               // An outside page opens in a new tab; our own guide opens here.
-              {...(source.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+              {...(source.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer", hint: !source.newWindow } : {})}
               data-testid="join-feature-tip-source"
               className="mt-1 block font-semibold"
             >

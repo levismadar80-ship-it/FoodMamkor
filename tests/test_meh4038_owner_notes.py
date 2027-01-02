@@ -56,6 +56,49 @@ def _customer_note(client, shop, note, phone=PHONE_STORED, headers=None):
     )
 
 
+# --- two people edit one note (`seen`, services/edit_conflict.py) ----------------
+
+
+def _put(client, shop, url, seen, note, **extra):
+    return client.put(
+        url, json={**extra, "note": note, "seen": {"note": seen}}, headers=shop.headers
+    )
+
+
+@pytest.mark.parametrize("kind", ["order", "customer"])
+def test_a_note_changed_meanwhile_is_not_overwritten(client, db, flag_on, kind):
+    shop = Shop(db)
+    order = stored_order(db, shop, "confirmed")
+    url, extra = (
+        (f"{ORDERS}/{order.id}/owner-note", {})
+        if kind == "order"
+        else (CUSTOMER_NOTE, {"phone": PHONE_STORED})
+    )
+
+    def stored():
+        db.expire_all()
+        if kind == "order":
+            return db.get(ProductOrder, order.id).owner_note
+        return db.query(ProducerCustomerNote).one().note
+
+    assert _put(client, shop, url, None, "אלרגיה לאגוזים", **extra).status_code == 200
+
+    # Opened while it was still empty, by somebody else: refused, with a reason.
+    late = _put(client, shop, url, None, "לארוז בנפרד", **extra)
+    assert late.status_code == 409
+    assert late.json()["detail"]["code"] == "edit_conflict"
+    assert stored() == "אלרגיה לאגוזים"
+
+    # Saved as it was opened: the newer note stays.
+    assert _put(client, shop, url, "ישנה", "ישנה", **extra).status_code == 200
+    assert stored() == "אלרגיה לאגוזים"
+
+    # Opened with what is there now: saved.
+    now = "אלרגיה לאגוזים, לארוז בנפרד"
+    assert _put(client, shop, url, "אלרגיה לאגוזים", now, **extra).status_code == 200
+    assert stored() == now
+
+
 # --- the order note -------------------------------------------------------------
 
 

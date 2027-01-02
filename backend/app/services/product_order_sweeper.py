@@ -21,14 +21,17 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import (
+    PRODUCT_ORDER_WAITING_STATUSES,
+    ProductOrder,
+)
 from app.sentry import capture_background_exception
 from app.services.product_order_state import SYSTEM, apply_transition
 from app.utils.clock import utc_now
 
 log = logging.getLogger(__name__)
 
-EXPIRABLE = ("pending", "change_proposed")
+EXPIRABLE = PRODUCT_ORDER_WAITING_STATUSES
 BATCH = 50
 
 

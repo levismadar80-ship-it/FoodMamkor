@@ -3,27 +3,32 @@ Module:   address_line
 Purpose:  One printed «street, city» line for every place the site shows or
           sends: the city is added only when the street a business typed
           does not already end with it, so «הרצל 5, חיפה» is never printed
-          as «הרצל 5, חיפה, חיפה» (MEH-3959).
+          as «הרצל 5, חיפה, חיפה» (MEH-3959), nor «הרצל 5, תל אביב,
+          תל אביב-יפו».
 Does NOT: decide what is public. Callers pass the street only when the
           location is `exact` (product_order_views.pickup_address,
           group_buy_pickup_place.location_out).
           Nor change a text that is kept: orders of one place are matched by
           product_orders.place_label, so place_once cleans what is shown only.
-Related:  frontend/lib/address-line.js (the same rule for the screens);
+Related:  frontend/lib/address-line.js (the same rule for the screens;
+          tests/fixtures/address_line_cases.json holds the two together);
           frontend/lib/label-names-city.js and pickup-point-name.js placeOnce
           (the twins of label_names_city and place_once, held to one table:
           tests/fixtures/label_names_city.json).
 History:  MEH-3959 (creation, after a pickup line read «…, זכרון יעקב,
-          זכרון יעקב»). MEH-4467 (a pickup point whose own name says its city).
+          זכרון יעקב»). MEH-4467 (a pickup point whose own name says its city;
+          another spelling of the town is the same town).
 """
 
 import re
 from functools import lru_cache
 
+from app.data.cities import town_key
 from app.services.city_centroid import bundled_city_names
 
 # MEH-4467: joined towns that people call by the first name. The screens' list
-# is frontend/lib/towns-holding-a-town.json; the test holds the two equal.
+# (frontend/lib/towns-holding-a-town.json) is written from this one by
+# scripts/shared_constants.py.
 CALLED_BY_FIRST_NAME = frozenset(
     {
         "בית יצחק-שער חפר",
@@ -54,12 +59,18 @@ def _one_space(text: str | None) -> str:
 
 
 def _ends_with_city(address: str, city: str) -> bool:
-    """True when the city is the last comma part of the address, or its last
-    words, alone or after «ב» («שוק האיכרים בחיפה», MEH-4467). A street NAMED
-    after a city («דרך חיפה 5») does not end with it, so it still gets the
-    city."""
+    """True when the city is the last comma part of the address, its last
+    words, alone or after «ב» («שוק האיכרים בחיפה»), or what follows a house
+    number. A street NAMED after a city («דרך חיפה 5») does not end with it, so
+    it still gets the city. Without a comma or a number another spelling does
+    not count: «שדרות רעות» is a street in מודיעין-מכבים-רעות."""
     last = address.rsplit(",", 1)[-1].strip()
-    return last == city or address.endswith((" " + city, " ב" + city))
+    key = town_key(city)
+    if town_key(last) == key or address.endswith((" " + city, " ב" + city)):
+        return True
+    words = last.split()
+    numbers = [i for i, word in enumerate(words) if any(map(str.isdigit, word))]
+    return bool(numbers) and town_key(" ".join(words[numbers[-1] + 1 :])) == key
 
 
 def address_line(address: str | None, city: str | None) -> str:

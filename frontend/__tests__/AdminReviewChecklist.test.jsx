@@ -136,11 +136,11 @@ describe("AdminReviewChecklist component", () => {
     const { rerender } = render(
       <AdminReviewChecklist {...baseProps} open items={null} />,
     );
-    expect(screen.getByText("טוענת…")).toBeInTheDocument();
+    expect(screen.getByText("בטעינה…")).toBeInTheDocument();
     expect(screen.queryByText(/אין סעיפים פעילים/)).not.toBeInTheDocument();
 
     rerender(<AdminReviewChecklist {...baseProps} open items={[]} />);
-    expect(screen.queryByText("טוענת…")).not.toBeInTheDocument();
+    expect(screen.queryByText("בטעינה…")).not.toBeInTheDocument();
     expect(screen.getByText(/אין סעיפים פעילים/)).toBeInTheDocument();
   });
 

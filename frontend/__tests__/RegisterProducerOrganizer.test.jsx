@@ -219,7 +219,9 @@ const K = "auth.register.producer";
 // calls it, and a global override could mask a future assertion elsewhere.
 const scrollToSpy = vi.fn();
 window.scrollTo = scrollToSpy;
-const ph = (key) => screen.getByPlaceholderText(`${K}.fields.${key}`);
+// The email and the phone have no example inside them (MEH-4821).
+const BY_ID = { email: "register-account-email", phone: "register-details-phone" };
+const ph = (key) => (BY_ID[key] ? screen.getByTestId(BY_ID[key]) : screen.getByPlaceholderText(`${K}.fields.${key}`));
 const nextBtn = () => screen.getByText(`${K}.actions.next`);
 
 beforeEach(() => {

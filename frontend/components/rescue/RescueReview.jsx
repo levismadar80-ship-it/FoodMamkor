@@ -4,10 +4,9 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { Link } from "@/i18n/navigation";
 import { formErrorMessage } from "@/lib/errors";
+import { BAG_CONTENTS, useChoices } from "@/lib/choice-lists";
 import { submitReview } from "@/lib/rescue";
-import SHARED from "@/lib/server-constants.json";
 import FORM_LIMITS from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useKeptDraft } from "@/lib/use-kept-draft";
@@ -19,6 +18,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 import Textarea from "@/components/ui/Textarea";
 import ToggleChips from "@/components/ui/ToggleChips";
+import ContactUsLink from "@/components/ContactUsLink";
 
 /**
  * Module:   RescueReview
@@ -32,7 +32,6 @@ import ToggleChips from "@/components/ui/ToggleChips";
  * History:  MEH-2648 (creation) · MEH-4467 (text and photo)
  */
 const STARS = [1, 2, 3, 4, 5];
-const CONTENT_TAGS = SHARED.rescue_content_tags;
 const NOTE = "font-body-sm text-sm text-fg-muted";
 // The same floor as the review form of the business page.
 const MIN_WORDS = 10;
@@ -42,6 +41,7 @@ const EMPTY = { rating: 0, tags: [], contentsText: "", comment: "", photos: [] }
 /** @param {{ orderId: string, goesPublic: boolean, onDone?: () => void }} props */
 export default function RescueReview({ orderId, goesPublic, onDone }) {
   const t = useTranslations("rescue");
+  const contents = useChoices(BAG_CONTENTS);
   const tReviews = useTranslations("reviews");
   const tError = useTranslations("error");
   const [draft, setDraft, forgetDraft] = useKeptDraft(`rescue-review:${orderId}`, EMPTY);
@@ -117,9 +117,10 @@ export default function RescueReview({ orderId, goesPublic, onDone }) {
         <span className="block text-xs" data-testid="rescue-review-contents-note">{t("review.contents_note")}</span>
       </p>
       <ToggleChips
+        tiles
         labelledBy="rescue-review-contents"
         testIdPrefix="rescue-review-tag"
-        options={CONTENT_TAGS.map((tag) => ({ value: tag, label: t(`review.tag.${tag}`) }))}
+        options={contents}
         value={tags}
         onToggle={toggle}
       />
@@ -146,9 +147,7 @@ export default function RescueReview({ orderId, goesPublic, onDone }) {
       <p className="font-body-sm text-sm text-fg-muted mt-4" data-testid="rescue-review-problem">
         {t.rich("review.problem", {
           contact: (chunks) => (
-            <Link href="/contact?topic=order" className="tap-area font-semibold text-primary underline focus-ring" data-testid="rescue-review-contact">
-              {chunks}
-            </Link>
+            <ContactUsLink topic="order" className="tap-area font-semibold" data-testid="rescue-review-contact">{chunks}</ContactUsLink>
           ),
         })}
       </p>

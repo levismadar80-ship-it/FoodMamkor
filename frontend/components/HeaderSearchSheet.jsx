@@ -179,7 +179,7 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
           setSiteQuery(null);
           requestAnimationFrame(() => ref.current?.querySelector("[data-autofocus]")?.focus());
         }}
-          className="min-h-touch text-sm text-primary underline underline-offset-4" data-testid="header-search-business-again">
+          className="min-h-touch text-sm text-primary text-link" data-testid="header-search-business-again">
           {scopeSearchLabel ?? t("chat.business.find_label")}
         </Pressable>}
         {scopeLabel && <p className="mt-2 text-sm text-fg-muted" data-testid="header-search-delivery-scope">{scopeLabel}</p>}

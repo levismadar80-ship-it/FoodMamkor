@@ -51,7 +51,7 @@
 #     an approved table; each batch deletes its lines with --update-baseline.
 #     Admin copy and the outreach scripts to a named owner (he.json admin.*)
 #     may stay as they are: ADR-037 keeps admin copy and named people as is.
-#     backend/app/routers/chat.py SYSTEM_PROMPT lines («המשימה שלך: …») speak
+#     backend/app/services/chat_shared.py SYSTEM_PROMPT lines («המשימה שלך: …») speak
 #     to the model, not the reader — same as the producer_risk.py note above;
 #     a reword batch leaves them alone.
 #
@@ -124,10 +124,10 @@
 #     The same button «אני מגיע/ה לאסוף» on the new versions of the two pickup
 #     reminders, approved by Meta 30/12. Sapir kept their buttons as they are
 #     (30/12, «מאשרת»).
-backend/app/routers/chat.py	singular-address	 שלך
-backend/app/routers/chat.py	singular-address	 שלך
-backend/app/routers/chat.py	singular-address	 שלך
-backend/app/routers/chat.py	singular-address	 שלך
+backend/app/services/chat_shared.py	singular-address	 שלך
+backend/app/services/chat_shared.py	singular-address	 שלך
+backend/app/services/chat_shared.py	singular-address	 שלך
+backend/app/services/chat_shared.py	singular-address	 שלך
 backend/app/services/admin_digest.py	singular-address	 שלך
 backend/app/services/admin_user_writes.py	singular-address	 שלך
 backend/app/services/onboarding_followup.py	singular-address	 לך
@@ -173,8 +173,5 @@ frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	whatsapp-only-channel	כפתור הוואטסאפ
-frontend/messages/he.json	whatsapp-only-channel	כפתור הוואטסאפ
-frontend/messages/he.json	whatsapp-only-channel	כפתור הוואטסאפ
 frontend/messages/he.json	whatsapp-only-channel	לשאול בוואטסאפ
 frontend/messages/he.json	whatsapp-only-channel	לשאול בוואטסאפ
-frontend/messages/he.json	whatsapp-only-channel	פונים אליכם בוואטסאפ

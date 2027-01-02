@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """
 Module:   shared_constants
-Purpose:  Writes frontend/lib/server-constants.json and
-          frontend/lib/server-form-constants.json: every limit, list
+Purpose:  Writes frontend/lib/server-constants.json,
+          frontend/lib/server-form-constants.json and (from scripts/server_lists.py)
+          frontend/lib/server-lists.js: every limit, list
           and status the site's forms must agree on with the server, read from
           the backend modules that own them. The frontend imports the JSON
           instead of keeping its own copy, so a cap changed on the server
           reaches the form with no second edit.
-Touches:  the two files above (writes them).
+          scripts/server_places.py does the same for the towns.
+Touches:  the files above and those server_places names (writes them).
 Does NOT: hold any value of its own — each entry names its owner below.
 Related:  tests/test_shared_constants.py (fails when the JSON is stale) ·
           scripts/site_route_names.py (the same pattern, the other direction).
@@ -37,9 +39,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import server_lists  # noqa: E402
+import server_places  # noqa: E402
+
 OUT = ROOT / "frontend/lib/server-constants.json"
 # What only a form or an opened window reads: no public list loads it.
 OUT_FORMS = ROOT / "frontend/lib/server-form-constants.json"
+# MEH-4821: closed lists, a module so that a page ships only what it imports.
+OUT_LISTS = ROOT / "frontend/lib/server-lists.js"
 FORM_KEYS = (
     "alcohol_words",
     "default_producer_descriptions",
@@ -79,12 +88,12 @@ def build() -> dict[str, object]:
         social_posts,
     )
     from app.routers import (
-        alerts,
         google_rating,
-        menu_import,
         producer_name_check,
         product_order_business,
     )
+    from app.services import alert_sends
+    from app.services import menu_upload
     from app.schemas import (
         catalog,
         cities_match,
@@ -108,6 +117,7 @@ def build() -> dict[str, object]:
     from app.schemas import product_orders as order_settings
     from app.schemas import rescue_schedule, schemas
     from app.services import (
+        offer_search,
         listing_extra_filters,
         cart_reminder,
         category_slug,
@@ -189,7 +199,7 @@ def build() -> dict[str, object]:
         # Pages the chat assistants may link to: path → label key.
         "site_pages": {
             path: key
-            for key, path, _ in (*site_pages.SITE_PAGES, site_pages.RESCUE_PAGE)
+            for key, path, _ in (*site_pages.SITE_PAGES, *site_pages.RESCUE_PAGES)
         },
         # MEH-3218: the words that mark a product as an alcoholic drink.
         "alcohol_words": {
@@ -209,6 +219,7 @@ def build() -> dict[str, object]:
         "kashrut_supervisors": list(kashrut_supervisors.SUPERVISOR_CODES),
         # MEH-4467: the allergens and the prices the «סינון» panel offers.
         "filter_allergens": list(allergens.FILTER_ALLERGENS),
+        "common_allergens": list(allergens.COMMON_ALLERGENS),
         "price_limits": list(listing_extra_filters.PRICE_LIMITS),
         "other_supervisor": kashrut_supervisors.OTHER_SUPERVISOR,
         "max_supervisor_name": kashrut_supervisors.MAX_SUPERVISOR_NAME,
@@ -278,6 +289,7 @@ def build() -> dict[str, object]:
         # Orders.
         "order_max_qty_per_item": product_orders.PRODUCT_ORDER_MAX_QTY_PER_ITEM,
         "order_max_lines": product_orders.PRODUCT_ORDER_MAX_LINES,
+        "order_max_line_options": product_order_buy.MAX_LINE_OPTIONS,
         # MEH-4518: a line the owner adds that is not on her menu.
         "order_free_name_max": product_order_owner_add.FREE_NAME_MAX,
         "order_free_price_max_agorot": product_order_owner_add.MAX_MIN_ORDER_AGOROT,
@@ -324,7 +336,7 @@ def build() -> dict[str, object]:
         "review_link_days": auth.REVIEW_INVITE_TTL_DAYS,
         "claim_link_days": auth.PRODUCER_CLAIM_TTL_DAYS,
         "draft_preview_link_days": draft_preview.DRAFT_PREVIEW_TTL_DAYS,
-        "new_rescue_alert_every_days": alerts._TYPE_CAP_WINDOWS["new_rescue"].days,
+        "new_rescue_alert_every_days": alert_sends._TYPE_CAP_WINDOWS["new_rescue"].days,
         "max_products": limits.MAX_PRODUCTS,
         "max_variants_per_product": limits.MAX_VARIANTS_PER_PRODUCT,
         # MEH-4572: a business's add-on groups.
@@ -342,7 +354,6 @@ def build() -> dict[str, object]:
         "max_producer_categories": schemas.MAX_PRODUCER_CATEGORIES,
         "delivery_min_business_days": delivery_time.MIN_BUSINESS_DAYS,
         "delivery_max_business_days": delivery_time.MAX_BUSINESS_DAYS,
-        "delivery_days": list(schemas.DELIVERY_DAYS),
         "pickup_note_max": catalog.PICKUP_NOTE_MAX,
         "max_partner_stores": partner_stores.MAX_PARTNER_STORES,  # MEH-4272
         "location_ways": list(partner_stores.LOCATION_WAYS),  # MEH-4467
@@ -418,7 +429,7 @@ def build() -> dict[str, object]:
         "max_event_repeat_weeks": limits.MAX_EVENT_REPEAT_WEEKS,
         "group_buy_price_tiers_max": group_buys_requests.PRICE_TIERS_MAX,
         "page_text_min": page_fill.TEXT_MIN,
-        "menu_files_per_read": menu_import.MAX_FILES,
+        "menu_files_per_read": menu_upload.MAX_FILES,
         "menu_rows_max": menu_reader.MAX_ROWS,
         "register_name_check_min": producer_name_check.MIN_NAME_LEN,
         "max_producer_resubmissions": constants.MAX_PRODUCER_RESUBMISSIONS,
@@ -427,6 +438,11 @@ def build() -> dict[str, object]:
         "phone_min_national_digits": phone._MIN_NATIONAL_LEN,
         "search_stem_min_letters": hebrew_search._MIN_LEN,
         "search_max_variants": hebrew_search.MAX_VARIANTS,
+        "search_irregular_forms": hebrew_search._IRREGULAR_FORMS,
+        # A set has no order of its own: sorted, so the file is the same each run.
+        "offer_kind_words": {
+            kind: sorted(words) for kind, words in offer_search.KIND_WORDS.items()
+        },
         "product_price_min": int(limits.PRODUCT_PRICE_MIN),
         "product_price_max": int(limits.PRODUCT_PRICE_MAX),
         # {"<Schema>": {"<field>": {"min": n, "max": n}}}: the bounds of a request
@@ -662,7 +678,7 @@ def _files() -> dict[Path, dict[str, object]]:
 
 
 def verify_hash() -> int:
-    """Stdlib only, no backend import: a hand edit of a JSON (a frontend-only
+    """Stdlib only, no backend import: a hand edit of a file (a frontend-only
     PR, where pytest does not run) breaks the digest. Run by
     scripts/checks/server-constants-guard.sh on every PR."""
     for out in (OUT, OUT_FORMS):
@@ -673,12 +689,22 @@ def verify_hash() -> int:
                 f"{out.relative_to(ROOT)} was edited by hand — change the backend value and run: python scripts/shared_constants.py"
             )
             return 1
+    if server_lists.edited_by_hand(OUT_LISTS.read_text(encoding="utf-8")):
+        print(
+            f"{OUT_LISTS.relative_to(ROOT)} was edited by hand — change the backend list and run: python scripts/shared_constants.py"
+        )
+        return 1
+    for path in server_places.edited_by_hand():
+        print(
+            f"{path.relative_to(ROOT)} was edited by hand — change the backend list and run: python scripts/shared_constants.py"
+        )
+        return 1
     print("server-constants: digest OK")
     return 0
 
 
 def render() -> dict[Path, str]:
-    return {
+    texts = {
         out: json.dumps(
             {"_comment": COMMENT, "_sha256": _digest(body), **body},
             ensure_ascii=False,
@@ -687,6 +713,7 @@ def render() -> dict[Path, str]:
         + "\n"
         for out, body in _files().items()
     }
+    return {**texts, OUT_LISTS: server_lists.render(), **server_places.render()}
 
 
 def main(argv: list[str]) -> int:

@@ -19,8 +19,9 @@ import ShareCodeButton from "@/components/ui/ShareCodeButton";
 import { orderReadRecently } from "@/lib/order-read-age";
 import { hyphenBeforeLatin } from "@/lib/latin-prefix";
 import { dayLabel, handoverOf, rangeEnds, shekelsText } from "@/lib/product-orders";
+import { ORDER_ACCEPTED_STATUSES } from "@/lib/server-lists";
 
-const COLLECTABLE = new Set(["confirmed", "ready"]);
+const COLLECTABLE = new Set(ORDER_ACCEPTED_STATUSES);
 
 /**
  * One fact per line; a line with nothing to say is left out.

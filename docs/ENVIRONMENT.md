@@ -232,6 +232,7 @@
 | `BROWSERSTACK_USERNAME` | `scripts/ios-sim/browserstack_swipe.py` |
 | `BYPASS_ORIGIN` | `scripts/ios-sim/side_swipe_check.py` |
 | `CLAUDE_CODE_REMOTE` | `scripts/code_map.py` |
+| `CLAUDE_PROJECT_DIR` | `scripts/hooks/picture_guard.py` |
 | `CLOUDINARY_API_KEY` | `scripts/ops/cloudinary-export.py` |
 | `CLOUDINARY_API_SECRET` | `scripts/ops/cloudinary-export.py` |
 | `CLOUDINARY_CLOUD_NAME` | `scripts/ops/cloudinary-export.py` |
@@ -246,7 +247,7 @@
 | `GITHUB_EVENT_PATH` | `scripts/ci/staging_health.py` |
 | `GITHUB_REF` | `scripts/ci/stale_pr_runs.py` |
 | `GITHUB_REF_NAME` | `scripts/ci/railway_ensure_deployed.py` |
-| `GITHUB_REPOSITORY` | `scripts/ci/staging_health.py`, `scripts/ci/stale_pr_runs.py`, `scripts/pr/close-train-members.py` |
+| `GITHUB_REPOSITORY` | `scripts/ci/staging_health.py`, `scripts/ci/stale_pr_runs.py`, `scripts/ops/slow_tests.py` and more |
 | `GITHUB_RUN_ATTEMPT` | `scripts/ci/staging_health.py` |
 | `GITHUB_RUN_ID` | `.github/scripts/staging_smoke.py` |
 | `GITHUB_TOKEN` | `scripts/ci/staging_health.py` |
@@ -271,6 +272,7 @@
 | `RAILWAY_ENVIRONMENT` | `backend/scripts/copy_live_businesses.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` and more |
 | `RAILWAY_SERVICE_NAME` | `.github/scripts/staging_smoke.py` |
 | `RUNNER_TEMP` | `scripts/ci/visual-review.py`, `scripts/ci/visual_review_api.py` |
+| `RUN_URL` | `scripts/ci/uptime_long_fault.py` |
 | `SENTRY_DSN` | `scripts/backup_production_db.py` |
 | `SENTRY_RELEASE_READ_TOKEN` | `scripts/release/release_check.py` |
 | `SMOKE_ADMIN_EMAIL` | `.github/scripts/staging_smoke.py` |
@@ -292,7 +294,7 @@
 | `secrets.K6_CLOUD_PROJECT_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_STACK_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_TOKEN` | `load-test.yml` |
-| `secrets.LINEAR_API_KEY` | `e2e.yml`, `pr-checks.yml`, `pr-reconcile.yml` |
+| `secrets.LINEAR_API_KEY` | `e2e.yml`, `pr-checks.yml`, `pr-reconcile.yml` and more |
 | `secrets.MEH_SYNC_APP_ID` | `sync-generated-conflicts.yml` |
 | `secrets.MEH_SYNC_APP_PRIVATE_KEY` | `sync-generated-conflicts.yml` |
 | `secrets.RAILWAY_PRODUCTION_TOKEN` | `deploy.yml` |

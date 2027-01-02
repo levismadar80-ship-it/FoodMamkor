@@ -49,9 +49,10 @@ import Pressable from "@/components/ui/Pressable";
  *
  * "On" = an alert row exists AND at least one alert type is on — the same
  * predicate fire_alerts uses, so the button never claims updates that will not
- * be sent for type reasons. A row with no delivery channel still reads ON; when
- * the button turns updates on with no channel it opens the page's
- * AlertPrefsPanel (onOpenAlerts), which says a channel is required.
+ * be sent for type reasons. A stored row with no delivery channel reads OFF
+ * (MEH-4467: that is how a stop from WhatsApp leaves it). When the button turns
+ * updates on with no channel it reads ON and opens the page's AlertPrefsPanel
+ * (onOpenAlerts), which says a channel is required.
  *
  * Reuses the two existing endpoints only: POST /users/me/favorites/{id} and
  * GET/PUT /users/me/favorites/{id}/alerts. `refreshSignal` re-reads the prefs
@@ -96,6 +97,9 @@ const VARIANT_CLASS = {
 const BELL_SIZE = { quiet: 17, row: 20 };
 
 const typesTo = (value) => Object.fromEntries(TYPES.map((k) => [k, value]));
+
+const updatesWanted = (/** @type {any} */ prefs) =>
+  Boolean(prefs?.enabled && TYPES.some((k) => prefs[k]));
 
 /**
  * @param {{
@@ -175,7 +179,10 @@ export default function ProducerUpdatesButton({
     };
   }, [user, favorited, producerId, refreshSignal]);
 
-  const on = Boolean(user && favorited && prefs?.enabled && TYPES.some((k) => prefs[k]));
+  // Turned on by a press on this page view: ON while the channel is being chosen.
+  const [justOn, setJustOn] = useState(false);
+  const hasChannel = Boolean(prefs?.whatsapp_opt_in || prefs?.has_push || justOn);
+  const on = Boolean(user && favorited && updatesWanted(prefs) && hasChannel);
 
   const toggle = useCallback(async () => {
     if (!user) {
@@ -193,11 +200,15 @@ export default function ProducerUpdatesButton({
         dropHeartMessage();
         saved = true;
       }
-      const currentlyOn = saved && prefs?.enabled && TYPES.some((k) => prefs[k]);
+      const currentlyOn = saved && updatesWanted(prefs) && hasChannel;
       const next = !currentlyOn;
       const whatsapp = Boolean(prefs?.whatsapp_opt_in && hasPhone);
       const body = {
-        ...typesTo(next),
+        // Types still on with no channel: a stop from WhatsApp left what she
+        // chose, so turning on brings back that and not every type.
+        ...(next && updatesWanted(prefs)
+          ? Object.fromEntries(TYPES.map((k) => [k, Boolean(prefs[k])]))
+          : typesTo(next)),
         whatsapp_opt_in: whatsapp,
         // null keeps any stored push subscription (alerts.py only overwrites
         // when a value is sent).
@@ -206,6 +217,7 @@ export default function ProducerUpdatesButton({
       await putFavoriteAlerts(producerId, body);
       writeVersion.current += 1;
       setPrefs({ ...(prefs || {}), ...body, enabled: true });
+      setJustOn(next);
       // The save above re-triggers the prefs read (favorites subscription)
       // while the PUT is in flight; if that read failed, the write we just
       // made is the known state now — the button must not stay inert.
@@ -226,7 +238,7 @@ export default function ProducerUpdatesButton({
     } finally {
       setBusy(false);
     }
-  }, [user, producerId, prefs, hasPhone, onOpenAlerts, onChanged, tPrefs, tError]);
+  }, [user, producerId, prefs, hasChannel, hasPhone, onOpenAlerts, onChanged, tPrefs, tError]);
 
   // Finish a guest's "updates" intent after sign-in (one-shot, see
   // lib/pending-action). Waits until the prefs are known so the toggle reads

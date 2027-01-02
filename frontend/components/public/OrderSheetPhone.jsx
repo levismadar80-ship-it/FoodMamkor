@@ -22,7 +22,7 @@ import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
-import Input from "@/components/ui/Input";
+import PhoneField from "@/components/ui/PhoneField";
 import OneTimeCodeInput, { CODE_DIGITS } from "@/components/ui/OneTimeCodeInput";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
@@ -38,9 +38,11 @@ import { stripDirectionMarks, validateIsraeliPhone } from "@/lib/validators";
  *   code: string,
  *   verified?: boolean,
  *   onChange: (change: { phone?: string, code?: string }) => void,
+ *   help?: string,
  * }} props
+ *   help: what the number is for, where it is not an order (a custom request gets a price first).
  */
-export default function OrderSheetPhone({ producerId, phone, code, verified = false, onChange }) {
+export default function OrderSheetPhone({ producerId, phone, code, verified = false, onChange, help }) {
   const t = useTranslations("producer.detail.order_sheet");
   const locale = useLocale();
   const apiError = useTranslations("error.api");
@@ -78,13 +80,10 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
     <div ref={box} className="space-y-3">
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-0 flex-1 basis-32">
-          <Input
+          <PhoneField
             label={t("phone")}
             required
-            type="tel"
-            inputMode="tel"
             autoComplete="tel"
-            dir="ltr"
             value={phone}
             onChange={(e) => {
               // MEH-4015: a pasted number's hidden direction marks never reach the server.
@@ -109,7 +108,7 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
         </Button>}
       </div>
       {/* MEH-3658: the label says what the field is; this says what it is for. */}
-      {!badNumber && !sentTo && !verified && <p id="order-sheet-phone-help" className="text-xs text-fg-muted" data-testid="order-sheet-phone-help">{t("phone_help")}</p>}
+      {!badNumber && !sentTo && !verified && <p id="order-sheet-phone-help" className="text-xs text-fg-muted" data-testid="order-sheet-phone-help">{help ?? t("phone_help")}</p>}
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
       {sentTo && !verified && (
         <OneTimeCodeInput

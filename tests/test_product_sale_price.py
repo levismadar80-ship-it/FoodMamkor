@@ -14,6 +14,7 @@ from datetime import timedelta
 
 from app.models.catalog import ProductVariant
 from app.services import product_sale as ps
+from app.models import product_prices
 from app.utils.clock import utc_now
 from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     Shop,
@@ -144,7 +145,7 @@ def test_changing_the_regular_price_ends_the_sale(client, db):
     shop.bread.price_max = 26
     db.commit()
     db.refresh(shop.bread)
-    assert ps.sale_running(shop.bread) is False
+    assert product_prices.sale_running(shop.bread) is False
     assert shop.bread.public_sale is None
     assert shop.bread.price_changed_at > utc_now() - DAY
 
@@ -242,7 +243,7 @@ def test_a_size_price_added_mid_sale_ends_it_for_good(client, db):
     db.delete(size)  # the size goes: the old sale must not come back
     db.commit()
     db.refresh(shop.bread)
-    assert ps.sale_running(shop.bread) is False
+    assert product_prices.sale_running(shop.bread) is False
 
 
 def test_a_size_without_its_own_price_changes_nothing(client, db):
@@ -320,7 +321,7 @@ def _put_percent(client, shop, percent, days=7, **extra):
     [(2000, 10, 1800), (3500, 15, 2970), (1990, 10, 1790), (100, 1, 90), (55, 90, 0)],
 )
 def test_a_percent_rounds_down_to_ten_agorot(regular, percent, after):
-    assert ps.after_percent(regular, percent) == after
+    assert product_prices.after_percent(regular, percent) == after
 
 
 def test_a_percent_sale_costs_the_same_on_the_page_the_menu_and_the_order(
@@ -406,8 +407,8 @@ def test_a_size_added_mid_sale_ends_the_percent_sale(client, db, price):
     db.add(ProductVariant(product_id=shop.bread.id, name="ענקית", price_agorot=price))
     db.commit()
     db.refresh(shop.bread)
-    assert ps.sale_running(shop.bread) is False
-    assert ps.percent_now(shop.bread) is None
+    assert product_prices.sale_running(shop.bread) is False
+    assert product_prices.percent_now(shop.bread) is None
 
 
 def test_a_new_price_of_one_size_ends_the_percent_sale(client, db):
@@ -418,7 +419,7 @@ def test_a_new_price_of_one_size_ends_the_percent_sale(client, db):
     small.price_agorot = 2100
     db.commit()
     db.refresh(shop.bread)
-    assert ps.public_sale(shop.bread) is None
+    assert product_prices.public_sale(shop.bread) is None
     assert ps.unit_now(shop.bread, small) == (2100, False)
 
 
@@ -477,8 +478,8 @@ def test_a_percent_that_leaves_an_option_free_is_refused(client, db):
     shop = Shop(db)
     _sized(db, shop, 100, 3500)
     res = _put_percent(client, shop, 90)
-    assert (res.status_code, ps.after_percent(100, 90)) == (200, 10)
-    assert ps.after_percent(55, 90) == 0
+    assert (res.status_code, product_prices.after_percent(100, 90)) == (200, 10)
+    assert product_prices.after_percent(55, 90) == 0
     shop = Shop(db)
     _sized(db, shop, 55, 3500)
     assert _put_percent(client, shop, 90).json()["detail"] == ps.NOT_LOWER_DETAIL

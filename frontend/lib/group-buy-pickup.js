@@ -14,6 +14,16 @@ import { israelTime } from "@/lib/rescue";
 import { israelToday } from "@/lib/israel-date";
 
 /**
+ * Nobody comes to pick up: the only answer is a delivery, so a saved pickup
+ * time or branch is not shown. The server's rule is is_delivery_only
+ * (services/group_buy_pickup_text.py); both read
+ * tests/fixtures/group_buy_delivery_only_cases.json.
+ * @param {{ pickup_note?: string | null, delivery_note?: string | null, fulfillment_note?: string | null }} gb
+ */
+export const isDeliveryOnlyGroup = (gb) =>
+  Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note;
+
+/**
  * @param {string | null | undefined} start
  * @param {string | null | undefined} end
  * @param {string} locale

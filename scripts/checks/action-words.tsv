@@ -1,0 +1,37 @@
+# One wording per action in frontend/messages/he.json (MEH-4821, Sapir 1/1/2027).
+# TAB-separated: the whole text that is not said (Python regex), what is said
+# instead (\1 is the first group), the action. Read by lib/action_words.py;
+# `bash scripts/checks/action-words-guard.sh --fix` rewrites he.json by it.
+# The pattern: a button is a noun («שמירה», «שמירת השעות»), work in progress is
+# «ב» + that noun + «…», a failure is «לא הצלחנו ל… . נסו שוב.».
+# A text that says more than the action itself is free («טוענים את הסל…»).
+(?:שומר|שומרת|שומרים)…	בשמירה…	saving
+(?:שולח|שולחת|שולחים)…	בשליחה…	sending
+(?:מעלה|מעלים)…	בהעלאה…	uploading
+(?:טוען|טוענת|טוענים)…	בטעינה…	loading
+(?:מוחק|מוחקת|מוחקים)…	במחיקה…	deleting
+(?:מבטל|מבטלת|מבטלים)…	בביטול…	cancelling
+(?:מחפש|מחפשת|מחפשים)…	בחיפוש…	searching
+(?:שמרו|לשמור)	שמירה	save
+(?:שמרו|לשמור) (?:את ה)?שינויים	שמירת השינויים	save
+(?:שמרו|לשמור) (?:את ה)?הגדרות	שמירת ההגדרות	save
+(?:שמרו|לשמור) (?:את ה)?מבצע	שמירת המבצע	save
+(?:שמרו|לשמור) (?:את ה)?מחירים	שמירת המחירים	save
+לשמור הנחה באחוזים	שמירת ההנחה באחוזים	save
+לשמור מחיר לכמות	שמירת המחיר לכמות	save
+(?:סגרו|לסגור)	סגירה	close
+סגרו חלונית	סגירת החלונית	close
+סגרו תצוגה	סגירת התצוגה	close
+(?:בטלו|לבטל)	ביטול	cancel
+(?:מחקו|למחוק)	מחיקה	delete
+מחקו (\{name\})	מחיקת \1	delete
+מחקו מיקום	מחיקת המיקום	delete
+(?:השמירה נכשלה|שגיאה בשמירה|השמירה לא הצליחה|לא נשמר)[.,] (?:נסו|נסי|אפשר לנסות|כדאי לנסות) שוב\.?	לא הצלחנו לשמור. נסו שוב.	save failed
+לא הצלחנו לשמור(?:, נסו שוב|[.,] (?:נסי|אפשר לנסות|כדאי לנסות) שוב(?: בעוד רגע)?)\.?	לא הצלחנו לשמור. נסו שוב.	save failed
+השמירה לא הצליחה\. בדקו את החיבור ונסו שוב\.	לא הצלחנו לשמור. בדקו את החיבור ונסו שוב.	save failed
+שמירת (ה\S+) נכשלה\. נסו שוב\.	לא הצלחנו לשמור את \1. נסו שוב.	save failed
+(ה\S+) לא נשמר(?:ה|ו)?[.,] (?:נסו|אפשר לנסות) שוב\.?	לא הצלחנו לשמור את \1. נסו שוב.	save failed
+ערכו	עריכה	edit
+ערכו (\{name\})	עריכת \1	edit
+ערכו מיקום	עריכת המיקום	edit
+צרי עסק	יצירת עסק	create

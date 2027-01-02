@@ -438,6 +438,9 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss
   );
 }
 
+/** A draft with every step done: the card says «הכול מוכן» and offers to send. @param {any} producer */
+export const draftIsReady = (producer) => producer?.status === "draft" && buildDraftRows(producer).every((row) => row.done);
+
 /** Title + «N מתוך M» — the one heading both modes share. */
 function CardHead({ title, done, total, t, embedded = false }) {
   // MEH-4467: inside the welcome card the checklist is a sub-section (h3).
@@ -522,7 +525,7 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
         {licenseMissingForProfile(producer) && (
           <Link
             href={`${EDIT_HUB}#license`}
-            className="mt-3 inline-flex min-h-touch items-center text-sm text-primary underline underline-offset-2 focus-ring rounded"
+            className="mt-3 inline-flex min-h-touch items-center text-sm text-primary text-link focus-ring rounded"
             data-testid="completeness-license-note"
           >
             {t("license_note")}

@@ -13,6 +13,8 @@ import ChangesRequestedBanner from "@/app/[locale]/producer/dashboard/ChangesReq
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
 
 vi.mock("@phosphor-icons/react", () => ({
+  PaperPlaneTilt: () => <span />,
+  WhatsappLogo: () => <span />,
   CaretDown: () => <span />,
   ClipboardText: () => <span />,
   CheckCircle: () => <span />,

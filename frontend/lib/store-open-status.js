@@ -10,17 +10,19 @@
  *           (lib/hours.js resolveStoreHours), or say anything about ORDERS —
  *           the order window is ProducerCard's line (resolveHeaderStatus),
  *           a different fact: a shop can be open while orders are closed.
- * States:   no readable hours, no physical place, on vacation, or not open
- *           yet (opening_date ahead) → null, and the card shows no line, rather than a guess.
+ * States:   no readable hours, outside the hours read while part of the text was not, no physical place, on vacation, a date marked
+ *           closed («סגורים בחג», MEH-4821), or not open yet (opening_date ahead) → null, and the card shows no line, rather than a guess.
  *           A range past midnight («18:00-02:00», «-00:00») counts into the
  *           next day, and a 24/7 week is open with no closing time (review
  *           12/12: «פתוח עד חצות» read «נסגר בקרוב» all evening). A tapped
  *           pickup point or market stand reads its own hours, never the shop's.
  */
-import { DAY_KEYS, parseHours, resolveStoreHours, clockToMinutes } from "@/lib/hours";
+import { closedDates, closedToday } from "@/lib/extra-hours";
+import { DAY_KEYS, parseHours, readsWholeWeek, resolveStoreHours, clockToMinutes } from "@/lib/hours";
 import { israelNowParts } from "@/lib/order-window-status";
 import { isOnVacation, isOpeningSoon } from "@/lib/availability";
 import { israelToday } from "@/lib/israel-date";
+import { addDays } from "@/lib/order-date";
 
 /** The last stretch before closing that reads «נסגר בקרוב». */
 const CLOSING_SOON_MIN = 60;
@@ -96,6 +98,30 @@ function clock(m) {
 }
 
 /**
+ * While closed: the next opening, this week or wrapping into the next, and
+ * never on a date marked closed. None within a week = no line.
+ * @param {any} producer @param {Date} now @param {Array<[number, number]>} spans
+ * @param {number} nowW minutes since Sunday 00:00
+ * @returns {StoreOpenStatus | null}
+ */
+function nextOpening(producer, now, spans, nowW) {
+  const dayIndex = Math.floor(nowW / DAY_MIN);
+  const shut = new Set(closedDates(producer, now));
+  const next = spans
+    .map(([a]) => (a > nowW ? a : a + WEEK_MIN))
+    .filter((at) => !shut.has(addDays(israelToday(now), Math.floor(at / DAY_MIN) - dayIndex)))
+    .sort((x, y) => x - y)[0];
+  if (next === undefined) return null;
+  const time = clock(next);
+  const dayDiff = Math.floor(next / DAY_MIN) - dayIndex;
+  const dayKey = DAY_KEYS.at(Math.floor(next / DAY_MIN) % 7);
+  if (dayDiff === 0) return { kind: "closed", when: "today", time };
+  if (dayDiff === 1) return { kind: "closed", when: "tomorrow", time };
+  if (dayDiff === 7) return { kind: "closed", when: "next_week", dayKey, time };
+  return { kind: "closed", when: "day", dayKey, time };
+}
+
+/**
  * @param {any} producer a serialized business (list payload is enough)
  * @param {Date} [now]
  * @param {any} [location] the pin she tapped, if any
@@ -103,6 +129,9 @@ function clock(m) {
  */
 export function storeOpenStatus(producer, now = new Date(), location = null) {
   if (!producer || isOnVacation(producer) || isOpeningSoon(producer, israelToday(now))) return null;
+  // Only a closed date is read: the hours of any other special date are of
+  // orders and say nothing of the shop (lib/order-window-status.js).
+  if (closedToday(producer.special_hours, now)) return null;
   const raw = visitHoursFor(producer, location);
   const map = raw ? parseHours(raw, { allowOvernight: true }) : null;
   if (!map || Object.keys(map).length === 0) return null;
@@ -118,13 +147,8 @@ export function storeOpenStatus(producer, now = new Date(), location = null) {
     const end = nowW >= open[0] && nowW < open[1] ? open[1] : open[1] - WEEK_MIN;
     return { kind: end - nowW <= CLOSING_SOON_MIN ? "closing_soon" : "open", until: clock(end) };
   }
-  // Closed: the next opening, this week or wrapping into the next.
-  const next = spans.map(([a]) => (a > nowW ? a : a + WEEK_MIN)).sort((x, y) => x - y)[0];
-  const time = clock(next);
-  const dayDiff = Math.floor(next / DAY_MIN) - dayIndex;
-  const dayKey = DAY_KEYS.at(Math.floor(next / DAY_MIN) % 7);
-  if (dayDiff === 0) return { kind: "closed", when: "today", time };
-  if (dayDiff === 1) return { kind: "closed", when: "tomorrow", time };
-  if (dayDiff === 7) return { kind: "closed", when: "next_week", dayKey, time };
-  return { kind: "closed", when: "day", dayKey, time };
+  // «Fri by phone» was skipped: inside a time it read, open is a fact; outside,
+  // «closed» would be a guess. The assistant answers the same (store_hours.py).
+  if (!readsWholeWeek(raw, { allowOvernight: true })) return null;
+  return nextOpening(producer, now, spans, nowW);
 }

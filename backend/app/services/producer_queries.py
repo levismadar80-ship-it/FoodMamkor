@@ -17,6 +17,7 @@ from sqlalchemy import (
     Numeric,
     ScalarSelect,
     String,
+    and_,
     case,
     func,
     or_,
@@ -39,6 +40,7 @@ from app.models import (
 from app.data.cities import town_key
 from app.schemas.schemas import DeliveryAreaCreate
 from app.services.city_centroid import city_centroid, follow_town
+from app.services.kashrut_claim_words import public_item_name  # MEH-2572
 from app.services.same_town_label import reject_same_city_without_label
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
@@ -143,12 +145,25 @@ def sort_order(sort: str | None, as_of: datetime | None) -> tuple[Any, ...]:
     return (Producer.created_at.desc(),)
 
 
+def shown_exact() -> ColumnElement[bool]:
+    """The point goes out as it is stored. Not the branch of a business with no
+    place to visit: that one is published as an area whatever the row says
+    (schemas/producer_out.py). Read in a query correlated to Producer."""
+    return and_(
+        ProducerLocation.location_precision == "exact",
+        or_(
+            ProducerLocation.kind != "branch",
+            Producer.has_physical_location.is_(True),
+        ),
+    )
+
+
 def _public_coord(column: Any) -> ColumnElement[Any]:
     """MEH-4423: the coordinate a distance is measured to. An approximate point
     is published rounded to 2 decimals (~1 km, `schemas/catalog.py`); measuring
     to its exact value would let three «near me» queries find the door."""
     return case(
-        (ProducerLocation.location_precision == "exact", column),
+        (shown_exact(), column),
         else_=sa_cast(func.round(sa_cast(column, Numeric), 2), Float),
     )
 
@@ -520,7 +535,7 @@ def attach_rescue_today(producers: list[Any], db: Session) -> list[Any]:
                 "location_id": offer.producer_location_id,
                 "price_agorot": offer.price_agorot,
                 "value_min_agorot": offer.value_min_agorot,
-                "item_name": offer.item_name,  # MEH-4421
+                "item_name": public_item_name(p, offer.item_name),  # MEH-4421
                 "pickup_start": offer.pickup_start,
                 "pickup_end": offer.pickup_end,
                 "qty_left": offer.qty_left,

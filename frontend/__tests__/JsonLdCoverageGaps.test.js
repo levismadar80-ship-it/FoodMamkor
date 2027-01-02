@@ -13,7 +13,7 @@
  * Every node is also run through a small validity check: absolute https
  * URLs, ISO dates with an offset, and Google's required Event fields.
  */
-import { describe, it, expect } from "vitest";
+import { afterAll, beforeAll, describe, it, expect, vi } from "vitest";
 import {
   buildJsonLd,
   buildEventJsonLd,
@@ -21,6 +21,10 @@ import {
   buildOrganizerJsonLd,
   serializeJsonLd,
 } from "@/lib/seo";
+
+// The sample dates are in December 2026: an item whose day has passed offers no places.
+beforeAll(() => vi.useFakeTimers({ now: new Date("2026-12-01T09:00:00Z"), toFake: ["Date"] }));
+afterAll(() => vi.useRealTimers());
 
 const node = (ld, type) => ld["@graph"].find((n) => n["@type"] === type);
 

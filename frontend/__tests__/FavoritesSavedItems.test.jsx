@@ -195,6 +195,18 @@ describe("savedItems — «עברו»", () => {
   });
 });
 
+// The chips show from nine saved items up (FILTER_FROM, MEH-4821).
+const nine = Array.from({ length: 9 }, (_, i) => recipe(i + 1));
+
+describe("/favorites — few saved items (1 to 8)", () => {
+  it.each([[1, false], [8, false], [9, true]])("%i saved: chips %s", async (n, shown) => {
+    serve({ recipes: nine.slice(0, n) });
+    await renderPage();
+    await screen.findByRole("heading", { name: "מתכון 1" });
+    expect(Boolean(screen.queryByTestId("favorites-count-all"))).toBe(shown);
+  });
+});
+
 describe("/favorites — nothing saved (0)", () => {
   it("the «הכל» empty state, no chips", async () => {
     serve();
@@ -205,16 +217,16 @@ describe("/favorites — nothing saved (0)", () => {
   });
 });
 
-describe("/favorites — one saved item (1)", () => {
-  it("one recipe: chips with counts, only the recipes section, heart on the card", async () => {
-    serve({ recipes: [recipe(1)] });
+describe("/favorites — one type, or one of a type", () => {
+  it("only recipes: chips with counts, only the recipes section, heart on the card", async () => {
+    serve({ recipes: nine });
     await renderPage();
     await screen.findByRole("heading", { name: "מתכון 1" });
-    expect(screen.getByTestId("favorites-count-all").textContent).toBe("1");
-    expect(screen.getByTestId("favorites-count-recipes").textContent).toBe("1");
+    expect(screen.getByTestId("favorites-count-all").textContent).toBe("9");
+    expect(screen.getByTestId("favorites-count-recipes").textContent).toBe("9");
     expect(screen.getByTestId("favorites-count-businesses").textContent).toBe("0");
     expect(sectionKeys()).toEqual(["recipes"]);
-    const card = screen.getByTestId("saved-recipe");
+    const card = screen.getAllByTestId("saved-recipe")[0];
     const heart = within(card).getByTestId("save-recipe");
     expect(card.querySelector("a").contains(heart)).toBe(false);
   });
@@ -228,8 +240,8 @@ describe("/favorites — one saved item (1)", () => {
     );
   });
 
-  it("one recipe, «בתי עסק» chip: the businesses empty state as before", async () => {
-    serve({ recipes: [recipe(1)] });
+  it("only recipes, «בתי עסק» chip: the businesses empty state as before", async () => {
+    serve({ recipes: nine });
     await renderPage();
     await screen.findByRole("heading", { name: "מתכון 1" });
     fireEvent.click(chip(F.filter_businesses));
@@ -239,8 +251,8 @@ describe("/favorites — one saved item (1)", () => {
 
   // MEH-3174: a type with nothing saved has no chip (it would open on an
   // empty screen). «הכל» and «בתי עסק» always stay.
-  it("one recipe: no «אירועים» / «חוויות» chip; «הכל», «בתי עסק», «מתכונים» stay", async () => {
-    serve({ recipes: [recipe(1)] });
+  it("only recipes: no «אירועים» / «חוויות» chip; «הכל», «בתי עסק», «מתכונים» stay", async () => {
+    serve({ recipes: nine });
     await renderPage();
     await screen.findByRole("heading", { name: "מתכון 1" });
     expect(chip(F.filter_events)).toBeUndefined();
@@ -251,7 +263,7 @@ describe("/favorites — one saved item (1)", () => {
   });
 
   it("one event (1): its chip is drawn with «1»", async () => {
-    serve({ recipes: [recipe(1)], events: [event(1, 3)] });
+    serve({ recipes: nine, events: [event(1, 3)] });
     await renderPage();
     await screen.findByText("אירוע 1");
     expect(chip(F.filter_events)).toBeTruthy();
@@ -262,7 +274,7 @@ describe("/favorites — one saved item (1)", () => {
   // A past event still sits in the «אירועים» tab under «עברו», so it counts:
   // the gate reads the type's rows, not only the upcoming ones.
   it("an event that already passed (the type holds only «עברו»): its chip is drawn with «1»", async () => {
-    serve({ recipes: [recipe(1)], events: [event(1, -3)] });
+    serve({ recipes: nine, events: [event(1, -3)] });
     await renderPage();
     await screen.findByText("אירוע 1");
     expect(chip(F.filter_events)).toBeTruthy();
@@ -270,7 +282,7 @@ describe("/favorites — one saved item (1)", () => {
   });
 
   it("the open chip stays when its last item is unsaved: «עדיין לא שמרת אירועים», and it leaves once another chip is picked", async () => {
-    serve({ recipes: [recipe(1)], events: [event(1, 3)] });
+    serve({ recipes: nine, events: [event(1, 3)] });
     await renderPage();
     await screen.findByText("אירוע 1");
     fireEvent.click(chip(F.filter_events));
@@ -287,7 +299,7 @@ describe("/favorites — one saved item (1)", () => {
 describe("/favorites — many, mixed", () => {
   const data = {
     businesses: [business(1), business(2)],
-    recipes: [recipe(1), recipe(2)],
+    recipes: [recipe(1), recipe(2), recipe(3), recipe(4)],
     events: [event(1, 5), event(2, -3)],
     experiences: [experience(1, 7), experience(2, -1)],
   };
@@ -301,7 +313,7 @@ describe("/favorites — many, mixed", () => {
     expect(past.getByText(F.past_heading)).toBeTruthy();
     expect(past.getByText("אירוע 2")).toBeTruthy();
     expect(past.getByText("חוויה 2")).toBeTruthy();
-    expect(screen.getByTestId("favorites-count-all").textContent).toBe("8");
+    expect(screen.getByTestId("favorites-count-all").textContent).toBe("10");
     // many of every type: all five chips
     for (const k of ["all", "businesses", "events", "experiences", "recipes"]) expect(chip(F[`filter_${k}`])).toBeTruthy();
   });
@@ -346,13 +358,13 @@ describe("/favorites — many, mixed", () => {
     cache.listeners.forEach((l) => l());
     await waitFor(() => expect(screen.queryByRole("heading", { name: "מתכון 1" })).toBeNull());
     expect(screen.getByRole("heading", { name: "מתכון 2" })).toBeTruthy();
-    expect(screen.getByTestId("favorites-count-recipes").textContent).toBe("1");
+    expect(screen.getByTestId("favorites-count-recipes").textContent).toBe("3");
   });
 });
 
 describe("/favorites — the saved half fails", () => {
   it("businesses still render; the saved part shows error + retry, never «nothing saved»", async () => {
-    serve({ businesses: [business(1)], recipes: [recipe(1)], savedFails: 1 });
+    serve({ businesses: nine.map((_, i) => business(i + 1)), recipes: [recipe(1)], savedFails: 1 });
     await renderPage();
     await screen.findByText("עסק 1");
     expect(screen.getByTestId("favorites-saved-error")).toBeTruthy();
@@ -360,7 +372,7 @@ describe("/favorites — the saved half fails", () => {
     // No false «0» on chips the failed half owns; businesses keep theirs.
     expect(screen.queryByTestId("favorites-count-recipes")).toBeNull();
     expect(screen.queryByTestId("favorites-count-all")).toBeNull();
-    expect(screen.getByTestId("favorites-count-businesses").textContent).toBe("1");
+    expect(screen.getByTestId("favorites-count-businesses").textContent).toBe("9");
     // MEH-3174: counts unknown → every chip stays (a hidden chip would claim «0»).
     for (const k of ["all", "businesses", "events", "experiences", "recipes"]) expect(chip(F[`filter_${k}`])).toBeTruthy();
     fireEvent.click(screen.getByTestId("favorites-saved-retry"));

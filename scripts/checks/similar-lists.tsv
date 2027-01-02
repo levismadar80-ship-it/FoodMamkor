@@ -1,0 +1,186 @@
+# Closed lists that stand, the same or nearly, in another file (MEH-4821). Read
+# by frontend/__tests__/SimilarLists.test.js, which fails on a list that is not
+# here, on a count that differs, and on a row with no reason. First choice is
+# always to import the list that exists, or to build from it: [...OPEN, "x"].
+# «stood before the check» rows are debts: the list should only get shorter.
+# What each one resembles: node scripts/qa/similar-lists.mjs
+# After a change or a merge: node scripts/qa/similar-lists.mjs --write
+# kind	key	count	reason
+near	backend/app/allergens.py ALLERGEN_CODES	1	stood before the check
+same	backend/app/constants.py CONTACT_METHODS	1	stood before the check
+near	backend/app/constants.py PRODUCER_STATUSES	1	the whole list; the two near it are notes for a business that is not live
+near	backend/app/listing_filters.py RESCUE_BAG_TYPE_BY_CATEGORY	1	stood before the check
+same	backend/app/models/billing.py BILLING_STATES	1	stood before the check
+same	backend/app/models/billing_accounts.py STATEMENT_STATUSES	1	stood before the check
+same	backend/app/models/catalog_sync.py CONNECTION_KINDS	1	stood before the check
+same	backend/app/models/catalog_sync.py CONNECTION_STATUSES	1	stood before the check
+same	backend/app/models/email_outbox.py EMAIL_OUTBOX_OUTCOMES	1	stood before the check
+near	backend/app/models/engagement.py CONTACT_SOURCES	1	stood before the check
+same	backend/app/models/engagement.py REPORT_CATEGORIES	1	stood before the check
+same	backend/app/models/events.py REGISTRATION_METHODS	1	stood before the check
+same	backend/app/models/order_destinations.py ORDER_DESTINATION_DELIVERY_OUTCOMES	1	stood before the check
+same	backend/app/models/product_order_payments.py PAYMENT_METHODS	1	stood before the check
+same	backend/app/models/product_orders.py PRODUCT_ORDER_BUYER_ANSWERS	1	stood before the check
+same	backend/app/models/product_orders.py PRODUCT_ORDER_NOTICE_STATUSES	1	stood before the check
+same	backend/app/models/product_orders.py PRODUCT_ORDER_STATUSES	1	stood before the check
+same	backend/app/models/rescue.py RESCUE_ORDER_STATUSES	1	stood before the check
+near	backend/app/models/social_posts.py SOCIAL_POST_STATUSES	1	stood before the check
+same	backend/app/rate_limit.py _TRUTHY	1	stood before the check
+near	backend/app/routers/admin_emails.py _REFUSALS	1	stood before the check
+near	backend/app/routers/producers.py _VALID_CONTACT_METHODS	1	stood before the check
+same	backend/app/routers/product_order_business.py StatusFilter	1	stood before the check
+same	backend/app/routers/whatsapp_webhook.py _OPTOUT_KEYWORDS	1	stood before the check
+same	backend/app/schemas/admin_approvals.py ApprovalKind	1	stood before the check
+near	backend/app/schemas/admin_requests.py RequestSource	1	stood before the check
+same	backend/app/schemas/billing.py BillingStateName	1	stood before the check
+same	backend/app/schemas/billing.py BillingStatementStatusName	1	stood before the check
+same	backend/app/schemas/catalog_sync.py kind	1	stood before the check
+same	backend/app/schemas/catalog_sync.py status	1	stood before the check
+same	backend/app/schemas/community.py category	1	stood before the check
+near	backend/app/schemas/events.py EventRegistrationMethod	1	stood before the check
+same	backend/app/schemas/experiences.py RegistrationMethod	1	stood before the check
+near	backend/app/schemas/group_buy_pickup.py MarkState	1	stood before the check
+same	backend/app/schemas/leads_sync.py claim_link	1	stood before the check
+same	backend/app/schemas/menu_import.py DietLabel	1	stood before the check
+same	backend/app/schemas/menu_import.py UncertainField	1	stood before the check
+same	backend/app/schemas/producer_faqs.py status	1	stood before the check
+same	backend/app/schemas/product_order_buy.py BuyerAnswer	1	stood before the check
+same	backend/app/schemas/product_order_payments.py PaymentMethod	1	stood before the check
+same	backend/app/schemas/rescue.py RescueOrderStatus	1	stood before the check
+same	backend/app/schemas/schemas.py PAYMENT_METHODS	1	stood before the check
+near	backend/app/schemas/schemas.py _INSTAGRAM_PAGES	1	stood before the check
+same	backend/app/schemas/site.py status	1	stood before the check
+same	backend/app/services/admin_audit.py MUTATING_METHODS	1	stood before the check
+near	backend/app/services/billing_signals.py _COUNTS	1	contested no-shows are sent beside the counts
+near	backend/app/services/business_identity.py _INSTAGRAM_RESERVED	1	stood before the check
+same	backend/app/services/business_photos.py _FORMATS	1	stood before the check
+near	backend/app/services/category_slug.py CATEGORY_GROUPS	1	stood before the check
+near	backend/app/services/dismissed_hints.py ABOUT_HINTS	1	without «kashrut» on purpose: that line is not dismissed (note beside the list)
+near	backend/app/services/email_log.py ResendOutcome	1	stood before the check
+same	backend/app/services/email_log.py Status	1	stood before the check
+same	backend/app/services/faq_site_import.py Status	1	stood before the check
+near	backend/app/services/group_buy_no_show.py _STATE_DETAIL	1	stood before the check
+same	backend/app/services/holiday_campaign_auto.py _MONTHS	1	stood before the check
+same	backend/app/services/holiday_hours.py _MONTHS_HE	1	stood before the check
+same	backend/app/services/kashrut_cert_reader.py _VISION_TYPES	1	stood before the check
+same	backend/app/services/leads_sync.py ClaimLink	1	stood before the check
+same	backend/app/services/mcp_admin_draft_sections.py DRAFT_PRODUCT_ARGS	1	stood before the check
+near	backend/app/services/mcp_admin_draft_sections.py EVENT_ARGS	1	stood before the check
+near	backend/app/services/mcp_admin_draft_sections.py _EVENT_PROPS	1	stood before the check
+near	backend/app/services/mcp_admin_draft_sections.py _METHODS	1	stood before the check
+near	backend/app/services/mcp_admin_reads.py EDIT_SECTIONS	1	stood before the check
+near	backend/app/services/mcp_admin_reads.py PRODUCER_STATUS_HE	1	stood before the check
+near	backend/app/services/mcp_admin_writes.py DRAFT_FIELDS	1	stood before the check
+near	backend/app/services/mcp_admin_writes.py LEAD_WRITE_FIELDS	1	stood before the check
+near	backend/app/services/mcp_customer_orders.py _LINE_KEYS	1	stood before the check
+near	backend/app/services/mcp_orders.py (no name)	1	stood before the check
+near	backend/app/services/mcp_output_docs_admin.py _ADMIN_DRAFT_FIELDS	1	what the tool answers: the fields it writes, and the ids
+near	backend/app/services/mcp_output_docs_admin.py _ADMIN_LEAD_FIELDS	1	what the tool answers: the fields it writes, and the ids
+near	backend/app/services/mcp_output_docs_admin.py _DRAFT_EVENT_STATE	1	stood before the check
+same	backend/app/services/mcp_output_docs_admin.py _DRAFT_PRODUCT_STATE	1	stood before the check
+near	backend/app/services/mcp_output_docs_owner.py _GROUP_BUY	1	stood before the check
+near	backend/app/services/mcp_output_docs_owner.py _GROUP_BUY_ARGS	1	stood before the check
+near	backend/app/services/mcp_output_docs_owner.py _ORDER_SETTINGS	1	stood before the check
+near	backend/app/services/mcp_output_docs_owner.py _PROFILE	1	stood before the check
+near	backend/app/services/mcp_output_docs_owner.py _SECTION	1	stood before the check
+near	backend/app/services/mcp_output_docs_owner.py _SIZE	1	stood before the check
+near	backend/app/services/mcp_output_docs_owner.py _STAT_WINDOWS	1	stood before the check
+near	backend/app/services/mcp_owner_group_buys.py _INPUT	1	stood before the check
+near	backend/app/services/mcp_owner_group_buys.py _PROPERTIES	1	stood before the check
+near	backend/app/services/mcp_owner_group_buys.py _SHOWN	1	stood before the check
+near	backend/app/services/mcp_owner_order_settings.py _SETTING_PROPS	1	stood before the check
+same	backend/app/services/mcp_owner_product_setup.py _GROUP_FIELDS	1	stood before the check
+near	backend/app/services/mcp_owner_product_setup.py allowed	1	stood before the check
+near	backend/app/services/mcp_owner_profile.py CONTACT_FIELDS	1	stood before the check
+near	backend/app/services/mcp_owner_recipes.py _FIELDS	1	stood before the check
+near	backend/app/services/mcp_owner_recipes.py _PROPERTIES	1	stood before the check
+same	backend/app/services/mcp_owner_recipes.py _TEXT_FIELDS	1	stood before the check
+near	backend/app/services/mcp_owner_reviews.py _WINDOWED	1	stood before the check
+near	backend/app/services/mcp_owner_sections.py _SECTION_KEYS	1	stood before the check
+near	backend/app/services/mcp_owner_tools.py _STATUS_TEXT	1	stood before the check
+same	backend/app/services/menu_reader.py _DIET	1	stood before the check
+same	backend/app/services/menu_reader.py _UNCERTAIN	1	stood before the check
+near	backend/app/services/natural_search.py _ALLERGEN_WORDS	1	gluten is a diet tag there, so it is not searched as an allergen (note beside the list)
+same	backend/app/services/oauth_server.py _TRUTHY	1	stood before the check
+near	backend/app/services/owner_assistant.py _STATUS	1	stood before the check
+near	backend/app/services/producer_insights.py COMPARED_METRICS	1	stood before the check
+near	backend/app/services/producer_rejection_presets.py PRODUCER_REJECTION_PRESETS	1	stood before the check
+near	backend/app/services/producer_video.py _IG_NOT_CODE	1	stood before the check
+same	backend/app/services/product_options.py (no name)	1	stood before the check
+near	backend/app/services/product_order_customer_messages.py WHATSAPP_KINDS	1	stood before the check
+same	backend/app/services/recipe_writes.py _CONTENT_FIELDS	1	stood before the check
+same	backend/app/services/review_photos.py _FORMATS	1	stood before the check
+near	backend/app/services/social_post_queue.py _BLOCKING	1	stood before the check
+same	backend/app/services/user_phone_verify.py OPTOUT_KEYWORDS	1	stood before the check
+same	frontend/app/[locale]/about/AboutClient.jsx VALUES.key	1	stood before the check
+same	frontend/app/[locale]/admin/ApprovalsStart.jsx KINDS[0]	1	stood before the check
+same	frontend/app/[locale]/admin/audit-log/page.jsx methodKey	1	stood before the check
+near	frontend/app/[locale]/admin/experiences/page.js TAB_VALUES	1	the statuses and «all», the first tab
+near	frontend/app/[locale]/admin/producers/[id]/edit/page.js TABS	1	stood before the check
+near	frontend/app/[locale]/admin/recipes/page.js TAB_VALUES	1	the statuses and «all», the first tab
+near	frontend/app/[locale]/claim/ClaimClient.jsx VIEW	1	stood before the check
+near	frontend/app/[locale]/join/group-buys/page.js SHOTS	1	stood before the check
+near	frontend/app/[locale]/join/rescue/page.js SHOTS	1	stood before the check
+near	frontend/app/[locale]/map/components/MapPickedCardExtras.jsx CONTACT_TILE	1	stood before the check
+near	frontend/app/[locale]/organizers/[slug]/page.js CHANNEL_KEYS	1	stood before the check
+near	frontend/app/[locale]/owner-invite/OwnerInviteClient.jsx VIEW	1	stood before the check
+near	frontend/app/[locale]/producer/[id]/components/BusinessInfo.jsx ICONS	1	stood before the check
+near	frontend/app/[locale]/producer/[id]/components/ContactCard.jsx CHANNELS.key	1	stood before the check
+near	frontend/app/[locale]/producer/[id]/components/ContactCard.jsx KNOWN_ICONS	1	stood before the check
+near	frontend/app/[locale]/producer/[id]/lib/info-rows.js WORD_KEYS	1	stood before the check
+near	frontend/app/[locale]/producer/dashboard/RejectedBanner.jsx CARD_BY_CODE	1	stood before the check
+near	frontend/app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard.jsx METHOD_FIELD	1	stood before the check
+same	frontend/app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard.jsx PRIMARY_METHODS	1	stood before the check
+near	frontend/app/[locale]/producer/dashboard/edit/page.js DIRTY_CARD_NAMES	1	stood before the check
+near	frontend/app/[locale]/producer/dashboard/edit/page.js DIRTY_ORDER	1	stood before the check
+near	frontend/app/[locale]/producer/dashboard/experiences/page.js KNOWN_STATUSES	1	stood before the check
+near	frontend/app/[locale]/producer/dashboard/experiences/page.js STATUS_TONE	1	stood before the check
+near	frontend/app/[locale]/producer/dashboard/tools/page.js LOCKED_LINE_KEY	1	stood before the check
+near	frontend/components/AlertPrefsPanel.jsx DEFAULT_PREFS	1	stood before the check
+same	frontend/components/ChipScrollRow.jsx events	1	stood before the check
+near	frontend/components/ContactCtaVariants.jsx ICONS	1	stood before the check
+near	frontend/components/EventForm.jsx DEFAULTS	1	stood before the check
+near	frontend/components/ListingHubTabs.jsx HUB_TABS.value	1	stood before the check
+near	frontend/components/PersonalMatchSheet.jsx DIET_AXIS	1	stood before the check
+near	frontend/components/ProducerUpdatesButton.jsx BASE_TYPES	1	stood before the check
+near	frontend/components/RecipeForm.jsx EMPTY	1	stood before the check
+near	frontend/components/RecipeStatusBadge.jsx STATUS_TONE	1	stood before the check
+near	frontend/components/admin/BillingSignals.jsx COUNTS	1	called-off items have a line of their own in the card, with the sign-ups
+near	frontend/components/admin/ModerationStatusChip.jsx TONE	1	stood before the check
+near	frontend/components/dashboard/CoverSuggestion.jsx FLAWS	1	stood before the check
+near	frontend/components/dashboard/NotLiveNote.jsx KEY_OF_STATUS	1	stood before the check
+same	frontend/components/dashboard/ProductMoreFields.jsx DIET_DEFINITION_KEYS	1	stood before the check
+near	frontend/components/dashboard/orders/OrderSettingsCard.jsx ADVANCED_DRAFT_KEYS	1	stood before the check
+near	frontend/components/icons/CategoryIcons.jsx CATEGORY_GLYPHS	1	stood before the check
+near	frontend/components/producer/DashboardSearch.jsx EDIT_CARDS[0]	1	stood before the check
+near	frontend/lib/allergen-icons.jsx ALLERGEN_ICONS	1	one picture per code, and one for none
+same	frontend/lib/business-find-keywords.js DIET_WORDS[0]	1	the words a customer types for each tag, not the list of tags
+near	frontend/lib/category-registry.js CATEGORY_GROUP_STYLES	1	stood before the check
+near	frontend/lib/category-registry.js GROUP_LEGEND_SLUG	1	stood before the check
+near	frontend/lib/category-taxonomy.js CATEGORY_GROUPS	1	stood before the check
+near	frontend/lib/channel-icons.js CHANNEL_ICONS	1	stood before the check
+near	frontend/lib/chat-knowledge.js PRICE_COPY	1	which price texts the assistant reads, in pairs
+near	frontend/lib/customer-message-steps.js MESSAGE_STEPS.key	1	stood before the check
+near	frontend/lib/dashboard-edit-anchors.js KEY_TO_ANCHOR	1	stood before the check
+near	frontend/lib/dashboard-edit-anchors.js KEY_TO_GROUP	1	stood before the check
+near	frontend/lib/diet-from-text.js DECLARED_AGAINST	1	stood before the check
+same	frontend/lib/diet-from-text.js TAGS.code	1	stood before the check
+near	frontend/lib/home-categories.js GROUP_PHOTO	1	stood before the check
+same	frontend/lib/home-return-position.js input	1	stood before the check
+near	frontend/lib/hub-faq-anchor.js HUB_FAQ_PATHS	1	stood before the check
+same	frontend/lib/image-upload.js ALLOWED_TYPES	1	stood before the check
+near	frontend/lib/listing-supply.js HUBS	1	stood before the check
+near	frontend/lib/map-chips.js CATEGORY_CHIPS.key	1	stood before the check
+near	frontend/lib/nav-supply-rules.js NAV_SUPPLY_UNKNOWN	1	stood before the check
+near	frontend/lib/order-setup-draft.js NUMBERS	1	stood before the check
+near	frontend/lib/owner-pages.js OWNER_ANCHORS	1	stood before the check
+near	frontend/lib/page-fill.js METHOD_CHANNEL	1	stood before the check
+same	frontend/lib/page-md.js VALUES	1	stood before the check
+near	frontend/lib/personal-match.js DIET_OPTIONS	1	stood before the check
+near	frontend/lib/photo-ideas.js GROUP_OF[0]	1	stood before the check
+near	frontend/lib/photo-rank.js costs[0]	1	stood before the check
+near	frontend/lib/pricing-md.js NOTES	1	the page's closed rows; the assistant also reads two that are no row
+near	frontend/lib/producer-status.js PRODUCER_STATUS_COLORS	1	stood before the check
+same	frontend/lib/product-diet-keys.js DIET_FLAGS.key	1	stood before the check
+near	frontend/lib/text-offers.js OFFER_TARGET	1	with «kashrut», which ABOUT_HINTS leaves out on purpose
+same	frontend/lib/use-list-return.js INPUT	1	stood before the check

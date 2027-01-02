@@ -7,7 +7,7 @@ import he from "@/messages/he.json";
 
 const { push, auth } = vi.hoisted(() => ({ push: vi.fn(), auth: { value: null } }));
 vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push }) }));
-vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: (url) => url === "/cities" ? Promise.resolve({ data: [] }) : Promise.reject(new Error("offline")) } }));
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.value }));
 
 import api from "@/lib/api";
@@ -140,6 +140,14 @@ describe("OrderSheet for a signed-in buyer", () => {
     );
     expect(screen.getByTestId("order-sheet-name").value).toBe("דנה לוי");
     expect(screen.queryByTestId("order-sheet-send-code")).toBeNull();
+  });
+
+  // MEH-4821: with no code step there is no line under the phone, so who confirms is said by the button.
+  it("says by the button that the business confirms, when nothing under the phone does", () => {
+    auth.value = user();
+    renderSheet();
+    expect(screen.queryByTestId("order-sheet-phone-help")).toBeNull();
+    expect(screen.getByTestId("order-sheet-after-send").textContent).toBe("לא משלמים עכשיו. בית העסק מאשר, ותקבלו הודעה בוואטסאפ.");
   });
 
   // MEH-4467: she typed the code in her dashboard after this page had loaded,

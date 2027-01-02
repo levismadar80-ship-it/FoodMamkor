@@ -78,9 +78,9 @@ describe("StickyContactBar — pill states (MEH-3027 review)", () => {
     expect(screen.getByTestId("sticky-primary-cta").className).toMatch(/\bshadow-lg\b/);
   });
 
-  it("keeps the vacation dim on the shell", () => {
+  it("keeps its full colour on vacation (Sapir 31/12/2026, was dimmed)", () => {
     render(<StickyContactBar producer={producer} isVacation isBarVisible />);
-    expect(screen.getByTestId("sticky-contact-bar").style.opacity).toBe("0.85");
+    expect(screen.getByTestId("sticky-contact-bar").style.opacity).toBe("");
   });
 
   // 30/12/2026: it floated over the middle of the text while the column beside it was free.

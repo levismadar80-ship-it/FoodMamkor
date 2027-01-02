@@ -213,6 +213,7 @@ describe("MEH-2932 · selection axis", () => {
     expect(api.post).toHaveBeenCalledWith(
       "/events",
       expect.objectContaining({ location: "הנמל 5", city: "חיפה", lat: null, lng: null }),
+      expect.anything(),
     );
   });
 
@@ -234,6 +235,7 @@ describe("MEH-2932 · selection axis", () => {
     expect(api.post).toHaveBeenCalledWith(
       "/events",
       expect.objectContaining({ location: "הרצל 1", city: "זכרון יעקב", lat: 32.57, lng: 34.95 }),
+      expect.anything(),
     );
   });
 
@@ -306,7 +308,7 @@ describe("MEH-2932 · selection axis", () => {
     fireEvent.click(screen.getByText("nameless suggestion"));
     fireEvent.click(screen.getByText(he.sweep_tail.event_new.submit));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
-    expect(api.post).toHaveBeenCalledWith("/events", expect.objectContaining({ location: "הגפן 3", city: "חיפה", lat: 32.2, lng: 34.9 }));
+    expect(api.post).toHaveBeenCalledWith("/events", expect.objectContaining({ location: "הגפן 3", city: "חיפה", lat: 32.2, lng: 34.9 }), expect.anything());
   });
 
   // MEH-4467 (R1): the pin belongs to the suggestion; a typed address or
@@ -324,7 +326,7 @@ describe("MEH-2932 · selection axis", () => {
     retype();
     fireEvent.click(screen.getByText(he.sweep_tail.event_new.submit));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
-    expect(api.post).toHaveBeenCalledWith("/events", expect.objectContaining({ lat: null, lng: null }));
+    expect(api.post).toHaveBeenCalledWith("/events", expect.objectContaining({ lat: null, lng: null }), expect.anything());
   });
 
   // The pin stays when the town is only filled in, not changed.
@@ -338,7 +340,7 @@ describe("MEH-2932 · selection axis", () => {
     fireEvent.change(cityInput(), { target: { value: "חיפה" } });
     fireEvent.click(screen.getByText(he.sweep_tail.event_new.submit));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
-    expect(api.post).toHaveBeenCalledWith("/events", expect.objectContaining({ city: "חיפה", lat: 32.1, lng: 34.8 }));
+    expect(api.post).toHaveBeenCalledWith("/events", expect.objectContaining({ city: "חיפה", lat: 32.1, lng: 34.8 }), expect.anything());
   });
 
   it("a saved point with a pin and no town keeps its pin when the town is typed", async () => {
@@ -351,7 +353,7 @@ describe("MEH-2932 · selection axis", () => {
     fireEvent.change(cityInput(), { target: { value: "זכרון יעקב" } });
     fireEvent.click(screen.getByText(he.sweep_tail.event_new.submit));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
-    expect(api.post).toHaveBeenCalledWith("/events", expect.objectContaining({ lat: FARM.lat, lng: FARM.lng }));
+    expect(api.post).toHaveBeenCalledWith("/events", expect.objectContaining({ lat: FARM.lat, lng: FARM.lng }), expect.anything());
   });
 
   it("nothing is pre-selected — the seller chooses, the form does not choose for her", async () => {

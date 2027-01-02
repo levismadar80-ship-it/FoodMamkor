@@ -845,7 +845,7 @@ The slot renders a self-describing placeholder (`join.testimonial.*`): `כאן �
 |---|---|---|
 | `business_features.items.product_wa.label` | `כפתור "שאלו על המוצר בוואטסאפ" בכל מוצר` | `כפתור "שאלו על המוצר" בכל מוצר, בערוץ שבחרתם` |
 | `business_features.total_line` | `{count} כלים בשש קטגוריות. כולם בחינם.` | `{count} כלים, כולם בחינם. לחצו על כרטיס לכל הכלים שלו.` — `{count}` from `countVisibleBusinessFeatures()`, shown **once** under the features heading, never per panel. `note_line` keeps its key (registry test) and is not rendered. |
-| `join.how.step3_text` | `תוך עד 3 ימי עסקים מהשליחה לבדיקה, העסק שלכם מופיע באתר.` | `בלוח הבקרה מוסיפים תמונה, מוצר אחד ואימות טלפון, ולוחצים «שליחה לבדיקה». תוך עד 3 ימי עסקים העסק שלכם באתר.` |
+| `join.how.step3_text` | `הצוות שלנו עובר על העסק והסיפור, ואם צריך יוצר קשר להיכרות קצרה. בדרך כלל תוך 3 ימי עסקים מהשליחה העסק שלכם באתר.` |
 | `join.faq.a_cost` | `חינם להצטרף ולהופיע. אין עמלות על עסקאות — לעולם.` | `חינם להצטרף ולהופיע. אין עמלות על עסקאות.` — **Sapir, 07/11 (later the same day):** «— לעולם» removed. This reverses her earlier keep-it call; ADR-030 §5 was rewritten the same evening: «לעולם» is allowed only in the zero-fee promise and no surface is required to use it. |
 
 #### New page strings (in page order)
@@ -902,7 +902,7 @@ Unchanged and reused as-is: `join.eyebrow` · `join.h1` · `join.subhead` · `jo
 | found | `שימצאו אתכם` | `במפה, בחיפוש לפי עיר ותזונה, ובגוגל.` |
 | contact | `שיפנו אליכם` | `פנייה בלחיצה, בערוץ שבחרתם. בדיקת משלוח לעיר של הלקוח.` |
 | return | `שיחזרו לקנות` | `קניות קבוצתיות, סדנאות, מתכונים, הטבות וסלי הפתעה.` · flag off → `card_line_no_rescue` (approval item 2) |
-| trust | `שיסמכו עליכם` | `תג מאומת, ביקורות רק ממי שפנה אליכם, ואתם מגיבים.` |
+| trust | `שיסמכו עליכם` | `תג מאומת, ביקורות רק ממי שהיה אתכם בקשר, ואתם מגיבים.` |
 | insights | `תדעו מה עובד` | `צפיות, לחיצות על כפתור הפנייה, ומאילו ערים מגיעים. הכול מהטלפון.` |
 
 #### Tiles — `business_features.items.{id}.tile_title` / `.tile_line` *(new)*, 4 per group, in this order
@@ -967,7 +967,7 @@ English twins land in `en.json` in the same PR (parity guard, MEH-978/840).
 | Field | Value |
 |---|---|
 | **H1** | `שתפו את מהמקור` |
-| **Intro** | `מהמקור גדל מפה לאוזן. כל שיתוף עוזר לעוד קוראת לגלות בתי עסק שנבדקו אישית — ולעוד בעלת עסק למצוא את הבית שלה.` |
+| **Intro** | `מכירים מישהו שיאהב את מהמקור? שלחו לו קישור, ועזרו לבתי עסק מקומיים להגיע ללקוחות.` (Sapir 31/12/2026) |
 | **WhatsApp** | `שתפו בוואטסאפ` |
 | **Copy** | `העתיקו קישור` · Toast: `הקישור הועתק` |
 | **Native** | `עוד דרכים לשתף` |
@@ -1204,8 +1204,8 @@ passive («מופיעות»), no addressed verb.
 ### MEH-2833 — status pages: «בתי עסק» (approved by Sapir verbatim 08/11)
 | # | Key | Before | After | Status |
 |---|---|---|---|---|
-| 1 | `errors.not_found.discover` | `גלו עסקים במפה` | `גלו בתי עסק במפה` | ✅ PR 9 (#4201) |
-| 2 | `errors.producer_not_found.discover` | `גלו עסקים במפה` | `גלו בתי עסק במפה` | ✅ PR 9 (#4201) |
+| 1 | `errors.not_found.discover` | `גלו עסקים במפה` | `גלו בתי עסק במפה` | ✅ PR 9 (#4201); from 1/1/2027 `common.discover_nearby` (MEH-4821) |
+| 2 | `errors.producer_not_found.discover` | `גלו עסקים במפה` | `גלו בתי עסק במפה` | ✅ PR 9 (#4201); from 1/1/2027 `common.discover_nearby` (MEH-4821) |
 
 ### MEH-2827 — content pages, neutral plural (approved by Sapir verbatim 08/11)
 | # | Key | Before | After | Status |
@@ -1220,7 +1220,7 @@ passive («מופיעות»), no addressed verb.
 | 8 | `recommend.subtitle` | `ספרו לנו עליו. אנחנו בודקים כל המלצה, פונים לבית העסק ומצרפים רק בתי עסק עם רישיון.` | `ספרו לנו עליו. אנחנו בודקות כל המלצה, פונות לבית העסק, ומצרפות רק בתי עסק שפועלים כדין.` | ✅ PR 4 (`seo.recommend.description` / `og_description` still carry the old sentence — not in the approved table, open for Sapir) |
 
 ### MEH-2832 — one contact form: guides footer (approved by Sapir verbatim 08/11)
-Every «כתבו לנו» / «צרו קשר» leads to /contact (with ?topic=); no Instagram as a support channel (the site footer keeps Instagram as social).
+Every «כתבו לנו» leads to /contact (with ?topic=); no Instagram as a support channel (the site footer keeps Instagram as social).
 | # | Key | Before | After | Status |
 |---|---|---|---|---|
 | 1 | `guides.index.footer_prefix` (`footer_suffix` removed) | `יש שאלה שמדריך לא ענה עליה? כתבו לי באינסטגרם @meha_makor.` | `יש שאלה שהמדריכים לא ענו עליה? <link>כתבו לנו</link>` — the link → `/contact?topic=business` | ✅ PR 2 |
@@ -1317,12 +1317,10 @@ Numbers are never written into the copy. They are ICU values (`{monthly}`, `{yea
 
 | Key | he (live) |
 |---|---|
-| `join.trust_hint` | `חינם להצטרף` |
-| `join.meta_line` | `חינם להצטרף · כ-5 דקות · עולה תוך עד 3 ימי עסקים` |
+| `join.trust_hint` | `החנות בחינם` |
+| `join.meta_line` | `החנות בחינם · כ־3 דקות להרשמה · עולה לאוויר בדרך כלל תוך 3 ימי עסקים מהשליחה לבדיקה` |
 | `join.faq.a_cost` | `ההצטרפות והחנות חינם, וכרגע גם כל הכלים. בהמשך תהיה עמלה קטנה על הזמנות בתשלום דרך מהמקור, רק על מה שמעבר ל-{threshold} ₪ בחודש. אפשר יהיה גם לבחור מנוי של {monthly} ₪ לחודש, עם עמלה נמוכה יותר. נודיע {noticeDays} יום מראש.` |
-| `join.faq.a_price` | `אתם. המחיר בעמוד הוא שלכם.` |
-| `join.faq.a_revenue` | `כרגע לא מרוויחים. בהמשך ההכנסה תגיע ממנוי ומעמלה קטנה על הזמנות שהגיעו דרך האתר, ורק מבית עסק שכבר רואה תוצאות. לא ממכירת מקום בראש הרשימה, לא מפרסומות ולא ממכירת מידע.` |
-| `about_business.faq.cost.a` | `החנות שלכם חינם. עמלה תחול רק על הזמנות בתשלום דרך מהמקור, ורק על מה שמעבר ל-{threshold} ₪ בחודש. לפני שמתחילים לגבות נודיע לכם {noticeDays} יום מראש, בכתב. כל הסכומים נמצאים בעמוד המחירון.` |
+| `about_business.faq.cost.a` | `החנות שלכם חינם. עמלה תחול רק על הזמנות והרשמות בתשלום דרך מהמקור, ורק על מה שמעבר ל-{threshold} ₪ בחודש. לפני שמתחילים לגבות נודיע לכם {noticeDays} יום מראש, בכתב. כל הסכומים נמצאים בעמוד המחירון.` |
 | `about_business.faq.revenue_model.a` | `כרגע לא מרוויחה. אנחנו בונות את מהמקור כי אוכל מקומי צריך בית. בהמשך ההכנסה תגיע מעמלה על הזמנות והרשמות בתשלום שהתקבלו דרך מהמקור, וממנוי למי שיבחר בו. כרגע אין קידום בתשלום. אם יהיה, נכתוב «ממומן» ליד מי ששילם.` |
 | `terms_business.sections.pricing.free` | `ההצטרפות לאתר ועמוד בית העסק ניתנים בחינם. המחירים של הכלים בתשלום מפורסמים ב<pricinglink>עמוד המחירון</pricinglink>.` |
 | `terms_business.sections.pricing.launch` | `בתקופת ההשקה לא נגבה תשלום מבתי העסק. חיוב של בית עסק יתחיל רק לאחר הודעה בכתב, {noticeDays} יום מראש, ורק אם בית העסק אישר את תנאי התשלום. העמוד יישאר באתר בחינם כל עוד בית העסק עומד בתנאי השימוש, גם אם לא יאשר את תנאי התשלום או יפסיק לקבל הזמנות בתשלום דרך האתר.` |
@@ -1339,7 +1337,6 @@ Numbers are never written into the copy. They are ICU values (`{monthly}`, `{yea
 | `pricing.page.early_title` | `מי שמצטרף עכשיו` |
 | `pricing.page.early_body` | `לא צריך לבחור מסלול, רק לאשר את תנאי התשלום. על סל הפתעה העמלה היא {subBagFee} ₪. חודש שהעמלה בו נמוכה מ-{minCharge} ₪ לא נספר ב-{earlyMonths} החודשים. נודיע לכם {noticeDays} יום לפני שעמלת ה-{subPercent}% מסתיימת, ואז תבחרו איך להמשיך.` |
 | `pricing.page.early_body_no_rescue` | `לא צריך לבחור מסלול, רק לאשר את תנאי התשלום. חודש שהעמלה בו נמוכה מ-{minCharge} ₪ לא נספר ב-{earlyMonths} החודשים. נודיע לכם {noticeDays} יום לפני שעמלת ה-{subPercent}% מסתיימת, ואז תבחרו איך להמשיך.` |
-| `pricing.page.sub_note` | `או {yearly} ₪ לשנה. משלמים גם בחודש בלי הזמנות.` |
 | `pricing.page.dispute_title` | `אם נספרה הזמנה שלא התקיימה` |
 | `pricing.page.dispute_body` | `לפני כל חיוב נשלח סיכום של ההזמנות. יש {disputeDays} יום מקבלת הסיכום לכתוב לנו, ולא נחייב על ההזמנה עד שנבדוק.` |
 | `pricing.page.change_title` | `אם המחירון משתנה` |
@@ -1350,15 +1347,14 @@ Numbers are never written into the copy. They are ICU values (`{monthly}`, `{yea
 | `pricing.page.cancel_body` | `אפשר לבטל בכל רגע. מנוי חודשי נשאר פעיל עד סוף החודש ששולם. במנוי שנתי מוחזר החלק מדמי המנוי שמתאים לחודשים המלאים שנותרו.` |
 | `pricing.page.unpaid_title` | `אם חיוב לא שולם` |
 | `pricing.page.unpaid_body` | `נשלח תזכורת, ויהיו לכם {unpaidDays} יום לשלם. אם לא שילמתם, אי אפשר לפתוח הרשמה בתשלום או קבוצת רכישה חדשה, או לפרסם סל הפתעה חדש, עד התשלום. החנות והזמנות המוצרים ממשיכים.` |
-| `pricing.page.compare_body` | `אפליקציות משלוחים גובות עשרות אחוזים מכל הזמנה. כאן לא משלמים על פניות מלקוחות, והעמלה חלה רק על הזמנה שנרשמה בכלים של מהמקור.` |
 | `pricing.page.vat` | `אם חל מע״מ על המחירים, הוא כבר כלול בהם.` |
-| `pricing.page.sub_title` | `מנוי עמלה מופחתת` |
+| `pricing.page.sub_title` | `עם מנוי` |
 | `pricing.page.fee_note` | `למשל: על הזמנות ב-{monthAbove} ₪ בחודש משלמים {monthAboveFee} ₪, כי על {threshold} ₪ הראשונים אין עמלה.` |
-| `pricing.page.results_lead` | `בסוף כל חודש סוכמים את ההזמנות בתשלום שקיבלתם דרך מהמקור. על {threshold} ₪ הראשונים אין עמלה. על מה שמעבר לזה יש עמלה, לפי המסלול שתבחרו. הזמנות בוואטסאפ, בטלפון או באתר אחר שלכם לא נספרות.` |
-| `pricing.page.step2_body` | `רק על הזמנות בתשלום דרך מהמקור, ורק על מה שמעבר ל-{threshold} ₪ בחודש. בלי דמי מנוי. למשל: על הזמנות ב-{monthAbove} ₪ משלמים {monthAboveSubFee} ₪.` |
+| `pricing.page.results_lead` | `העמלה רק על הזמנות בתשלום דרך מהמקור. הזמנות בוואטסאפ, בטלפון או באתר אחר שלכם לא נספרות.` |
+| `pricing.page.step2_body` | `בלי דמי מנוי. העמלה רק על מה שמעבר ל-{threshold} ₪ בחודש.` |
 | `pricing.page.notice_body` | `נודיע {noticeDays} יום מראש, בכתב, ולא נחייב אתכם לפני שתאשרו את תנאי התשלום. אם לא תאשרו, החנות נשארת בחינם, ורק הזמנות חדשות בתשלום דרך מהמקור נעצרות עד שתאשרו.` |
-| `pricing.page.counted_body` | `נספרים: הרשמה בתשלום שלא בוטלה, הזמנה בקבוצת רכישה שהושלמה, הזמנת מוצרים שנמסרה וסל הפתעה שנאסף. לא נספרים: ביטול, מוצרים או סל שהלקוח לא בא לקחת, הרשמה בחינם, ופנייה בוואטסאפ, בטלפון או במייל. לקוח שנרשם בתשלום ולא הגיע: ההרשמה נספרת, אלא אם תכתבו לנו שהיא לא התקיימה, אחרי שתקבלו את סיכום ההזמנות.` |
-| `about_business.faq.difference.a` | `שם העסק הוא עוד שורה בפיד או ברשימת תוצאות. כאן כל עסק מקבל עמוד משלו עם הסיפור, התמונות והאנשים שמאחוריו — כמו כתבה על העסק, לא כמו מודעה. בלי אלגוריתם שמחליט מי יראה את העסק. ומאחורי האתר עומדת אני, ספיר — קוראת כל מייל אישית ועונה. ואם תרצו לרדת מהאתר, מסירות את העסק בלי שאלות.` |
+| `pricing.page.counted_body` | `לא נספרים: ביטול, מוצרים או סל שהלקוח לא בא לקחת, הרשמה בחינם, ופנייה בוואטסאפ, בטלפון או במייל. לקוח שנרשם בתשלום ולא הגיע: ההרשמה נספרת, אלא אם תכתבו לנו שהיא לא התקיימה, אחרי שתקבלו את סיכום ההזמנות.` |
+| `about_business.faq.difference.a` | `באינסטגרם ובאפליקציות משלוחים אתם עוד שורה בפיד או ברשימה. כאן כל עסק מקבל חנות אונליין משלו, עם הסיפור, התמונות והאנשים שמאחוריו, ובלי אלגוריתם שמחליט מי יראה אותו. מאחורי מהמקור עומדת ספיר, שקוראת כל מייל אישית ועונה. ואם תרצו לעזוב, נסיר את העסק בלי שאלות.` |
 | `about_why_local.fairness_body` | `בלי מתווכים: הכסף עובר ישירות למי שגידל, אפה, בישל או יצר.` |
 | `about_why_local.start_body` | `בשביל זה מהמקור קיים: מקום אחד שמרכז בתי עסק מקומיים — כל אחד נבחר ואושר ידנית, לכל אחד עמוד עם הסיפור שלו, והקשר איתו ישיר, בלי מתווכים.` |
 | `about_why_local.changes_3` | `המחיר שמופיע הוא של בית העסק, והתשלום עובר ישירות אליו.` |
@@ -1390,7 +1386,7 @@ One line under the rescue reserve button and the on-site sign-up button. The gro
 | `join.benefits.direct_title` | `פונים אליכם ישירות` |
 | `join.benefits.direct_text` | `כפתור בחנות שלכם פותח שיחה איתכם, בוואטסאפ, בטלפון או בערוץ שבחרתם. הלקוחות נשארים שלכם, והתשלום ישירות אליכם.` |
 | `join.benefits.one_place_title` | `הכול במקום אחד` |
-| `join.benefits.one_place_text` | `הזמנות, משלוחים וביקורות מנוהלים מלוח בקרה אחד. בתקופת ההשקה הכול חינם.` |
+| `join.benefits.one_place_text` | `הזמנות המוצרים שמגיעות דרך מהמקור ברשימה אחת: מה הוזמן, לאיזה יום ובכמה. הזמנות שקיבלתם בטלפון או בוואטסאפ אפשר להוסיף בעצמכם. גם אזורי המשלוח והביקורות באותו לוח בקרה. בתקופת ההשקה הכול חינם.` |
 | `seo.join_tools.title` / `.og_title` | `כל הכלים לבתי עסק` |
 | `seo.join_tools.description` | `כל מה שבית עסק מקבל במהמקור: אתר משלו, מפה, הזמנות, משלוחים, ביקורות וסטטיסטיקה. בתקופת ההשקה הכול חינם, ואם אין זמן, נכין לכם את האתר.` |
 | `seo.join_tools.og_description` | `מה בית עסק מקבל במהמקור, כלי אחר כלי.` |
@@ -1407,3 +1403,7 @@ Reused as-is: `join.features.eyebrow` / `.heading` (now on both pages), `pricing
 | `mcp_docs.install.note` | `העורך נפתח עם הכתובת של השרת, ומבקש לאשר לפני שהוא מוסיף אותו.` |
 | `mcp_docs.install.open` | `פתיחה ב-{name}` (one button per assistant in `lib/ai-assistants.json` that has a connectors screen: today Claude, ChatGPT) |
 | `mcp_docs.install.chat_note` | `הכתובת מועתקת. במסך שנפתח לוחצים הוספה ומדביקים אותה.` |
+
+## Section — «כתבו לנו»: one wording for reaching us (MEH-4821, approved by Sapir 01/01/2027)
+
+Everywhere on the site that asks people to reach us says `כתבו לנו` (English: `Contact us`). In the owner dashboard it opens the contact window; on every other page it goes to /contact. The text lives in `nav.footer.contact`, the link in `frontend/components/ContactUsLink.jsx`, and `ContactUsWording.test.js` fails on another wording. Not touched: a text about reaching a business, and the legal pages.

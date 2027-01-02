@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 
 // MEH-1146 chunk B — editorial delivery: per-city rows (city · min order · day,
 // fix 4) + an optional self-pickup line (fix 6). MEH-1466: the tertiary WhatsApp
@@ -10,6 +10,7 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key, vars) => {
     // MEH-1233 B3: the delivery day is now labeled ("משלוח ביום {day}").
     if (key === "delivery_day_label") return `משלוח ביום ${vars?.day ?? ""}`;
+    if (key === "navigate_to") return `navigate_to ${vars?.place ?? ""}`;
     // MEH-1305 A: dispatch-day pivot copy.
     if (key === "dispatch_days") return `המשלוחים יוצאים בימי ${vars?.day ?? ""}`;
     if (key === "delivery_day_group") return `ימי ${vars?.day ?? ""}`;
@@ -47,6 +48,8 @@ vi.mock("next-intl", () => ({
       "pickup": "איסוף עצמי",
       "show_less": "הצג פחות",
       // MEH-1512: map.mini keys reused by the pickup-row Waze nav link.
+      "navigate": "ניווט",
+      "navigate_to": "ניווט אל {place}",
       "open_in_waze": "Waze",
       "open_in_waze_aria": "פתיחה ב-Waze",
       // MEH-1646: pickup free tag + weekday label used by the cutoff line
@@ -84,6 +87,7 @@ vi.mock("@phosphor-icons/react", () => {
     NavigationArrow: Stub,
     Phone: Stub,
     ChatCircle: Stub,
+    X: Stub,
   };
 });
 
@@ -252,6 +256,17 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
 
   // ── MEH-1512: pickup / market_stand rows from producer.locations[] ──────────
 
+  it("several points in one town: the town is not said again beside each", () => {
+    const at = (label, city) => ({ kind: "pickup", label, city });
+    const draw = (locations) => render(<DeliveryBlock part="pickup" producer={{ ...producer, locations }} />);
+    const { unmount } = draw([at("שוק", "חיפה"), at("גן", "חיפה")]);
+    expect(screen.getByText("שוק")).toBeInTheDocument();
+    expect(screen.queryByTestId("pickup-city")).toBeNull();
+    unmount();
+    draw([at("שוק", "חיפה"), at("גן", "עכו")]);
+    expect(screen.getAllByTestId("pickup-city")).toHaveLength(2);
+  });
+
   it("MEH-1512: renders a row per pickup location — label, city subline, hours, Waze nav", () => {
     render(
       <DeliveryBlock
@@ -279,12 +294,13 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
     expect(hoursRow.querySelector('[dir="ltr"]').textContent).toBe("8-13");
     expect(screen.queryByText("הסניף הראשי")).not.toBeInTheDocument(); // branch out of scope
     // Outbound Waze nav link built from lat/lng (no second in-page map).
-    const nav = screen.getAllByRole("link", { name: "פתיחה ב-Waze" });
+    const nav = screen.getAllByTestId("pickup-nav");
     expect(nav).toHaveLength(2);
-    expect(nav[0]).toHaveAttribute("href", expect.stringContaining("waze.com/ul?ll="));
+    fireEvent.click(nav[0]);
+    expect(screen.getByRole("link", { name: "פתיחה ב-Waze" })).toHaveAttribute("href", expect.stringContaining("waze.com/ul?ll="));
   });
 
-  it("MEH-4423: an «משוער» pickup point gets no Waze / Google link — its pin is an area, not a door", () => {
+  it("MEH-4423: an «משוער» pickup point gets no «ניווט» — its pin is an area, not a door", () => {
     render(
       <DeliveryBlock
         nationwide={false}
@@ -300,10 +316,11 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
       />,
     );
     expect(screen.getByText("איסוף מהבית")).toBeInTheDocument();
-    // Exactly one Waze link: the exact stall's. The approximate home has none.
-    const nav = screen.getAllByRole("link", { name: "פתיחה ב-Waze" });
+    // Exactly one button: the exact stall's. The approximate home has none.
+    const nav = screen.getAllByTestId("pickup-nav");
     expect(nav).toHaveLength(1);
-    expect(nav[0]).toHaveAttribute("href", expect.stringContaining("32.8,35"));
+    fireEvent.click(nav[0]);
+    expect(screen.getByRole("link", { name: "פתיחה ב-Waze" })).toHaveAttribute("href", expect.stringContaining("32.8,35"));
   });
 
   // MEH-2477: the per-location phone the owner types in LocationsEditor is
@@ -486,7 +503,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
 
   // MEH-1646 (b): «חינם» is said once, in the row's own line
   // (BusinessInfo.test.jsx), not on every point.
-  it("MEH-2592 C: each stop with coordinates gets Waze and Google Maps", () => {
+  it("MEH-2592 C: each stop with coordinates gets «ניווט», named for its place", () => {
     render(
       <DeliveryBlock
         part="pickup"
@@ -502,10 +519,13 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
       />,
     );
     expect(screen.queryByText("חינם")).not.toBeInTheDocument();
-    expect(screen.getAllByTestId("pickup-nav-waze")).toHaveLength(2);
-    const google = screen.getAllByTestId("pickup-nav-google");
-    expect(google).toHaveLength(2);
-    expect(google[0].getAttribute("href")).toContain("google.com/maps/dir/?api=1&destination=");
+    const nav = screen.getAllByTestId("pickup-nav");
+    expect(nav.map((button) => button.textContent)).toEqual(["ניווט", "ניווט"]);
+    expect(new Set(nav.map((button) => button.getAttribute("aria-label"))).size).toBe(2);
+    fireEvent.click(nav[0]);
+    const [waze, google] = within(screen.getByTestId("pickup-nav-links")).getAllByRole("link");
+    expect(waze.getAttribute("href")).toContain("waze.com/ul?ll=");
+    expect(google.getAttribute("href")).toContain("google.com/maps/dir/?api=1&destination=");
   });
 
   // ---------- MEH-1577: structured delivery cost ----------

@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { Truck, Phone, Clock } from "@phosphor-icons/react";
-import { WazeGlyph, GoogleMapsGlyph } from "@/components/NavAppGlyphs";
+import NavigateButton from "@/components/NavigateButton";
 import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/utils";
 import { pointNameParts } from "@/lib/pickup-point-name";
@@ -22,27 +22,22 @@ import AreaTermsRow, { LIST_ROWS } from "@/components/AreaTermsRow"; // MEH-3511
 import { cutoffOfRow, daysOfRow, sharedCutoff, upcomingOfRows } from "@/lib/next-delivery";
 import { isDeliveryCheckerOnPage } from "@/lib/delivery-coverage";
 import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppUpdatesPill";
-import HoursText from "@/components/HoursText";
 import PickupGroupLink from "@/components/PickupGroupLink"; // MEH-4195
 import { coordsNavLinks } from "@/lib/nav-links";
 import DeliveryAskTown from "@/components/DeliveryAskTown";
 import ShowMore from "@/components/ui/ShowMore";
+import { AMOUNT_SENTINEL, splitAroundAmount } from "@/lib/amount-sentinel";
 import { foldLimit } from "@/lib/fold-limit"; // MEH-4467: a fold never hides one row
 import FactLine from "@/components/ui/FactLine";
 import ExternalLink from "@/components/ui/ExternalLink";
 import { collator } from "@/lib/intl-cache";
 import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
-import { pickupPointsOf } from "@/lib/producer-points";
+import { pickupPointsOf, sharedTownOf } from "@/lib/producer-points";
+import { DAY_KEYS } from "@/lib/weekday-keys";
 
 // MEH-4467: every row list in the block (areas and pickup) is plain rows with a
 // line between them (AreaTermsRow's LIST_ROWS), no frame.
 // MEH-2592 C: the 44px logo circles (Waze, Google Maps) on each pickup stop.
-const NAV_CIRCLE =
-  "inline-flex items-center justify-center w-11 h-11 rounded-full border border-border bg-surface transition hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary";
-
-// Index-aligned with lib/order-window-status.js ORDER_DAY_KEYS — resolves a cutoff
-// dayIndex to the opening_hours.weekdays.* label ("יום רביעי" / "Wednesday").
-const WEEKDAY_SHORT_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
 /**
  * MEH-213 / MEH-1146 chunk B: editorial delivery section shown on
@@ -333,15 +328,13 @@ function CompactCities({ areas, t }) {
 // producer's locations[] — label (falls back to city) · city · opening_hours ·
 // phone as tel: (MEH-2477) · an outbound Waze nav link built from lat/lng (lib/nav-links.js coordsNavLinks; no
 // second in-page map — NN/g scroll-trap). Street address stays off (MEH-829).
-function PickupRow({ loc, t, tMap, producer = null }) {
+function PickupRow({ loc, t, producer = null, townSaid = false }) {
   // MEH-2592 C: Google Maps beside Waze. MEH-2994: both from lib/nav-links.js,
   // the builder MiniMap uses — null when the point is missing.
   // MEH-4423: an «משוער» point's pin is a ~1 km area, not a door — no
   // turn-by-turn link to it (MapPickupPointPanel.jsx does the same).
   const nav = (loc.precision ?? "exact") === "exact" ? coordsNavLinks(loc.lat, loc.lng) : null;
   const cityLabel = useCityLabel();
-  const wazeUrl = nav?.waze ?? null;
-  const gmapsUrl = nav?.google ?? null;
   // MEH-4467: what PickupSchedule and the city line say is left out of the name.
   const { name, city } = pointNameParts(loc, { days: loc.pickup_days });
   const phone = (loc.phone || "").trim();
@@ -354,7 +347,7 @@ function PickupRow({ loc, t, tMap, producer = null }) {
             names the city («באר שבע · איסוף בתיאום מראש · באר שבע»). */}
         <p className="font-medium text-text">
           {cityLabel(name)}
-          {city && (
+          {city && !townSaid && (
             <span className="font-normal text-fg-muted" data-testid="pickup-city">
               {" · "}
               {cityLabel(city)}
@@ -366,7 +359,6 @@ function PickupRow({ loc, t, tMap, producer = null }) {
         <PickupSchedule
           loc={loc}
           producer={producer}
-          hours={loc.opening_hours ? <HoursText text={loc.opening_hours} /> : null}
           hoursText={loc.opening_hours || ""}
         />
         {/* MEH-2477: the stand's own number (LocationsEditor), tap-to-call —
@@ -388,35 +380,7 @@ function PickupRow({ loc, t, tMap, producer = null }) {
             Israeli), beside its phone. */}
         <PickupGroupLink href={loc.pickup_group_url} producerId={producer?.id} />
       </div>
-      <div className="flex-shrink-0 flex items-center gap-2">
-        {/* MEH-2592 C: two 44px logo circles, Waze and Google Maps. Both
-            fit on one 375px row beside the stop's name; the logos name the
-            apps, and the aria-labels carry the full "open in …" purpose. */}
-        {wazeUrl && (
-          <ExternalLink
-            href={wazeUrl}
-            newTab
-            aria-label={tMap("open_in_waze_aria")}
-            title={tMap("open_in_waze")}
-            data-testid="pickup-nav-waze"
-            className={NAV_CIRCLE}
-          >
-            <WazeGlyph />
-          </ExternalLink>
-        )}
-        {gmapsUrl && (
-          <ExternalLink
-            href={gmapsUrl}
-            newTab
-            aria-label={tMap("open_in_google_aria")}
-            title={tMap("open_in_google")}
-            data-testid="pickup-nav-google"
-            className={NAV_CIRCLE}
-          >
-            <GoogleMapsGlyph />
-          </ExternalLink>
-        )}
-      </div>
+      <NavigateButton links={nav} testId="pickup-nav" place={cityLabel(name)} className="shrink-0" />
     </li>
   );
 }
@@ -433,7 +397,7 @@ function PickupRow({ loc, t, tMap, producer = null }) {
 // Only the number changes — the component below is untouched.
 const PICKUP_PREVIEW_LIMIT = 3;
 
-function PickupRows({ locations, t, tMap, producer = null }) {
+function PickupRows({ locations, t, producer = null }) {
   const [expanded, setExpanded] = useState(false);
   const compare = collator("he").compare;
   const sorted = [...locations].sort(
@@ -443,11 +407,12 @@ function PickupRows({ locations, t, tMap, producer = null }) {
   const overLimit = sorted.length > limit;
   const visible = expanded || !overLimit ? sorted : sorted.slice(0, limit);
   const hiddenCount = sorted.length - limit;
+  const townSaid = sharedTownOf(locations) !== null; // in the row's line, above the list
   return (
     <div>
       <ul className={LIST_ROWS}>
         {visible.map((loc, i) => (
-          <PickupRow key={`${loc.city ?? ""}-${loc.label ?? ""}-${i}`} loc={loc} t={t} tMap={tMap} producer={producer} />
+          <PickupRow key={`${loc.city ?? ""}-${loc.label ?? ""}-${i}`} loc={loc} t={t} producer={producer} townSaid={townSaid} />
         ))}
       </ul>
       {overLimit && (
@@ -491,17 +456,6 @@ function PickupRows({ locations, t, tMap, producer = null }) {
 // Playwright assertion written against the rendered copy. A span leaves the text
 // clean. The sentinel split is what lets a translated string carry an element in
 // the middle without next-intl rich-text plumbing for a two-word line.
-// Written as the ESCAPE "\u0000", never a literal NUL byte in the source: a
-// raw NUL makes grep classify this file as binary, so the repo's documented
-// navigation recipe (code-execution.md §15, `grep -rE "// MEH-[0-9]+:"`)
-// prints "binary file matches" instead of this file's sentinel anchors and
-// silently drops it from every such sweep. Same runtime value, ASCII source.
-const AMOUNT_SENTINEL = "\u0000";
-
-function splitAroundAmount(text) {
-  const [before, after = ""] = text.split(AMOUNT_SENTINEL);
-  return { before, after };
-}
 
 // MEH-1772 chunk 3: `from` switches the fee half to "משלוח מ-{amount}" — used
 // when per-area fees VARY, where a single number would misstate the cost for
@@ -545,7 +499,6 @@ export default function DeliveryBlock({
   producer = null,
 }) {
   const t = useTranslations("group_buys.delivery");
-  const tMap = useTranslations("map.mini");
   // MEH-1646 (a): weekday labels for the cutoff day ("יום רביעי").
   const tWeekdays = useTranslations("opening_hours.weekdays");
   const locale = useNamesLocale();
@@ -565,7 +518,7 @@ export default function DeliveryBlock({
   // MEH-1646 (a): non-null ONLY when order_window has exactly one open day —
   // the one unambiguous "מקבלים הזמנות עד" case. Clock-free → SSR-safe.
   const cutoff = getSingleOrderCutoff(producer?.order_window);
-  const cutoffDayLabel = cutoff ? tWeekdays(WEEKDAY_SHORT_KEYS[cutoff.dayIndex]) : null;
+  const cutoffDayLabel = cutoff ? tWeekdays(DAY_KEYS[cutoff.dayIndex]) : null;
   // MEH-1772 chunk 3: per-area fee override with producer-level fallback.
   //
   // The API serializes delivery_fee per area WITHOUT coalescing it (schemas.py:
@@ -734,7 +687,7 @@ export default function DeliveryBlock({
   // Sapir 23/12: pickup is its own row. A business that names no point has
   // no details to open: the row's one line says it.
   if (part === "pickup") {
-    return hasPickupRows ? <PickupRows locations={pickupLocations} t={t} tMap={tMap} producer={producer} /> : null;
+    return hasPickupRows ? <PickupRows locations={pickupLocations} t={t} producer={producer} /> : null;
   }
   return (
     <div data-testid="delivery-details" className="[&>*:last-child]:mb-0">

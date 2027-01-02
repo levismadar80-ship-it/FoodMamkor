@@ -157,3 +157,9 @@ def test_a_bot_counts_nothing(client, db):
     )
     assert resp.status_code == 204
     assert db.query(SearchQuery).count() == 0
+
+
+def test_the_next_pages_of_one_search_are_not_more_searches(client, db):
+    for offset in (0, 100, 200):
+        assert client.get("/producers", params={"q": "קומבוצה", "limit": 100, "offset": offset}).status_code == 200
+    assert db.query(SearchQuery).filter(SearchQuery.query == "קומבוצה").count() == 1

@@ -26,16 +26,16 @@
  * History:  MEH-3447 (creation); MEH-3898 (course meetings).
  */
 
+import { AddButton } from "@/components/ui/ActionButton";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { X, Plus } from "@phosphor-icons/react";
+import { X } from "@phosphor-icons/react";
 import DateField from "@/components/ui/DateField";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
 import SHARED from "@/lib/server-constants.json";
 
@@ -70,6 +70,7 @@ const KEYS = {
  */
 export default function ExperienceSessionsField({ sessions, onChange, invalid = false, kind = "sessions", error }) {
   const t = useTranslations("experiences.new");
+  const tBack = useTranslations("common");
   const keys = KEYS[kind];
   const course = kind === "course";
   // The approved «בחרו מועד.» (MEH-3264 copy table) — one owner for the line.
@@ -155,16 +156,14 @@ export default function ExperienceSessionsField({ sessions, onChange, invalid = 
           {t(keys.max)}
         </p>
       ) : (
-        <Pressable
-          type="button"
+        <AddButton
+          size="small"
           id={course && firstHalf < 0 ? incompleteId : undefined}
           onClick={() => onChange([...sessions, course ? { date: "", time: "" } : { date: "", time: "", participants_count: 0 }])}
-          className="min-h-touch inline-flex items-center gap-1 text-sm font-medium text-primary focus-ring rounded"
           data-testid="experience-session-add"
         >
-          <Plus size={16} aria-hidden="true" />
           {t(keys.add)}
-        </Pressable>
+        </AddButton>
       )}
       {asking !== null && (
         <Dialog onClose={() => setAsking(null)} labelledBy="session-remove-title" size="sm" className="space-y-4">
@@ -183,7 +182,7 @@ export default function ExperienceSessionsField({ sessions, onChange, invalid = 
               {t("sessions_remove")}
             </Button>
             <Button variant="outlined" onClick={() => setAsking(null)} data-autofocus>
-              {t("cancel")}
+              {tBack("back")}
             </Button>
           </ActionRow>
         </Dialog>

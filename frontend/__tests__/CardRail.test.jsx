@@ -12,22 +12,19 @@ describe("CardRail", () => {
     expect(screen.queryAllByText(/^card/).map((card) => card.textContent)).toEqual(Array.from({ length: n }, (_, i) => `card ${i}`));
   });
 
-  it("three cards fill the row, a fourth makes them narrower so the next one shows", () => {
-    const { rerender } = render(<CardRail>{cards(3)}</CardRail>);
-    const three = screen.getByRole("list").className;
-    rerender(<CardRail>{cards(4)}</CardRail>);
-    const four = screen.getByRole("list").className;
-    expect(three).toContain("/3)]");
-    expect(four).toContain("/3.3)]");
+  it("a card is as wide alone as among many, and is never stretched", () => {
+    const widths = [1, 2, 3, 4, 6].map((n) => {
+      const { unmount } = render(<CardRail>{cards(n)}</CardRail>);
+      const found = screen.getByRole("list").className.split(" ").filter((name) => name.includes("auto-cols-"));
+      unmount();
+      return found.join(" ");
+    });
+    expect(new Set(widths)).toEqual(new Set(["auto-cols-[74%] sm:auto-cols-[min(18.375rem,100%)]"]));
   });
 
-  it("fill lets one card take the row and two share it; three keep a third", () => {
-    const { rerender } = render(<CardRail fill>{cards(1)}</CardRail>);
-    expect(screen.getByRole("list").className).toContain("md:auto-cols-[100%]");
-    rerender(<CardRail fill>{cards(2)}</CardRail>);
-    expect(screen.getByRole("list").className).toContain("/2)]");
-    rerender(<CardRail fill>{cards(3)}</CardRail>);
-    expect(screen.getByRole("list").className).toContain("/3)]");
+  it("the small size changes the phone only", () => {
+    render(<CardRail size="small">{cards(2)}</CardRail>);
+    expect(screen.getByRole("list").className.split(" ").filter((name) => name.includes("auto-cols-"))).toEqual(["auto-cols-[43%]", "sm:auto-cols-[min(18.375rem,100%)]"]);
   });
 
   describe("with a mouse", () => {

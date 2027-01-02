@@ -277,11 +277,30 @@ def pytest_sessionfinish(session, exitstatus):
     _drop_worker_database(_BASE_DATABASE_URL, _XDIST_WORKER)
 
 
+def _require_hebrew_letters(db_engine) -> None:
+    """Stop at once on a database that does not know Hebrew letters (MEH-4467).
+
+    With the «C» character type Postgres takes no Hebrew character for a
+    letter, pg_trgm finds no part of a Hebrew word, and the spelling tests fail
+    as if the code were wrong. CI's image and production read Hebrew."""
+    with db_engine.connect() as conn:
+        knows = conn.execute(text("SELECT 'ב' ~ '[[:alpha:]]'")).scalar_one()
+    if not knows:
+        pytest.exit(
+            f"The test database «{db_engine.url.database}» does not know Hebrew "
+            "letters (its character type is «C»), so search tests would fail for "
+            "no fault of the code. Make it again: createdb --template=template0 "
+            "--locale=C.UTF-8 <name>",
+            returncode=4,
+        )
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _bootstrap_schema():
     """Build a clean schema once per test session."""
     # Here and not at import: a collect-only run may have no database at all.
     _skip_crash_safety(_BASE_DATABASE_URL)
+    _require_hebrew_letters(engine)
     # Drop everything (including admin_settings/static_pages) and recreate.
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)

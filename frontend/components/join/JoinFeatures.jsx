@@ -154,7 +154,7 @@ function GroupClip({ group, alt, labels, paused, setPaused }) {
         data-testid="join-clip"
         data-group={group}
         onPlaying={() => setPlaying(true)}
-        className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-150 ease-out motion-reduce:transition-none ${
+        className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-fast ease-quart motion-reduce:transition-none ${
           playing ? "opacity-100" : "opacity-0"
         }`}
         src={mediaOf(group).src}
@@ -232,12 +232,12 @@ function GroupCard({ group, selected, active, index, onSelect, copy, media }) {
           event.stopPropagation();
           onSelect(group, index);
         }}
-        className={`flex w-full items-center gap-3 px-3 py-3 text-start transition-colors duration-[220ms] ease-out motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
+        className={`flex w-full items-center gap-3 px-3 py-3 text-start transition-colors duration-fast ease-quart motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
           active ? "bg-state-selected text-background" : "bg-surface-card text-text"
         }`}
       >
         <span
-          className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors duration-[220ms] ease-out motion-reduce:transition-none ${
+          className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors duration-fast ease-quart motion-reduce:transition-none ${
             active ? "bg-background/[0.12] text-gold-on-dark" : "bg-green-50 text-primary"
           }`}
         >
@@ -280,7 +280,7 @@ function Panel({ group, features, t, tw, headingAs: Tag = "h3" }) {
               <p className="mt-1 text-sm leading-snug text-fg-muted">{t(`items.${feature.id}.tile_line`)}</p>
               {/* MEH-4316: a tile with its own explainer page (bags, group buys) links to it too. */}
               {feature.guide ? (
-                <Link href={feature.guide} data-testid="join-feature-guide" className="mt-2 inline-flex min-h-touch items-center text-sm font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm">
+                <Link href={feature.guide} data-testid="join-feature-guide" className="mt-2 inline-flex min-h-touch items-center text-sm font-medium text-action-primary text-link focus-ring rounded-sm">
                   {guideLabel(tg, feature.id)}
                 </Link>
               ) : null}
@@ -305,7 +305,7 @@ function Panel({ group, features, t, tw, headingAs: Tag = "h3" }) {
                     <span id={`join-item-${feature.id}`}>{t(`items.${feature.id}.label`)}</span>
                     {/* MEH-3981: a tool with its own explainer page links to it. */}
                     {feature.guide ? (
-                      <Link href={feature.guide} data-testid="join-feature-guide" className="ms-2 whitespace-nowrap text-sm font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm">
+                      <Link href={feature.guide} data-testid="join-feature-guide" className="ms-2 whitespace-nowrap text-sm font-medium text-action-primary text-link focus-ring rounded-sm">
                         {guideLabel(tg, feature.id)}
                       </Link>
                     ) : null}
@@ -561,7 +561,7 @@ export default function JoinFeatures({ headingAs = "h2", after = null } = {}) {
                   as a reload). None under reduced motion. */}
               <div
                 data-testid="join-panel-fade"
-                className={`transition-opacity duration-150 ease-out motion-reduce:transition-none motion-reduce:opacity-100 ${
+                className={`transition-opacity duration-fast ease-quart motion-reduce:transition-none motion-reduce:opacity-100 ${
                   entered ? "opacity-100" : "opacity-50"
                 }`}
               >

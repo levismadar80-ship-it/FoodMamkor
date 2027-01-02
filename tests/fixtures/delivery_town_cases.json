@@ -1,0 +1,320 @@
+{
+  "_comment": "Does a business deliver to a town, and for how much. Read by tests/test_meh4821_one_calculation.py (the order and the assistant) and frontend/__tests__/OneCalculationShared.test.js (the check on the business page).",
+  "cases": [
+    {
+      "name": "a town on the list",
+      "city": "חיפה",
+      "offers_delivery": true,
+      "nationwide": false,
+      "excluded": [],
+      "areas": [
+        {
+          "city": "חיפה",
+          "zone_name": null,
+          "delivery_fee": null,
+          "min_order": null
+        }
+      ],
+      "delivery_fee": 25,
+      "served": true,
+      "fee": 25
+    },
+    {
+      "name": "a town not on the list",
+      "city": "חיפה",
+      "offers_delivery": true,
+      "nationwide": false,
+      "excluded": [],
+      "areas": [
+        {
+          "city": "עכו",
+          "zone_name": null,
+          "delivery_fee": null,
+          "min_order": null
+        }
+      ],
+      "delivery_fee": 25,
+      "served": false,
+      "fee": null
+    },
+    {
+      "name": "an everyday name of a longer one",
+      "city": "תל אביב",
+      "offers_delivery": true,
+      "nationwide": false,
+      "excluded": [],
+      "areas": [
+        {
+          "city": "תל אביב-יפו",
+          "zone_name": null,
+          "delivery_fee": null,
+          "min_order": null
+        }
+      ],
+      "delivery_fee": 25,
+      "served": true,
+      "fee": 25
+    },
+    {
+      "name": "a dash or a space",
+      "city": "באר שבע",
+      "offers_delivery": true,
+      "nationwide": false,
+      "excluded": [],
+      "areas": [
+        {
+          "city": "באר-שבע",
+          "zone_name": null,
+          "delivery_fee": null,
+          "min_order": null
+        }
+      ],
+      "delivery_fee": 25,
+      "served": true,
+      "fee": 25
+    },
+    {
+      "name": "one yod or two",
+      "city": "קרית גת",
+      "offers_delivery": true,
+      "nationwide": false,
+      "excluded": [],
+      "areas": [
+        {
+          "city": "קריית גת",
+          "zone_name": null,
+          "delivery_fee": null,
+          "min_order": null
+        }
+      ],
+      "delivery_fee": 25,
+      "served": true,
+      "fee": 25
+    },
+    {
+      "name": "the town has its own fee",
+      "city": "חיפה",
+      "offers_delivery": true,
+      "nationwide": false,
+      "excluded": [],
+      "areas": [
+        {
+          "city": "חיפה",
+          "zone_name": null,
+          "delivery_fee": 40,
+          "min_order": null
+        }
+      ],
+      "delivery_fee": 25,
+      "served": true,
+      "fee": 40
+    },
+    {
+      "name": "the town is free",
+      "city": "חיפה",
+      "offers_delivery": true,
+      "nationwide": false,
+      "excluded": [],
+      "areas": [
+        {
+          "city": "חיפה",
+          "zone_name": null,
+          "delivery_fee": 0,
+          "min_order": null
+        }
+      ],
+      "delivery_fee": 25,
+      "served": true,
+      "fee": 0
+    },
+    {
+      "name": "the whole country",
+      "city": "חיפה",
+      "offers_delivery": true,
+      "nationwide": true,
+      "excluded": [],
+      "areas": [],
+      "delivery_fee": 25,
+      "served": true,
+      "fee": 25
+    },
+    {
+      "name": "the whole country but this town",
+      "city": "חיפה",
+      "offers_delivery": true,
+      "nationwide": true,
+      "excluded": [
+        "חיפה"
+      ],
+      "areas": [],
+      "delivery_fee": 25,
+      "served": false,
+      "fee": null
+    },
+    {
+      "name": "left out under another spelling",
+      "city": "באר שבע",
+      "offers_delivery": true,
+      "nationwide": true,
+      "excluded": [
+        "באר-שבע"
+      ],
+      "areas": [],
+      "delivery_fee": 25,
+      "served": false,
+      "fee": null
+    },
+    {
+      "name": "left out wins over a row",
+      "city": "חיפה",
+      "offers_delivery": true,
+      "nationwide": true,
+      "excluded": [
+        "חיפה"
+      ],
+      "areas": [
+        {
+          "city": "חיפה",
+          "zone_name": null,
+          "delivery_fee": 40,
+          "min_order": null
+        }
+      ],
+      "delivery_fee": 25,
+      "served": false,
+      "fee": null
+    },
+    {
+      "name": "the whole country, this town in a zone",
+      "city": "חיפה",
+      "offers_delivery": true,
+      "nationwide": true,
+      "excluded": [],
+      "areas": [
+        {
+          "city": "חיפה",
+          "zone_name": "צפון",
+          "delivery_fee": 35,
+          "min_order": null
+        }
+      ],
+      "delivery_fee": 25,
+      "served": true,
+      "fee": 35
+    },
+    {
+      "name": "the whole country, this town has a row with no zone",
+      "city": "חיפה",
+      "offers_delivery": true,
+      "nationwide": true,
+      "excluded": [],
+      "areas": [
+        {
+          "city": "חיפה",
+          "zone_name": null,
+          "delivery_fee": 35,
+          "min_order": null
+        }
+      ],
+      "delivery_fee": 25,
+      "served": true,
+      "fee": 35
+    },
+    {
+      "name": "a part of a town on the list",
+      "city": "יפו",
+      "offers_delivery": true,
+      "nationwide": false,
+      "excluded": [],
+      "areas": [
+        {
+          "city": "תל אביב-יפו",
+          "zone_name": null,
+          "delivery_fee": 30,
+          "min_order": null
+        }
+      ],
+      "delivery_fee": 25,
+      "served": true,
+      "fee": 30
+    },
+    {
+      "name": "a part of a town with a row of its own",
+      "city": "יפו",
+      "offers_delivery": true,
+      "nationwide": true,
+      "excluded": [
+        "תל אביב-יפו"
+      ],
+      "areas": [
+        {
+          "city": "יפו",
+          "zone_name": null,
+          "delivery_fee": 10,
+          "min_order": null
+        }
+      ],
+      "delivery_fee": 25,
+      "served": true,
+      "fee": 10
+    },
+    {
+      "name": "a part of a town that was left out, its row still there",
+      "city": "יפו",
+      "offers_delivery": true,
+      "nationwide": true,
+      "excluded": [
+        "תל אביב-יפו"
+      ],
+      "areas": [
+        {
+          "city": "תל אביב-יפו",
+          "zone_name": null,
+          "delivery_fee": 30,
+          "min_order": null
+        }
+      ],
+      "delivery_fee": 25,
+      "served": false,
+      "fee": null
+    },
+    {
+      "name": "a part left out of a town on the list",
+      "city": "יפו",
+      "offers_delivery": true,
+      "nationwide": true,
+      "excluded": [
+        "יפו"
+      ],
+      "areas": [
+        {
+          "city": "תל אביב-יפו",
+          "zone_name": null,
+          "delivery_fee": 30,
+          "min_order": null
+        }
+      ],
+      "delivery_fee": 25,
+      "served": false,
+      "fee": null
+    },
+    {
+      "name": "the whole town when only a part is on the list",
+      "city": "תל אביב",
+      "offers_delivery": true,
+      "nationwide": false,
+      "excluded": [],
+      "areas": [
+        {
+          "city": "יפו",
+          "zone_name": null,
+          "delivery_fee": 10,
+          "min_order": null
+        }
+      ],
+      "delivery_fee": 25,
+      "served": false,
+      "fee": null
+    }
+  ]
+}

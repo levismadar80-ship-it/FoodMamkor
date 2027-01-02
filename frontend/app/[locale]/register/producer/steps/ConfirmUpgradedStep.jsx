@@ -5,7 +5,7 @@
  * reads from the wizard arrives as a prop of the same name. State lives in
  * RegisterProducerClient.jsx — this file holds no hooks.
  */
-import { ShareNetwork } from "@phosphor-icons/react";
+import { ActionIcon } from "@/components/ui/ActionButton";
 import DoneMessage from "@/components/ui/DoneMessage";
 
 /** @param {Record<string, any>} props */
@@ -29,7 +29,7 @@ export default function ConfirmUpgradedStep({ isOrganizer, router, shareRegister
       secondary={{
         label: (
           <>
-            <ShareNetwork size={20} aria-hidden="true" />
+            <ActionIcon action="share" />
             {t("auth.register.producer.success.share_cta")}
           </>
         ),

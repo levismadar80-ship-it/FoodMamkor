@@ -21,6 +21,7 @@ import { EnvelopeSimple } from "@phosphor-icons/react";
 import { useUserApi } from "@/lib/use-api";
 import Link from "@/components/ui/Link";
 import Button from "@/components/ui/Button";
+import ContactUsLink, { useContactUs } from "@/components/ContactUsLink";
 
 /**
  * On /settings (every account, PR 3 of MEH-4259) the banner sits above the
@@ -31,7 +32,7 @@ import Button from "@/components/ui/Button";
 export default function EmailBouncedBanner({ onSupport, onSettings = false }) {
   const t = useTranslations("account.email_bounced");
   // REUSES: frontend/app/[locale]/order/[id]/OrderProblemHelp.jsx:37 — one «כתבו לנו» key site-wide
-  const tContact = useTranslations("errors.boundary");
+  const contact = useContactUs();
   // A failed read shows nothing: the banner is a hint, never a blocker.
   const { data: status } = useUserApi("/users/me/email-status");
 
@@ -58,12 +59,10 @@ export default function EmailBouncedBanner({ onSupport, onSettings = false }) {
             )
           ) : onSupport ? (
             <Button variant="outlined" size="sm" onClick={onSupport}>
-              {tContact("contact_link")}
+              {contact.label}
             </Button>
           ) : (
-            <Link href="/contact" className="text-sm font-semibold">
-              {tContact("contact_link")}
-            </Link>
+            <ContactUsLink className="text-sm font-semibold" />
           )}
         </div>
       </div>

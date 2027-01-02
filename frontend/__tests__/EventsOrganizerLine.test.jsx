@@ -57,15 +57,15 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
-vi.mock("@phosphor-icons/react", () => {
+vi.mock("@phosphor-icons/react", async (importOriginal) => {
   const Stub = () => null;
-  return Object.fromEntries(
+  return { ...(await importOriginal()), ...Object.fromEntries(
     [
       "ArrowCounterClockwise", "ArrowRight", "Basket", "CalendarBlank", "CalendarPlus",
       "CalendarX", "UsersThree", "ShoppingBagOpen", "Faders", "CookingPot", "ChefHat", "Ticket", "ForkKnife", "MapTrifold", "Path", "Plant",
       "Plus", "Rows", "Storefront", "CaretDown", "MapPin", "Package", "PersonSimpleWalk", "Truck",
     ].map((name) => [name, Stub]),
-  );
+  ) };
 });
 vi.mock("@/lib/api", () => ({
   default: {
@@ -232,7 +232,7 @@ describe("MEH-2468 — event cover image on the /events row", () => {
     window.history.replaceState(null, "", "/experiences");
     render(<EventsClient initialTab="experiences" />, { wrapper: FreshSwr });
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
-    expect(screen.getByText("נועה · חיפה · כל יום שישי")).toBeInTheDocument();
-    expect(screen.getByText("דנה · עכו")).toBeInTheDocument();
+    for (const fact of ["נועה", "חיפה", "כל יום שישי", "דנה", "עכו"]) expect(screen.getByText(fact)).toBeInTheDocument();
+    expect(screen.queryByText("כל יום ראשון")).toBeNull();
   });
 });

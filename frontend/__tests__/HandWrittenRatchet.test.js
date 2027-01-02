@@ -86,7 +86,8 @@ function scan() {
   const fields = {};
   const infoTooltipImporters = [];
   const tooltipRoles = [];
-  for (const { rel, src } of sources()) {
+  const all = sources();
+  for (const { rel, src } of all) {
     if (rel !== "components/ui/Input.jsx") {
       const n = rawTextFields(src);
       if (n) fields[rel] = n;
@@ -94,7 +95,7 @@ function scan() {
     if (/from\s+["'][^"']*\/InfoTooltip["']/.test(src)) infoTooltipImporters.push(rel);
     if (/role=["']tooltip["']/.test(src) && !TOOLTIP_OWNERS.has(rel)) tooltipRoles.push(rel);
   }
-  return { fields, infoTooltipImporters: infoTooltipImporters.sort(), tooltipRoles };
+  return { scanned: all.length, fields, infoTooltipImporters: infoTooltipImporters.sort(), tooltipRoles };
 }
 
 describe("hand-written copies of a shared component only shrink", () => {
@@ -114,7 +115,9 @@ describe("hand-written copies of a shared component only shrink", () => {
     expect(rawTextFields('<Input type="text" className="border" />')).toBe(0);
     // anchored to a real file: the shared owner holds two (md, and compact/inline).
     expect(rawTextFields(fs.readFileSync(path.join(ROOT, "components/ui/Input.jsx"), "utf8"))).toBe(2);
-    expect(Object.keys(now.fields).length).toBeGreaterThan(0);
+    // The last hand-written field moved to PasswordField (MEH-4821), so the
+    // count is zero: what proves the scan ran is the number of files it read.
+    expect(now.scanned).toBeGreaterThan(500);
   });
 
   it("no file has more raw text fields than its baseline — use components/ui/Input.jsx", () => {

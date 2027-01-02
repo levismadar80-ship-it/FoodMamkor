@@ -16,9 +16,10 @@ import api from "@/lib/api";
 import { reachedPercent } from "@/lib/order-cart";
 import { loadMenuForOwner } from "@/lib/product-orders";
 import { lineKey, variantsOf } from "@/lib/product-variants";
+import { ORDER_ACCEPTED_STATUSES } from "@/lib/server-lists";
 
 /** The statuses whose order can change (the server's EDITABLE_STATUSES). */
-const EDITABLE = new Set(["confirmed", "ready"]);
+const EDITABLE = new Set(ORDER_ACCEPTED_STATUSES);
 
 /** @typedef {{ key: string, productId: string, variantId: string | null, name: string, priceAgorot: number, estimate: boolean, qty: number }} AddedLine */
 /** @typedef {import("@/lib/manual-free-lines").FreeLine} FreeLine */

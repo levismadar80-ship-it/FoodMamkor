@@ -7,8 +7,7 @@
  * Does NOT: measure the text (the choice is made from its length, so the
  *           server HTML is final), or take the hidden part out of the page:
  *           search engines read all of it.
- * Related:  OwnerCard.jsx (nested), ShopOwnershipLine.jsx (last line, only on
- *           a page no account owns), ProducerSections.jsx (mount)
+ * Related:  OwnerCard.jsx (nested), ProducerSections.jsx (mount)
  * History:  MEH-4467 (creation, Sapir 23/12); MEH-2592 («מאחורי העסק» inside
  *           «אודות»), MEH-1306 (the anchor and the owner's pencil)
  */
@@ -20,7 +19,6 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import OwnerCard from "./OwnerCard";
-import ShopOwnershipLine from "./ShopOwnershipLine";
 
 const CLAMP_LINES = 3;
 // `max-w-read` holds a line to 75 characters: a text counted long here is
@@ -70,7 +68,6 @@ export default function AboutSection({ producer }) {
           label={open ? t("producer.detail.sections.products.show_less") : t("producer.detail.sections.about_more")}
         />
       )}
-      {producer.can_request_ownership === true && <ShopOwnershipLine producerId={producer.id} />}
     </FadeInSection>
   );
 }

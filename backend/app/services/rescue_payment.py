@@ -23,7 +23,11 @@ from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
 from app.models.models import User
-from app.models.rescue import RescueOffer, RescueOrder
+from app.models.rescue import (
+    RESCUE_ORDER_HELD_STATUSES,
+    RescueOffer,
+    RescueOrder,
+)
 from app.sentry import capture_background_exception
 from app.schemas.payment_link import prepay_link
 from app.services.rescue_writes import OfferLock, order_or_404, require_offer_owner
@@ -31,7 +35,7 @@ from app.utils.clock import utc_now
 
 # A cancelled or no-show reservation is over: there is nothing to mark, and a
 # paid cancelled one is a refund (the MEH-3895 email), not a payment.
-MARKABLE = ("reserved", "handed")
+MARKABLE = RESCUE_ORDER_HELD_STATUSES
 
 
 def set_paid(

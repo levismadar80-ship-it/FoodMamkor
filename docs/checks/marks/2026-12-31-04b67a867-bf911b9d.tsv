@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+state	התחברות עם Google או Apple למייל קיים	look	2	passed	2026-12-31	04b67a8671	project-files:audits/found-91-recheck-3112/README.md		שלוש ההודעות נראו במסך הכניסה ב-390 ואחת ב-1280, עם תשובת שרת מדומה

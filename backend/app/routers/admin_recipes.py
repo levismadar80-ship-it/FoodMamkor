@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.auth import require_admin
 from app.database import get_db
 from app.models import Producer, ProducerRecipe, User
-from app.routers.producer_recipes import _serialize
+from app.services.recipe_writes import _serialize
 from app.schemas.schemas import (
     ProducerRecipeModerationAction,
     ProducerRecipeOut,

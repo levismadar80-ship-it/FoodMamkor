@@ -21,6 +21,7 @@ import { ProducerClaimLinkSchema } from "@/lib/api-responses-admin";
 import { showToast } from "@/lib/toast";
 import { useTestBusinessIds } from "@/lib/use-test-business-ids";
 import Pressable from "@/components/ui/Pressable";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 const LOOK = "inline-flex items-center justify-center min-w-8 text-muted hover:text-primary text-xs";
 
@@ -71,7 +72,7 @@ export default function AdminViewLink({ producer }) {
 
   if (producer.status === "approved" && producer.slug) {
     return (
-      <Link href={byId ? `${producerPath({ id: producer.id })}?preview=1` : producerPath({ slug: producer.slug })} target="_blank" className={LOOK}>
+      <Link href={byId ? `${producerPath({ id: producer.id })}?preview=1` : producerPath({ slug: producer.slug })} target="_blank" aria-describedby={NEW_WINDOW_ID} className={LOOK}>
         {words}
       </Link>
     );

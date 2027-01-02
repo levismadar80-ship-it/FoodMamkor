@@ -37,6 +37,7 @@ from app.services import one_time_secret
 from app import config
 from app.models.models import PhoneOtpToken, Producer
 from app.routers import producer_me_review as producer_me
+from app.services import phone_code_send
 
 LOGGER_NAME = "app.routers.producer_me_review"
 LISTED = "0501234599"
@@ -68,13 +69,13 @@ def _arm(monkeypatch, numbers=LISTED, code=FIXED):
     # DB host (`_otp_test_mode_allowed`). A remote test database would make the
     # exploit test fail on its own assertion with no hint why — so the
     # environment mismatch is named here, before any request is made.
-    assert producer_me.engine.url.host in producer_me._LOCAL_DB_HOSTS, (
+    assert phone_code_send.engine.url.host in phone_code_send._LOCAL_DB_HOSTS, (
         "test DB must be local for the OTP test-number bypass to arm"
     )
     monkeypatch.setattr(config.settings, "otp_test_numbers", numbers)
     monkeypatch.setattr(config.settings, "otp_test_code", code)
     rec = _Recorder()
-    monkeypatch.setattr(producer_me, "_send_whatsapp_otp", rec)
+    monkeypatch.setattr(phone_code_send, "_send_whatsapp_otp", rec)
     return rec
 
 
@@ -153,10 +154,10 @@ def test_a_failed_send_does_not_use_up_the_day(client, db, monkeypatch):
     def down(*_a, **_k):
         raise HTTPException(status_code=503, detail="down")
 
-    monkeypatch.setattr(producer_me, "_send_whatsapp_otp", down)
+    monkeypatch.setattr(phone_code_send, "_send_whatsapp_otp", down)
     for _ in range(6):
         assert client.post(send, headers=auth_header(user)).status_code == 503
-    monkeypatch.setattr(producer_me, "_send_whatsapp_otp", rec)
+    monkeypatch.setattr(phone_code_send, "_send_whatsapp_otp", rec)
     assert client.post(send, headers=auth_header(user)).status_code == 200
 
 
@@ -209,7 +210,7 @@ def test_production_refuses_even_a_listed_number(client, db, monkeypatch, caplog
 
 
 def test_environment_gate_is_the_seed_script_shape():
-    allowed = producer_me._otp_test_mode_allowed
+    allowed = phone_code_send._otp_test_mode_allowed
     # production refuses first, whatever the host or the Railway flag says
     assert allowed("localhost", "staging", "production") is False
     assert allowed("localhost", "", "production") is False

@@ -1,13 +1,14 @@
 /**
  * MEH-3022 — when the per-business product cap answers 409, the owner sees the
- * server's Hebrew sentence, not the generic "save failed". Any other failure
- * keeps the generic copy.
+ * server's Hebrew sentence, not the generic "save failed". A server error says
+ * that it is not clear whether the product was saved.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
+import { defaultCodeResolver, registerApiErrorResolver } from "@/lib/errors";
 import ProductsSection from "@/components/ProductsSection";
 
 // MEH-4281: the reach line reads its own API under AuthProvider; its own test is AlertReachLine.test.jsx.
@@ -16,6 +17,8 @@ vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }));
 
+const errorWord = (key) => key.split(".").reduce((at, part) => at?.[part], he.error);
+const errorWords = Object.assign(errorWord, { has: (key) => Boolean(errorWord(key)) });
 const P = he.settings.products;
 const CAP = "אפשר להוסיף עד 100 מוצרים. כדי להוסיף מוצר חדש, צריך קודם למחוק אחד קיים.";
 
@@ -41,10 +44,12 @@ describe("product cap error", () => {
     expect(await screen.findByText(CAP)).toBeInTheDocument();
   });
 
-  it("500 keeps the generic save-failed copy", async () => {
+  it("500 says it is not clear whether the product was saved", async () => {
+    registerApiErrorResolver(defaultCodeResolver(errorWords));
     api.post.mockRejectedValue({ response: { status: 500, data: { detail: "boom" } } });
     await submitNewProduct();
-    expect(await screen.findByText(P.errors.save_failed)).toBeInTheDocument();
+    expect(await screen.findByText(he.error.mapper.create_unclear)).toBeInTheDocument();
+    registerApiErrorResolver();
     expect(screen.queryByText("boom")).toBeNull();
   });
 });

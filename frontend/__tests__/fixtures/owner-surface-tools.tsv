@@ -142,6 +142,7 @@ POST /producers/me/posts	posts
 DELETE /producers/me/posts/{post_id}	posts
 POST /producers/me/product-description/suggest	ai_writer
 GET /producers/me/product-groups	product_details
+PUT /producers/me/orders/prep/done	product_orders
 PUT /producers/me/product-groups	product_details
 PUT /producers/me/product-groups/assign	product_details
 POST /producers/me/product-groups/suggest	product_details
