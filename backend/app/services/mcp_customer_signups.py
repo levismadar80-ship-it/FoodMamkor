@@ -329,15 +329,16 @@ def _check_room(  # noqa: PLR0913 — what the site's sign-up would refuse
 
 
 def _booked(
-    status: str, url: str, *, again: bool, stands: int = 0, asked: int = 0
+    status: str, url: str, *, again: bool, stands: int = 0, asked: int | None = None
 ) -> dict[str, Any]:
     """`stands`: how many people her earlier sign-up is for; `asked`: how many
-    she says now. A second sign-up changes nothing, so a new number is said."""
+    she says now, None when the app gave no number. A second sign-up changes
+    nothing, so a new number is said."""
     before = "She was signed up already"
     if stands:
         before += f", party size {stands}"
     done = "nothing new was done"
-    if stands and asked != stands:
+    if stands and asked is not None and asked != stands:
         done += f", and the new number ({asked}) was not saved"
     what, mail = {
         "registered": (
@@ -377,7 +378,9 @@ def tool_sign_up_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     url = site_url(f"events/{event_id}")
     earlier, stands = _already_signed_up(db, Registration.event_id, event_id, form)
     if earlier == "registered":
-        return _booked(earlier, url, again=True, stands=stands, asked=form.party_size)
+        return _booked(
+            earlier, url, again=True, stands=stands, asked=arguments.get("party_size")
+        )
 
     def preview() -> dict[str, Any]:
         event = _event_for_signup(db, event_id)
@@ -400,7 +403,9 @@ def tool_sign_up_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 
     shown: dict[str, Any] = _guarded(db, preview)
     if earlier == "waitlisted" and shown.get("outcome") == "waitlisted":
-        return _booked(earlier, url, again=True, stands=stands, asked=form.party_size)
+        return _booked(
+            earlier, url, again=True, stands=stands, asked=arguments.get("party_size")
+        )
     if not _bool_arg(arguments, "confirm") or "confirm_token" not in shown:
         return shown
     return _confirm_signup(
@@ -446,17 +451,23 @@ def tool_sign_up_experience(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
     if found is not None and not sessions_svc.has_sessions(found):
         # The site's sign-up ignores a date here; the preview must too.
         form = form.model_copy(update={"session_date": None, "session_time": None})
-    if (
-        found is not None
-        and interest.takes_interest(found)
-        and interest._waiting_row(db, found, str(form.email)) is not None
-    ):
-        return _booked("interested", url, again=True)
+    if found is not None and interest.takes_interest(found):
+        waiting = interest._waiting_row(db, found, str(form.email))
+        if waiting is not None:
+            return _booked(
+                "interested",
+                url,
+                again=True,
+                stands=int(waiting.party_size or 0),
+                asked=arguments.get("party_size"),
+            )
     earlier, stands = _already_signed_up(
         db, Registration.experience_id, experience_id, form
     )
     if earlier == "registered":
-        return _booked(earlier, url, again=True, stands=stands, asked=form.party_size)
+        return _booked(
+            earlier, url, again=True, stands=stands, asked=arguments.get("party_size")
+        )
 
     def preview() -> dict[str, Any]:
         ex = _experience_for_signup(db, experience_id)
@@ -491,7 +502,9 @@ def tool_sign_up_experience(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
 
     shown: dict[str, Any] = _guarded(db, preview)
     if earlier == "waitlisted" and shown.get("outcome") == "waitlisted":
-        return _booked(earlier, url, again=True, stands=stands, asked=form.party_size)
+        return _booked(
+            earlier, url, again=True, stands=stands, asked=arguments.get("party_size")
+        )
     if not _bool_arg(arguments, "confirm") or "confirm_token" not in shown:
         return shown
     return _confirm_signup(
