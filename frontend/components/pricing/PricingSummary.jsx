@@ -9,6 +9,7 @@
  * Related:  lib/use-copied.js — the site's one «copied» state.
  */
 import ActionRow from "@/components/ui/ActionRow";
+import Box from "@/components/ui/Box";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import useCopied from "@/lib/use-copied";
@@ -48,7 +49,7 @@ export default function PricingSummary({ result, vat, onReset, t }) {
   const rounded = roundUpPrice(result.price);
   const rows = PART_KEYS.filter((k) => k === "profit" || result.parts[k] > 0);
   return (
-    <div className="mt-4 rounded-lg border border-border bg-surface p-3" data-testid="pricing-summary">
+    <Box tone="white" corner="card" className="mt-4 p-3" data-testid="pricing-summary">
       <p className="mb-2 font-semibold text-text">{t(result.byWeight ? "summary_title_kg" : result.perUnit === null ? "summary_title" : "summary_title_pack")}</p>
       <dl className="space-y-1 text-sm">
         {rows.map((k) => (
@@ -69,6 +70,6 @@ export default function PricingSummary({ result, vat, onReset, t }) {
         <Button type="button" size="sm" variant="secondary" onClick={onReset}>{t("reset")}</Button>
       </ActionRow>
       {failedKey === quote && <InlineMessage className="mt-2">{t("copy_failed")}</InlineMessage>}
-    </div>
+    </Box>
   );
 }

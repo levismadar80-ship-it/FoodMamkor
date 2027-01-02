@@ -20,6 +20,7 @@ import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -81,12 +82,12 @@ export default function OrderWeekShareCard({ business, refresh = 0, now }) {
       )}
       {text && (
         <>
-          <p
-            className="whitespace-pre-line [overflow-wrap:anywhere] rounded-md bg-background p-3 text-sm text-text"
+          <Box as="p" tone="cream" bare
+            className="whitespace-pre-line [overflow-wrap:anywhere] p-3 text-sm text-text"
             data-testid="week-share-text"
           >
             {text}
-          </p>
+          </Box>
           <ShareMessageActions text={text} testIdPrefix="week-share" />
         </>
       )}

@@ -18,6 +18,7 @@ import { useTranslations } from "next-intl";
 
 import ShareMessageActions from "@/components/ShareMessageActions";
 import ActionRow from "@/components/ui/ActionRow";
+import Box from "@/components/ui/Box";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -96,13 +97,13 @@ function LateResult({ before, order, onClose }) {
   const now = hoursText(handoverOf(order));
   const was = hoursText(firstHour(before));
   return (
-    <div ref={box} tabIndex={-1} className="w-full space-y-2 rounded-md border border-border p-3 text-sm focus-ring" data-testid="order-late-result">
+    <Box ref={box} tabIndex={-1} className="w-full space-y-2 p-3 text-sm focus-ring" data-testid="order-late-result">
       <p className="font-semibold">{t("new_hour", { now, was })}</p>
       {order.customer_phone && (
         <ShareMessageActions text={t("message", { name: replyName(order.customer_name), now, was })} phone={order.customer_phone} testIdPrefix="order-late-tell" />
       )}
       <Button type="button" variant="text" size="sm" className="-mx-2 -mb-2 !px-2" onClick={onClose} data-testid="order-late-result-close">{tDash("whats_new.card_close")}</Button>
-    </div>
+    </Box>
   );
 }
 

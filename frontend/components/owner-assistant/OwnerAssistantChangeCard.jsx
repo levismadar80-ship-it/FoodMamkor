@@ -21,6 +21,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import api from "@/lib/api";
 import Button from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ActionRow from "@/components/ui/ActionRow";
 import { changeRows } from "@/lib/assistant-change-rows";
@@ -117,7 +118,7 @@ export default function OwnerAssistantChangeCard({ change, onDone }) {
   const { rows, more } = changeRows(change.arguments, known);
 
   return (
-    <div className="rounded-md border border-border bg-surface p-3" data-testid="owner-assistant-change">
+    <Box tone="white" className="p-3" data-testid="owner-assistant-change">
       <p className="mb-2 text-sm font-semibold text-fg" data-testid="owner-assistant-change-kind">{kind}</p>
       {rows.length > 0 && (
         <ul className="mb-3 max-h-48 space-y-1 overflow-y-auto text-sm text-fg" data-testid="owner-assistant-change-values">
@@ -141,6 +142,6 @@ export default function OwnerAssistantChangeCard({ change, onDone }) {
         </Button>
       </ActionRow>
       {error && <InlineMessage size="xs" className="mt-2" data-testid="owner-assistant-change-error">{error}</InlineMessage>}
-    </div>
+    </Box>
   );
 }

@@ -28,6 +28,8 @@ import { useTranslations } from "next-intl";
 import { createContext, useContext } from "react";
 import { chipKeyFor } from "@/lib/edit-accordion-chips";
 import Pressable from "@/components/ui/Pressable";
+import StatePill from "@/components/ui/StatePill";
+import Box from "@/components/ui/Box";
 import Heading from "@/components/ui/Heading";
 
 // MEH-2460: whose gate the chips read — "producer" (default) or "organizer".
@@ -48,13 +50,13 @@ export const EditAccordionKindContext = createContext("producer");
 // in the RTL context ("+2", not "2+"). Numeric-only — no i18n key needed.
 function PreviewOverflowChip({ count }) {
   return (
-    <span
+    <StatePill tone="quiet"
       dir="ltr"
-      data-testid="preview-overflow"
-      className="inline-flex items-center px-1.5 py-0.5 rounded-full border border-border text-compact text-fg-muted shrink-0"
+      testId="preview-overflow"
+      className="shrink-0"
     >
       +{count}
-    </span>
+    </StatePill>
   );
 }
 
@@ -151,10 +153,10 @@ export default function EditAccordionCard({
   const optionalKey = recommended ? "chip_recommended" : "chip_optional";
   const chipKey = required ? baseKey : optionalKey;
   return (
-    <section
+    <Box as="section" tone="white" corner="card"
       id={anchorId}
       aria-labelledby={headerId}
-      className="bg-surface border border-border rounded-lg scroll-mt-24"
+      className="scroll-mt-24"
     >
       <Heading level={2} size={4} id={headerId}>
         <Pressable
@@ -216,6 +218,6 @@ export default function EditAccordionCard({
       <div id={bodyId} role="region" aria-labelledby={headerId} hidden={!open} className="px-5 pb-5">
         {children}
       </div>
-    </section>
+    </Box>
   );
 }

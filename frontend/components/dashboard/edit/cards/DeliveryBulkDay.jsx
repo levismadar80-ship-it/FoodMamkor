@@ -18,6 +18,7 @@ import { useCityLabel } from "@/lib/place-names-context";
 import { dayChoices } from "@/lib/order-delivery-terms";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import Button from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Select from "@/components/ui/Select";
@@ -60,7 +61,7 @@ export default function DeliveryBulkDay({ cities, hourDays = [], disabled = fals
   };
 
   return (
-    <fieldset className="mb-3 min-w-0 rounded-sm border border-border py-3 px-[min(0.75rem,4vw)]" data-testid="delivery-bulk-day">
+    <Box as="fieldset" corner="field" className="mb-3 min-w-0 py-3 px-[min(0.75rem,4vw)]" data-testid="delivery-bulk-day">
       <legend className="px-1 text-sm text-muted">{t("bulk_label")}</legend>
       <ul className="flex flex-wrap gap-x-4 gap-y-1 mb-2">
         {cities.map((c, i) => (
@@ -107,6 +108,6 @@ export default function DeliveryBulkDay({ cities, hourDays = [], disabled = fals
           {t("bulk_apply")}
         </Button>
       </div>
-    </fieldset>
+    </Box>
   );
 }

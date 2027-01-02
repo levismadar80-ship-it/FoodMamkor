@@ -18,6 +18,7 @@
  */
 
 import { RowAction } from "@/components/ui/ActionButton";
+import Box from "@/components/ui/Box";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import SHARED from "@/lib/server-constants.json";
 import { useTranslations } from "next-intl";
@@ -252,7 +253,7 @@ export default function MenuReviewRow({ row, onChange, onRemove }) {
   const problem = rowProblem(row);
   const action = row.action ?? "add";
   return (
-    <li data-testid="menu-row" data-action={action} className="border border-border rounded-md p-3 bg-surface-card space-y-2">
+    <Box as="li" tone="white" data-testid="menu-row" data-action={action} className="p-3 space-y-2">
       {action === "add"
         ? <MenuRowText row={row} set={set} onRemove={() => onRemove(row.key)} />
         : <p className="text-sm font-medium text-text">{row.name}</p>}
@@ -274,6 +275,6 @@ export default function MenuReviewRow({ row, onChange, onRemove }) {
           {t(problem)}
         </p>
       )}
-    </li>
+    </Box>
   );
 }

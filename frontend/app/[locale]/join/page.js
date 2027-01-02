@@ -14,6 +14,7 @@ import JoinCompare, { SHORT_ROWS } from "@/components/join/JoinCompare";
 import MoreDetails from "@/components/join/MoreDetails";
 import RecentBusinesses from "@/components/join/RecentBusinesses";
 import SectionHeading from "@/components/ui/SectionHeading";
+import IconCircle from "@/components/ui/IconCircle";
 import Heading from "@/components/ui/Heading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH } from "@/lib/pricing";
@@ -82,12 +83,12 @@ export async function generateMetadata({ params }) {
 // small green timeline badge in the body font, on the title's line.
 function StepNumeral({ children }) {
   return (
-    <div
+    <IconCircle as="div" tone="brand" size="sm"
       data-testid="join-step-numeral"
-      className="numeric inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary/10 text-primary-dark font-bold text-base leading-none shrink-0"
+      className="numeric font-bold text-base"
     >
       {children}
-    </div>
+    </IconCircle>
   );
 }
 

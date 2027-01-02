@@ -39,6 +39,8 @@ import {
   WarningCircle,
 } from "@phosphor-icons/react";
 import ExternalLink from "@/components/ui/ExternalLink";
+import IconCircle from "@/components/ui/IconCircle";
+import Box from "@/components/ui/Box";
 import Heading from "@/components/ui/Heading";
 import ShowMore from "@/components/ui/ShowMore";
 import { CATEGORIES, partBand, scorePresence } from "@/lib/presence-check";
@@ -112,7 +114,7 @@ function GapCard({ gap }) {
   const t = useTranslations("presence_check.result");
   const Icon = FILL_ICON[gap.fill];
   return (
-    <li className="overflow-hidden rounded-lg border border-border bg-surface-card" data-testid="presence-gap" data-fill={gap.fill} data-unchecked={gap.unchecked}>
+    <Box as="li" tone="white" corner="card" className="overflow-hidden" data-testid="presence-gap" data-fill={gap.fill} data-unchecked={gap.unchecked}>
       <div className="flex items-start gap-3 px-4 py-3">
         {gap.unchecked
           ? <QuestionIcon size={20} weight="fill" className="mt-0.5 shrink-0 text-warning-700" aria-hidden="true" />
@@ -120,9 +122,9 @@ function GapCard({ gap }) {
         <p><span className="sr-only">{t(gap.unchecked ? "unchecked_label" : "missing_label")}: </span>{t(`gap.${gap.question}.${gap.answer}`)}</p>
       </div>
       <div className="flex items-start gap-3 bg-primary/5 px-4 py-3">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-white" aria-hidden="true">
+        <IconCircle tone="solid" size="xs" aria-hidden="true">
           <Icon size={18} weight="bold" />
-        </span>
+        </IconCircle>
         <p className="text-sm leading-relaxed">
           <b className="block font-semibold text-primary">{t("fill_label")}</b>
           {t(`fill.${gap.fill}`)}
@@ -130,7 +132,7 @@ function GapCard({ gap }) {
           {gap.fill === "mentions" && <span className="mt-2 block" data-testid="presence-shared-post">{t("extra.mentions")}</span>}
         </p>
       </div>
-    </li>
+    </Box>
   );
 }
 

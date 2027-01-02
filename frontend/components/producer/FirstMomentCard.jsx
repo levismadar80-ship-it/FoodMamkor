@@ -15,6 +15,7 @@ import { useTranslations } from "next-intl";
 import { Eye, Star, UserPlus, WhatsappLogo } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import Pressable from "@/components/ui/Pressable";
+import IconCircle from "@/components/ui/IconCircle";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import { buttonLook } from "@/components/ui/button-look";
@@ -33,9 +34,9 @@ export default function FirstMomentCard({ moment, onClose }) {
       aria-labelledby="first-moment-heading"
       className="mb-6 flex items-start gap-3"
     >
-      <span className="w-10 h-10 rounded-full bg-primary/10 inline-flex items-center justify-center text-primary-dark shrink-0">
+      <IconCircle tone="brand">
         <Icon size={20} aria-hidden="true" />
-      </span>
+      </IconCircle>
       <div className="min-w-0 flex-1">
         <Heading level={2} size={4} id="first-moment-heading">
           {t(`${moment.key}.title`)}

@@ -26,6 +26,7 @@ import { Link } from "@/i18n/navigation";
 import FeatureTip from "./FeatureTip";
 import MoreDetails from "./MoreDetails";
 import PageTitle from "@/components/ui/PageTitle";
+import Box from "@/components/ui/Box";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { useMediaQuery } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
@@ -216,13 +217,13 @@ function GroupCard({ group, selected, active, index, onSelect, copy, media }) {
     // accessible control (role, name, aria-pressed), so the div click is a
     // mouse/touch convenience only.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- mouse/touch convenience: the header <button> inside is the keyboard control
-    <div
+    <Box tone="white"
       data-testid="join-group-card"
       data-group={group}
       data-selected={selected ? "true" : "false"}
       data-active={active ? "true" : "false"}
       onClick={() => onSelect(group, index)}
-      className="flex w-[78%] shrink-0 snap-center flex-col overflow-hidden rounded-md border border-border bg-surface-card min-[700px]:w-auto"
+      className="flex w-[78%] shrink-0 snap-center flex-col overflow-hidden min-[700px]:w-auto"
     >
       <Pressable
         type="button"
@@ -254,7 +255,7 @@ function GroupCard({ group, selected, active, index, onSelect, copy, media }) {
           <p className="mt-auto pt-2 text-sm font-medium text-primary">{active ? copy.hint : copy.more}</p>
         </div>
       </div>
-    </div>
+    </Box>
   );
 }
 
@@ -549,9 +550,9 @@ export default function JoinFeatures({ headingAs = "h2", after = null } = {}) {
               the panel once there is room for both. A float, not a grid order:
               the clip is at its place from the first paint and never jumps. */}
           <div ref={stageRef} className="mt-8 min-w-0 min-[700px]:mt-0 lg:flow-root">
-            <div className="mb-6 hidden max-w-[24rem] overflow-hidden rounded-md border border-border min-[700px]:block lg:float-end lg:mb-0 lg:ms-10 lg:w-80">
+            <Box className="mb-6 hidden max-w-[24rem] overflow-hidden min-[700px]:block lg:float-end lg:mb-0 lg:ms-10 lg:w-80">
               {mediaFor(selected, "stage")}
-            </div>
+            </Box>
             {/* scroll-mt: the sticky site header is ~96px; without it the panel
                 heading lands under the header when the panel scrolls into view. */}
             <div ref={panelRef} className="scroll-mt-24 lg:flow-root">

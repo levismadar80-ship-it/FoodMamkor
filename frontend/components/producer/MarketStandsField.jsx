@@ -16,6 +16,7 @@ import { serverTextLimit } from "@/lib/server-text-limit";
 import { X } from "@phosphor-icons/react";
 import CitySearch from "@/components/CitySearch";
 import Input from "@/components/ui/Input";
+import Box from "@/components/ui/Box";
 import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import SHARED from "@/lib/server-constants.json";
@@ -41,10 +42,10 @@ function StandRow({ index, stand, onEdit, onRemove, invalidFields, errorId, t })
   const labelBad = invalidFields.includes("label");
   const cityBad = invalidFields.includes("city");
   return (
-    <div
+    <Box corner="field"
       role="group"
       aria-label={t("market_stands.row_label", { n: index + 1 })}
-      className="space-y-2 rounded-sm border border-border p-3"
+      className="space-y-2 p-3"
     >
       <div className="flex items-start gap-2">
         <div className="flex-1">
@@ -102,7 +103,7 @@ function StandRow({ index, stand, onEdit, onRemove, invalidFields, errorId, t })
         onChange={(event) => onEdit({ opening_hours: event.target.value })}
         {...serverTextLimit(FORM_SHARED.field_max.MarketStandIn.opening_hours)}
       />
-    </div>
+    </Box>
   );
 }
 

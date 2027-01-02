@@ -3,6 +3,8 @@
 
 import { useMemo, useState } from "react";
 import Dialog from "@/components/ui/Dialog";
+import StatePill from "@/components/ui/StatePill";
+import Box from "@/components/ui/Box";
 import Heading from "@/components/ui/Heading";
 import { Phone } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -296,12 +298,12 @@ export default function AdminOutreachPage() {
                     <td className="px-3 py-3 font-medium">
                       {lead.name}
                       {lead.source === "community" && (
-                        <span
-                          className="ms-2 align-middle inline-block text-compact px-2 py-0.5 rounded-full bg-green-50 text-primary border border-border"
-                          data-testid={`community-badge-${lead.id}`}
+                        <StatePill tone="success"
+                          className="ms-2 align-middle"
+                          testId={`community-badge-${lead.id}`}
                         >
                           {t("outreach.badge_community")}
-                        </span>
+                        </StatePill>
                       )}
                       <SelfRequestBadge lead={lead} t={t} />
                       <DemoDraftCell
@@ -768,9 +770,9 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
           <p className="text-sm text-fg-muted">{t("outreach.modal_wa.preparing")}</p>
         )}
         {WA_TEMPLATE_KEYS.map((tpl) => (
-          <div
+          <Box
             key={tpl.key}
-            className="border border-border rounded-md p-3"
+            className="p-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-3">
               <Heading level={3} size={4} className="grow basis-24">{t(`outreach.wa_templates.${tpl.key}_title`)}</Heading>
@@ -796,7 +798,7 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
             <p className="text-sm text-text whitespace-pre-wrap break-words leading-relaxed">
               {fillTemplate(tpl, shownLead)}
             </p>
-          </div>
+          </Box>
         ))}
         <Button
           type="button"

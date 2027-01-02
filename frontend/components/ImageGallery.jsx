@@ -15,6 +15,7 @@ import Lightbox from "./LazyLightbox"; // MEH-4467: opens only after a tap, so i
 import { previewPhotoUrl } from "@/lib/cloudinary";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import PageTitle, { LONG_NAME } from "@/components/ui/PageTitle";
+import Box from "@/components/ui/Box";
 import Pressable from "@/components/ui/Pressable";
 import { PHOTO_FLIGHT_CLASS, photoFlightName, photoLanding } from "@/lib/use-photo-flight";
 import { trackItemClick } from "@/lib/item-clicks"; // MEH-4623
@@ -199,8 +200,8 @@ export default function ImageGallery({ images = [], producerId = null, producerN
   if (!images.length) {
     const room = mastheadRoom(producerName);
     return (
-      <div
-        className="relative w-full rounded-md bg-background border border-border overflow-hidden"
+      <Box tone="cream"
+        className="relative w-full overflow-hidden"
         data-testid="gallery-empty-state"
       >
         {/* MEH-2833 (seed layer, board 1): the masthead is sand
@@ -294,7 +295,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             )}
           </div>
         )}
-      </div>
+      </Box>
     );
   }
 

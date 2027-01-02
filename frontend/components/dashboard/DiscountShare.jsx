@@ -17,6 +17,7 @@ import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 import OpenCaret from "@/components/ui/OpenCaret";
 import ShareMessageActions from "@/components/ShareMessageActions";
 import { discountText } from "@/lib/discount-share";
@@ -39,7 +40,7 @@ export default function DiscountShare({ product, page }) {
         {t("open")}
       </Button>
       <div id={box} hidden={!open} className="space-y-2">
-        <p className="whitespace-pre-line [overflow-wrap:anywhere] rounded-md bg-background p-3 text-sm text-text" data-testid="discount-share-text">{text}</p>
+        <Box as="p" tone="cream" bare className="whitespace-pre-line [overflow-wrap:anywhere] p-3 text-sm text-text" data-testid="discount-share-text">{text}</Box>
         <ShareMessageActions text={text} testIdPrefix="discount-share" quiet />
       </div>
     </div>

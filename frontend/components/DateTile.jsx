@@ -1,3 +1,4 @@
+import Box from "@/components/ui/Box";
 // @ts-check
 /**
  * Module:   DateTile
@@ -15,10 +16,10 @@
 export default function DateTile({ month, day, soft = false, className = "", testId }) {
   if (soft) {
     return (
-      <span aria-hidden="true" data-testid={testId} className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-lg bg-green-50 text-primary">
+      <Box as="span" tone="green" corner="card" bare aria-hidden="true" data-testid={testId} className="flex h-14 w-14 shrink-0 flex-col items-center justify-center text-primary">
         <span className="text-xl font-bold leading-6 numeric">{day}</span>
         <span className="text-xs leading-4">{month}</span>
-      </span>
+      </Box>
     );
   }
   return (

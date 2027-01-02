@@ -18,6 +18,7 @@
  */
 
 import { AddButton } from "@/components/ui/ActionButton";
+import Box from "@/components/ui/Box";
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CheckCircle, Warning } from "@phosphor-icons/react";
@@ -73,7 +74,7 @@ function ExtraHoursForm({ initial, kinds, saving, onSubmit, onCancel }) {
   const gap = missing.of(daysId);
 
   return (
-    <div className="space-y-3 rounded-md border border-border p-3" data-testid="extra-hours-form">
+    <Box className="space-y-3 p-3" data-testid="extra-hours-form">
       <Select label={t("kind_label")} value={kind} onChange={(e) => setKind(e.target.value)}>
         {kinds.map((k) => (
           <option key={k} value={k}>
@@ -121,7 +122,7 @@ function ExtraHoursForm({ initial, kinds, saving, onSubmit, onCancel }) {
           {tCancel("cancel")}
         </Pressable>
       </div>
-    </div>
+    </Box>
   );
 }
 

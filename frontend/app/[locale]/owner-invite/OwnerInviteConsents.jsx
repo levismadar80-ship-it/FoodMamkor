@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
 import Checkbox from "@/components/ui/Checkbox";
+import Box from "@/components/ui/Box";
 import Pressable from "@/components/ui/Pressable";
 import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
@@ -87,14 +88,14 @@ export default function OwnerInviteConsents({ testIdPrefix = "owner-invite", ...
           </span>
         </Checkbox>
         {/* Always in the DOM so aria-controls resolves; `hidden` while closed. */}
-        <p
+        <Box as="p" tone="cream"
           id={declarationId}
           hidden={!declarationOpen}
-          className="text-sm leading-relaxed text-fg-muted mt-2 ms-7 rounded-md border border-border bg-background p-3"
+          className="text-sm leading-relaxed text-fg-muted mt-2 ms-7 p-3"
           data-testid={`${testIdPrefix}-declaration-text`}
         >
           {tReg("terms.declaration")}
-        </p>
+        </Box>
       </div>
 
       {props.farmerRequired && (

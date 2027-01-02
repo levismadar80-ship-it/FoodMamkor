@@ -23,6 +23,7 @@ import Breadcrumb from "@/components/Breadcrumb";
 import ProducerCard from "@/components/ProducerCard";
 import { SkeletonProducerCard, SkeletonProducerGrid } from "@/components/Skeleton";
 import { buttonLook } from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
 import EmptyState from "@/components/ui/EmptyState";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -53,15 +54,15 @@ async function loadBusiness(id) {
 function SignInLine({ text }) {
   const t = useTranslations("modals.login_prompt");
   return (
-    <div
+    <Box tone="green" corner="card" bare
       data-testid="guest-favorites-sign-in"
-      className="mb-6 flex flex-col items-start gap-3 rounded-lg bg-green-50 p-4 sm:flex-row sm:items-center sm:justify-between"
+      className="mb-6 flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
     >
       <p className="text-sm text-text">{text}</p>
       <Link href={loginLinkBackHere()} className={`${buttonLook("outlined", "md")} shrink-0`}>
         {t("login_cta")}
       </Link>
-    </div>
+    </Box>
   );
 }
 

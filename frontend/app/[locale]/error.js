@@ -2,6 +2,7 @@
 "use client";
 
 import MarkedText from "@/components/ui/MarkedText";
+import Box from "@/components/ui/Box";
 import { useEffect, useTransition } from "react";
 import { Link } from "@/i18n/navigation";
 import { WarningCircle } from "@phosphor-icons/react";
@@ -79,9 +80,9 @@ export default function GlobalError({ error, retry }) {
         </p>
         {process.env.NODE_ENV === "development" && error?.message && (
           // rtl-ok — dev-only dump of an English error message: physical left IS its start.
-          <pre className="mt-8 text-left text-xs text-fg-muted bg-surface border border-border rounded-sm p-4 overflow-auto max-h-40">
+          <Box as="pre" tone="white" corner="field" className="mt-8 text-left text-xs text-fg-muted p-4 overflow-auto max-h-40">
             {error.message}
-          </pre>
+          </Box>
         )}
       </div>
     </div>

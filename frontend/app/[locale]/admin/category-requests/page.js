@@ -9,6 +9,7 @@ import { showToast } from "@/lib/toast";
 import { SkeletonTable } from "@/components/Skeleton";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
+import Box from "@/components/ui/Box";
 import Heading from "@/components/ui/Heading";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import ActionRow from "@/components/ui/ActionRow";
@@ -101,18 +102,18 @@ export default function AdminCategoryRequestsPage() {
 
   /** @param {any} group @param {boolean} isWaiting */
   const renderGroup = (group, isWaiting) => (
-            <div
+            <Box tone="white"
               key={group.requested_name}
-              className="bg-surface border border-border rounded-md overflow-x-auto"
+              className="overflow-x-auto"
             >
               <div className="px-5 py-4 border-b border-border flex items-center justify-between">
                 <div>
                   <bdi className="font-semibold text-text">{group.requested_name}</bdi>
-                  <span className="ms-2 bg-primary/10 text-primary-dark text-compact font-bold px-2 py-0.5 rounded-full">
+                  <StatePill tone="brand" className="ms-2">
                     {isWaiting
                       ? t("category_requests.waiting", { count: group.requests.length })
                       : `${group.requests.length} ${group.requests.length === 1 ? t("category_requests.request_one") : t("category_requests.request_many")}`}
-                  </span>
+                  </StatePill>
                 </div>
                 {group.examples.length > 0 && (
                   <p className="text-xs text-fg-muted max-w-xs truncate">
@@ -202,7 +203,7 @@ export default function AdminCategoryRequestsPage() {
                   ))}
                 </tbody>
               </DataTable>
-            </div>
+            </Box>
   );
 
   return (

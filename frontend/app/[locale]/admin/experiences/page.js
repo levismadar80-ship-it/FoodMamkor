@@ -15,6 +15,7 @@ import { SkeletonTable } from "@/components/Skeleton";
 import AdminFeedbackModal from "@/components/admin/AdminFeedbackModal";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
+import Box from "@/components/ui/Box";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
@@ -368,7 +369,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
                 </p>
               )}
               {ex.moderation_reason && (
-                <div className="mt-3 bg-surface border border-border rounded-md p-3">
+                <Box tone="white" className="mt-3 p-3">
                   <p className="font-medium text-xs mb-1">
                     {t("experiences.claude_preview")}
                   </p>
@@ -381,7 +382,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
                       {ex.moderation_suggestion}
                     </p>
                   )}
-                </div>
+                </Box>
               )}
             </div>
           </td>

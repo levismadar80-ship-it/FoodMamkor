@@ -22,6 +22,7 @@
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
+import Box from "@/components/ui/Box";
 
 /**
  * `beside`: a link that shares the trigger's row; the panel still opens under
@@ -54,13 +55,13 @@ export default function WhatsThis({ content, label, className = "", testId, besi
         {beside}
       </div>
       {/* Kept mounted + hidden-toggled so aria-controls always resolves. */}
-      <div
+      <Box tone="sand"
         id={panelId}
         hidden={!open}
-        className="mb-2 max-w-read rounded-md bg-background-alt border border-border px-3 py-2 text-sm leading-relaxed text-text"
+        className="mb-2 max-w-read px-3 py-2 text-sm leading-relaxed text-text"
       >
         {content}
-      </div>
+      </Box>
     </div>
   );
 }

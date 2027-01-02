@@ -24,6 +24,7 @@ import { useTranslations } from "next-intl";
 import DismissHintMenu from "@/components/DismissHintMenu";
 import DismissHintNotice from "@/components/DismissHintNotice";
 import Heading from "@/components/ui/Heading";
+import Box from "@/components/ui/Box";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 import useDismissedHints from "@/hooks/useDismissedHints";
@@ -104,7 +105,7 @@ export default function UnansweredTopics({ profile, canAnswer, locked, answering
   if (topics.length === 0 && !justHidden) return null;
 
   return (
-    <section ref={boxRef} className="mb-4 rounded-md border border-border bg-background-alt px-3 py-2.5" data-testid="unanswered-topics" aria-labelledby="unanswered-topics-title">
+    <Box as="section" tone="sand" ref={boxRef} className="mb-4 px-3 py-2.5" data-testid="unanswered-topics" aria-labelledby="unanswered-topics-title">
       <Heading level={4} size={4} id="unanswered-topics-title">{t("unanswered_title")}</Heading>
       <p className="text-xs text-fg-muted mt-1">{t("unanswered_intro")}</p>
       {topics.length > 0 && (
@@ -125,6 +126,6 @@ export default function UnansweredTopics({ profile, canAnswer, locked, answering
       {dh.failed && (
         <InlineMessage size="xs" className="mt-2">{tSave("save_error_fallback")}</InlineMessage>
       )}
-    </section>
+    </Box>
   );
 }

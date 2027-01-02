@@ -24,6 +24,7 @@ import { ArrowRight, MapTrifold } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import SectionHeading from "@/components/ui/SectionHeading";
+import Box from "@/components/ui/Box";
 import { SkeletonBlock } from "@/components/Skeleton";
 
 // MEH-2850 C: `sectionRef` lets HomepageMiniMapLazy watch this very box with
@@ -47,12 +48,12 @@ export default function HomepageMiniMapSkeleton({ sectionRef = null } = {}) {
               same box as the loaded map — dropping the line from one and not
               the other is itself a layout shift. */}
         </header>
-        <div className="rounded-md overflow-hidden border border-border h-[320px] md:h-[420px] relative">
+        <Box className="overflow-hidden h-[320px] md:h-[420px] relative">
           <SkeletonBlock as="div" tone="brand" className="w-full h-full rounded-md flex flex-col items-center justify-center gap-3">
             <MapTrifold size={48} className="text-primary/30" />
             <p className="text-fg-muted text-sm">{t("loading")}</p>
           </SkeletonBlock>
-        </div>
+        </Box>
         {/* MEH-2850 C: the same «open full map» row as HomepageMiniMap.jsx —
             without it the section grew ~32px when the map arrived, and since
             the map now loads during scroll that jump happens in view. The

@@ -23,6 +23,7 @@ import { rankGallery } from "@/lib/photo-rank-browser";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { useStoredValue, notifyClientStore } from "@/lib/use-client-store";
 import ActionRow from "@/components/ui/ActionRow";
+import Box from "@/components/ui/Box";
 import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
@@ -101,11 +102,11 @@ export default function CoverSuggestion({ images, onMove, paused = false, rank =
   if (hide || !result) return <div ref={spot} aria-hidden="true" />;
 
   return (
-    <section
+    <Box as="section" tone="white"
       ref={spot}
       data-testid="cover-suggestion"
       aria-labelledby="cover-suggestion-title"
-      className="mt-4 flex gap-3 rounded-md border border-border bg-surface p-3"
+      className="mt-4 flex gap-3 p-3"
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- a suggestion thumbnail Cloudinary already sized; next/image would resize it a second time */}
       <img
@@ -129,7 +130,7 @@ export default function CoverSuggestion({ images, onMove, paused = false, rank =
           </Button>
         </ActionRow>
       </div>
-    </section>
+    </Box>
   );
 }
 

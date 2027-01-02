@@ -14,6 +14,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import { producerPath } from "@/lib/producer-path";
 import { useCityLabel } from "@/lib/place-names-context";
 import Heading from "@/components/ui/Heading";
+import Box from "@/components/ui/Box";
 
 function ProducerMiniCard({ producer }) {
   // Strings live under group_buys.friday_delivery (today/title/title_alt) —
@@ -81,13 +82,13 @@ export function FridayStripSkeleton() {
         </div>
         <div className="flex gap-3 overflow-hidden pb-2">
           {Array.from({ length: SKELETON_CARDS }, (_, i) => (
-            <div key={i} className="skeleton-reveal flex-shrink-0 w-36 rounded-md overflow-hidden border border-border bg-surface">
+            <Box tone="white" key={i} className="skeleton-reveal flex-shrink-0 w-36 overflow-hidden">
               <SkeletonBlock as="div" tone="brand" className="h-24" />
               <div className="px-2 py-1.5 space-y-1">
                 <SkeletonBlock as="div" className="h-10 md:h-8 w-24 rounded" />
                 <SkeletonBlock as="div" className="h-4 md:h-3 w-16 rounded" />
               </div>
-            </div>
+            </Box>
           ))}
         </div>
       </div>

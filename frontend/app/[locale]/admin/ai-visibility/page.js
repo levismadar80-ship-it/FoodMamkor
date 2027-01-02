@@ -23,6 +23,7 @@ import { formatDate } from "@/lib/format-date";
 import { showToast } from "@/lib/toast";
 import { showErrorToast } from "@/lib/errors";
 import Button from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import AdminLoadError from "@/components/admin/AdminLoadError";
@@ -230,9 +231,9 @@ export default function AdminAiVisibilityPage() {
           {data.runs.length === 0 && <p className="text-sm">{t("empty")}</p>}
           <ul className="space-y-2">
             {data.runs.map((run) => (
-              <li
+              <Box as="li"
                 key={run.id}
-                className="rounded-md border border-border p-3 text-sm"
+                className="p-3 text-sm"
                 data-testid="ai-visibility-run"
               >
                 <p className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -259,7 +260,7 @@ export default function AdminAiVisibilityPage() {
                 {run.status === "failed" && errorKey(run.error) ? (
                   <p className="text-fg-muted">{t(`error.${errorKey(run.error)}`)}</p>
                 ) : null}
-              </li>
+              </Box>
             ))}
           </ul>
         </section>

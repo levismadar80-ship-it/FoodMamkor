@@ -21,6 +21,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import OrderSheetSlotAlert from "@/components/public/OrderSheetSlotAlert";
 import PillChoice from "@/components/ui/PillChoice";
+import Box from "@/components/ui/Box";
 import { dayLabel, israelDay, rangeEnds } from "@/lib/product-orders";
 import useDayTile from "@/lib/use-day-tile";
 
@@ -74,7 +75,7 @@ export default function OrderSheetFullSlot({ open, wanted, onPick, wholeDay = fa
     box.current?.scrollIntoView?.({ block: "center" });
   }, [wanted]);
   return (
-    <div ref={box} className="rounded-lg border border-border bg-surface p-3 space-y-2" role="status" data-testid="order-sheet-full">
+    <Box tone="white" corner="card" ref={box} className="p-3 space-y-2" role="status" data-testid="order-sheet-full">
       {near.length > 0 ? (
         <PillChoice
           label={t(wholeDay ? "full_day_other_days" : "full_other_days")}
@@ -93,6 +94,6 @@ export default function OrderSheetFullSlot({ open, wanted, onPick, wholeDay = fa
         <p className="text-sm text-text" data-testid="order-sheet-full-none">{t(wholeDay ? "full_day_none" : sameDay ? "full_same_day" : "full_none")}</p>
       )}
       {alert && <OrderSheetSlotAlert producerId={alert.producerId} slot={alert.slot} />}
-    </div>
+    </Box>
   );
 }

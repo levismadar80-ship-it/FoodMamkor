@@ -10,6 +10,7 @@ import { businessChatHandoff } from "@/lib/business-chat-handoff";
 import { usePreviewMode } from "@/lib/preview-mode";
 import AssistantQuestions from "@/components/AssistantQuestions";
 import IconButton from "@/components/ui/IconButton";
+import IconCircle from "@/components/ui/IconCircle";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 
@@ -91,9 +92,9 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
           that used to be a second line under the title, which repeated
           «עוזרת»; one line now, like «Ask Yelp Assistant». */}
       <div className="flex items-start gap-3">
-        <span className="grid size-9 flex-shrink-0 place-items-center rounded-full bg-green-50 text-primary" aria-hidden="true">
+        <IconCircle size="sm" aria-hidden="true">
           <Sparkle size={18} weight="fill" />
-        </span>
+        </IconCircle>
         <Heading level={3} size={4} id={titleId} className="min-w-0 self-center">
           {t("page_title", { name })}
         </Heading>

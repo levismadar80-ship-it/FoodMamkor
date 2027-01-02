@@ -20,6 +20,8 @@ import { badgeIcon } from "@/lib/chip-icons";
 import { COLOR_CLASSES, VerifiedChip } from "@/components/BadgeRow";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import SectionHeading from "@/components/ui/SectionHeading";
+import StatePill from "@/components/ui/StatePill";
+import Dot from "@/components/ui/Dot";
 import PageTitle from "@/components/ui/PageTitle";
 import { contactPageHref } from "@/lib/contact-topics";
 
@@ -64,7 +66,7 @@ function EditorsPickBody() {
       <ul className="grid gap-2 max-w-read">
         {["item_1", "item_2"].map((item) => (
           <li key={item} className={`flex gap-2.5 ${ITEM_TEXT_CLASS}`}>
-            <span aria-hidden="true" className="mt-[0.7em] h-1.5 w-1.5 shrink-0 rounded-full bg-current text-accent" />
+            <Dot tone="ink" size="sm" className="mt-[0.7em] text-accent" />
             <span>{t(item)}</span>
           </li>
         ))}
@@ -104,12 +106,12 @@ function CommunityLeaderItem() {
       {/* TrustBadge's tier-4 face, without its tooltip wrapper (a role-less
           span with aria-label; the text below is the tooltip anyway). Parity
           with the real TrustBadge: AboutTrustCards.test.jsx. */}
-      <span
-        data-testid="community-chip"
-        className="justify-self-start inline-flex items-center rounded-full border font-medium text-compact px-2 py-0.5 bg-warning-50 text-warning-700 border-warning-200"
+      <StatePill tone="warning"
+        testId="community-chip"
+        className="justify-self-start"
       >
         {tTrust("tier_4.label")}
-      </span>
+      </StatePill>
       {/* MEH-3667: the full /about text replaces the tooltip line. */}
       <p className={ITEM_TEXT_CLASS}>{t("body_1")}</p>
       <p className={ITEM_TEXT_CLASS}>{t("body_2")}</p>

@@ -2,6 +2,7 @@
 "use client";
 
 import ActionButton from "@/components/ui/ActionButton";
+import Box from "@/components/ui/Box";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { showToast } from "@/lib/toast";
@@ -112,10 +113,10 @@ export default function BusinessQrCard({ producer, isComplete, isApproved, isOrg
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
         {/* The preview carries the same quiet zone as the printed code (margin
             4 is inside the SVG's own viewBox), so nothing is drawn against it. */}
-        <div
+        <Box
           data-testid="business-qr-preview"
           aria-hidden="true"
-          className="w-28 h-28 shrink-0 rounded-md border border-border p-1 [&>svg]:w-full [&>svg]:h-full"
+          className="w-28 h-28 shrink-0 p-1 [&>svg]:w-full [&>svg]:h-full"
           dangerouslySetInnerHTML={svg ? { __html: svg } : undefined}
         />
 

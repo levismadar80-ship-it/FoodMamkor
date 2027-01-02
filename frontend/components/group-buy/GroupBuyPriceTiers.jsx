@@ -13,6 +13,7 @@
 import { useTranslations } from "next-intl";
 import { isolate } from "@/lib/bidi";
 import { formatPrice } from "@/lib/utils";
+import Box from "@/components/ui/Box";
 
 /** @param {unknown} value */
 const hasValue = (value) => value !== null && value !== undefined;
@@ -34,7 +35,7 @@ export default function GroupBuyPriceTiers({ gb, showNext = true }) {
   const current = hasValue(gb.current_unit_price) ? Number(gb.current_unit_price) : null;
   const next = gb.next_tier;
   return (
-    <div className="mt-3 rounded-lg border border-border px-3 py-2.5" data-testid="group-buy-tiers">
+    <Box corner="card" className="mt-3 px-3 py-2.5" data-testid="group-buy-tiers">
       <p className="text-sm font-semibold text-text">{t("tiers_title")}</p>
       <ul className="mt-1 space-y-0.5 text-sm">
         {tiers.map((tier) => {
@@ -62,6 +63,6 @@ export default function GroupBuyPriceTiers({ gb, showNext = true }) {
       )}
       {/* A closed group (cancelled, failed) never gets a final price. */}
       {showNext && <p className="mt-1.5 text-xs text-fg-muted">{t("tiers_final_note")}</p>}
-    </div>
+    </Box>
   );
 }

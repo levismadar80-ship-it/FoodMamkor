@@ -24,6 +24,7 @@ import { OrganicHint, PriceVatHint } from "@/components/dashboard/ListingHints";
 import { useEffect, useMemo, useRef, useState } from "react";
 // MEH-2491: focus trap + return for the two confirm dialogs below.
 import Dialog from "@/components/ui/Dialog";
+import Box from "@/components/ui/Box";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { Package, Plus, Star, X } from "@phosphor-icons/react";
@@ -700,15 +701,15 @@ export default function ProductsSection({
             // visual (Carbon empty-state pattern). Full opacity, slightly wider.
             <div className="w-full max-w-sm text-start">
               <p className="text-xs text-fg-muted mb-1">{t("empty.sample_label")}</p>
-              <div className="border border-border rounded-md p-3 bg-surface-card flex items-center gap-3">
-                <div className="w-14 h-14 rounded-sm bg-green-50 flex items-center justify-center shrink-0">
+              <Box tone="white" className="p-3 flex items-center gap-3">
+                <Box tone="green" corner="field" bare className="w-14 h-14 flex items-center justify-center shrink-0">
                   <Package size={24} className="text-fg-muted" aria-hidden="true" />
-                </div>
+                </Box>
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-text">{t("empty.sample_name")}</p>
                   <p className="text-xs text-fg-muted">{t("empty.sample_price")}</p>
                 </div>
-              </div>
+              </Box>
             </div>
           }
         />
@@ -727,11 +728,11 @@ export default function ProductsSection({
       <div className="space-y-3 mb-4">
         {products?.map((product) => (
           editingId === product.id ? (
-            <form
+            <Box as="form" tone="green"
               key={product.id}
               onSubmit={(e) => handleEdit(product.id, e)}
               noValidate
-              className="border border-border rounded-md p-4 space-y-5 bg-green-50"
+              className="p-4 space-y-5"
             >
               <div className="flex items-center justify-between">
                 <p className="text-sm font-medium text-text">{t("edit_heading")}</p>
@@ -841,7 +842,7 @@ export default function ProductsSection({
                   {t("cancel_edit_cta")}
                 </Button>
               </ActionRow>
-            </form>
+            </Box>
           ) : (
             <div
               key={product.id}
@@ -874,9 +875,9 @@ export default function ProductsSection({
                   />
                 </div>
               ) : (
-                <div className="w-12 h-12 shrink-0 rounded-sm bg-surface border border-border flex items-center justify-center">
+                <Box tone="white" corner="field" className="w-12 h-12 shrink-0 flex items-center justify-center">
                   <Package size={20} className="text-fg-muted/60" aria-hidden="true" />
-                </div>
+                </Box>
               )}
               <div className="flex-1 min-w-16">
                 {/* MEH-4821: a tap anywhere on the row edits; the star and the ⋮ sit above it. */}
@@ -971,7 +972,7 @@ export default function ProductsSection({
       {products && takesOrders && !adding && editingId == null && <OptionGroupsPanel products={products} onProductsChange={setProducts} />}
 
       {adding && (
-        <form key={copy.id} onSubmit={handleAdd} noValidate className="border border-border rounded-md p-4 space-y-5 scroll-mt-44 lg:scroll-mt-32 bg-green-50">
+        <Box as="form" tone="green" key={copy.id} onSubmit={handleAdd} noValidate className="p-4 space-y-5 scroll-mt-44 lg:scroll-mt-32">
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-text">{t("add_heading")}</p>
             <Pressable type="button" busy={saving} onClick={() => closeAdd()} aria-label={t("cancel_aria")} className="p-3.5 -m-3.5">
@@ -1069,7 +1070,7 @@ export default function ProductsSection({
               {saving ? t("add_submitting") : t("add_submit_cta")}
             </Button>
           </div>
-        </form>
+        </Box>
       )}
 
       {/* MEH-1447: confirm before DELETE (replaces one-click delete). A failure

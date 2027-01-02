@@ -18,6 +18,7 @@ import GoogleAuthButton from "@/components/GoogleAuthButton";
 import StatusPage from "@/components/StatusPage";
 import BrandLoader from "@/components/BrandLoader";
 import ActionRow from "@/components/ui/ActionRow";
+import Box from "@/components/ui/Box";
 import Button, { buttonLook } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -520,9 +521,9 @@ function Preview({ preview, kicker }) {
     <div className="mb-4" data-testid="claim-preview">
       <p className="text-sm font-medium text-primary mb-2">{kicker}</p>
       {src && (
-        <div className="relative w-full aspect-video overflow-hidden rounded-md bg-background mb-4">
+        <Box tone="cream" bare className="relative w-full aspect-video overflow-hidden mb-4">
           <Image src={src} alt={preview.name} fill sizes="(max-width: 640px) 100vw, 560px" className="object-cover" />
-        </div>
+        </Box>
       )}
       <PageTitle kind="page" data-testid="claim-name">
         {preview.name}

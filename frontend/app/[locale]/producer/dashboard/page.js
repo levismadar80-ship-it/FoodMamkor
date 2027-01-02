@@ -41,6 +41,7 @@ import ChangesRequestedBanner from "./ChangesRequestedBanner";
 import RejectedBanner from "./RejectedBanner";
 import OwnerStatusCard from "@/components/producer/OwnerStatusCard";
 import Button from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 import Card from "@/components/ui/Card";
 import EmailBouncedBanner from "@/components/producer/EmailBouncedBanner"; // Refs MEH-4259
 import { producerCompleteness } from "@/lib/producer-completeness";
@@ -1014,7 +1015,7 @@ export default function ProducerDashboardPage() {
       {/* MEH-4467: the three quiet ways out are one list, not three cards.
           Sapir 27/11 (placement א׳): the community invite above «מה חדש»;
           help last (MEH-3767), right above the layout's «התנתקות». */}
-      <div data-testid="dashboard-more-list" className="group/more bg-surface border border-border rounded-lg px-4 divide-y divide-border">
+      <Box tone="white" corner="card" data-testid="dashboard-more-list" className="group/more px-4 divide-y divide-border">
         {!isOrganizer && (profile || profileError) && <CommunityRow inviteUrl={data?.community_invite_url} producer={profile} />}
         {!isOrganizer && (profile || profileError) && <WhatsNewRow />}
         <div data-testid="dashboard-help-row" className="py-3 flex flex-wrap items-center gap-x-3">
@@ -1029,7 +1030,7 @@ export default function ProducerDashboardPage() {
           </Pressable>
           <span className="hidden w-11 shrink-0 group-has-[[data-row-menu]]/more:block" aria-hidden="true" />
         </div>
-      </div>
+      </Box>
 
       {/* MEH-1355: shared support modal for the rejected + inactive banners
           (and, MEH-3106, the help row above). */}
@@ -1109,7 +1110,7 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
       {/* MEH-4467: the four numbers in one strip. MEH-4451 still holds: the
           7-day label sits over the three counters only, and the rating (every
           review ever) is its own cell, past a divider, with its review count. */}
-      <div data-testid="overview-kpi-strip" className="bg-surface border border-border rounded-lg">
+      <Box tone="white" corner="card" data-testid="overview-kpi-strip">
         <div className="flex flex-wrap">
           <div className="flex-[3] min-w-[min(100%,12rem)] p-3">
             <p data-testid="overview-kpi-window" className="text-xs md:text-sm text-fg-muted mb-2">{t("kpi.window_7d")}</p>
@@ -1157,7 +1158,7 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
             <MarkedText mark="next">{tWeek("all_insights")}</MarkedText>
           </LocaleLink>
         )}
-      </div>
+      </Box>
     </div>
   );
 }

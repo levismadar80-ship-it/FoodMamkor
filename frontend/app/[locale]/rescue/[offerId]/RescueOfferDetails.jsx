@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Bread, Info, MapPin } from "@phosphor-icons/react";
 
 import SectionHeading from "@/components/ui/SectionHeading";
+import Box from "@/components/ui/Box";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import AllergenSection from "@/components/offer-detail/AllergenSection"; // MEH-3610
 import HowSteps from "@/components/offer-detail/HowSteps";
@@ -68,8 +69,8 @@ export default function RescueOfferDetails({ offer, showCancel }) {
   return (
     // One white card, sections split by hairlines (Airbnb / Wolt item page):
     // on the beige page loose headings read as a long unstructured list.
-    <div
-      className="mt-6 bg-surface border border-border rounded-lg divide-y divide-border [&>section]:p-5"
+    <Box tone="white" corner="card"
+      className="mt-6 divide-y divide-border [&>section]:p-5"
       data-testid="rescue-offer-details"
     >
       {/* A cancelled bag: the notice says not to come, so no address and no steps. */}
@@ -154,6 +155,6 @@ export default function RescueOfferDetails({ offer, showCancel }) {
 
       {/* MEH-3949: the rest of the questions live on the hub page. */}
       <HubFaqLink hub="rescue" variant="detail" item={isItem} className="px-5 py-1.5 md:py-3" />
-    </div>
+    </Box>
   );
 }

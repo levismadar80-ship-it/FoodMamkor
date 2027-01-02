@@ -15,6 +15,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 import ActionRow from "@/components/ui/ActionRow";
 import Input from "@/components/ui/Input";
 import DateField from "@/components/ui/DateField";
@@ -56,7 +57,7 @@ export default function OrderPaymentForm({ orderId, left, busy, onSave, onCancel
 
   const options = useChoices(PAYMENT);
   return (
-    <div className="space-y-3 rounded-lg border border-border p-3" data-testid="order-payment-form">
+    <Box corner="card" className="space-y-3 p-3" data-testid="order-payment-form">
       <Input
         id={`pay-amount-${orderId}`}
         label={t("amount")}
@@ -85,6 +86,6 @@ export default function OrderPaymentForm({ orderId, left, busy, onSave, onCancel
           {tOrders("staff_leave_cancel")}
         </Button>
       </ActionRow>
-    </div>
+    </Box>
   );
 }

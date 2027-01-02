@@ -65,6 +65,9 @@ import EditAccordionCard, {
 } from "@/components/EditAccordionCard";
 import EditHubCard from "@/components/EditHubCard";
 import PageTitle from "@/components/ui/PageTitle";
+import StatePill from "@/components/ui/StatePill";
+import Dot from "@/components/ui/Dot";
+import Box from "@/components/ui/Box";
 import Heading from "@/components/ui/Heading";
 import ProductsSection from "@/components/ProductsSection";
 import PageFillPanel from "@/components/PageFillPanel"; // MEH-3483
@@ -510,10 +513,10 @@ function EditPageInner() {
   // marker is announced; RTL logical margin-start (ms-*) keeps it beside the
   // title on both directions.
   const nextStepDot = (
-    <span
+    <Dot tone="ink"
       role="img"
       aria-label={tAcc("next_step_aria")}
-      className="inline-block w-2 h-2 rounded-full bg-current text-accent align-middle ms-1.5 shrink-0"
+      className="text-accent align-middle ms-1.5"
     />
   );
 
@@ -580,9 +583,9 @@ function EditPageInner() {
     // past shoulders/screenshots); the open card shows it. MEH-2430: the chip
     // says «רישיון» with a check instead of a masked fragment.
     license: licenseSummary ? (
-      <span className="inline-block px-2 py-0.5 rounded-full border border-border text-compact font-normal text-fg-muted">
+      <StatePill tone="quiet">
         {licenseSummary}
-      </span>
+      </StatePill>
     ) : null,
   };
 
@@ -766,7 +769,7 @@ function EditPageInner() {
         {/* Dashboard redesign (MEH-4467): one card of rows (title, status,
             peek, chevron) instead of six bordered tiles: iOS Settings and
             Shopify's settings list. */}
-        <div className="bg-surface border border-border rounded-lg divide-y divide-border overflow-hidden">
+        <Box tone="white" corner="card" className="divide-y divide-border overflow-hidden">
           {visibleGroupKeys.map((g) => {
             const tile = groupTile(g);
             return (
@@ -794,7 +797,7 @@ function EditPageInner() {
             // MEH-3723: «הפרופיל בגוגל» right after «קשר»; never an organizer.
             visibleGroupKeys[i] === "contact" && !isOrganizer ? [tile, <GoogleProfileHubTile key="google-profile" />] : [tile]
           )}
-        </div>
+        </Box>
       </div>
 
       {/* ===== GROUP: profile («העסק») — images, categories, bio, owner-story,

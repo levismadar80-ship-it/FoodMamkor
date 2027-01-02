@@ -48,6 +48,7 @@ import { homeUrlIsDefaultFeed } from "@/lib/use-home-page";
 import { LOAD_MORE_CAP } from "@/lib/use-home-page";
 import { HOME_FIRST_PAGE } from "@/lib/home-feed-budget"; // MEH-3080: the «show more» step
 import Button, { buttonLook } from "@/components/ui/Button";
+import IconCircle from "@/components/ui/IconCircle";
 import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore, { SHOW_MORE_COMPACT_CLASSES } from "@/components/ui/ShowMore";
@@ -778,9 +779,9 @@ export function HomeProducersGrid({
               compact day block above; without this the two empty states stack. */}
           {producers.length === 0 && daysActive.length === 0 && !(regionFallback?.producers?.length > 0) && (
             <div className="text-center py-6 md:py-10" data-testid="empty-generic">
-              <div className="inline-flex items-center justify-center size-14 rounded-full bg-green-50 mb-3" aria-hidden="true">
+              <IconCircle as="div" size="lg" className="mb-3" aria-hidden="true">
                 <Leaf size={32} className="text-primary" />
-              </div>
+              </IconCircle>
               {/* MEH-1085 (DISC-07): cause-aware branch — a category-filtered
                   zero-result names the category as the cause and clears it in
                   place; only the geographic case escapes to /map. */}

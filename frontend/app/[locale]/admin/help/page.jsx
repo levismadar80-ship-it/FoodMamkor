@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { CaretDown, Lifebuoy, MagnifyingGlass } from "@phosphor-icons/react";
 import { HELP_GROUPS, HELP_TOPICS, topicMatches } from "./topics";
 import Input from "@/components/ui/Input";
+import Box from "@/components/ui/Box";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 
@@ -104,7 +105,7 @@ export default function AdminHelpPage() {
                 <h2 id={`help-group-${group}`} className="text-xs font-semibold text-muted mb-2">
                   {t(`layout.nav_sections.${group}`)}
                 </h2>
-                <ul className="bg-surface border border-border rounded-md divide-y divide-border">
+                <Box as="ul" tone="white" className="divide-y divide-border">
                   {inGroup.map((topic) => (
                     <Topic
                       key={topic.id}
@@ -114,7 +115,7 @@ export default function AdminHelpPage() {
                       openScreenLabel={t("help.open_screen")}
                     />
                   ))}
-                </ul>
+                </Box>
               </section>
             );
           })}

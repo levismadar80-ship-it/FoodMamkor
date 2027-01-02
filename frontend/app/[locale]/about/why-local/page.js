@@ -22,6 +22,8 @@ import ReadingProgress from "@/components/ReadingProgress";
 import { brandNameFor } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
 import SectionHeading from "@/components/ui/SectionHeading";
+import Dot from "@/components/ui/Dot";
+import Box from "@/components/ui/Box";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import PageTitle from "@/components/ui/PageTitle";
 import ExternalLink from "@/components/ui/ExternalLink";
@@ -99,19 +101,19 @@ function WhyHeader({ t }) {
 /** «מה שמשתנה בדרך»: three short lines as a list in one card (MEH-2827). */
 function Changes({ t }) {
   return (
-    <div data-testid="why-local-changes" className="rounded-lg bg-background-alt p-5 sm:p-7">
+    <Box tone="sand" corner="card" bare data-testid="why-local-changes" className="p-5 sm:p-7">
       <SectionHeading size="content" className="mb-3">{t("changes_h")}</SectionHeading>
       {/* role="list": Tailwind's list-style:none makes Safari/VoiceOver
           drop the list semantics; this restores "list, 3 items". */}
       <ul role="list" className="grid gap-2.5">
         {CHANGES_LINES.map((line) => (
           <li key={line} className="flex gap-2.5 text-base leading-[1.8] text-text/90 sm:text-lg">
-            <span aria-hidden="true" className="mt-[0.75em] h-1.5 w-1.5 shrink-0 rounded-full bg-current text-accent" />
+            <Dot tone="ink" size="sm" className="mt-[0.75em] text-accent" />
             <span>{t(line)}</span>
           </li>
         ))}
       </ul>
-    </div>
+    </Box>
   );
 }
 

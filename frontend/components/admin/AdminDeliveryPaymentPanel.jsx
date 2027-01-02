@@ -22,6 +22,7 @@ import OrderWindowEditor from "@/components/dashboard/edit/OrderWindowEditor";
 import PaymentInfoEditor from "@/components/dashboard/edit/PaymentInfoEditor";
 import ExtraHoursEditor from "@/components/dashboard/edit/ExtraHoursEditor";
 import Heading from "@/components/ui/Heading";
+import Box from "@/components/ui/Box";
 
 /**
  * MEH-3915: the key each editor reports through `reportDirty`, and its
@@ -105,14 +106,14 @@ export default function AdminDeliveryPaymentPanel({ producerId, producer, report
   return (
     <div className="mb-6 space-y-4" data-testid="admin-delivery-payment">
       {sections.map(({ key, title, Editor }) => (
-        <section
+        <Box as="section" tone="white" corner="field"
           key={key}
-          className="rounded-sm border border-border bg-surface py-4 px-[min(1rem,5vw)]"
+          className="py-4 px-[min(1rem,5vw)]"
           data-testid={`admin-section-${key}`}
         >
           <Heading level={2} size={4} className="mb-3">{title}</Heading>
           <Editor profile={profile} onSave={onSave} saveUrl={saveUrl} reportDirty={reportDirty} />
-        </section>
+        </Box>
       ))}
     </div>
   );

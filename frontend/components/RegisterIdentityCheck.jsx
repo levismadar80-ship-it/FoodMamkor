@@ -34,6 +34,7 @@ import api from "@/lib/api";
 import { refusalText } from "@/lib/errors";
 import { humanCheck, robotRefusal } from "@/lib/human-check";
 import Button from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { AccessRequestResponseSchema, IdentityCheckResponseSchema } from "@/lib/api-responses";
 import { validateIsraeliPhone } from "@/lib/validators";
@@ -164,13 +165,13 @@ export default function RegisterIdentityCheck({ hostRef, match, phone, requester
   return (
     <>
     {robotBox}
-    <div
+    <Box tone="white"
       role="status"
       id="register-identity-check"
       // «מה עושים?» under the phone field moves the focus here.
       tabIndex={-1}
       data-testid="register-identity-check"
-      className="mt-2 focus-ring rounded-md border border-border bg-surface-card p-3 text-sm text-text text-start"
+      className="mt-2 focus-ring p-3 text-sm text-text text-start"
     >
       <p className="font-medium">{t(owned ? "producer.identity_check.title" : "producer.identity_check.title_unowned")}</p>
       {/* Once the shop was asked for, «you can ask for it» is no longer true. */}
@@ -225,7 +226,7 @@ export default function RegisterIdentityCheck({ hostRef, match, phone, requester
         )}
         <ContactUsLink variant="inherit" data-testid="register-identity-check-contact" className="inline-flex min-h-11 items-center md:min-h-8" />
       </p>
-    </div>
+    </Box>
     </>
   );
 }

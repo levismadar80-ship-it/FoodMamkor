@@ -18,6 +18,7 @@
  *           empty line; an empty name is filled from the zone's cities).
  */
 import { AddButton, RowAction } from "@/components/ui/ActionButton";
+import Box from "@/components/ui/Box";
 import { useTranslations } from "next-intl";
 import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
 import { DELIVERY_DAYS, deliveryDayText } from "@/lib/delivery-days";
@@ -214,7 +215,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
       )}
       <ul className="space-y-3">
         {zones.map((z, i) => (
-          <li key={z.key} className="rounded-sm bg-surface-card py-3 px-[min(0.75rem,4vw)] space-y-3" data-testid={`delivery-zone-${i}`}>
+          <Box as="li" tone="white" corner="field" bare key={z.key} className="py-3 px-[min(0.75rem,4vw)] space-y-3" data-testid={`delivery-zone-${i}`}>
             <ZoneHeader t={t} zone={z} index={i} nationwide={nationwide} onName={(name) => update(i, { name })} onRemove={() => removed.remove(i)} />
             {nationwide ? (
               <div data-testid={`delivery-zone-${i}-cities-free`}>
@@ -264,7 +265,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
                 ...(p.order_cutoff_time !== undefined ? { cutTime: p.order_cutoff_time } : {}),
               })}
             />
-          </li>
+          </Box>
         ))}
       </ul>
       <RemovedRow name={zones.length < MAX_DELIVERY_ZONES ? goneName : null} row={removed.gone} onUndo={removed.putBack} />

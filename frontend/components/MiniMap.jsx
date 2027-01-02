@@ -23,6 +23,7 @@ import { coordsNavLinks } from "@/lib/nav-links";
 import { MINI_MAP_HEIGHT, isApproximateTarget, isUsableCoord, resolveMiniMapCenter, toUsablePoints } from "@/lib/mini-map-points";
 import { spreadPins } from "@/lib/mini-map-spread";
 import Pressable from "@/components/ui/Pressable";
+import Box from "@/components/ui/Box";
 import useBackCloses from "@/lib/use-back-closes";
 
 // Fix Leaflet's broken default icon paths in Next.js/webpack builds.
@@ -637,8 +638,8 @@ export default function MiniMap({
           button's z stays inside this box. Without it `relative` leaves the
           button competing at page scale — MEH-2148. The fullscreen overlay below
           is a SIBLING of this div, not a child, so it is not trapped by this. */}
-      <div
-        className={`relative isolate rounded-lg overflow-hidden border border-border ${compact ? "h-52 sm:h-[300px]" : ""}`}
+      <Box corner="card"
+        className={`relative isolate overflow-hidden ${compact ? "h-52 sm:h-[300px]" : ""}`}
         style={compact ? undefined : { height: MINI_MAP_HEIGHT }}
       >
         <MapSurface
@@ -655,7 +656,7 @@ export default function MiniMap({
         >
           <ArrowsOut size={24} weight="bold" aria-hidden="true" />
         </Pressable>
-      </div>
+      </Box>
 
       {/* Fullscreen overlay. Mounted only while open, so its MapContainer is a
           fresh instance every time — Leaflet sizes itself against a container

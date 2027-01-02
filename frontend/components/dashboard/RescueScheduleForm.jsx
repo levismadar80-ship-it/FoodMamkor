@@ -25,6 +25,7 @@ import RescueRoutineList from "@/components/dashboard/RescueRoutineList";
 import RescueUpcomingDays from "@/components/dashboard/RescueUpcomingDays";
 import { SkeletonRows } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 import InlineMessage from "@/components/ui/InlineMessage";
 import BackLink from "@/components/ui/BackLink";
 import { Link as LocaleLink } from "@/i18n/navigation";
@@ -180,7 +181,7 @@ function Extras({ rows, named, today, onRows }) {
   const one = () => t("upcoming_sub", { list: [`${longDays[skips[0].weekday]} ${dayMonth(days[0])}`, ...places].join(", ") });
   const skipped = days.length === 1 ? one() : t("upcoming_sub_count", { n: days.length });
   return (
-    <div className="bg-surface-card border border-border rounded-md px-4 divide-y divide-border">
+    <Box tone="white" className="px-4 divide-y divide-border">
       {running.length > 0 && (
         <RescueDisclosure title={t("upcoming_title")} sub={days.length ? skipped : undefined} open={open.days} onToggle={() => setOpen((o) => ({ ...o, days: !o.days }))} testId="rescue-schedule-upcoming-toggle" className="py-2">
           <RescueUpcomingDays rows={running} named={named} today={today} onRows={onRows} />
@@ -189,6 +190,6 @@ function Extras({ rows, named, today, onRows }) {
       <RescueDisclosure title={t("holiday_title")} sub={withRoutine.length > 1 ? t("holiday_sub") : undefined} open={open.holiday} onToggle={() => setOpen((o) => ({ ...o, holiday: !o.holiday }))} testId="rescue-holiday-toggle" className="py-2">
         <RescueHoliday rows={rows} today={today} onRows={onRows} />
       </RescueDisclosure>
-    </div>
+    </Box>
   );
 }

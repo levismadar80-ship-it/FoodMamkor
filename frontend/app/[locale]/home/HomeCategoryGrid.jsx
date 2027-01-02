@@ -11,6 +11,7 @@ import { Link } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";
 import CategoryDirectoryDialog from "@/components/CategoryDirectoryDialog";
 import Pressable from "@/components/ui/Pressable";
+import Box from "@/components/ui/Box";
 import Heading from "@/components/ui/Heading";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3748
 
@@ -95,9 +96,9 @@ export const HomeCategoryGrid = forwardRef(
             <Pressable type="button" data-replay-tap="" aria-haspopup="dialog" onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); setOpen(true); }}
               className={`group flex ${PHONE_TILE_WIDTH} min-w-0 shrink-0 snap-start flex-col rounded-md text-center focus-ring`}
               data-testid="home-all-categories-tile">
-              <span className="grid aspect-square place-items-center rounded-lg bg-surface text-primary" aria-hidden="true">
+              <Box as="span" tone="white" corner="card" bare className="grid aspect-square place-items-center text-primary" aria-hidden="true">
                 <SquaresFour size={32} />
-              </span>
+              </Box>
               <span className="pt-1.5 md:pt-2 font-headline-md text-sm font-bold leading-tight text-text [overflow-wrap:anywhere]">{all}</span>
             </Pressable>
           </div>

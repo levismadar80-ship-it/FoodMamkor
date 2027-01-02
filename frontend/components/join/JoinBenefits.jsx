@@ -15,6 +15,7 @@ import { useTranslations } from "next-intl";
 import { ArrowRight, ChatCircleText, MagnifyingGlass, SquaresFour } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
 import Heading from "@/components/ui/Heading";
+import IconCircle from "@/components/ui/IconCircle";
 import SectionHeading from "@/components/ui/SectionHeading";
 
 export const JOIN_TOOLS_PATH = "/join/tools";
@@ -35,9 +36,9 @@ export default function JoinBenefits() {
       <ul className="flex flex-col gap-6">
         {BENEFITS.map(({ key, Icon }) => (
           <li key={key} className="flex items-start gap-4" data-testid="join-benefit">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary-dark">
+            <IconCircle tone="brand">
               <Icon size={24} aria-hidden="true" />
-            </span>
+            </IconCircle>
             <div>
               {/* MEH-4406 (Sapir 14/12, Edentory's /sell): each benefit opens
                   with the owner's pain as a question, then the answer. */}

@@ -24,6 +24,7 @@ import { markAllSeen } from "@/hooks/useWhatsNew";
 import { formatDate } from "@/lib/format-date";
 import { TOP_UPDATES, groupByMonth, updatesOf, visibleReleases } from "@/lib/whats-new";
 import Heading from "@/components/ui/Heading";
+import Box from "@/components/ui/Box";
 import DashboardPage from "@/components/ui/DashboardPage";
 
 export default function ProducerDashboardWhatsNewPage() {
@@ -48,7 +49,7 @@ export default function ProducerDashboardWhatsNewPage() {
       {updates.length === 0 ? (
         <p data-testid="whats-new-empty" className="text-sm text-fg-muted">{t("empty")}</p>
       ) : (
-        <ol role="list" className="bg-surface border border-border rounded-lg px-4 divide-y divide-border list-none">
+        <Box as="ol" tone="white" corner="card" role="list" className="px-4 divide-y divide-border list-none">
           {updates.slice(0, TOP_UPDATES).map((u, i) => (
             <li key={u.id} data-testid="whats-new-update" className="pt-4 pb-1.5">
               <p className="text-xs text-fg-muted mb-1">
@@ -64,14 +65,14 @@ export default function ProducerDashboardWhatsNewPage() {
               <UpdateLinks links={u.links} />
             </li>
           ))}
-        </ol>
+        </Box>
       )}
       {months.length > 0 && (
         <section data-testid="whats-new-earlier" className="mt-8">
           <Heading level={2} size={3} className="mb-2">{t("earlier_heading")}</Heading>
-          <div className="bg-surface border border-border rounded-lg px-4">
+          <Box tone="white" corner="card" className="px-4">
             {months.map((m) => <MonthUpdates key={m.month} group={m} />)}
-          </div>
+          </Box>
         </section>
       )}
     </DashboardPage>

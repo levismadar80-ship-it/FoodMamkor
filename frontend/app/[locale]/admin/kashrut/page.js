@@ -15,6 +15,8 @@ import AdminPackagingStamps from "@/components/admin/AdminPackagingStamps"; // M
 import { isSupervisorCode, useBadgeCodeLabel } from "@/lib/use-badge-code-label"; // MEH-4159: kashrut and certificate codes
 import { SkeletonTable } from "@/components/Skeleton";
 import ActionRow from "@/components/ui/ActionRow";
+import StatePill from "@/components/ui/StatePill";
+import Box from "@/components/ui/Box";
 import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
@@ -209,9 +211,9 @@ export default function AdminKashrutPage() {
                     <tr key={row.id}>
                       <td className="px-4 py-3 font-medium">{row.producer_name || "—"}</td>
                       <td className="px-4 py-3" data-label={t("kashrut.columns.badge")}>
-                        <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/5 text-primary px-2 py-0.5 text-compact font-medium">
+                        <StatePill tone="success">
                           {labelOf(row.badge_code, row.supervisor_name)}
-                        </span>
+                        </StatePill>
                         {/* MEH-4159: a certificate badge has its own expiry. */}
                         {row.status === "approved" && row.expires_on && (
                           <span className="block text-xs text-fg-muted mt-1">
@@ -409,7 +411,7 @@ export default function AdminKashrutPage() {
       {/* MEH-1673: expiry reminders. Dry-run first, always — the send button
           only appears once a preview exists, so nobody can fire the batch
           without having seen exactly who receives it. */}
-      <div className="mb-6 rounded-md border border-border p-4">
+      <Box className="mb-6 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <Heading level={2} size={4}>{t("kashrut.reminders.title")}</Heading>
@@ -475,7 +477,7 @@ export default function AdminKashrutPage() {
             )}
           </div>
         )}
-      </div>
+      </Box>
       </div>
     </div>
   );

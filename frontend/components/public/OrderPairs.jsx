@@ -14,6 +14,7 @@ import { useTranslations } from "next-intl";
 
 import OrderStepper from "@/components/public/OrderStepper";
 import Heading from "@/components/ui/Heading";
+import Box from "@/components/ui/Box";
 import ProductThumb from "@/components/ui/ProductThumb";
 import { agorotToShekels } from "@/lib/money";
 import { quantityRule } from "@/lib/order-quantity";
@@ -54,7 +55,7 @@ export default function OrderPairs({ products, onAdd }) {
     });
   };
   return (
-    <section ref={root} aria-labelledby={titleId} className="mt-3 rounded-lg bg-background p-3" data-testid="order-pairs">
+    <Box as="section" tone="cream" corner="card" bare ref={root} aria-labelledby={titleId} className="mt-3 p-3" data-testid="order-pairs">
       <Heading level={3} size={5} variant="sans" id={titleId}>{t("pairs_title")}</Heading>
       <ul className="text-sm">
         {products.map((product) => {
@@ -72,6 +73,6 @@ export default function OrderPairs({ products, onAdd }) {
           );
         })}
       </ul>
-    </section>
+    </Box>
   );
 }

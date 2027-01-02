@@ -19,6 +19,7 @@
  */
 
 import ActionButton from "@/components/ui/ActionButton";
+import Box from "@/components/ui/Box";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
@@ -268,7 +269,7 @@ export default function FeedPostCanvas({ producer }) {
               </Select>
             </div>
           )}
-          <div className="relative mt-3 rounded-md overflow-hidden border border-border bg-background" style={{ maxWidth: 300 }}>
+          <Box tone="cream" className="relative mt-3 overflow-hidden" style={{ maxWidth: 300 }}>
             <canvas
               ref={canvasRef}
               role="img"
@@ -281,7 +282,7 @@ export default function FeedPostCanvas({ producer }) {
                 {t("generating")}...
               </div>
             )}
-          </div>
+          </Box>
           <ActionRow className="mt-3">
             <ActionButton
               action="share"

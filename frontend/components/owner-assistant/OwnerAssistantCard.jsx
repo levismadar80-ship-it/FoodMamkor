@@ -21,6 +21,7 @@ import MenuImport from "@/components/MenuImport";
 import DraftSubmitBanner from "@/components/producer/DraftSubmitBanner";
 import { ImagesCard } from "@/components/dashboard/edit/cards/ImagesCard";
 import OwnerAssistantPhotoCard from "@/components/owner-assistant/OwnerAssistantPhotoCard";
+import Box from "@/components/ui/Box";
 
 /**
  * @typedef {"fields" | "products" | "photos" | "submitted"} DoneKind
@@ -59,8 +60,8 @@ export default function OwnerAssistantCard({ message, profile, onDone, onProfile
   }
   if (!body) return null;
   return (
-    <div className="rounded-md border border-border bg-surface p-3" data-testid="owner-assistant-card">
+    <Box tone="white" className="p-3" data-testid="owner-assistant-card">
       {body}
-    </div>
+    </Box>
   );
 }

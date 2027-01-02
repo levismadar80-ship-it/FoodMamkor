@@ -35,6 +35,7 @@ import MarketStandsField from "@/components/producer/MarketStandsField";
 import { marketStandsForPayload, marketStandsProblem } from "@/lib/register-producer-shared";
 import InfoTooltip from "@/components/InfoTooltip";
 import Input from "@/components/ui/Input";
+import StatePill from "@/components/ui/StatePill";
 import EmailField from "@/components/ui/EmailField";
 import PhoneField from "@/components/ui/PhoneField";
 import Card from "@/components/ui/Card";
@@ -809,12 +810,11 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                 <span className="flex min-w-0 flex-wrap items-center gap-x-2">
                   <span className="min-w-0">{c.name}</span>
                   {isPrimary && (
-                    <span
-                      data-testid="admin-primary-badge"
-                      className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-compact font-medium text-primary-dark"
+                    <StatePill tone="brand"
+                      testId="admin-primary-badge"
                     >
                       {t("producers.form.primary_badge")}
-                    </span>
+                    </StatePill>
                   )}
                 </span>
               </Checkbox>

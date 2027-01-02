@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import IconButton from "@/components/ui/IconButton";
+import Box from "@/components/ui/Box";
 import { useCityLabel } from "@/lib/place-names-context";
 
 /**
@@ -37,10 +38,10 @@ export default function DeliveryContextBanner({ city }) {
   if (dismissed) return null;
 
   return (
-    <div
+    <Box tone="sand"
       role="status"
       data-testid="delivery-context-banner"
-      className="mt-2 rounded-md border border-border bg-background-alt px-3 py-2"
+      className="mt-2 px-3 py-2"
     >
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs text-fg-muted">
@@ -64,6 +65,6 @@ export default function DeliveryContextBanner({ city }) {
       >
         {t("map.filter.day_bridge_cta")}
       </Link>
-    </div>
+    </Box>
   );
 }

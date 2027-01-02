@@ -26,6 +26,7 @@ import { formatAgorot } from "@/lib/money";
 import { useKeyedRead, useOnRead } from "@/lib/use-keyed-read";
 import { SkeletonRows } from "@/components/Skeleton";
 import ExternalLink from "@/components/ui/ExternalLink";
+import Box from "@/components/ui/Box";
 import ListLoadError from "@/components/ui/ListLoadError";
 import SectionHeading from "@/components/ui/SectionHeading";
 
@@ -44,7 +45,7 @@ export default function BillingReceipts({ onRead }) {
   return (
     <section className="mt-8" aria-labelledby={titleId} data-testid="billing-receipts-list">
       <SectionHeading id={titleId} size="tool" className="mb-3">{t("title")}</SectionHeading>
-      <ul className="divide-y divide-border-subtle rounded-lg border border-border bg-surface px-4">
+      <Box as="ul" tone="white" corner="card" className="divide-y divide-border-subtle px-4">
         {read.data.map((receipt) => {
           const name = t(receipt.kind, { number: receipt.number });
           const date = formatDate(receipt.issued_on, locale);
@@ -67,7 +68,7 @@ export default function BillingReceipts({ onRead }) {
             </li>
           );
         })}
-      </ul>
+      </Box>
     </section>
   );
 }

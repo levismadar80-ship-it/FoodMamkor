@@ -2,6 +2,7 @@
 "use client";
 
 import ActionButton from "@/components/ui/ActionButton";
+import Box from "@/components/ui/Box";
 import { distinctFrom } from "@/lib/distinct-text";
 import CollectionNotice from "@/components/CollectionNotice";
 import SeedBurst from "@/components/brand/SeedBurst";
@@ -577,7 +578,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
           </p>
         </div>
         {/* 1px more top padding: the paid tile's border is 2px. */}
-        <div className="rounded-lg border border-border px-3 pb-2.5 pt-[11px]" data-testid="group-buy-price-regular">
+        <Box corner="card" className="px-3 pb-2.5 pt-[11px]" data-testid="group-buy-price-regular">
           <p className="text-xs font-medium text-fg-muted">{tForm("price_regular_label")}</p>
           {/* The paid price's font and size set this line too, so the two
               numbers stand on one baseline (skills sweep finding 17). */}
@@ -587,7 +588,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
               {formatPrice(gb.price_per_unit_regular)}
             </StruckPrice>
           </p>
-        </div>
+        </Box>
       </div>
       {discount > 0 && <p className="mt-2 text-sm font-semibold text-gold-deep">{t("discount_hint", { discount })}</p>}
       {/* slk item 2 stage C: lower prices by the group's total units. */}
@@ -595,7 +596,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
       {/* MEH-4446: a lower price for one large order («הנחת כמות»). */}
       <GroupBuyBulkOffer gb={gb} joinable={takesJoins} />
 
-      <div className="mt-4 rounded-lg bg-background-alt px-3 py-3" data-testid="group-buy-progress">
+      <Box tone="sand" corner="card" bare className="mt-4 px-3 py-3" data-testid="group-buy-progress">
         {stacked ? (
           <>
             <div className="text-end mb-2">
@@ -617,7 +618,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
           <Clock size={14} aria-hidden="true" />
           {t("deadline_prefix", { date: formatGroupBuyDeadline(gb.deadline, locale, "long") })}
         </p>
-      </div>
+      </Box>
 
       <div className="mt-5" data-chat-hide={hasControls ? "" : undefined}>
         {/* Commit form */}
@@ -815,8 +816,8 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
             {/* MEH-3610: one white card, sections split by hairlines — the bag
                 page's look (RescueOfferDetails); loose headings on the beige page
                 read as one long list. */}
-            <div
-              className="mt-8 bg-surface border border-border rounded-lg divide-y divide-border [&>section]:p-5 [&>section:empty]:hidden"
+            <Box tone="white" corner="card"
+              className="mt-8 divide-y divide-border [&>section]:p-5 [&>section:empty]:hidden"
               data-testid="group-buy-details"
             >
               {/* MEH-2615 / MEH-2621: pickup and delivery under one heading; a
@@ -852,7 +853,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
 
               {/* MEH-3949: the rest of the questions live on the hub page. */}
               <HubFaqLink hub="groupBuys" variant="detail" className="px-5 py-1.5 md:py-3" />
-            </div>
+            </Box>
 
             <MoreFromBusiness
               title={t("more_from", { name: gb.producer_name })}

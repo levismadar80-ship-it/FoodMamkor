@@ -15,6 +15,7 @@ import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/utils";
 import { deliveryTermTexts } from "@/components/DeliveryTerms";
 import { useCityLabel } from "@/lib/place-names-context";
+import StatePill from "@/components/ui/StatePill";
 
 // «·» after every term but the last, drawn by CSS so a missing term leaves no
 // stray dot, and a wrapped line ends with the dot instead of starting with it.
@@ -83,12 +84,12 @@ export default function AreaTermsRow({ rows, fee = null, next = null }) {
       <p className="font-medium text-text" data-testid={plain ? "area-plain-cities-names" : "area-row-title"}>
         {towns}
         {zone ? (
-          <span
-            className="ms-1.5 inline-block rounded-full bg-background-alt px-2 py-0.5 align-middle text-compact font-normal text-fg-muted"
-            data-testid="area-zone-tag"
+          <StatePill tone="neutral"
+            className="ms-1.5 align-middle"
+            testId="area-zone-tag"
           >
             {zone}
-          </span>
+          </StatePill>
         ) : null}
       </p>
       {terms.length > 0 ? (

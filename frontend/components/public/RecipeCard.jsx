@@ -29,6 +29,7 @@ import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import Heading from "@/components/ui/Heading";
+import Box from "@/components/ui/Box";
 
 export default function RecipeCard({ slug, recipe, byline = null }) {
   const t = useTranslations("recipes.card");
@@ -53,7 +54,7 @@ export default function RecipeCard({ slug, recipe, byline = null }) {
       data-row-card=""
       className="group block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
     >
-      <div className="relative w-full aspect-[4/3] rounded-md overflow-hidden bg-background">
+      <Box tone="cream" bare className="relative w-full aspect-[4/3] overflow-hidden">
         {imgSrc && !imgError ? (
           <Image
             src={imgSrc}
@@ -86,7 +87,7 @@ export default function RecipeCard({ slug, recipe, byline = null }) {
             </span>
           </div>
         )}
-      </div>
+      </Box>
       {/* Two shared rows (globals.css «Align within each row only»): the title,
           then the business and the time, level across a row. */}
       <div className="pt-2" data-row-card-body="">

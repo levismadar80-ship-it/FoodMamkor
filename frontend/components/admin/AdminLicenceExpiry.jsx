@@ -22,6 +22,7 @@ import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { formatDate } from "@/lib/format-date";
 import ListLoadError from "@/components/ui/ListLoadError";
+import CountBadge from "@/components/ui/CountBadge";
 import Heading from "@/components/ui/Heading";
 import { LicenseExpiryRemindersAdminLicenseExpiryRemindersGetResponse as RemindersSchema } from "@/lib/generated/api.zod";
 
@@ -58,9 +59,7 @@ export default function AdminLicenceExpiry() {
       <Heading level={2} size={4} className="mb-1 flex items-center gap-2">
         <IdentificationCard size={20} aria-hidden="true" className="text-warning-700" />
         {t("heading")}
-        <span className="bg-warning-200 text-warning-900 text-compact font-bold px-2 py-0.5 rounded-full leading-none">
-          {rows.length}
-        </span>
+        <CountBadge tone="warning">{rows.length}</CountBadge>
       </Heading>
       <p className="text-xs text-muted mb-3">{t("subtitle")}</p>
       <ul className="divide-y divide-border">

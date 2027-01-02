@@ -29,6 +29,7 @@ import { errorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
 import { parseNaiveUtc } from "@/lib/dates";
 import ActionRow from "@/components/ui/ActionRow";
+import Box from "@/components/ui/Box";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
@@ -243,7 +244,7 @@ export default function CatalogSync({ onSynced, hidden = false, connectRef = und
     // Steps aside while a product form is open, unless a read is on screen.
     if (hidden && !busy && result?.outcome !== "aborted") return null;
     return (
-      <section data-testid="catalog-connected" className="border border-border rounded-lg p-4 mb-4 space-y-3">
+      <Box as="section" corner="card" data-testid="catalog-connected" className="p-4 mb-4 space-y-3">
         {/* Just connected: the button she pressed is gone, so the focus comes here. */}
         <p ref={justConnected ? takeFocus : undefined} tabIndex={-1} className="scroll-mt-40 text-sm font-semibold text-text outline-none">{t("connected_title")}</p>
         {live.map((c) => (
@@ -299,7 +300,7 @@ export default function CatalogSync({ onSynced, hidden = false, connectRef = und
         {filePicker}
         {resultBlock}
         {error && <InlineMessage size="sm">{error}</InlineMessage>}
-      </section>
+      </Box>
     );
   }
 

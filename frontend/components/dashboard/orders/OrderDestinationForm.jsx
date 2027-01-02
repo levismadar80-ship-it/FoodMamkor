@@ -19,6 +19,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 import ActionRow from "@/components/ui/ActionRow";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
@@ -60,10 +61,10 @@ export function NextStep({ started }) {
       return <InlineMessage tone="info" data-testid="destinations-next-nolink">{t("wa_no_link")}</InlineMessage>;
     }
     return (
-      <div role="status" className="space-y-2 rounded-md bg-background p-3" data-testid="destinations-next-whatsapp">
+      <Box tone="cream" bare role="status" className="space-y-2 p-3" data-testid="destinations-next-whatsapp">
         <p className="text-sm text-text">{t("wa_after")}</p>
         <ShareMessageActions text={t("forward_message", { link: started.verify_link, privacy: `${SITE_URL}/privacy` })} phone={dest.address} testIdPrefix="destinations-share" />
-      </div>
+      </Box>
     );
   }
   const sent = Boolean(started.email_sent);
@@ -100,7 +101,7 @@ export default function OrderDestinationForm({ groups = orderGroups({}), onAdded
   };
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-md border border-border p-3" data-testid="destinations-form">
+    <Box as="form" onSubmit={submit} className="space-y-3 p-3" data-testid="destinations-form">
       <p className="text-sm text-fg-muted">{t("form.duty")}</p>
       <PillChoice
         layout="tiles"
@@ -129,6 +130,6 @@ export default function OrderDestinationForm({ groups = orderGroups({}), onAdded
         <Button type="submit" size="sm" loading={busy} data-testid="destinations-submit">{t("form.submit")}</Button>
         <Button type="button" variant="outlined" size="sm" onClick={onCancel}>{tOrders("staff_leave_cancel")}</Button>
       </ActionRow>
-    </form>
+    </Box>
   );
 }

@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import Dialog from "@/components/ui/Dialog";
+import StatePill from "@/components/ui/StatePill";
 import DotFacts from "@/components/ui/DotFacts";
 import { useTranslations, useFormatter } from "next-intl";
 import { Certificate, StarOfDavid } from "@phosphor-icons/react";
@@ -269,9 +270,9 @@ export default function KashrutBadgeStrip({
         );
       })}
       {nearExpiry && (
-        <span className="inline-flex items-center rounded-full border border-warning-300 bg-warning-50 text-warning-700 px-2 py-0.5 text-xs font-medium">
+        <StatePill tone="warning">
           {t("expiry.near_expiry")}
-        </span>
+        </StatePill>
       )}
 
       {/* Exactly one modal: `openCert` holds a single badge code, so two

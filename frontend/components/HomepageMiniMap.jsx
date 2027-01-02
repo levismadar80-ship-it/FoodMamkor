@@ -45,6 +45,7 @@ import { discHtml, pinIcon } from "@/lib/map-pin";
 import { categoryGlyphSvg } from "@/lib/marker-glyph";
 import { primaryPoint } from "@/lib/producer-points";
 import ListLoadError from "@/components/ui/ListLoadError";
+import Box from "@/components/ui/Box";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { MARKET } from "@/lib/site-region";
@@ -149,12 +150,12 @@ function PreviewSkeleton() {
 function PreviewEmpty() {
   const t = useTranslations("map.homepage_mini");
   return (
-    <div className="w-full h-full rounded-md bg-green-50 flex flex-col items-center justify-center gap-2 px-4 text-center">
+    <Box tone="green" bare className="w-full h-full flex flex-col items-center justify-center gap-2 px-4 text-center">
       <MapTrifold size={48} className="text-primary/40" />
       <p className="text-text text-sm">
         {t("pre_launch_hint")}
       </p>
-    </div>
+    </Box>
   );
 }
 
@@ -266,7 +267,7 @@ export default function HomepageMiniMap() {
         {/* isolate: Leaflet's panes carry z-index 400 to 700. Without a
             stacking context of their own the pins drew over the floating
             «מפה» button and took its tap (71-big-text-and-landscape F). */}
-        <div className="isolate rounded-md overflow-hidden border border-border h-[320px] md:h-[420px] relative">
+        <Box className="isolate overflow-hidden h-[320px] md:h-[420px] relative">
           {loadFailed ? (
             <div className="grid h-full place-items-center bg-green-50 px-4">
               <ListLoadError message={t("pre_launch_hint")} onRetry={retry} testId="home-minimap-load-error" className="" />
@@ -324,7 +325,7 @@ export default function HomepageMiniMap() {
             </MapContainer>
             </RemountWhenShown>
           )}
-        </div>
+        </Box>
 
         <div className="mt-3 text-center">
           <Link

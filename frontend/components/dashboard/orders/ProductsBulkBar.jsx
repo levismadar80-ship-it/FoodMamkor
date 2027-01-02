@@ -22,6 +22,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Select from "@/components/ui/Select";
 import { LEAD_DAY_CHOICES } from "@/components/dashboard/orders/LeadDaysField";
@@ -65,7 +66,7 @@ export default function ProductsBulkBar({ selected, visible, onSelect, onSaved }
   };
 
   return (
-    <div className="rounded-md border border-border bg-background p-3 space-y-2" data-testid="products-bulk-bar">
+    <Box tone="cream" className="p-3 space-y-2" data-testid="products-bulk-bar">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-text" aria-live="polite" data-testid="products-bulk-count">
           {t("selected", { n: selected.length })}
@@ -118,6 +119,6 @@ export default function ProductsBulkBar({ selected, visible, onSelect, onSaved }
       {Boolean(state.needsPrice) && (
         <InlineMessage tone="info" data-testid="products-bulk-needs-price">{t("bulk_needs_price", { n: state.needsPrice ?? 0 })}</InlineMessage>
       )}
-    </div>
+    </Box>
   );
 }

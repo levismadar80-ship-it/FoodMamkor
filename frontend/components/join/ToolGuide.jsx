@@ -20,6 +20,7 @@
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import DisclosureRow from "@/components/ui/DisclosureRow";
+import Box from "@/components/ui/Box";
 import { Link } from "@/i18n/navigation";
 import JoinLink from "@/components/join/JoinLink"; // MEH-4467
 import { JOIN_CTA } from "@/components/join/join-cta";
@@ -41,9 +42,9 @@ const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 /** @param {{ shot: GuideShot, alt: string }} props */
 export function Shot({ shot, alt }) {
   return (
-    <div className="mx-auto w-full max-w-[20rem] overflow-hidden rounded-md border border-border bg-surface-card sm:mx-0">
+    <Box tone="white" className="mx-auto w-full max-w-[20rem] overflow-hidden sm:mx-0">
       <Image src={shot.src} width={shot.width} height={shot.height} alt={alt} sizes="320px" className="block h-auto w-full" />
-    </div>
+    </Box>
   );
 }
 
@@ -326,10 +327,10 @@ export default async function ToolGuide({ locale, ns, path, testId, ctaHref, ans
         <SideSection id="setup" title={t("setup_title")} lead={t("setup_lead")} testId={`${testId}-setup`}>
           <GuideRows ctx={ctx} rows={range(setupSteps).map((n) => ({ key: `setup_${n}`, title: t(`setup_${n}`) }))} numbered />
           {t.has("setup_option") && (
-            <div className="mt-6 rounded-lg bg-background-alt p-4" data-testid={`${testId}-setup-option`}>
+            <Box tone="sand" corner="card" bare className="mt-6 p-4" data-testid={`${testId}-setup-option`}>
               <Heading level={3}>{t("setup_option")}</Heading>
               {ctx.body("setup_option_body")}
-            </div>
+            </Box>
           )}
         </SideSection>
         <Handover ctx={ctx} handover={handover} />

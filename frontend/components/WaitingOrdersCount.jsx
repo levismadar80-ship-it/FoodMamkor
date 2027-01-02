@@ -9,6 +9,7 @@
  * History:  MEH-4821 (creation)
  */
 import { useTranslations } from "next-intl";
+import CountBadge from "@/components/ui/CountBadge";
 import { useOrdersTab } from "@/lib/use-orders-tab";
 
 /** @param {{ staff?: boolean }} props `staff`: someone the business invited, who may read only the count */
@@ -17,9 +18,9 @@ export default function WaitingOrdersCount({ staff = false }) {
   const { pending } = useOrdersTab({ enabled: true, refreshKey: "site", staff });
   if (pending < 1) return null;
   return (
-    <span data-testid="header-waiting-orders" className="inline-flex h-5 min-w-5 items-center justify-center rounded-full ring-2 ring-surface-card bg-primary px-1.5 text-xs font-semibold text-white">
+    <CountBadge data-testid="header-waiting-orders" className="ring-2 ring-surface-card">
       <span aria-hidden="true">{pending > 99 ? "99+" : pending}</span>
       <span className="sr-only">{t("orders_waiting", { count: pending })}</span>
-    </span>
+    </CountBadge>
   );
 }

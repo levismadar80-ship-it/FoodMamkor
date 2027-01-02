@@ -17,6 +17,7 @@
 import { useTranslations } from "next-intl";
 
 import Link from "@/components/ui/Link";
+import Box from "@/components/ui/Box";
 import Heading from "@/components/ui/Heading";
 import ListLoadError from "@/components/ui/ListLoadError";
 import { orderLineName } from "@/lib/product-variants";
@@ -77,7 +78,7 @@ function PlaceSection({ id, title, groups, onlyHref = null }) {
     <section className="space-y-2" aria-labelledby={id} data-testid={id}>
       <Heading level={2} variant="sans" id={id} className={SECTION_HEADING}>{title}</Heading>
       {groups.map((group, index) => (
-        <div key={index} className="rounded-lg border border-border bg-surface px-4" data-testid="order-day-group">
+        <Box tone="white" corner="card" key={index} className="px-4" data-testid="order-day-group">
           {named && group.label && (
             <Heading level={3} variant="sans" className="pt-3 font-semibold text-base text-text">
               {t("group", { label: isolate(placeOnce(group.label)), count: group.orders.length })}
@@ -91,7 +92,7 @@ function PlaceSection({ id, title, groups, onlyHref = null }) {
           <ul className="divide-y divide-border">
             {group.orders.map((order) => <OrderDayRow key={order.id} order={order} />)}
           </ul>
-        </div>
+        </Box>
       ))}
     </section>
   );

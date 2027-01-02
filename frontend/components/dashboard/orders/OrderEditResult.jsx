@@ -16,6 +16,7 @@ import { useEffect, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 import ShareMessageActions from "@/components/ShareMessageActions";
 import { replyName } from "@/lib/order-reminder";
 import { dayLabel, shekelsText, toPayAgorot } from "@/lib/product-orders";
@@ -37,12 +38,12 @@ export default function OrderEditResult({ before, order, onClose }) {
     total: shekelsText(now),
   });
   return (
-    <div ref={box} tabIndex={-1} className="space-y-2 rounded-md border border-border p-3 text-sm focus-ring" data-testid="order-edit-result">
+    <Box ref={box} tabIndex={-1} className="space-y-2 p-3 text-sm focus-ring" data-testid="order-edit-result">
       <p className="font-semibold">{was === now ? t("saved_same") : t("saved", { before: shekelsText(was), after: shekelsText(now) })}</p>
       {before.paid_at && !order.paid_at && <p className="text-warning-800">{t("unpaid_again")}</p>}
       <p>{t(order.customer_phone ? "tell" : "tell_no_phone")}</p>
       {order.customer_phone && <ShareMessageActions text={message} phone={order.customer_phone} testIdPrefix="order-edit-tell" />}
       <Button type="button" variant="text" size="sm" onClick={onClose} data-testid="order-edit-result-close">{tDash("whats_new.card_close")}</Button>
-    </div>
+    </Box>
   );
 }

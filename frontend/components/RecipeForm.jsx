@@ -42,6 +42,7 @@ import { showToast } from "@/lib/toast";
 import { Leaf } from "@phosphor-icons/react";
 import AiNotice from "@/components/AiNotice";
 import Input from "@/components/ui/Input";
+import Box from "@/components/ui/Box";
 import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
@@ -345,7 +346,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
             {t("no_products")}
           </p>
         ) : (
-          <ul className="space-y-1 max-h-48 overflow-y-auto border border-border rounded-sm p-2 bg-green-50">
+          <Box as="ul" tone="green" corner="field" className="space-y-1 max-h-48 overflow-y-auto p-2">
             {products.map((p) => (
               <li key={p.id}>
                 <Checkbox
@@ -357,7 +358,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
                 </Checkbox>
               </li>
             ))}
-          </ul>
+          </Box>
         )}
       </div>
 

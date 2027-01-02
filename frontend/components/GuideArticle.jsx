@@ -26,6 +26,7 @@ import { buildGuideArticleJsonLd } from "@/lib/guide-article-json-ld";
 import { serializeJsonLd } from "@/lib/seo";
 import SeedMark from "@/components/brand/SeedMark";
 import Link from "@/components/ui/Link";
+import Box from "@/components/ui/Box";
 import Card from "@/components/ui/Card";
 import FeatureTip from "@/components/join/FeatureTip";
 import GuideDetails from "@/components/GuideDetails";
@@ -393,7 +394,7 @@ export default async function GuideArticle({
             </SectionHeading>
             {/* Design pass 3 (10/12): one short row per guide (title and read
                 time), not three full cards; the preview stays on the index. */}
-            <ul className="rounded-lg border border-border bg-surface-card divide-y divide-border">
+            <Box as="ul" tone="white" corner="card" className="divide-y divide-border">
               {related.map((g) => (
                 <li key={g.slug}>
                   <LocaleLink
@@ -413,7 +414,7 @@ export default async function GuideArticle({
                   </LocaleLink>
                 </li>
               ))}
-            </ul>
+            </Box>
           </nav>
         ) : null}
 

@@ -19,6 +19,7 @@ import api from "@/lib/api";
 // (MEH-1092) + recipes/page.js (MEH-959/1192 conversions).
 import { showToast } from "@/lib/toast";
 import Heading from "@/components/ui/Heading";
+import Box from "@/components/ui/Box";
 import Input from "@/components/ui/Input";
 import { ViewOnPageLink } from "../cards";
 import { resolveProducerQuestions } from "@/lib/resolved-questions";
@@ -161,11 +162,11 @@ export function CustomQuestionsCard({
         anchor={live.items.length > 0 ? "section-faq" : "section-contact"}
         testId="view-on-page-questions"
       />
-      <div className="mb-4 rounded-md border border-border bg-background-alt px-3 py-2.5">
+      <Box tone="sand" className="mb-4 px-3 py-2.5">
         <p className="text-sm font-medium text-text mb-1">{t("live_heading")}</p>
         <p className="text-xs text-fg-muted mb-2">{t("live_hint")}</p>
         <LiveQuestionsPreview items={live.items} t={t} />
-      </div>
+      </Box>
       {children}
       <Heading level={3} size={4} className="mb-1">{t("wa_heading")}</Heading>
       <p className="text-xs text-fg-muted mb-4">{t("subtitle", { max: MAX_QUESTIONS })}</p>

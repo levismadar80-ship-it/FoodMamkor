@@ -11,6 +11,7 @@ import { resolveCategoryGlyph } from "@/lib/category-registry";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
 import ShowMore from "@/components/ui/ShowMore";
+import StatePill from "@/components/ui/StatePill";
 import Input from "@/components/ui/Input";
 import SHARED from "@/lib/server-constants.json";
 import Pressable from "@/components/ui/Pressable";
@@ -313,12 +314,12 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
                       {categoryLabel(tRoot, cat)}
                       {/* MEH-1297: "ראשית" pill on the first-selected category */}
                       {isPrimary && (
-                        <span
-                          data-testid="primary-badge"
-                          className="ms-2 align-middle inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-compact font-medium text-primary-dark"
+                        <StatePill tone="brand"
+                          testId="primary-badge"
+                          className="ms-2 align-middle"
                         >
                           {t("primary_badge")}
-                        </span>
+                        </StatePill>
                       )}
                     </span>
                     {desc && (

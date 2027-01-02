@@ -24,6 +24,7 @@ import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { PendingProductStampsSchema } from "@/lib/api-responses-admin";
 import ListLoadError from "@/components/ui/ListLoadError";
+import Box from "@/components/ui/Box";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
@@ -65,7 +66,7 @@ export default function AdminPackagingStamps() {
   const drop = (id) => setRows((rs) => (rs || []).filter((r) => r.product_id !== id));
 
   return (
-    <section className="mb-6 rounded-md border border-border p-4" data-testid="admin-product-stamps">
+    <Box as="section" className="mb-6 p-4" data-testid="admin-product-stamps">
       <Heading level={2} size={4}>{t("title")}</Heading>
       <p className="text-xs text-fg-muted mt-0.5 mb-3">{t("subtitle")}</p>
       {failed && <ListLoadError inline message={t("load_error")} onRetry={retry} testId="product-stamps-load-error" />}
@@ -81,7 +82,7 @@ export default function AdminPackagingStamps() {
           )}
         </AdminPagedList>
       )}
-    </section>
+    </Box>
   );
 }
 
@@ -109,9 +110,9 @@ function StampItem({ row, onDone, t }) {
 
   return (
     <li className="flex flex-col gap-3 py-3 sm:flex-row sm:items-start" data-testid="admin-product-stamp-row">
-      <div className="relative aspect-square w-40 max-w-full shrink-0 overflow-hidden rounded-sm border border-border">
+      <Box corner="field" className="relative aspect-square w-40 max-w-full shrink-0 overflow-hidden">
         <Image src={optimizeCloudinary(row.stamp_url, { width: 320 })} alt={tFacts("packaging_stamp_photo_alt")} fill className="object-contain" sizes="160px" />
-      </div>
+      </Box>
       <div className="min-w-0 flex-1 space-y-2">
         <p className="text-sm text-text">
           <span className="font-medium">{row.product_name}</span>

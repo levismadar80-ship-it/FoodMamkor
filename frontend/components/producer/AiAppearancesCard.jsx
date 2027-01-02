@@ -21,6 +21,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Sparkle } from "@phosphor-icons/react";
 import { numberFormat } from "@/lib/intl-cache";
 import InsightCardFrame from "./InsightCardFrame";
+import Box from "@/components/ui/Box";
 
 // The backend's family for everything it could not name.
 const OTHER = "Other";
@@ -75,14 +76,14 @@ export default function AiAppearancesCard({ appearances, period }) {
       windowLabel={window === "last_7d" ? tk("window_7d") : ts("window_30d")}
     >
       <dl className={`grid grid-cols-2 gap-x-3 ${rows.length > 0 ? "mb-4" : ""}`}>
-        <div className="rounded-md bg-background-alt p-3 grid grid-rows-subgrid row-span-2 gap-y-0" data-testid="insights-ai-appearances-shown">
+        <Box tone="sand" bare className="p-3 grid grid-rows-subgrid row-span-2 gap-y-0" data-testid="insights-ai-appearances-shown">
           <dt className="text-xs text-fg-muted">{t("shown")}</dt>
           <dd className="text-2xl font-bold tabular-nums text-text">{fmt.format(data.shown)}</dd>
-        </div>
-        <div className="rounded-md bg-background-alt p-3 grid grid-rows-subgrid row-span-2 gap-y-0" data-testid="insights-ai-appearances-opened">
+        </Box>
+        <Box tone="sand" bare className="p-3 grid grid-rows-subgrid row-span-2 gap-y-0" data-testid="insights-ai-appearances-opened">
           <dt className="text-xs text-fg-muted">{t("opened")}</dt>
           <dd className="text-2xl font-bold tabular-nums text-text">{fmt.format(data.opened)}</dd>
-        </div>
+        </Box>
       </dl>
       {rows.length > 0 && <p className="text-xs font-medium text-fg-muted mb-2">{t("by_assistant")}</p>}
       <ul className="space-y-2">
