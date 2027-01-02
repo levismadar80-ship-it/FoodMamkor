@@ -52,7 +52,10 @@ export default function SubmitCancelRow({
         floats && "border-t border-border pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]",
       ].filter(Boolean).join(" ")}
     >
-    <div className="grid grid-flow-col auto-cols-fr gap-3 sm:w-fit">
+    {/* Phone: two equal buttons; when the words of one need more than half
+        (English, large text) the row gives it more or a line of its own, and
+        no word drops to a second line inside a button (MEH-4821). */}
+    <div className="grid grid-flow-col auto-cols-fr gap-3 max-sm:flex max-sm:flex-wrap max-sm:[&>*]:min-w-max max-sm:[&>*]:flex-1 sm:w-fit">
       <Button type="submit" disabled={disabled} variant="primary" size="lg">
         {submitLabel}
       </Button>

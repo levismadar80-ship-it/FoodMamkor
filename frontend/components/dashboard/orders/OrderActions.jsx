@@ -189,7 +189,7 @@ export default function OrderActions({ order, onChanged, inWaiting = false, part
             key={button.key}
             size="sm"
             variant={part !== "next" ? "text" : button.primary ? "primary" : "outlined"}
-            className={button.key === "cancel" ? CANCEL_CLASS : part === "next" && button.primary ? "flex-1" : undefined}
+            className={button.key === "cancel" ? CANCEL_CLASS : part === "next" && button.primary ? "flex-auto" : undefined}
             loading={busy === button.key}
             onClick={() => press(button)}
             data-testid={`order-action-${button.key}`}

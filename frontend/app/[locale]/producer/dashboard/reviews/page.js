@@ -20,6 +20,7 @@
  *           MEH-4271 (praise screenshots under it, approved only).
  */
 
+import { hebrewLang } from "@/lib/hebrew-lang";
 import { useEffect } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Star } from "@phosphor-icons/react";
@@ -76,7 +77,7 @@ function OwnerReviewRow({ review, onSaved }) {
         <ReviewInitial seedKey={review.id} letter={avatarInitial(name, "")} />
         <div className="flex-1 min-w-24">
           <p className="font-semibold text-text leading-snug">
-            {name}
+            <bdi lang={hebrewLang(name)}>{name}</bdi>
             {date && (
               <span className="ms-2 text-sm font-normal text-fg-muted">
                 <bdi dir="ltr">{date}</bdi>
@@ -92,7 +93,7 @@ function OwnerReviewRow({ review, onSaved }) {
           <ReviewReportMenu review={review} producerId={review.producer_id} authorName={name} />
         </div>
       </div>
-      {review.body && <p className="text-base text-text/85 leading-relaxed whitespace-pre-line">{review.body}</p>}
+      {review.body && <p className="text-base text-text/85 leading-relaxed whitespace-pre-line" lang={hebrewLang(review.body)}>{review.body}</p>}
       {/* MEH-3034: the photos the customer added, as on the business page. */}
       <ReviewPhotoRow photos={review.photos} authorName={name} />
       <ReviewReply review={review} isOwner onSaved={onSaved} />
