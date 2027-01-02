@@ -169,8 +169,10 @@ export default function HomeHolidayShelf({ seed = null, shownIds = [], seasonIds
 
   // MEH-4051: what the rows answer — the category when the holiday has one.
   const query = queryOf(holiday);
-  // Observe only while there is a holiday to fetch for.
-  const [sentinelRef, near] = useNearViewport(PRELOAD_MARGIN, !!holiday);
+  // Observe only while there are rows to fetch. Rows that came with the page
+  // leave no sentinel to watch, so when the holiday changes after them (the
+  // date moved on, or the admin override) this turns true and the watch starts.
+  const [sentinelRef, near] = useNearViewport(PRELOAD_MARGIN, !!holiday && result.query !== query);
   useEffect(() => {
     if (!near || !query) return undefined;
     // The server already answered this query (05/12, MEH-4110 pattern): no second read.

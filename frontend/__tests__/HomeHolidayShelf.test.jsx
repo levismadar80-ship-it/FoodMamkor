@@ -87,8 +87,8 @@ const many = (n) => Array.from({ length: n }, (_, i) => producer(i + 1));
 const NAMES_IT = producer(50, { name: "סנדרה", description: "טחינה וחלבה, שמן זית, נבטים ודבש" });
 const WORDS_APART = producer(51, { name: "מאפייה", description: "בלי סוכר, שמן ושמרים. אפשר להוסיף זיתים" });
 
-/** @param {{ rows?: any, text?: any[], fail?: boolean, holiday?: any, mode?: any, categories?: any }} opts */
-async function mount({ rows = [], text = [], fail = false, holiday = CHANUKA, mode = Promise.resolve({ data: { enabled: false } }), categories = Promise.resolve({ data: CATEGORIES }), props = {} } = {}) {
+/** @param {{ rows?: any, text?: any[], fail?: boolean, holiday?: any, mode?: any, categories?: any, props?: any, before?: () => void, options?: any }} opts */
+async function mount({ rows = [], text = [], fail = false, holiday = CHANUKA, mode = Promise.resolve({ data: { enabled: false } }), categories = Promise.resolve({ data: CATEGORIES }), props = {}, before = () => {}, options = {} } = {}) {
   getActiveHoliday.mockImplementation((key) => (key ? FORCED[key] ?? null : holiday));
   apiGet.mockImplementation((url, opts) => {
     if (url === "/holiday-mode") return mode;
@@ -104,8 +104,9 @@ async function mount({ rows = [], text = [], fail = false, holiday = CHANUKA, mo
     }
     return Promise.resolve({ data: [] });
   });
+  before();
   await act(async () => {
-    render(<HomeHolidayShelf {...props} />);
+    render(<HomeHolidayShelf {...props} />, options);
   });
   await settle();
 }
@@ -364,6 +365,25 @@ describe("HomeHolidayShelf — fetches only near the viewport", () => {
     await settle();
     expect(categoryCalls()).toHaveLength(1);
     expect(shelf()).not.toBeNull();
+  });
+
+  // 02/01/2027: the page came with tu bishvat's rows, so no sentinel was there
+  // to watch; the browser's date said another holiday, whose rows never loaded.
+  it("the server's holiday is not the browser's → the browser's rows still load near the screen", async () => {
+    const seed = { key: "sukkot", asOf: "2026-10-05T09:00:00.000Z", rows: many(3), href: "/producers?category=7", categoryCount: 3 };
+    // Hydrated, as in a browser: a plain render() reads the browser's date at
+    // once and never meets the seeded rows.
+    const { renderToString } = await import("react-dom/server");
+    const container = document.createElement("div");
+    document.body.append(container);
+    await mount({ rows: many(4), props: { seed }, before: () => { container.innerHTML = renderToString(<HomeHolidayShelf seed={seed} />); }, options: { container, hydrate: true } });
+    expect(shelf(), "the seeded rows answer another holiday").toBeNull();
+    const sentinel = screen.getByTestId("home-holiday-shelf-sentinel");
+    expect(observers.flatMap((o) => o.els)).toEqual([sentinel]);
+    await act(async () => { observers.at(-1).fire(); });
+    await settle();
+    expect(categoryCalls().map(([, o]) => o.params.category)).toEqual([19]);
+    expect(shelf().querySelectorAll("li")).toHaveLength(4);
   });
 
   it("no holiday → no observer at all", async () => {
