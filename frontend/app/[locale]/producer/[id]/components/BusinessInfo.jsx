@@ -15,6 +15,7 @@
  *           out of ProducerSections); MEH-2803, MEH-1334, MEH-2447 (rules the
  *           moved blocks keep)
  */
+import { wideFrom } from "@/lib/screen-widths";
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
@@ -52,7 +53,7 @@ import { toggleInSet } from "@/lib/toggle-in-set";
 const ICONS = { delivery: Truck, pickup: PickupIcon, stores: Storefront, hours: Clock, location: MapPin };
 const SCROLL_MT = "scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]";
 // Where the rows stop closing (InfoDisclosureRow's lg).
-const WIDE = "(min-width: 1024px)";
+const WIDE = wideFrom("lg");
 
 /** @param {string} hash */
 const idOf = (hash) => hash.replace(/^#/, "");

@@ -14,11 +14,9 @@
  *           404 must mean "genuinely absent", and must be pre-streaming).
  * History:  MEH-2790 (creation, 2026-11-07).
  */
-import { chipLook } from "@/components/ui/discovery-chip";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { Link } from "@/i18n/navigation";
 import BusinessListHeading from "@/components/BusinessListHeading";
 import BusinessCardGrid from "@/components/BusinessCardGrid";
 import BusinessListBar from "@/components/BusinessListBar";
@@ -34,13 +32,13 @@ import {
   regionPagePath,
 } from "@/lib/region-pages";
 import BackLink from "@/components/ui/BackLink";
-import Heading from "@/components/ui/Heading";
 import { cardImagePriority } from "@/lib/card-image-priority";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
 import LandingCityButton from "@/components/landing/LandingCityButton";
 import PageTitle from "@/components/ui/PageTitle";
 import { LISTING_PAGE_SIZE } from "@/lib/listing-page-size";
+import LandingChipNav from "@/components/landing/LandingChipNav";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -171,56 +169,9 @@ export default async function RegionLandingPage({ params }) {
         ))}
       </BusinessCardGrid>
 
-      {siblings.sameCategory.length > 0 && (
-        <nav
-          aria-label={t("chips_same_category", { category: categoryName })}
-          className="mt-10"
-          data-testid="region-chips-same-category"
-        >
-          <Heading level={2} size={5} className="text-fg-muted">
-            {t("chips_same_category", { category: categoryName })}
-          </Heading>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {siblings.sameCategory.map((key) => (
-              <li key={key}>
-                <Link
-                  href={regionPagePath(categorySlug, key)}
-                  className={chipLook()}
-                >
-                  {/* Anchor text is the TARGET's full H1 (MEH-1204 §B): a chip
-                      reading only «בשרון» tells a crawler nothing about what it
-                      links to. */}
-                  {t("h1", { category: categoryName, region_in: t(`regions.${key}`) })}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
+      <LandingChipNav testId="region-chips-same-category" heading={t("chips_same_category", { category: categoryName })} links={siblings.sameCategory.map((key) => ({ key, href: regionPagePath(categorySlug, key), label: t("h1", { category: categoryName, region_in: t(`regions.${key}`) }) }))} />
 
-      {siblings.sameRegion.length > 0 && (
-        <nav
-          aria-label={t("chips_same_region", { region_in: regionIn })}
-          className="mt-8"
-          data-testid="region-chips-same-region"
-        >
-          <Heading level={2} size={5} className="text-fg-muted">
-            {t("chips_same_region", { region_in: regionIn })}
-          </Heading>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {siblings.sameRegion.map((cat) => (
-              <li key={cat.id}>
-                <Link
-                  href={regionPagePath(cat.slug, regionKey)}
-                  className={chipLook()}
-                >
-                  {t("h1", { category: categoryLabel(tRoot, cat), region_in: regionIn })}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
+      <LandingChipNav testId="region-chips-same-region" heading={t("chips_same_region", { region_in: regionIn })} links={siblings.sameRegion.map((cat) => ({ key: cat.id, href: regionPagePath(cat.slug, regionKey), label: t("h1", { category: categoryLabel(tRoot, cat), region_in: regionIn }) }))} />
 
       <p className="mt-10">
         <BackLink href="/producers" label={t("back_to_hub")} />

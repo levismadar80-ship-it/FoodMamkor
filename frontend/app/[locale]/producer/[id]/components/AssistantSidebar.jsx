@@ -15,7 +15,7 @@ export default function AssistantSidebar({ producer }) {
   return (
     <aside className="hidden lg:block lg:mt-6" data-testid="assistant-sidebar">
       <div className={SIDE_CARD_STICKY}>
-        <BusinessChatPrompt producer={producer} signatureProduct={signatureProductOf(producer)} className="" />
+        <BusinessChatPrompt producer={producer} signatureProduct={signatureProductOf(producer)} />
       </div>
     </aside>
   );

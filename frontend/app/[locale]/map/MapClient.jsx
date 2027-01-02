@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { SCREEN, wideFrom } from "@/lib/screen-widths";
 import { surfaceLook } from "@/components/ui/surface-look";
 import PageTitle from "@/components/ui/PageTitle"; // MEH-4467
 import { acquireScrollLock } from "@/lib/scroll-lock";
@@ -865,7 +866,7 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
   const { sheetSnap } = hints;
   useEffect(() => {
     if (!selectedProducer || typeof window === "undefined") return undefined;
-    if (window.matchMedia?.("(min-width: 1024px)")?.matches) return undefined;
+    if (window.matchMedia?.(wideFrom("lg"))?.matches) return undefined;
     const target = selectedLocation ?? producerPoints(selectedProducer)[0] ?? null;
     if (!target) return undefined;
     const live = mapRef?.current;
@@ -1254,7 +1255,7 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
         currentCity={filters.urlCity}
         onClearLocation={filters.urlCity ? () => filters.handleCityFilter("") : undefined}
         fulfillmentControl={<HomeFulfillmentChoice value={discoveryFulfillmentMode(filters.chipState)} onChange={filters.handleFulfillmentChange} />}
-        fulfillmentFrom={1024}
+        fulfillmentFrom={SCREEN.lg}
       />
     </>
   );

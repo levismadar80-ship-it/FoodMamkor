@@ -66,7 +66,7 @@ export default function useDraftImport({ producer, ready, categories, t, formKey
   if (!imported || !producer || (isDraft && !prefill)) return { notice: null, prefill: null, galleryExtra: null, onApplied, logoCandidate };
   const source = t(SOURCE_KEY[imported.source]);
   const notice = (
-    <InlineMessage tone="info" variant="box" className="mb-6 rounded-md p-4" data-testid="extension-draft-banner">
+    <InlineMessage tone="info" variant="box" className="mb-6 p-4" data-testid="extension-draft-banner">
       {isDraft
         ? t("producers.edit.import.banner", { source })
         : t((logoOnly && logo) || logoOnlyAtImport ? "producers.edit.import.logo_only" : "producers.edit.import.not_draft")}

@@ -15,9 +15,9 @@ import { AddButton } from "@/components/ui/ActionButton";
 import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
-import Input from "@/components/ui/Input";
 import IconButton from "@/components/ui/IconButton";
 import SHARED from "@/lib/server-constants.json";
+import UnitsAndPrice from "@/components/group-buy/UnitsAndPrice";
 
 const PRICE_TIERS_MAX = SHARED.group_buy_price_tiers_max;
 
@@ -70,35 +70,9 @@ export default function GroupBuyPriceTiersFields({ rows, onChange, open, onOpen 
       <legend className="text-sm font-medium text-text mb-1">{t("tiers_toggle")}</legend>
       <p className="text-xs text-fg-muted">{t("tiers_help")}</p>
       {rows.map((row, i) => {
-        // A half-filled row would be dropped on save: the other half becomes
-        // required, so the browser stops the submit at that field.
-        const started = row.units !== "" || row.price !== "";
         return (
         <div key={row.id} className="flex flex-wrap items-end gap-2" data-testid="gb-tier-row">
-          {/* wider than the price: its label is the longer one (no wrap at 390) */}
-          <div className="flex-[3_1_6rem] min-w-0">
-            <Input
-              type="number"
-              min={2}
-              label={t("tier_units_label")}
-              value={row.units}
-              onChange={setRow(i, "units")}
-              required={started}
-              placeholder={t("tier_units_placeholder")}
-            />
-          </div>
-          <div className="flex-[2_1_5rem] min-w-0">
-            <Input
-              type="number"
-              min={1}
-              step={0.01}
-              label={t("tier_price_label")}
-              value={row.price}
-              onChange={setRow(i, "price")}
-              required={started}
-              startAdornment={MARKET.currencySymbol}
-            />
-          </div>
+          <UnitsAndPrice units={row.units} price={row.price} onUnits={setRow(i, "units")} onPrice={setRow(i, "price")} unitsLabel={t("tier_units_label")} unitsPlaceholder={t("tier_units_placeholder")} />
           <IconButton
             label={t("tier_remove")}
             onClick={() => onChange(rows.filter((_, j) => j !== i))}

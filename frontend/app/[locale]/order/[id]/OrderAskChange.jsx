@@ -196,7 +196,7 @@ export function AskChangeDialog({ order, refOf, onDone, onClose }) {
         {/* The buttons come only with the options, so the title takes the focus. */}
         <Heading level={2} size={4} id={titleId} tabIndex={-1} data-autofocus className="outline-none">{t(askTitle(order))}</Heading>
         <p className="text-sm text-fg-muted">{t("lead")}</p>
-        {!options && !failed && <SkeletonRows count={2} lines={1} rowClassName="py-1" className="" label={tA11y("loading")} />}
+        {!options && !failed && <SkeletonRows count={2} lines={1} rowClassName="py-1" label={tA11y("loading")} />}
         {!options && failed && <ListLoadError inline message={failed} onRetry={read} testId="order-ask-load-error" />}
         {options && <AskForm order={order} options={options} busy={busy} error={error} onSend={send} onClose={onClose} />}
       </div>

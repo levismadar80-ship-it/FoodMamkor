@@ -27,7 +27,7 @@ import CitySearch from "@/components/CitySearch";
 import ChoiceDisclosure from "@/components/ui/ChoiceDisclosure";
 import ListLoadError from "@/components/ui/ListLoadError";
 import { usePinTown } from "@/lib/use-pin-town";
-import { uiNames } from "@/components/ui/UiNames";
+import { FieldShell } from "@/components/ui/field";
 
 export const EVENT_PLACE_ID = "event-place";
 const OTHER = "other";
@@ -122,11 +122,7 @@ function AddressFields({ state, value, onChange, error }) {
   };
   return (
     <>
-      <div>
-        <label htmlFor="city" className="block text-sm font-medium text-text mb-1">
-          {t("field_city_label")}
-          <span className="text-error" aria-hidden="true">{" *"}</span>
-        </label>
+      <FieldShell id="city" label={t("field_city_label")} required message={error} invalid={Boolean(error)} describedById="city-error">
         <CitySearch
           id="city"
           required
@@ -142,12 +138,7 @@ function AddressFields({ state, value, onChange, error }) {
           aria-describedby={error ? "city-error" : undefined}
           aria-invalid={error ? true : undefined}
         />
-        {error && (
-          <span id="city-error" className="text-xs text-error mt-1 block">
-            {uiNames(error)}
-          </span>
-        )}
-      </div>
+      </FieldShell>
       <div>
         <label htmlFor="location" className="block text-sm font-medium text-text mb-1">
           {t("field_location_label")}

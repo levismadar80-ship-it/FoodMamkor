@@ -54,14 +54,14 @@ export default function DeliveryContextBanner({ city }) {
         <IconButton
           onClick={() => setDismissed(true)}
           label={t("map.filter.banner_dismiss_aria")}
-          className="shrink-0 w-11 h-11 -my-2.5 -me-1 rounded-full hover:bg-primary/10 flex items-center justify-center transition"
+          className="shrink-0 size-touch -my-2.5 -me-1 rounded-full hover:bg-primary/10 flex items-center justify-center transition"
         >
           <X size={14} weight="bold" aria-hidden="true" />
         </IconButton>
       </div>
       <Link
         href={`/producers?city=${encodeURIComponent(city)}`}
-        className="tap-area mt-1 inline-block text-xs text-primary text-link hover:opacity-80 transition"
+        className="tap-area mt-1 inline-block text-xs text-primary text-link"
       >
         {t("map.filter.day_bridge_cta")}
       </Link>

@@ -51,12 +51,12 @@ import Input from "@/components/ui/Input";
 import DateField from "@/components/ui/DateField";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
-import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import { useMountMoment } from "@/lib/use-client-store";
 import { useSeededDraft } from "@/lib/use-seeded-state";
 import { useSeen } from "@/lib/use-seen";
 import Pressable from "@/components/ui/Pressable";
 import { uiNames } from "@/components/ui/UiNames";
+import HoursRange from "@/components/ui/HoursRange";
 
 /** @param {{ profile?: any, onSave?: any, reportDirty?: (key: string, dirty: boolean) => void }} props */
 export default function SpecialHoursEditor({ profile, onSave, reportDirty = () => {} }) {
@@ -294,32 +294,9 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
               {!row.closed && (
                 <div className="mt-2 flex flex-col gap-1.5">
                   {row.ranges.map((range, rangeIdx) => (
-                    <div key={rangeIdx} className="flex items-center gap-2">
-                      {/* Time range is inherently LTR numeric (HH:MM–HH:MM). rtl-ok */}
-                      <div className="flex flex-wrap items-center gap-2" dir="ltr">
-                        <TimeOfDaySelect
-                          value={range.from}
-                          onChange={(v) => patchRange(i, rangeIdx, { from: v })}
-                          ariaLabel={`${row.date} ${tRange("from_label")} ${rangeIdx + 1}`}
-                        />
-                        <span aria-hidden="true" className="text-fg-muted">–</span>
-                        <TimeOfDaySelect
-                          value={range.to}
-                          onChange={(v) => patchRange(i, rangeIdx, { to: v })}
-                          ariaLabel={`${row.date} ${tRange("to_label")} ${rangeIdx + 1}`}
-                        />
-                      </div>
-                      {row.ranges.length > 1 && (
-                        <IconButton
-                          onClick={() => removeRange(i, rangeIdx)}
-                          label={`${row.date}: ${tRange("remove_range")}`}
-                          data-testid={`special-hours-remove-range-${i}-${rangeIdx}`}
-                          className="text-fg-muted hover:text-error transition p-1"
-                        >
-                          <X size={14} aria-hidden="true" />
-                        </IconButton>
-                      )}
-                    </div>
+                    <HoursRange key={rangeIdx} from={range.from} to={range.to} onChange={(patch) => patchRange(i, rangeIdx, patch)}
+                      fromLabel={`${row.date} ${tRange("from_label")} ${rangeIdx + 1}`} toLabel={`${row.date} ${tRange("to_label")} ${rangeIdx + 1}`}
+                      onRemove={row.ranges.length > 1 ? () => removeRange(i, rangeIdx) : null} removeLabel={`${row.date}: ${tRange("remove_range")}`} removeTestId={`special-hours-remove-range-${i}-${rangeIdx}`} />
                   ))}
                   {canAddSpecialRange(row) && (
                     <AddButton size="small" onClick={() => addRange(i)} data-testid={`special-hours-add-range-${i}`} className="self-start">

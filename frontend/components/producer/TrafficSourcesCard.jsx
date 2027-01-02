@@ -17,12 +17,12 @@
  * History:  MEH-4609 (creation).
  */
 
-import ProgressBar from "@/components/ui/ProgressBar";
 import { z } from "zod";
 import { useLocale, useTranslations } from "next-intl";
 import { Compass } from "@phosphor-icons/react";
 import { numberFormat } from "@/lib/intl-cache";
 import InsightCardFrame from "./InsightCardFrame";
+import InsightBar from "@/components/producer/InsightBar";
 
 // The groups and their rows, in the order the card shows them. A key the
 // card does not know (a newer backend) is skipped, never shown raw.
@@ -78,11 +78,7 @@ export default function TrafficSourcesCard({ sources, period }) {
               <ul className="space-y-2">
                 {g.rows.map((r) => (
                   <li key={r.key} data-testid={`insights-traffic-row-${r.key}`}>
-                    <div className="flex items-baseline justify-between gap-3 text-sm text-text">
-                      <span>{t(`rows.${r.key}`)}</span>
-                      <span className="tabular-nums font-semibold">{fmt.format(r.count)}</span>
-                    </div>
-                    <ProgressBar className="mt-1" share={Math.max(0.04, r.count / max)} />
+                    <InsightBar name={t(`rows.${r.key}`)} count={r.count} max={max} />
                   </li>
                 ))}
               </ul>

@@ -53,6 +53,7 @@ import CityDayField from "@/components/dashboard/edit/cards/CityDayField";
 import { keepDays } from "@/lib/order-delivery-terms";
 import { MARKET } from "@/lib/site-region";
 import { uiNames } from "@/components/ui/UiNames";
+import ExcludedTowns from "@/components/ExcludedTowns";
 
 // MEH-1577: backend schemas.py MAX_DELIVERY_MONEY (generated copy). The ceiling
 // exists to catch a typo before the round-trip 422, not as security.
@@ -584,7 +585,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                       {form.cities.map((c) => zoneOf[c] ? (
                         // MEH-3484: a zoned city takes the zone's values, so
                         // its own boxes would be overwritten on save.
-                        <li key={c} className="flex flex-wrap items-center justify-between gap-x-2 text-sm min-h-11" data-testid={`delivery-city-zone-${c}`}>
+                        <li key={c} className="flex flex-wrap items-center justify-between gap-x-2 text-sm min-h-touch" data-testid={`delivery-city-zone-${c}`}>
                           <span data-testid="delivery-city-name" className="min-w-16 flex-1 break-words"><CityName city={c} /></span>
                           <span className="text-xs text-fg-muted">{t("city_in_zone", { zone: zoneOf[c] })}</span>
                         </li>
@@ -669,19 +670,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
             )}
             {/* MEH-1255: nationwide exclusion list — "לכל הארץ חוץ מ:" */}
             {form.nationwide && (
-              <div>
-                <span className="block text-sm text-muted mb-1">
-                  {t("delivery_excluded_label")}
-                </span>
-                <p className="text-xs text-fg-muted mb-1">
-                  {t("delivery_excluded_hint")}
-                </p>
-                <CitiesAutocomplete
-                  value={form.excluded}
-                  onChange={(excluded) => set({ excluded })}
-                  showRegionChips
-                />
-              </div>
+              <ExcludedTowns value={form.excluded} onChange={(excluded) => set({ excluded })} />
             )}
             {/* MEH-4056: its own block, not inside «חוץ מ» — an owner read
                 the zones as more cities she does not deliver to. */}

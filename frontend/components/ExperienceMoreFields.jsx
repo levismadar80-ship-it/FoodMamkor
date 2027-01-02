@@ -17,7 +17,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import AllergenPicker from "@/components/AllergenPicker";
+import { AllergenField } from "@/components/AllergenPicker";
 import Input from "@/components/ui/Input";
 import ShowMore from "@/components/ui/ShowMore";
 import Textarea from "@/components/ui/Textarea";
@@ -76,11 +76,7 @@ export default function ExperienceMoreFields({ included, onIncluded, allergens, 
             {...serverTextLimit(FORM_LIMITS.field_max.ExperienceCreate.included)}
             placeholder={t("field_included_placeholder")}
           />
-          <div>
-            <p id="experience-allergens-heading" className="text-sm text-text font-medium">{tProducts("allergens_heading")}</p>
-            <p className="text-xs text-fg-muted mb-2">{t("allergens_help")}</p>
-            <AllergenPicker value={allergens} onChange={onAllergens} labelledBy="experience-allergens-heading" testId="experience-allergen" groupTestId="experience-allergens" />
-          </div>
+          <AllergenField title={tProducts("allergens_heading")} help={t("allergens_help")} headingId="experience-allergens-heading" value={allergens} onChange={onAllergens} testId="experience-allergen" groupTestId="experience-allergens" />
           <Textarea
             id="experience-requirements"
             {...serverTextLimit(SHARED.experience_requirements_max)}

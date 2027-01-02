@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { narrowerThan, SCREEN, wideFrom } from "@/lib/screen-widths";
 import { PHONE_SHEET, SCRIM, SheetHandle } from "@/components/ui/phone-sheet";
 import { FLOATING_PANEL_LG } from "@/components/ui/floating-panel";
 import { acquireScrollLock } from "@/lib/scroll-lock";
@@ -189,7 +190,7 @@ function chipsForGroup(group, source) {
 
 // MEH-3271: the breakpoint where the sheet becomes the anchored desktop panel
 // (the `lg:` classes below).
-const DESKTOP_QUERY = "(min-width: 1024px)";
+const DESKTOP_QUERY = wideFrom("lg");
 
 // MEH-4237: the desktop panel's height cap, and the gap it keeps from the
 // window's bottom edge. The floor keeps a few rows usable on a short window.
@@ -293,7 +294,7 @@ export default function FilterSheet({
   separatePhoneFulfillment = false,
   // The width where the page's own phone row (and the header's city button)
   // stops. /map keeps its phone layout up to lg, so it passes 1024 (MEH-3080).
-  phoneBelow = 768,
+  phoneBelow = SCREEN.md,
   // Choices the page's phone row already shows (the service chips): below
   // `phoneBelow` the sheet leaves them out, so no choice is offered twice
   // (MEH-3080, Sapir 15/12). A lit one stays in the applied-filters row.
@@ -393,7 +394,7 @@ export default function FilterSheet({
   // the page). Same overflow-hidden lock as KashrutBadgeStrip / ProductSheet;
   // restored on close. Desktop's anchored panel leaves the page alone.
   useEffect(() => {
-    if (!open || window.matchMedia("(min-width: 1024px)").matches) return undefined;
+    if (!open || window.matchMedia(wideFrom("lg")).matches) return undefined;
     return acquireScrollLock(document.documentElement);
   }, [open]);
 
@@ -454,13 +455,13 @@ export default function FilterSheet({
   // recovers.)
   const isDesktop =
     typeof window !== "undefined" &&
-    window.matchMedia("(min-width: 1024px)").matches;
+    window.matchMedia(wideFrom("lg")).matches;
   // The search bar that holds «סינון» (Header, or HomeHero on home) keeps a spot
   // for the panel under its end edge, on every list page.
   const barAnchor = isDesktop ? document.getElementById(DISCOVERY_FILTER_ANCHOR_ID) : null;
   const edge = barAnchor ? "end" : align;
 
-  const phoneHasAreaPicker = separatePhoneFulfillment && window.matchMedia(`(max-width: ${phoneBelow - 1}px)`).matches;
+  const phoneHasAreaPicker = separatePhoneFulfillment && window.matchMedia(narrowerThan(phoneBelow)).matches;
   const ownsNoArea = phoneHasAreaPicker || areaPickerOutside;
 
   /** @param {string} key a choice the page offers beside this panel */
@@ -547,7 +548,7 @@ export default function FilterSheet({
           aria-label={t("filters.sheet.close_aria")}
           data-testid="filter-sheet-close"
           data-phone-only
-          className="absolute top-[19px] end-1 w-11 h-11 rounded-full flex items-center justify-center text-text hover:bg-green-50 transition-colors lg:hidden"
+          className="absolute top-[19px] end-1 size-touch rounded-full flex items-center justify-center text-text hover:bg-green-50 transition-colors lg:hidden"
         >
           <X size={20} weight="regular" aria-hidden="true" />
         </Pressable>

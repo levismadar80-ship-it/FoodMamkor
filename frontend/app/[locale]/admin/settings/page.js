@@ -22,7 +22,7 @@ import ChecklistSettings from "./ChecklistSettings";
 import PasskeySettings from "./PasskeySettings";
 import { SkeletonForm } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
-import Switch from "@/components/ui/Switch";
+import { SwitchRow } from "@/components/ui/Switch";
 import { HOLIDAYS } from "@/lib/holidays";
 import PageTitle from "@/components/ui/PageTitle";
 import Select from "@/components/ui/Select";
@@ -261,14 +261,12 @@ export default function AdminSettingsPage() {
           />
         </Heading>
         <p className="text-xs text-muted">{t("settings.sections.holiday_hint")}</p>
-        <div className="flex items-center justify-between">
-          <span className="text-sm">{t("settings.sections.holiday_active")}</span>
-          <Switch
-            aria-label={t("settings.sections.holiday_active")}
-            checked={settings.holiday_override_enabled === "true"}
-            onClick={() => update("holiday_override_enabled", settings.holiday_override_enabled === "true" ? "false" : "true")}
-          />
-        </div>
+        <SwitchRow
+          id="holiday-active"
+          label={t("settings.sections.holiday_active")}
+          checked={settings.holiday_override_enabled === "true"}
+          onClick={() => update("holiday_override_enabled", settings.holiday_override_enabled === "true" ? "false" : "true")}
+        />
         <Field label={t("settings.fields.holiday_key_label")}>
           <Select inline size="sm"
             value={settings.holiday_override_key || ""}
@@ -296,19 +294,17 @@ export default function AdminSettingsPage() {
         <p className="text-xs text-muted">
           {t("settings.sections.friday_hint")}
         </p>
-        <div className="flex items-center justify-between">
-          <span className="text-sm">{t("settings.sections.friday_active")}</span>
-          <Switch
-            aria-label={t("settings.sections.friday_active")}
-            checked={settings.friday_mode_override === "true"}
-            onClick={() => {
-              const next = settings.friday_mode_override === "true" ? "false" : "true";
-              // MEH-3455: saved for every visitor (GET /friday-mode); the
-              // home page reads it with its ten-minute cache.
-              update("friday_mode_override", next);
-            }}
-          />
-        </div>
+        <SwitchRow
+          id="friday-active"
+          label={t("settings.sections.friday_active")}
+          checked={settings.friday_mode_override === "true"}
+          onClick={() => {
+            const next = settings.friday_mode_override === "true" ? "false" : "true";
+            // MEH-3455: saved for every visitor (GET /friday-mode); the
+            // home page reads it with its ten-minute cache.
+            update("friday_mode_override", next);
+          }}
+        />
       </Card>
 
       {/* Right after the two cards it saves, the holiday and Friday mode
@@ -342,19 +338,17 @@ export default function AdminSettingsPage() {
         </Heading>
         <p className="text-xs text-muted">{t("settings.sections.vacation_hint")}</p>
         {vacationRead === "failed" ? <AdminLoadError onRetry={loadVacation} testId="admin-vacation-load-error" /> : (<>
-        <div className="flex items-center justify-between">
-          <span className="text-sm">{t("settings.sections.vacation_active")}</span>
-          <Switch
-            aria-label={t("settings.sections.vacation_active")}
-            checked={vacation.active}
-            disabled={vacationRead !== "ok"}
-            onClick={() => {
-              setVacationToast(null);
-              setVacationError(null);
-              setVacation({ ...vacation, active: !vacation.active });
-            }}
-          />
-        </div>
+        <SwitchRow
+          id="vacation-active"
+          label={t("settings.sections.vacation_active")}
+          checked={vacation.active}
+          disabled={vacationRead !== "ok"}
+          onClick={() => {
+            setVacationToast(null);
+            setVacationError(null);
+            setVacation({ ...vacation, active: !vacation.active });
+          }}
+        />
         {vacation.active && (
           <DateField
             size="md"

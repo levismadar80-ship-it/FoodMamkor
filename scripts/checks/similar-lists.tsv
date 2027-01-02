@@ -139,6 +139,7 @@ near	frontend/app/[locale]/producer/dashboard/experiences/page.js STATUS_TONE	1	
 near	frontend/app/[locale]/producer/dashboard/tools/page.js LOCKED_LINE_KEY	1	stood before the check
 near	frontend/components/AlertPrefsPanel.jsx DEFAULT_PREFS	1	stood before the check
 same	frontend/components/ChipScrollRow.jsx events	1	stood before the check
+near	frontend/components/ContactChannelFields.jsx CONTACT_CHANNEL_FIELDS	1	the assistant reads how a business wants to be reached, the form draws its fields: the phone has a field of its own there
 near	frontend/components/ContactCtaVariants.jsx ICONS	1	stood before the check
 near	frontend/components/EventForm.jsx DEFAULTS	1	stood before the check
 near	frontend/components/ListingHubTabs.jsx HUB_TABS.value	1	stood before the check
@@ -176,6 +177,7 @@ near	frontend/lib/order-setup-draft.js NUMBERS	1	stood before the check
 near	frontend/lib/owner-pages.js OWNER_ANCHORS	1	stood before the check
 near	frontend/lib/page-fill.js METHOD_CHANNEL	1	stood before the check
 same	frontend/lib/page-md.js VALUES	1	stood before the check
+near	frontend/lib/page-subject.js CONTACT_FIELDS	1	the assistant reads how a business wants to be reached, the form draws its fields: the phone has a field of its own there
 near	frontend/lib/personal-match.js DIET_OPTIONS	1	stood before the check
 near	frontend/lib/photo-ideas.js GROUP_OF[0]	1	stood before the check
 near	frontend/lib/photo-rank.js costs[0]	1	stood before the check

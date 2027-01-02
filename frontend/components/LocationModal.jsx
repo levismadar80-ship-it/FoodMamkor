@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { narrowerThan } from "@/lib/screen-widths";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import CitySearch from "@/components/CitySearch";
@@ -30,7 +31,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
   // MEH-3080 (Sapir 22/12): below this width the page's own row shows «משלוח»
   // and «איסוף עצמי» right behind the dialog, so asking again here is a
   // duplicate. From it up the dialog is the only place that asks.
-  const rowAsks = useMediaQuery(`(max-width: ${fulfillmentFrom - 1}px)`) === true;
+  const rowAsks = useMediaQuery(narrowerThan(fulfillmentFrom)) === true;
   const howControl = rowAsks ? null : fulfillmentControl;
   // Whether the text typed since the window opened is a known city.
   const typedKnown = useRef(false);

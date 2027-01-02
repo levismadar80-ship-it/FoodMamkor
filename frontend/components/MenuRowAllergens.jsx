@@ -14,10 +14,10 @@
  */
 
 import { useTranslations } from "next-intl";
-import ToggleChips from "@/components/ui/ToggleChips";
 import { ALLERGENS, useChoices } from "@/lib/choice-lists";
 import { suggestAllergens } from "@/lib/allergen-suggest";
 import { toggleAllergen } from "@/lib/allergens";
+import FoundChoices from "@/components/menu/FoundChoices";
 
 /** @param {{ name: string, description: string }} row */
 const offeredFor = (row) => suggestAllergens(`${row.name}, ${row.description}`);
@@ -40,12 +40,7 @@ export default function MenuRowAllergens({ row, onChange }) {
   if (offered.length === 0) return null;
   const id = `${row.key}-allergens`;
   return (
-    <div data-testid="menu-row-allergens">
-      <p id={id} className="mb-1 text-xs font-medium text-fg-muted">{t("allergens_found")}</p>
-      <ToggleChips tiles labelledBy={id} describedBy={`${id}-hint`} testIdPrefix={`menu-allergen-${row.key}`}
-        value={row.allergens ?? []} options={allergens}
-        onToggle={(c) => onChange(toggleAllergen(row.allergens, c))} />
-      <p id={`${id}-hint`} className="mt-1 text-xs text-fg-muted">{t("allergens_hint")}</p>
-    </div>
+    <FoundChoices id={id} testId="menu-row-allergens" title={t("allergens_found")} note={t("allergens_hint")} value={row.allergens ?? []} options={allergens}
+      onToggle={(c) => onChange(toggleAllergen(row.allergens, c))} testIdPrefix={`menu-allergen-${row.key}`} />
   );
 }

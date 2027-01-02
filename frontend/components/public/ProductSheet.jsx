@@ -120,7 +120,7 @@ import { languageOf } from "@/i18n/languages";
 
 // MEH-2045: the two chevrons and the close button are the same overlay control,
 // so they share one class string — a contrast or hit-area change cannot drift
-// between them. 44px (h-11 w-11) is the tap-target floor .claude/rules/rtl.md
+// between them. 44px (size-touch) is the tap-target floor .claude/rules/rtl.md
 // sets for this idiom; the close button already met it, and its inline copy of
 // these classes was folded in here rather than left to drift.
 //
@@ -183,7 +183,7 @@ function AskAboutProduct({ show, href, method, producerId }) {
       data-testid="product-sheet-contact-secondary"
       data-method={method}
       onClick={() => trackPrimaryCtaClick(producerId, method)}
-      className="inline-flex min-h-touch items-center gap-2 text-sm text-primary text-link focus-ring"
+      className="inline-flex min-h-touch items-center gap-2 text-sm text-primary text-link"
     >
       <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
       {t("producer.detail.sections.products.sheet_ask_wa")}
@@ -876,7 +876,7 @@ export default function ProductSheet({
                 newTab
                 data-testid="product-sheet-wa-secondary"
                 onClick={fireWaTracking}
-                className="mt-3 flex min-h-touch items-center justify-center gap-1.5 text-sm text-fg-muted text-link transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary"
+                className="mt-3 flex min-h-touch items-center justify-center gap-1.5 text-sm text-fg-muted text-link"
               >
                 <WhatsappLogo size={16} weight="fill" aria-hidden="true" />
                 {t("producer.detail.sections.products.sheet_secondary_wa")}

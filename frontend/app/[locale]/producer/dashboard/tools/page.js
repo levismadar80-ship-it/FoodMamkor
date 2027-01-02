@@ -48,9 +48,8 @@ import { useAuth } from "@/lib/auth-context";
 import ToolGroupCard, { ToolRow } from "@/components/producer/ToolGroupCard";
 import StaffCard from "@/components/dashboard/staff/StaffCard";
 import OwnerGuidesCard from "@/components/producer/OwnerGuidesCard";
-import Button from "@/components/ui/Button";
-import Card from "@/components/ui/Card";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
+import ListLoadError from "@/components/ui/ListLoadError";
 
 // MEH-3669: one look for every group heading and grid on the tab; the
 // «שיתוף» heading below already used this h2.
@@ -118,16 +117,7 @@ export default function ProducerDashboardToolsPage() {
     return (
       <div className="max-w-5xl mx-auto px-4 py-12">
         <PageTitle kind="tool" className="mb-6">{t("nav.tools")}</PageTitle>
-        <Card padding="xl"
-          data-testid="tools-load-error"
-          className="text-center"
-          role="alert"
-        >
-          <p className="text-fg-muted mb-4">{t("section_errors.tools")}</p>
-          <Button size="sm" onClick={retry}>
-            {t("section_errors.retry_cta")}
-          </Button>
-        </Card>
+        <ListLoadError message={t("section_errors.tools")} onRetry={retry} testId="tools-load-error" />
       </div>
     );
   }

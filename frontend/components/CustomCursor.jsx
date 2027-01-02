@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { narrowerThan } from "@/lib/screen-widths";
 import { useEffect, useRef, useState } from "react";
 import { useHydrated, useMediaQuery } from "@/lib/use-client-store";
 
@@ -43,7 +44,7 @@ export default function CustomCursor() {
   // hydrating), not read once in an effect that sets state. Now also follows
   // a window resized across the 768px line.
   const noHover = useMediaQuery("(hover: none)") === true;
-  const isSmall = useMediaQuery("(max-width: 768px)") === true;
+  const isSmall = useMediaQuery(narrowerThan("md")) === true;
   const reduce = useMediaQuery("(prefers-reduced-motion: reduce)") === true;
   const hydrated = useHydrated();
   const enabled =

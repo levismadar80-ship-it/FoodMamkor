@@ -112,7 +112,7 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
                     {t("auth.register.producer.identity_check.phone_line")}{" "}
                     <Pressable
                       type="button"
-                      className="relative after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-[''] font-semibold text-primary text-link focus-ring rounded-sm"
+                      className="relative after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-[''] font-medium text-primary text-link"
                       onClick={() => requestFocus("register-identity-check")}
                       data-testid="register-phone-existing-link"
                     >

@@ -42,7 +42,8 @@ describe("screen-twins (MEH-4821)", () => {
       .filter((t) => t.count > (listed.get(`${t.kind} ${t.key}`)?.count ?? 0))
       .map((t) => `${t.kind} ${t.key}: ${t.where.join(" | ")}`);
     expect(grew, "a part was built a second time: use the one that exists, or if the two are meant to differ run `node scripts/qa/screen-twins.mjs --write` and write the reason in the row").toEqual([]);
-    expect(rows.filter((r) => !r.reason).map((r) => r.key), "a row needs its reason").toEqual([]);
+    expect(rows.filter((r) => !/\S.*\. Re-check: (0[1-9]|1[0-2])\/20\d\d$/.test(r.reason) || /stood before/.test(r.reason)).map((r) => r.key),
+      "a row needs its reason, looked up and not guessed, and the month to look at it again: «… . Re-check: 07/2027»").toEqual([]);
     const now = new Map(site.map((t) => [`${t.kind} ${t.key}`, t.count]));
     expect(rows.filter((r) => (now.get(`${r.kind} ${r.key}`) ?? 0) < r.count).map((r) => r.key), "a stale row, fewer twins than it says: run `node scripts/qa/screen-twins.mjs --write`").toEqual([]);
   }, 60_000); // reads the whole site; 5 s was not enough on a busy CI machine

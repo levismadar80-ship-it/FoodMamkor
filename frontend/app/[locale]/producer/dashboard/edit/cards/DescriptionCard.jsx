@@ -37,6 +37,7 @@ import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import { useSeen } from "@/lib/use-seen";
 import { uiNames } from "@/components/ui/UiNames";
+import LabelWithPlace from "@/components/ui/LabelWithPlace";
 
 // ============================================================
 // MEH-1173: "תיאור העסק" card (was "ביו AI" / BioPanelCard). Direction 2 —
@@ -308,10 +309,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {}, textO
 
       {/* Hero: the description IS the product. Always visible, prefilled. */}
       <div className="space-y-1.5">
-        <div className="flex items-baseline gap-2">
-          <label id={`${descId}-label`} htmlFor={descId} className="text-sm font-medium">{t("desc_label")}</label>
-          <span className="text-xs text-fg-muted">{t("desc_where")}</span>
-        </div>
+        <LabelWithPlace label={t("desc_label")} where={t("desc_where")} htmlFor={descId} id={`${descId}-label`} />
         <Textarea counter={false}
           tone="tinted"
           value={description}
@@ -366,10 +364,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {}, textO
 
       {/* Tagline → short_description (public card in search + listings). */}
       <div className="space-y-1.5">
-        <div className="flex items-baseline gap-2">
-          <label id={`${taglineId}-label`} htmlFor={taglineId} className="text-sm font-medium">{t("tagline_label")}</label>
-          <span className="text-xs text-fg-muted">{t("tagline_where")}</span>
-        </div>
+        <LabelWithPlace label={t("tagline_label")} where={t("tagline_where")} htmlFor={taglineId} id={`${taglineId}-label`} />
         <Input inline size="sm"
           id={taglineId}
           type="text"

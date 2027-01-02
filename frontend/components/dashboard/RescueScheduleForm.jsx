@@ -159,7 +159,7 @@ function Schedules({ rows, today, onRows, onSkips, onReread }) {
 function LocationsLink() {
   const t = useTranslations("rescue.dashboard");
   return (
-    <LocaleLink href={LOCATIONS} className="inline-flex items-center min-h-touch text-sm font-medium text-primary text-link focus-ring rounded-sm">
+    <LocaleLink href={LOCATIONS} className="inline-flex items-center min-h-touch text-sm font-medium text-primary text-link">
       {t("pickup_note_pointer_link")}
     </LocaleLink>
   );

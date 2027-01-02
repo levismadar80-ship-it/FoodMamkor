@@ -2,11 +2,9 @@
 "use client";
 
 import { surfaceLook } from "@/components/ui/surface-look";
-import SeedMark from "@/components/brand/SeedMark";
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 // next-intl's Link keeps the /en prefix (next/link drops it).
-import { Link } from "@/i18n/navigation";
 import {
   ArrowsClockwise,
   GraduationCap,
@@ -56,7 +54,7 @@ import { useCityLabel } from "@/lib/place-names-context";
 import { endsInCity } from "@/lib/address-line"; // MEH-4467
 import DotFacts from "@/components/ui/DotFacts";
 import InlineMessage from "@/components/ui/InlineMessage";
-import MarkedText from "@/components/ui/MarkedText";
+import ItemGone from "@/components/ItemGone";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -87,7 +85,7 @@ function endTimeFrom(start, minutes) {
 function JustApproved({ live }) {
   const t = useTranslations("experiences");
   return (
-    <InlineMessage tone="success" variant="box" className="rounded-md px-4 py-3 mb-4">
+    <InlineMessage tone="success" variant="box" className="px-4 py-3 mb-4">
       {live ? t("detail.just_published") : t("new.toast_waiting")}
     </InlineMessage>
   );
@@ -199,15 +197,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   if (notFound || !ex) {
     return (
       <FailedOrGone failed={failed} onRetry={retry} testid="experience-load-failed">
-        <div className="max-w-3xl mx-auto px-4 py-16 text-center">
-          <div className="mb-4 flex justify-center">
-            <SeedMark size={76} />
-          </div>
-          <p className="text-fg-muted mb-6">{t("not_found")}</p>
-          <Link href="/experiences" className="tap-area text-primary hover:underline">
-            <MarkedText mark="back">{t("back_to_all")}</MarkedText>
-          </Link>
-        </div>
+        <ItemGone message={t("not_found")} back={t("back_to_all")} href="/experiences" />
       </FailedOrGone>
     );
   }
@@ -378,7 +368,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
           />
 
           {justSubmitted && ex.status === "pending" && (
-            <InlineMessage tone="success" variant="box" className="rounded-md px-4 py-3 mb-4">
+            <InlineMessage tone="success" variant="box" className="px-4 py-3 mb-4">
               {t("just_submitted")}
             </InlineMessage>
           )}

@@ -787,7 +787,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
           </div>
         )}
         {fulfilled && (
-          <InlineMessage tone="success" variant="box" className="mb-5 rounded-md px-4 py-3 text-center font-medium">{t("fulfilled")}</InlineMessage>
+          <InlineMessage tone="success" variant="box" className="mb-5 px-4 py-3 text-center font-medium">{t("fulfilled")}</InlineMessage>
         )}
 
         <div className="grid lg:gap-x-10 lg:grid-cols-[1fr_380px] lg:grid-rows-[auto_auto_1fr] lg:items-start">

@@ -147,7 +147,7 @@ export default function GuestFavorites() {
               <Pressable
                 type="button"
                 onClick={retry}
-                className="mt-4 min-h-touch text-sm text-primary font-medium text-link rounded focus-ring"
+                className="mt-4 min-h-touch text-sm text-primary font-medium text-link"
               >
                 {tError("retry")}
               </Pressable>

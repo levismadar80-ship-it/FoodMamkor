@@ -21,6 +21,7 @@
  *           the footer).
  */
 
+import { wideFrom } from "@/lib/screen-widths";
 import { FLOATS } from "@/components/ui/floating-panel";
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { keepTabInside } from "@/lib/tab-stops";
@@ -34,7 +35,7 @@ import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
 
 // Tailwind `lg` — the width where the details card becomes the desktop side
 // card (EventDetailClient / ExperienceDetailClient `lg:grid`).
-const DESKTOP_QUERY = "(min-width: 1024px)";
+const DESKTOP_QUERY = wideFrom("lg");
 
 // Room at the page end while the bar is up, on a page with no site footer:
 // the layout's own bottom inset (it clears the nav pill) + pill 60px + 8px gap.

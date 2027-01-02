@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { SCREEN } from "@/lib/screen-widths";
 import { PHOTO_CHIP } from "@/components/ui/overlay-icon-button";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Bell, HeartStraight } from "@phosphor-icons/react";
@@ -99,7 +100,7 @@ function FavoriteCardWrapper({ fav, open, onToggle, onClose }) {
       {open && (
         // Out of flow either way, so opening it does not grow the grid row (MEH-1359).
         <AlertPrefsWindow
-          from={640}
+          from={SCREEN.sm}
           place="ltr:origin-top-left rtl:origin-top-right top-14 start-0 w-72"
           bell={bellRef}
           testId="favorites-alerts"

@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { useAskFirst } from "@/components/ui/use-ask-first";
-import Switch from "@/components/ui/Switch";
+import { SwitchRow } from "@/components/ui/Switch";
 import { SetTestBusinessAdminTestBusinessesProducerIdPutResponse } from "@/lib/generated/api.zod";
 import { setTestBusinessId, useTestBusinessIds } from "@/lib/use-test-business-ids";
 
@@ -59,17 +59,8 @@ export default function TestBusinessToggle({ producerId, live = true }) {
   };
 
   return (
-    <div className="mt-3 flex items-center gap-2">
-      <Switch
-        checked={hidden}
-        disabled={saving}
-        onClick={onChange}
-        aria-labelledby="admin-test-business-label"
-        data-testid="admin-test-business-toggle"
-      />
-      <span id="admin-test-business-label" className="text-sm font-medium">
-        {t("producers.test_business.label")}
-      </span>
+    <div className="mt-3">
+      <SwitchRow id="admin-test-business" label={t("producers.test_business.label")} checked={hidden} disabled={saving} onClick={onChange} testId="admin-test-business-toggle" />
       {question}
     </div>
   );

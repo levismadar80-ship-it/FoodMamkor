@@ -32,7 +32,7 @@ export default function OrderSheetRunsOut({ value, onChange }) {
     return (
       <p className="text-sm text-fg-muted" data-testid="order-sheet-runs-out">
         {t("default")}{" "}
-        <Pressable type="button" tapArea onClick={() => setOpened(true)} aria-label={t("change_label")} className="inline-flex min-h-touch items-center text-primary text-link focus-ring" data-testid="order-sheet-runs-out-change">
+        <Pressable type="button" tapArea onClick={() => setOpened(true)} aria-label={t("change_label")} className="inline-flex min-h-touch items-center text-primary text-link" data-testid="order-sheet-runs-out-change">
           {tCommon("change")}
         </Pressable>
       </p>

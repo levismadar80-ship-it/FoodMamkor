@@ -525,7 +525,7 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
         {licenseMissingForProfile(producer) && (
           <Link
             href={`${EDIT_HUB}#license`}
-            className="mt-3 inline-flex min-h-touch items-center text-sm text-primary text-link focus-ring rounded"
+            className="mt-3 inline-flex min-h-touch items-center text-sm text-primary text-link"
             data-testid="completeness-license-note"
           >
             {t("license_note")}

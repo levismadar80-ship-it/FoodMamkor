@@ -90,7 +90,7 @@ export default function RegisterNameCheck({ name }) {
               target="_blank"
               aria-describedby={NEW_WINDOW_ID}
               rel="noopener"
-              className="inline-block py-1 text-link focus-ring"
+              className="inline-block py-1 text-link"
             >
               {m.city ? t("match_with_city", { name: m.name, city: cityLabel(m.city) }) : m.name}
             </Link>

@@ -364,13 +364,13 @@ export function ProducerActions({ producer, isStoryOpen, onQuickApprove, onReque
           MEH-1011 Chunk 2: pass the full producer so the approve-422 handler
           can open request-changes prefilled with the gate-matched chip. */}
       {isPending && (
-        <Pressable onClick={() => onQuickApprove(p)} busy={busy(`approve:${p.id}`)} className="text-primary text-link text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline">
+        <Pressable onClick={() => onQuickApprove(p)} busy={busy(`approve:${p.id}`)} className="text-primary text-link text-xs font-medium">
           {t("producers.table.actions.approve_short")}
         </Pressable>
       )}
       {/* MEH-1011 Chunk 2: non-terminal "please complete" request — pending only. */}
       {isPending && (
-        <Pressable onClick={() => onRequestChanges(p)} busy={busy(`request-changes:${p.id}`)} className="text-accent text-link text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline">
+        <Pressable onClick={() => onRequestChanges(p)} busy={busy(`request-changes:${p.id}`)} className="text-accent text-link text-xs font-medium">
           {t("producers.table.actions.request_changes")}
         </Pressable>
       )}

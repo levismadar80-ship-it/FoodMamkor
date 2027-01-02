@@ -33,3 +33,17 @@ export default function AllergenPicker({ value, onChange, labelledBy, testId, gr
     </div>
   );
 }
+
+/**
+ * The picker under its question and the line that explains it.
+ * @param {{ title: string, help: string, value: string[], onChange: (next: string[]) => void, headingId: string, testId: string, groupTestId: string }} props
+ */
+export function AllergenField({ title, help, value, onChange, headingId, testId, groupTestId }) {
+  return (
+    <div>
+      <p id={headingId} className="text-sm font-medium text-text">{title}</p>
+      <p className="mb-2 text-xs text-fg-muted">{help}</p>
+      <AllergenPicker value={value} onChange={onChange} labelledBy={headingId} testId={testId} groupTestId={groupTestId} />
+    </div>
+  );
+}

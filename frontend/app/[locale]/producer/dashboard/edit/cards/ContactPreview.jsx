@@ -23,7 +23,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import Switch from "@/components/ui/Switch";
+import { SwitchRow } from "@/components/ui/Switch";
 import StatePill from "@/components/ui/StatePill";
 import Box from "@/components/ui/Box";
 import { loadSettings } from "@/lib/product-orders";
@@ -64,17 +64,12 @@ function OrdersTry({ on, onToggle, hasProducts }) {
   return (
     <div className="mt-3 space-y-2 border-t border-border pt-3" data-testid="contact-preview-orders">
       {hasProducts && (
-        <div className="flex items-center justify-between gap-3">
-          <span id="contact-preview-orders-label" className="text-sm text-text">
-            {t("preview_orders_toggle")}
-          </span>
-          <Switch checked={on} onClick={onToggle} aria-labelledby="contact-preview-orders-label" data-testid="contact-preview-orders-switch" />
-        </div>
+        <SwitchRow id="contact-preview-orders" label={t("preview_orders_toggle")} checked={on} onClick={onToggle} testId="contact-preview-orders-switch" />
       )}
       <Link
         href={ORDERS_HREF}
         data-testid="contact-preview-orders-link"
-        className="min-h-touch inline-flex items-center rounded text-sm font-medium text-action-primary text-link focus-ring"
+        className="min-h-touch inline-flex items-center text-sm font-medium text-primary text-link"
       >
         {t("preview_orders_link")}
       </Link>

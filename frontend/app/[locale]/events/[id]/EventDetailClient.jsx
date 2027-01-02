@@ -1,12 +1,10 @@
 // @ts-check
 "use client";
 
-import SeedMark from "@/components/brand/SeedMark";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 // next-intl's Link keeps the /en prefix (next/link drops it under
 // localePrefix: as-needed — MEH-2403 review).
-import { Link } from "@/i18n/navigation";
 import {
   CalendarBlank,
   CalendarPlus,
@@ -55,7 +53,7 @@ import MiniMap from "@/components/MiniMapLazy";
 import { useCityLabel } from "@/lib/place-names-context";
 import { endsInCity } from "@/lib/address-line"; // MEH-4467
 import { hebrewLang } from "@/lib/hebrew-lang";
-import MarkedText from "@/components/ui/MarkedText";
+import ItemGone from "@/components/ItemGone";
 
 /** @type {Intl.DateTimeFormatOptions} */
 const DETAIL_DATE_OPTIONS = { weekday: "long" };
@@ -149,15 +147,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   if (!event) {
     return (
       <FailedOrGone failed={failed} onRetry={retry} testid="event-load-failed">
-        <div className="max-w-3xl mx-auto px-4 py-16 text-center">
-          <div className="mb-4 flex justify-center">
-            <SeedMark size={76} />
-          </div>
-          <p className="text-fg-muted mb-6">{t("not_found")}</p>
-          <Link href="/events" className="tap-area text-primary hover:underline">
-            <MarkedText mark="back">{t("back_to_all")}</MarkedText>
-          </Link>
-        </div>
+        <ItemGone message={t("not_found")} back={t("back_to_all")} href="/events" />
       </FailedOrGone>
     );
   }

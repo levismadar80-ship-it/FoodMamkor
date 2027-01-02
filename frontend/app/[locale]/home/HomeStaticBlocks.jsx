@@ -111,7 +111,7 @@ export function HomeFavoritesStrip({ items, reserve = false }) {
         <Link
           href="/favorites"
           data-testid="home-favorites-all"
-          className="tap-area shrink-0 whitespace-nowrap text-sm font-medium text-primary text-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+          className="tap-area shrink-0 whitespace-nowrap text-sm font-medium text-primary text-link"
         >
           {t("home.favorites_strip.all")}
         </Link>
@@ -288,7 +288,7 @@ export function HomeFeaturedProducer({ featured }) {
                   <ExternalLink
                     href={featured.writeHref}
                     newTab
-                    className="inline-flex items-center min-h-touch text-primary text-link hover:text-primary-dark transition rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="inline-flex items-center min-h-touch text-primary text-link"
                   >
                     {hyphenBeforeLatin(t("cta_write", { name: featured.name }))}
                   </ExternalLink>

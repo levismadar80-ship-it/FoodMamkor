@@ -91,7 +91,7 @@ const FieldAction = forwardRef(function FieldAction(
         ref={ref}
         id={id}
         placeholder={placeholder}
-        className={`min-h-11 min-w-0 flex-1 rounded-full bg-transparent px-4 ${code ? "text-center text-xl font-bold tracking-[0.3em]" : "text-base"} outline-none [unicode-bidi:plaintext] [&::-webkit-search-cancel-button]:hidden ${look.input}`}
+        className={`min-h-touch min-w-0 flex-1 rounded-full bg-transparent px-4 ${code ? "text-center text-xl font-bold tracking-[0.3em]" : "text-base"} outline-none [unicode-bidi:plaintext] [&::-webkit-search-cancel-button]:hidden ${look.input}`}
         {...rest}
       />
       {clear && rest.value ? (

@@ -32,6 +32,7 @@ import { Link as LocaleLink } from "@/i18n/navigation";
 import { agorotFromInput } from "@/lib/product-orders";
 import { RESCUE_CANCEL_CUTOFFS, RESCUE_MAX_QTY, shekels } from "@/lib/rescue";
 import { MARKET } from "@/lib/site-region";
+import RescueHoursFields from "@/components/rescue/RescueHoursFields";
 
 /** @typedef {{ qty_total: number | string, price: number | string, worth: number | string, from: string, to: string, cancelMin: number | string }} PublishForm */
 
@@ -78,17 +79,7 @@ export default function RescuePublishForm({ titled, form, setForm, item, setItem
       <div className="grid grid-cols-2 gap-3">
         <Input label={isItem ? tItem("qty") : t("field.qty")} type="number" inputMode="numeric" min={1} max={RESCUE_MAX_QTY} value={form.qty_total} onChange={(e) => set({ qty_total: e.target.value })} data-testid="rescue-publish-qty" />
         <Input label={isItem ? tItem("price") : t("field.price")} startAdornment={MARKET.currencySymbol} type="number" inputMode="decimal" min={0} step="any" value={form.price} onChange={(e) => set({ price: e.target.value })} data-testid="rescue-publish-price" />
-        {/* MEH-3823: hour and minute selects, not <input type="time">, which
-            shows AM/PM on an iPhone set to English. min-w-0 keeps the row
-            inside its column on iOS (MEH-2730). */}
-        <div className="text-sm font-medium min-w-0" role="group" aria-labelledby="rescue-publish-from-label">
-          <span id="rescue-publish-from-label">{t("field.from")}</span>
-          <TimeOfDaySelect value={form.from} onChange={(v) => set({ from: v })} hourLabel={t("field.from_hour")} minuteLabel={t("field.from_minute")} testId="rescue-publish-from" className="mt-1" />
-        </div>
-        <div className="text-sm font-medium min-w-0" role="group" aria-labelledby="rescue-publish-to-label">
-          <span id="rescue-publish-to-label">{t("field.to")}</span>
-          <TimeOfDaySelect value={form.to} onChange={(v) => set({ to: v })} hourLabel={t("field.to_hour")} minuteLabel={t("field.to_minute")} testId="rescue-publish-to" className="mt-1" />
-        </div>
+        <RescueHoursFields from={form.from} to={form.to} onFrom={(v) => set({ from: v })} onTo={(v) => set({ to: v })} testId="rescue-publish" />
       </div>
       <PriceVatHint />
       <div className="border-t border-border">
@@ -125,7 +116,7 @@ export default function RescuePublishForm({ titled, form, setForm, item, setItem
       </Button>
       <RescueNotice notice={notice} at="publish" />
       {/* MEH-3703: the same bag every week, set once on its own page. */}
-      <LocaleLink href="/producer/dashboard/rescue/schedule" onClick={onLeave} data-testid="rescue-schedule-setup-link" className="inline-flex items-center min-h-touch text-sm font-medium text-primary text-link focus-ring rounded-sm">
+      <LocaleLink href="/producer/dashboard/rescue/schedule" onClick={onLeave} data-testid="rescue-schedule-setup-link" className="inline-flex items-center min-h-touch text-sm font-medium text-primary text-link">
         {tSchedule("setup_link")}
       </LocaleLink>
     </section>

@@ -16,13 +16,13 @@
  * History:  MEH-4610 (creation).
  */
 
-import ProgressBar from "@/components/ui/ProgressBar";
 import { z } from "zod";
 import { useLocale, useTranslations } from "next-intl";
 import { Sparkle } from "@phosphor-icons/react";
 import { numberFormat } from "@/lib/intl-cache";
 import InsightCardFrame from "./InsightCardFrame";
 import Box from "@/components/ui/Box";
+import InsightBar from "@/components/producer/InsightBar";
 
 // The backend's family for everything it could not name.
 const OTHER = "Other";
@@ -90,11 +90,7 @@ export default function AiAppearancesCard({ appearances, period }) {
       <ul className="space-y-2">
         {rows.map((a) => (
           <li key={a.name} data-testid={`insights-ai-appearances-row-${a.name}`}>
-            <div className="flex items-baseline justify-between gap-3 text-sm text-text">
-              <span dir="auto">{a.name === OTHER ? t("other") : a.name}</span>
-              <span className="tabular-nums font-semibold">{fmt.format(a.shown)}</span>
-            </div>
-            <ProgressBar className="mt-1" share={Math.max(0.04, a.shown / max)} />
+            <InsightBar name={a.name === OTHER ? t("other") : a.name} count={a.shown} max={max} />
             {a.opened > 0 && (
               <p className="mt-1 text-xs text-fg-muted">{t("opened_count", { count: a.opened })}</p>
             )}

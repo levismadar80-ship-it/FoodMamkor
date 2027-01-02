@@ -13,8 +13,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import Heading from "@/components/ui/Heading";
-import Card from "@/components/ui/Card";
+import AdminCountList from "@/components/admin/AdminCountList";
 
 /**
  * @param {{ orders?: { total?: number, businesses?: number, handed?: number, open?: number, not_done?: number, via_ai?: number } }} props
@@ -29,27 +28,9 @@ export default function AdminSiteOrders({ orders = {} }) {
     { key: "site_orders_not_done", count: orders.not_done || 0 },
   ];
   return (
-    <Card padding="lg" data-testid="admin-site-orders">
-      <Heading level={2} size={4} variant="sans">{t("site_orders_title")}</Heading>
-      <p className="text-xs text-muted mt-1 mb-3">{t("site_orders_hint")}</p>
-      {total === 0 ? (
-        <p className="text-sm text-muted">{t("site_orders_empty")}</p>
-      ) : (
-        <>
-          <p className="text-sm mb-3">{t("site_orders_total", { count: total, businesses: orders.businesses || 0 })}</p>
-          <ul className="space-y-1.5 text-sm">
-            {rows.map(({ key, count }) => (
-              <li key={key} className="flex justify-between gap-3 border-b border-border pb-1.5">
-                <span>{t(key)}</span>
-                <span className="text-muted shrink-0">{count}</span>
-              </li>
-            ))}
-          </ul>
-          {(orders.via_ai || 0) > 0 && (
-            <p className="text-xs text-muted mt-3">{t("site_orders_via_ai", { count: orders.via_ai })}</p>
-          )}
-        </>
-      )}
-    </Card>
+    <AdminCountList testId="admin-site-orders" title={t("site_orders_title")} hint={t("site_orders_hint")} empty={total === 0 ? t("site_orders_empty") : null}
+      total={t("site_orders_total", { count: total, businesses: orders.businesses || 0 })}
+      rows={rows.map(({ key, count }) => ({ key, name: t(key), count }))}
+      note={(orders.via_ai || 0) > 0 ? t("site_orders_via_ai", { count: orders.via_ai }) : null} />
   );
 }

@@ -128,7 +128,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
   /** @param {string} slug @param {any} name */
   const creditName = (slug, name) =>
     verifiedLinks.includes(slug) ? (
-      <Link href={`/${slug}`} className="tap-area text-link hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      <Link href={`/${slug}`} className="tap-area text-link">
         {name}
       </Link>
     ) : name;

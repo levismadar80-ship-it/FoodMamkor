@@ -483,7 +483,7 @@ function LoginPageBody() {
           <Link
             href={registerHref}
             data-testid="login-register-link"
-            className="font-medium text-primary text-link hover:text-primary-dark transition"
+            className="font-medium text-primary text-link"
           >
             {t("register_cta")}
           </Link>

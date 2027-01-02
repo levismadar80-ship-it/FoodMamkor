@@ -16,6 +16,7 @@
  *           PrehydrationFlags.test.jsx holds the two equal).
  * History:  MEH-4467 (Sapir 28/12/2026).
  */
+import { narrowerThan } from "@/lib/screen-widths";
 import { createContext, useContext } from "react";
 import { notifyClientStore, useMediaQuery, useStoredValue } from "@/lib/use-client-store";
 
@@ -51,7 +52,7 @@ export const FollowsCardView = createContext(false);
 export function useIsLargeCard() {
   const follows = useContext(FollowsCardView);
   const view = useCardView();
-  const phone = useMediaQuery("(max-width: 767.98px)") === true;
+  const phone = useMediaQuery(narrowerThan("md")) === true;
   return follows && phone && view === LARGE;
 }
 

@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { wideFrom } from "@/lib/screen-widths";
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowUp } from "@phosphor-icons/react";
@@ -52,7 +53,7 @@ export default function BackToTop() {
   const t = useTranslations("a11y");
   const [visible, setVisible] = useState(false);
   // MEH-4467: a store read, not an effect that sets state after mount.
-  const isDesktop = useMediaQuery("(min-width: 768px)") === true;
+  const isDesktop = useMediaQuery(wideFrom("md")) === true;
 
   // Desktop vs mobile — drives the bottom offset (same md breakpoint as
   // ChatWidget so the two FABs share a clearance model): isDesktop above.

@@ -3266,8 +3266,6 @@
           "type_validation_by_save": "To save, tick at least one option under “Business type”",
           "delivery_nationwide": "Delivery nationwide",
           "delivery_cities_label": "Cities delivered to",
-          "delivery_excluded_label": "Except:",
-          "delivery_excluded_hint": "Optional",
           "pickup_points": "Pickup points across the country",
           "add_images": "Add photos",
           "pickup_managed_in_locations": "Pickup points are managed in the locations editor",

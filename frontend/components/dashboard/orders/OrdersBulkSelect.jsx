@@ -34,6 +34,7 @@ import { detailToMessage } from "@/lib/errors";
 import { isOwed } from "@/lib/order-paid";
 import { leftAgorot } from "@/lib/order-payments";
 import { actMany, dayLabel, handoverOf, hasNoHour, hhmm, shekelsText, toPayAgorot, totalKey } from "@/lib/product-orders";
+import PickAllHead from "@/components/dashboard/PickAllHead";
 
 /**
  * The list each move is for, and which orders it is open to. «לאשר» in bulk
@@ -122,12 +123,7 @@ function BulkBar({ list, orders, selected, setSelected, onChanged }) {
 
   return (
     <Box tone="cream" className="p-3 space-y-2" data-testid="orders-bulk-bar">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-text" aria-live="polite" data-testid="orders-bulk-count">{t("bulk.selected", { n: selected.length })}</p>
-        <Button size="sm" variant="text" onClick={() => pick(allOn ? [] : ids)} data-testid="orders-bulk-select-all">
-          {allOn ? tOrganize("clear_selection") : tPay("select_all")}
-        </Button>
-      </div>
+      <PickAllHead count={t("bulk.selected", { n: selected.length })} allOn={allOn} onPress={() => pick(allOn ? [] : ids)} countTestId="orders-bulk-count" testId="orders-bulk-select-all" />
       <Button size="sm" busy={Boolean(state.busy)} disabled={none} onClick={run} data-testid={`orders-bulk-${move.action}`}>
         {t(move.label)}
       </Button>

@@ -37,6 +37,7 @@ import PunchCard from "@/components/public/PunchCard";
 import { SkeletonRows } from "@/components/Skeleton";
 import { parseLimit } from "@/components/dashboard/orders/DailyLimitField";
 import { uiNames } from "@/components/ui/UiNames";
+import ListLoadError from "@/components/ui/ListLoadError";
 
 const RANGE = { min: SHARED.punch_card_min_needed, max: SHARED.punch_card_max_needed };
 const REWARD_MAX = SHARED.punch_card_reward_max;
@@ -206,12 +207,7 @@ export default function ProducerDashboardPunchCardPage() {
   return (
     <DashboardPage template="settings" data-testid="punch-card-page" back={{ href: "/producer/dashboard/tools", label: tEvents("back_to_tools") }} title={t("title")}>
       {error && (
-        <Card padding="lg" role="alert" data-testid="punch-card-load-error" className="text-center">
-          <p className="text-fg-muted mb-3">{t("load_error")}</p>
-          <Button variant="primary" size="sm" onClick={() => setAttempt((n) => n + 1)}>
-            {tDash("section_errors.retry_cta")}
-          </Button>
-        </Card>
+        <ListLoadError message={t("load_error")} onRetry={() => setAttempt((n) => n + 1)} testId="punch-card-load-error" />
       )}
       {!error && !data && <SkeletonRows count={1} lines={4} rowClassName={`${surfaceLook("white", "card")} p-5`} label={tDash("loading_data")} />}
       {!error && data && (

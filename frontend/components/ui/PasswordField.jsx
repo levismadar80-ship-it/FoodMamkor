@@ -84,7 +84,7 @@ export default function PasswordField({
           type="button"
           onClick={() => setShown((v) => !v)}
           // eslint-disable-next-line no-restricted-syntax -- rtl-ok: eye toggle inside the dir="ltr" input
-          className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-fg-muted transition-colors hover:text-text focus-ring"
+          className="absolute right-0.5 top-1/2 flex size-touch -translate-y-1/2 items-center justify-center rounded-full text-fg-muted transition-colors hover:text-text focus-ring"
           aria-label={shown ? hideLabel : showLabel}
           aria-pressed={shown}
         >

@@ -29,6 +29,7 @@ import CardRail from "@/components/ui/CardRail";
 import { surfaceLook } from "@/components/ui/surface-look";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SEASON_BADGES } from "@/lib/badges";
+import ArrowLink from "@/components/ui/ArrowLink";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-4088
 
 // ADDENDUM-4 §category A. THREE, not one: a curated "now in season" strip
@@ -53,16 +54,13 @@ export function SeasonHubLink() {
   const t = useTranslations("home.seasonal");
   const intent = useIntentPrefetch();
   return (
-    <Link
+    <ArrowLink
       prefetch={false}
       {...intent(SEASON_PAGE_PATH)}
       href={SEASON_PAGE_PATH}
-      data-testid="home-season-hub-link"
-      className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-    >
-      {t("all_link")}
-      <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
-    </Link>
+      data-testid="home-season-hub-link">
+                {t("all_link")}
+              </ArrowLink>
   );
 }
 

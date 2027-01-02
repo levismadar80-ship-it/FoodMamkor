@@ -22,7 +22,7 @@ export default function MoreDetails({ label, children, testId, className = "", b
   return (
     <details className={`group ${className}`.trim()} data-testid={testId}>
       <summary
-        className={`flex min-h-11 cursor-pointer list-none items-center gap-2 rounded font-medium text-primary-dark hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${center ? "justify-center" : ""}`.trim()}
+        className={`flex min-h-touch cursor-pointer list-none items-center gap-2 rounded font-medium text-primary-dark hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${center ? "justify-center" : ""}`.trim()}
       >
         {label}
         <CaretDown

@@ -43,8 +43,8 @@ import ReviewReportMenu from "@/components/ReviewReportMenu";
 import ReviewPhotoRow from "@/components/ReviewPhotoRow";
 import RequestReviewCard from "@/components/producer/RequestReviewCard";
 import DashboardPage from "@/components/ui/DashboardPage";
-import Pressable from "@/components/ui/Pressable";
 import TestimonialsCard from "@/components/producer/TestimonialsCard";
+import ListLoadError from "@/components/ui/ListLoadError";
 
 // Both are untyped JSX components whose inferred props mark every prop
 // required; the dashboard uses their optional subset.
@@ -183,12 +183,7 @@ export default function ProducerDashboardReviewsPage() {
         <Skeleton key="me" count={3} label={t("loading_data")} className="py-4" />
       ) : failed ? (
         <>
-        <Card data-testid="owner-reviews-error" className="flex items-center justify-between gap-3">
-          <p className="text-sm text-fg-muted">{t("section_errors.tools")}</p>
-          <Pressable type="button" onClick={load} className="tap-area text-sm text-primary font-medium text-link shrink-0">
-            {t("section_errors.retry_cta")}
-          </Pressable>
-        </Card>
+        <ListLoadError inline message={t("section_errors.tools")} onRetry={load} testId="owner-reviews-error" />
           {request}
         </>
       ) : reviews === null ? (

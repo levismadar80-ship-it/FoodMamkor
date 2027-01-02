@@ -35,7 +35,7 @@ import { flyToCart } from "@/lib/fly-to-cart";
 import { MAX_QTY_PER_ITEM } from "@/lib/order-cart-picks";
 import { ANY_QUANTITY, nextDown, nextUp } from "@/lib/order-quantity";
 
-const ROUND = "w-11 h-11 flex items-center justify-center rounded-full focus-ring disabled:opacity-50";
+const ROUND = "size-touch flex items-center justify-center rounded-full focus-ring disabled:opacity-50";
 // On a photo the circles are px, not rem: at 200% text two 88px circles were
 // wider than the photo they lie on (review of the photo grid, 24/12).
 const ROUND_ON_PHOTO = "size-touch flex items-center justify-center rounded-full focus-ring disabled:opacity-50";

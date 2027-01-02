@@ -149,7 +149,7 @@ function BusinessPart({ item }) {
         </Fact>
       )}
       <Link href={`/admin/producers/${item.id}/edit`} target="_blank" className={LINK}>{t("open_page")}</Link>
-      {about.blocked && <InlineMessage variant="box" className="rounded-md p-3" data-testid="approval-blocked">{about.blocked}</InlineMessage>}
+      {about.blocked && <InlineMessage variant="box" className="p-3" data-testid="approval-blocked">{about.blocked}</InlineMessage>}
     </>
   );
 }

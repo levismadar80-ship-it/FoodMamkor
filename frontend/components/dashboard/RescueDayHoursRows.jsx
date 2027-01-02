@@ -17,8 +17,8 @@ import Button from "@/components/ui/Button";
 import Box from "@/components/ui/Box";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
-import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import { RESCUE_MAX_QTY } from "@/lib/rescue";
+import RescueHoursFields from "@/components/rescue/RescueHoursFields";
 
 /** @typedef {import("@/lib/rescue-routine").Draft} Draft */
 /** @typedef {import("@/lib/rescue-routine").DayHours} DayHours */
@@ -72,14 +72,7 @@ function DayHoursRow({ row, name, onChange, onRemove }) {
         </Button>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <div className="text-sm min-w-0" role="group" aria-label={`${name} ${tf("from")}`}>
-          <span>{tf("from")}</span>
-          <TimeOfDaySelect value={row.pickup_start} onChange={(v) => onChange({ pickup_start: v })} hourLabel={tf("from_hour")} minuteLabel={tf("from_minute")} testId="rescue-day-hours-from" className="mt-1" />
-        </div>
-        <div className="text-sm min-w-0" role="group" aria-label={`${name} ${tf("to")}`}>
-          <span>{tf("to")}</span>
-          <TimeOfDaySelect value={row.pickup_end} onChange={(v) => onChange({ pickup_end: v })} hourLabel={tf("to_hour")} minuteLabel={tf("to_minute")} testId="rescue-day-hours-to" className="mt-1" />
-        </div>
+        <RescueHoursFields of={name} from={row.pickup_start} to={row.pickup_end} onFrom={(v) => onChange({ pickup_start: v })} onTo={(v) => onChange({ pickup_end: v })} testId="rescue-day-hours" />
       </div>
       <Input label={tf("qty")} type="number" inputMode="numeric" min={1} max={RESCUE_MAX_QTY} value={row.qty} onChange={(e) => onChange({ qty: e.target.value })} data-testid="rescue-day-hours-qty" />
     </Box>

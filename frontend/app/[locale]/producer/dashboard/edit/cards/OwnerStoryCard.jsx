@@ -34,6 +34,7 @@ import { OWNER_BIO_MAX } from "@/lib/business-text-limits";
 import { useSeen } from "@/lib/use-seen";
 import PhotoField from "@/components/PhotoField";
 import { uiNames } from "@/components/ui/UiNames";
+import LabelWithPlace from "@/components/ui/LabelWithPlace";
 
 // ============================================================
 // MEH-1335 chunk 3: owner-story editor — the data source for the public
@@ -181,10 +182,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
 
       {/* Bio — locked spec label (bio_label) + 300 counter. */}
       <div className="space-y-1.5">
-        <div className="flex items-baseline gap-2">
-          <label htmlFor={bioId} className="text-sm font-medium">{t("bio_label")}</label>
-          <span className="text-xs text-fg-muted">{t("bio_where")}</span>
-        </div>
+        <LabelWithPlace label={t("bio_label")} where={t("bio_where")} htmlFor={bioId} />
         <Textarea counter={false}
           tone="tinted"
           value={bio}

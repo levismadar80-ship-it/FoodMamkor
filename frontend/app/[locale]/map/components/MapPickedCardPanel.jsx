@@ -109,7 +109,7 @@ export default function MapPickedCardPanel({ producer, location = null, onClose 
           onClick={close}
           aria-label={t("common.aria.close")}
           data-testid="map-selected-card-close"
-          className="absolute top-0 end-0 w-11 h-11 rounded-full flex items-center justify-center text-text hover:text-primary focus-ring"
+          className="absolute top-0 end-0 size-touch rounded-full flex items-center justify-center text-text hover:text-primary focus-ring"
         >
           <span className={`${surfaceLook("cream", "round")} w-7 h-7 flex items-center justify-center`} aria-hidden="true">
             <X size={14} weight="bold" />

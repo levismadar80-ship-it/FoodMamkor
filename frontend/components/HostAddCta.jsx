@@ -132,7 +132,7 @@ function HostGateDialog({ href, kind, signedIn, onClose }) {
   const locale = useLocale();
   const titleId = useId();
   return (
-    <Dialog labelledBy={titleId} onClose={onClose} testId="host-gate" size="sm" className="relative">
+    <Dialog mobileSheet labelledBy={titleId} onClose={onClose} testId="host-gate" size="sm" className="relative">
       <WindowHead centered id={titleId} title={kind === "experiences" ? t("title_experiences") : t("title_events")} onClose={onClose} closeLabel={tCommon("close")} autofocusClose>
         {t("body")}
       </WindowHead>

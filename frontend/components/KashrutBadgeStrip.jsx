@@ -44,7 +44,7 @@ function CertModal({ src, expiryText, onClose, t }) {
   // from ui/Dialog. Initial focus is the close button (data-autofocus) — once
   // per open, which is what MEH-2129's mount-only effect protected.
   return (
-    <Dialog label={t("cert.dialog_label")} onClose={onClose} testId="kashrut-cert-modal">
+    <Dialog mobileSheet label={t("cert.dialog_label")} onClose={onClose} testId="kashrut-cert-modal">
         <WindowHead title={t("cert.dialog_label")} onClose={onClose} closeLabel={t("cert.close")} closeTestId="kashrut-cert-close" autofocusClose className="mb-4" />
         {/* raw img: src is our own /kashrut-cert proxy route, not a Cloudinary
             URL — lib/cloudinary.js has nothing to transform, and the host is
@@ -89,7 +89,7 @@ function BadgeLabel({ code, label, onOpen }) {
       onClick={() => onOpen(code)}
       aria-haspopup="dialog"
       data-testid={`kashrut-cert-trigger-${code}`}
-      className="tap-area inline-flex items-center gap-0.5 text-link hover:text-primary transition focus-visible:ring-2 focus-visible:ring-primary rounded"
+      className="tap-area inline-flex items-center gap-0.5 text-link"
     >
       {label}
       {/* MEH-4159: a phone has no hover, so the underline alone did not say

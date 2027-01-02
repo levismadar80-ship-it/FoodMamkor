@@ -5,6 +5,7 @@
 // home-tab match fires on the localized homepage. next/navigation's is
 // locale-prefixed (/he) and left the home tab permanently unhighlighted.
 // MEH-2578: Link from here too — next/link dropped the /en prefix.
+import { narrowerThan, wideFrom } from "@/lib/screen-widths";
 import WaitingOrdersCount from "@/components/WaitingOrdersCountLazy";
 import { Link, usePathname } from "@/i18n/navigation";
 // MEH-2850: every Link element in the site chrome carries prefetch={false}. The
@@ -131,7 +132,7 @@ export default function BottomNav() {
   const closeSheet = useCallback(() => setSheetOpen(false), []);
 
   // The bar is in the page on a computer too, only not painted: no request there.
-  const phone = useMediaQuery("(min-width: 768px)") === false;
+  const phone = useMediaQuery(wideFrom("md")) === false;
   const ordersCount = phone && answersOrders(user) && !isOwnerDashboardRoute(pathname);
 
   // MEH-1703 chunk 3: the registry answers which items this surface offers for
@@ -321,7 +322,7 @@ export default function BottomNav() {
     <>
       <style
         data-flat-bottom-nav=""
-        dangerouslySetInnerHTML={{ __html: `@media (max-width: 767.98px){:root{--bottom-nav-clearance:${BAR_CLEARANCE}}}` }}
+        dangerouslySetInnerHTML={{ __html: `@media ${narrowerThan("md")}{:root{--bottom-nav-clearance:${BAR_CLEARANCE}}}` }}
       />
       {/* The shell is as high as the room the bar takes, so the measured reserve
           protects the cookie banner, toasts and the map. Its fade keeps what

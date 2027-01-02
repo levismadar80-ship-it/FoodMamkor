@@ -37,7 +37,8 @@ describe("drawn-by-hand (MEH-4821)", () => {
       .filter((f) => f.count > (listed.get(`${f.kind} ${f.key}`)?.count ?? 0))
       .map((f) => `${f.kind}: ${f.where.join(" ")}`);
     expect(grew, "a new surface drawn by hand. Use a part of components/ui (`node scripts/qa/drawn-by-hand.mjs` names it for each kind). If this place is right to draw itself, run it with --write and write why in the row").toEqual([]);
-    expect(rows.filter((r) => !r.reason).map((r) => r.key), "a row needs its reason").toEqual([]);
+    expect(rows.filter((r) => !/\S.*\. Re-check: (0[1-9]|1[0-2])\/20\d\d$/.test(r.reason) || /stood before/.test(r.reason)).map((r) => r.key),
+      "a row needs its reason, looked up and not guessed, and the month to look at it again: «… . Re-check: 07/2027»").toEqual([]);
     const now = new Map(found.map((f) => [`${f.kind} ${f.key}`, f.count]));
     expect(rows.filter((r) => (now.get(`${r.kind} ${r.key}`) ?? 0) < r.count).map((r) => r.key), "a stale row, fewer than it says: run `node scripts/qa/drawn-by-hand.mjs --write`").toEqual([]);
   }, 60_000);

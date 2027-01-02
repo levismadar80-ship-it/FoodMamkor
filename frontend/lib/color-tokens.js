@@ -12,3 +12,9 @@
 import tokens from "../tailwind.tokens.json";
 
 export const COLOR = tokens.theme.extend.colors;
+
+/** A colour you can see through, for the same places. @param {string} hex `#rrggbb` @param {number} alpha 0 to 1 */
+export function seeThrough(hex, alpha) {
+  const [red, green, blue] = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
+  return `rgba(${red},${green},${blue},${alpha})`;
+}

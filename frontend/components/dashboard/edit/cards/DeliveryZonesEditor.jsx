@@ -29,11 +29,11 @@ import FieldHelpLabel from "@/components/FieldHelpLabel";
 import DeliveryTimeFields from "@/components/dashboard/edit/cards/DeliveryTimeFields";
 import { ZoneHourDays } from "@/components/dashboard/edit/cards/OrderHoursDays";
 import { dayChoices, onlyDeliveryDay } from "@/lib/order-delivery-terms";
-import Checkbox from "@/components/ui/Checkbox";
 import RemovedRow, { useRemovedRow } from "@/components/ui/RemovedRow";
 import SHARED from "@/lib/server-constants.json";
 import { MARKET } from "@/lib/site-region";
 import { uiNames } from "@/components/ui/UiNames";
+import CheckGroup from "@/components/ui/CheckGroup";
 
 // Backend MAX_DELIVERY_MONEY (schemas.py) / MAX_DELIVERY_ZONES (limits.py) / ZONE_NAME_MAX
 // (schemas/catalog.py), via lib/server-constants.json.
@@ -230,7 +230,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
                 nameOf={cityLabel}
                 checked={z.cities}
                 onToggle={(c) => toggleCity(i, c)}
-                testid={`delivery-zone-${i}-city`}
+                testId={`delivery-zone-${i}-city`}
               />
             )}
             {setDays(z) ? (
@@ -244,7 +244,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
                 checked={z.days}
                 disabled={daysLocked}
                 onToggle={(d) => toggleDay(i, d)}
-                testid={`delivery-zone-${i}-day`}
+                testId={`delivery-zone-${i}-day`}
               />
               {i === daysHintAt && <p className="text-xs text-fg-muted mt-1">{uiNames(t(sharedDays.length > 0 ? "zone_days_all_hint" : "zone_days_hint"))}</p>}
             </div>
@@ -305,31 +305,6 @@ function ZoneHeader({ t, zone, index, nationwide, onName, onRemove }) {
   );
 }
 
-/**
- * @param {{ legend: string, items: readonly string[], nameOf: (item: string) => string, checked: string[], disabled?: boolean, onToggle: (v: string) => void, testid: string }} props
- */
-function CheckGroup({ legend, items, nameOf, checked, disabled = false, onToggle, testid }) {
-  return (
-    <fieldset className="min-w-0">
-      <legend className="text-xs text-muted mb-1">{legend}</legend>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1">
-        {items.map((item) => (
-          <li key={item}>
-            <Checkbox
-              className="inline-flex items-center gap-1.5 text-sm"
-              checked={checked.includes(item)}
-              disabled={disabled}
-              onChange={() => onToggle(item)}
-              data-testid={`${testid}-${item}`}
-            >
-              {nameOf(item)}
-            </Checkbox>
-          </li>
-        ))}
-      </ul>
-    </fieldset>
-  );
-}
 
 /**
  * @param {{ t: any, zone: ZoneForm, index: number, onChange: (patch: Partial<ZoneForm>) => void }} props

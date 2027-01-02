@@ -42,7 +42,7 @@ export default function WhatsNewCard() {
           onClick={dismiss}
           label={t("card_close")}
           data-testid="whats-new-close"
-          className="w-11 h-11 -me-2 -mt-1 inline-flex items-center justify-center rounded-full text-fg-muted hover:text-text focus-ring shrink-0"
+          className="size-touch -me-2 -mt-1 inline-flex items-center justify-center rounded-full text-fg-muted hover:text-text focus-ring shrink-0"
         >
           <X size={20} aria-hidden="true" />
         </IconButton>

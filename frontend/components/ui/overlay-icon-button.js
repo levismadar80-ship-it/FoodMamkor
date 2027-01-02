@@ -20,7 +20,7 @@
 // button class. Not covered on purpose: ProducerCard's card heart (central
 // component, its own 34px bordered style, MEH-1028).
 export const OVERLAY_ICON_BUTTON =
-  "group/ovl w-11 h-11 grid place-items-center rounded-full transition disabled:opacity-50 focus-visible:outline-none";
+  "group/ovl size-touch grid place-items-center rounded-full transition disabled:opacity-50 focus-visible:outline-none";
 export const OVERLAY_ICON_FACE =
   "w-8 h-8 grid place-items-center rounded-full bg-surface/95 shadow-sm ring-1 ring-border transition group-hover/ovl:bg-surface group-focus-visible/ovl:ring-2 group-focus-visible/ovl:ring-primary";
 export const OVERLAY_ICON_SIZE = 18;
@@ -55,7 +55,7 @@ export const PHOTO_CHIP = "rounded-full bg-surface px-2.5 py-0.5 shadow-sm";
 export const ACTION_TILE =
   "group/act flex-1 min-w-0 flex flex-col items-center gap-1 rounded-xl py-1 text-xs font-medium text-text transition disabled:opacity-50 focus-ring";
 export const ACTION_TILE_FACE =
-  "w-11 h-11 grid place-items-center rounded-full bg-green-50 text-primary transition group-hover/act:bg-green-100";
+  "size-touch grid place-items-center rounded-full bg-green-50 text-primary transition group-hover/act:bg-green-100";
 // Two lines, not a cut word: with five columns (MEH-4784) «מפות Google» is
 // wider than its column on a phone.
 export const ACTION_TILE_LABEL = "max-w-full line-clamp-2 break-words text-center leading-tight";

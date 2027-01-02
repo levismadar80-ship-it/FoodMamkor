@@ -61,6 +61,7 @@ import { useUrlSearch } from "@/lib/use-client-store";
 import Checkbox from "@/components/ui/Checkbox";
 import SHARED from "@/lib/server-constants.json";
 import FORM_SHARED from "@/lib/server-form-constants.json";
+import { ARROW_LINK } from "@/components/ui/ArrowLink";
 
 // The recommender's own fields → account field (MEH-3112). Never the
 // business fields: those describe someone else.
@@ -450,7 +451,7 @@ export default function RecommendClient() {
             <BusinessCtaLink
               href="/join"
               data-testid="recommend-owner-link"
-              className="inline-flex items-center gap-1 min-h-touch font-semibold text-primary hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className={ARROW_LINK}
             >
               {tJoin("cta")}
               <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />

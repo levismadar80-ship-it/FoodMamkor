@@ -59,7 +59,7 @@ import { GroupIconButton, GroupIconSet } from "@/components/ProductGroupIconPick
 
 const PANEL = `${surfaceLook("white", "row")} mb-4 max-w-2xl p-4 space-y-6`;
 const ICON_BTN =
-  "inline-flex items-center justify-center w-11 h-11 rounded-sm text-fg-muted hover:text-text hover:bg-black/5 disabled:opacity-50 disabled:pointer-events-none focus-visible:ring-2 focus-visible:ring-primary";
+  "inline-flex items-center justify-center size-touch rounded-sm text-fg-muted hover:text-text hover:bg-black/5 disabled:opacity-50 disabled:pointer-events-none focus-visible:ring-2 focus-visible:ring-primary";
 
 /**
  * @template T
@@ -635,7 +635,7 @@ function OrderRow({ product, index, last, groups, onDrop, onMove, onAssign, chec
     >
       {/* MEH-3477: 44px tap target around a native checkbox. */}
       <Checkbox
-        className="shrink-0 inline-flex items-center justify-center w-11 h-11"
+        className="shrink-0 inline-flex items-center justify-center size-touch"
         checked={checked}
         onChange={onToggle}
         aria-label={t("select_aria", { name: product.name })}

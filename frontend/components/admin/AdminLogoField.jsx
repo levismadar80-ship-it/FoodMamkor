@@ -25,6 +25,7 @@ import useImageUpload, { sendImage, uploadErrorMessage } from "@/lib/image-uploa
 import { photoFile } from "@/lib/extension-import";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PhotoField from "@/components/PhotoField";
+import LabelWithPlace from "@/components/ui/LabelWithPlace";
 
 /**
  * @param {{ url: string | null, onChange: (v: string | null) => void,
@@ -63,10 +64,7 @@ export default function AdminLogoField({ url, onChange, candidate = null }) {
 
   return (
     <div className="mb-4 pb-4 border-b border-border" data-testid="admin-logo-field">
-      <div className="flex items-baseline gap-2">
-        <span className="text-sm font-medium">{t("label")}</span>
-        <span className="text-xs text-fg-muted">{t("where")}</span>
-      </div>
+      <LabelWithPlace label={t("label")} where={t("where")} />
       <p className="text-xs text-fg-muted mb-2">{t("hint")}</p>
       <PhotoField
         url={url} alt={t("label")} shape="round" contain

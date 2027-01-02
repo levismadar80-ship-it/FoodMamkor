@@ -40,7 +40,7 @@ function StopName({ stop, onClose }) {
       {stop.place && <span className="truncate text-xs text-fg-muted">{stop.place}</span>}
     </>
   );
-  const look = "flex min-h-11 flex-col justify-center";
+  const look = "flex min-h-touch flex-col justify-center";
   if (!stop.path) return <span className={look}>{lines}</span>;
   // Opening the list does not load every stop's page (MEH-4467, BusinessLink.jsx).
   return <Link href={stop.path} prefetch={false} onClick={onClose} className={`${look} no-underline`}>{lines}</Link>;
@@ -122,7 +122,7 @@ export default function VisitRouteDialog({ stops, onClose }) {
                 label={t("move_up", { name: stop.name })}
                 aria-disabled={i === 0}
                 onClick={() => moveUp(stop, i)}
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-primary hover:bg-green-50 focus-ring aria-disabled:opacity-50"
+                className="grid size-touch shrink-0 place-items-center rounded-full text-primary hover:bg-green-50 focus-ring aria-disabled:opacity-50"
               >
                 <ArrowUp size={18} weight="bold" aria-hidden="true" />
               </IconButton>
@@ -130,7 +130,7 @@ export default function VisitRouteDialog({ stops, onClose }) {
             <IconButton
               label={t("remove", { name: stop.name })}
               onClick={() => remove(stop.key)}
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-text hover:bg-green-50 focus-ring"
+              className="grid size-touch shrink-0 place-items-center rounded-full text-text hover:bg-green-50 focus-ring"
             >
               <X size={18} aria-hidden="true" />
             </IconButton>

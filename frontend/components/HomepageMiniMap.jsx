@@ -270,7 +270,7 @@ export default function HomepageMiniMap() {
         <Box className="isolate overflow-hidden h-[320px] md:h-[420px] relative">
           {loadFailed ? (
             <div className="grid h-full place-items-center bg-green-50 px-4">
-              <ListLoadError message={t("pre_launch_hint")} onRetry={retry} testId="home-minimap-load-error" className="" />
+              <ListLoadError message={t("pre_launch_hint")} onRetry={retry} testId="home-minimap-load-error" />
             </div>
           ) : !shouldLoad || plottable === null ? (
             <PreviewSkeleton />

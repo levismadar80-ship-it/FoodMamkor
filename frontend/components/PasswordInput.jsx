@@ -191,7 +191,7 @@ export default function PasswordInput({
           type="button"
           data-testid={testId ? `${testId}-toggle` : undefined}
           onClick={() => setShow((v) => !v)}
-          className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-fg-muted transition-colors hover:text-text focus-ring" // rtl-ok: eye toggle inside the dir="ltr" input
+          className="absolute right-0.5 top-1/2 flex size-touch -translate-y-1/2 items-center justify-center rounded-full text-fg-muted transition-colors hover:text-text focus-ring" // rtl-ok: eye toggle inside the dir="ltr" input
           aria-label={show ? tForm("toggle_hide") : tForm("toggle_show")}
           aria-pressed={show}
           tabIndex={0}

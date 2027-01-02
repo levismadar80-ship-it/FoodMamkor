@@ -91,7 +91,7 @@ export default function RescueOfferPage({ offerId }) {
     return (
       <Shell t={t}>
         <ListLoadError inline message={t("list.failed")} onRetry={retry} testId="rescue-offer-load-error" />
-        <Link href="/rescue" className="mt-2 inline-flex min-h-touch items-center text-primary font-semibold text-link">{t("offer_page.other_bags")}</Link>
+        <Link href="/rescue" className="mt-2 inline-flex min-h-touch items-center text-primary font-medium text-link">{t("offer_page.other_bags")}</Link>
       </Shell>
     );
   }
@@ -138,7 +138,7 @@ export default function RescueOfferPage({ offerId }) {
             title={itemName || eyebrow}
             kind={itemName ? { Icon: ShoppingBagOpen, label: eyebrow, href: "/rescue", testId: "rescue-offer-kind" } : null}
             facts={[
-              <PickupLine key="pickup" label={pickupLabel(offer.date)} text={ends ? `${ends.from}–${ends.until}` : ""} testId="rescue-offer-pickup" className="" />,
+              <PickupLine key="pickup" label={pickupLabel(offer.date)} text={ends ? `${ends.from}–${ends.until}` : ""} testId="rescue-offer-pickup" />,
             ]}
             business={{ ...producer, city: town, href: businessHref }}
           />

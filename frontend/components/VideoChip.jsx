@@ -55,7 +55,7 @@ function VideoWindow({ title, closeLabel, src, onClose }) {
       className="fixed inset-0 z-modal flex flex-col bg-black pb-[env(safe-area-inset-bottom)] enter-scrim"
     >
       <div className="flex shrink-0 justify-end p-4">
-        <IconButton label={closeLabel} onClick={onClose} data-autofocus className={`h-11 w-11 ${OVERLAY_CONTROL_CLS}`}>
+        <IconButton label={closeLabel} onClick={onClose} data-autofocus className={`size-touch ${OVERLAY_CONTROL_CLS}`}>
           <X size={24} weight="bold" aria-hidden="true" />
         </IconButton>
       </div>

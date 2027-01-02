@@ -19,7 +19,7 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { coverageCtaReachable } from "@/lib/delivery-coverage";
-import Switch from "@/components/ui/Switch";
+import { SwitchRow } from "@/components/ui/Switch";
 
 export default function CoverageCtaToggle({ producer, onSaved }) {
   const t = useTranslations("dashboard.producer.coverage_cta");
@@ -50,26 +50,6 @@ export default function CoverageCtaToggle({ producer, onSaved }) {
   if (!coverageCtaReachable(producer)) return null;
 
   return (
-    <div className="flex items-start justify-between gap-4 py-3" data-testid="coverage-cta-toggle">
-      <div className="min-w-0">
-        <p id="coverage-cta-label" className="text-sm font-medium text-text">
-          {t("label")}
-        </p>
-        <p id="coverage-cta-helper" className="text-xs text-fg-muted mt-1">
-          {t("helper")}
-        </p>
-      </div>
-      {/* The track stays 40×24; the button around it is the 44×44 tap
-          target (03/11 ערב, MEH-1687 E: 44 on mobile, no exceptions). The
-          negative block margin keeps the row height it had. */}
-      <Switch
-        checked={on}
-        aria-labelledby="coverage-cta-label"
-        aria-describedby="coverage-cta-helper"
-        disabled={saving}
-        onClick={toggle}
-        data-testid="coverage-cta-switch"
-      />
-    </div>
+    <SwitchRow id="coverage-cta" label={t("label")} sub={t("helper")} checked={on} onClick={toggle} saving={saving} testId="coverage-cta-switch" rowTestId="coverage-cta-toggle" className="py-3" />
   );
 }

@@ -302,7 +302,7 @@ export default function AdminUsersPage() {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-muted text-xs" data-label={t("users.columns.favorites")} data-empty={u.favorites_count ? undefined : ""}>
-                      <Pressable data-testid="admin-user-favorites" onClick={() => toggleExpand(u)} className="inline-flex min-h-touch min-w-touch items-center justify-center gap-1 md:min-h-8 md:min-w-8 hover:text-primary text-link">
+                      <Pressable data-testid="admin-user-favorites" onClick={() => toggleExpand(u)} className="inline-flex min-h-touch min-w-touch items-center justify-center gap-1 md:min-h-8 md:min-w-8 text-link">
                         {u.favorites_count}
                         <Heart size={14} weight="fill" className="text-danger-500" aria-hidden="true" />
                       </Pressable>

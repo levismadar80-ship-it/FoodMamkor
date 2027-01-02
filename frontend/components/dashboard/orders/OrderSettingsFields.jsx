@@ -66,7 +66,7 @@ export function SettingsGroup({ title, choice = false, children }) {
 export function PageDeliveryLink() {
   const t = useTranslations("dashboard.producer.orders.settings");
   return (
-    <Link href="/producer/dashboard/edit#delivery" className="font-semibold text-primary text-link">
+    <Link href="/producer/dashboard/edit#delivery" className="font-medium text-primary text-link">
       {t("page_delivery_link")}
     </Link>
   );

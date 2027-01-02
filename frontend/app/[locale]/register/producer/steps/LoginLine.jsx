@@ -23,7 +23,7 @@ export default function LoginLine({ formShown, routeIsOrganizer, routePath }) {
       <Link
         href={`/login?redirect=${encodeURIComponent(back)}`}
         data-testid="register-producer-login-link"
-        className="inline-flex items-center min-h-touch md:min-h-8 text-primary text-link hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="inline-flex items-center min-h-touch md:min-h-8 text-primary text-link"
       >
         {t("login_link")}
       </Link>

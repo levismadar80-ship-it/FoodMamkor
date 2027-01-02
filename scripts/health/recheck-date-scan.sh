@@ -6,6 +6,8 @@
 #           `Re-check: MM/YYYY`; this lists every such line whose month has
 #           arrived, so "do we still need this?" is asked on a date and not
 #           by luck (design-reference/ sat 4 months unasked, MEH-3614).
+#           The same for a row of a design exception list: its reason ends with
+#           the date (MEH-4821), and each list tells how many of its rows are due.
 # Touches:  nothing. Reads tracked README.md files, prints to stdout.
 # Does NOT: delete anything or fail CI. Run by the weekly repo health scan
 #           (scripts/health/weekly-repo-health.sh), not run-all.sh, because a
@@ -46,6 +48,14 @@ scan() {  # $1 today, $2 root dir, $3 include testdata (1/0)
       echo "RECHECK BAD: $f '$v' (want MM/YYYY)"; bad=$((bad + 1))
     fi
   done <<< "$files"
+  local list n
+  for list in scripts/checks/screen-twins.tsv scripts/checks/drawn-by-hand.tsv; do
+    [ "$with_fixtures" = 1 ] && list="scripts/health/testdata/recheck-rows.tsv"
+    [ -f "$root/$list" ] || { echo "RECHECK BAD: $list is not there"; bad=$((bad + 1)); continue; }
+    n=$(grep -v '^#' "$root/$list" | grep -oE 'Re-check: (0[1-9]|1[0-2])/20[0-9]{2}$' | awk -v ym="$ym" '{ split($2, d, "/"); if (d[2] d[1] <= ym) c++ } END { print c + 0 }')
+    [ "$n" -gt 0 ] && { echo "RECHECK DUE: $list, $n row(s)"; due=$((due + 1)); }
+    [ "$with_fixtures" = 1 ] && break
+  done
   echo "recheck-date-scan: $checked folder(s) with a Re-check line, $due due, $bad unreadable (today $today)"
 }
 
@@ -57,6 +67,7 @@ self_test() {
         if [ "$r" = "$1" ]; then echo "  [ok] $3"; else echo "  [XX] $3 (got $r)"; status=1; fi; }
   t yes "RECHECK DUE: scripts/health/testdata/recheck-past/README.md"   "01/2026 is due on 21/11/2026"
   t no  "recheck-future"                                              "12/2099 is not due"
+  t yes "recheck-rows.tsv, 1 row(s)"                                  "one row of the two in the test list is due"
   t yes "RECHECK BAD: scripts/health/testdata/recheck-bad/README.md"    "13/2026 is reported as unreadable"
   t yes "3 folder(s) with a Re-check line"                             "all three fixtures were read (a dead probe reads 0)"
   out=$(scan 2025-12-31 "$REPO" 1)

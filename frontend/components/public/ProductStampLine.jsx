@@ -53,7 +53,7 @@ export default function ProductStampLine({ product, variant }) {
         label={alt}
         onClick={() => setOpen(true)}
         data-testid="product-sheet-stamp-photo"
-        className={`relative h-11 w-11 shrink-0 overflow-hidden focus-ring ${surfaceLook("line", "field")}`}
+        className={`relative size-touch shrink-0 overflow-hidden focus-ring ${surfaceLook("line", "field")}`}
       >
         <Image src={optimizeCloudinary(stamp.stamp_url, { width: 320 })} alt="" fill className="object-cover" sizes="44px" />
       </IconButton>

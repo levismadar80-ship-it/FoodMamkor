@@ -33,7 +33,7 @@
 import { AddButton } from "@/components/ui/ActionButton";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Warning, X } from "@phosphor-icons/react";
+import { Warning } from "@phosphor-icons/react";
 
 import { isolate } from "@/lib/bidi";
 import { DAY_KEYS } from "@/lib/hours";
@@ -47,10 +47,9 @@ import {
   serializeHours,
 } from "@/lib/hours-serialize";
 import Checkbox from "@/components/ui/Checkbox";
-import IconButton from "@/components/ui/IconButton";
-import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import Pressable from "@/components/ui/Pressable";
 import { uiNames } from "@/components/ui/UiNames";
+import HoursRange from "@/components/ui/HoursRange";
 
 // Shared by every time input: ≥44px tall (min-h-touch), numerals in reading
 // order. REUSES: HoursEditor.jsx (6f8d70e8^) input class, plus the touch floor.
@@ -183,32 +182,9 @@ export default function LocationHoursField({
                   {day.ranges.map((range, rangeIdx) => {
                     const nth = day.ranges.length > 1 ? ` ${rangeIdx + 1}` : "";
                     return (
-                      <div key={rangeIdx} className="flex flex-wrap items-center gap-1">
-                        {/* HH:MM–HH:MM reads left to right on the RTL page. rtl-ok */}
-                        <div className="flex flex-wrap items-center gap-1.5" dir="ltr">
-                          <TimeOfDaySelect
-                            value={range.from}
-                            onChange={(v) => patchRange(i, rangeIdx, { from: v })}
-                            ariaLabel={`${tDays(key)} ${t("from_label")}${nth}`}
-                          />
-                          <span aria-hidden="true" className="text-fg-muted">–</span>
-                          <TimeOfDaySelect
-                            value={range.to}
-                            onChange={(v) => patchRange(i, rangeIdx, { to: v })}
-                            ariaLabel={`${tDays(key)} ${t("to_label")}${nth}`}
-                          />
-                        </div>
-                        {day.ranges.length > 1 && (
-                          <IconButton
-                            onClick={() => removeRange(i, rangeIdx)}
-                            label={`${tDays(key)}: ${t("remove_range")}`}
-                            data-testid={`location-hours-remove-${i}-${rangeIdx}`}
-                            className="grid min-h-touch min-w-touch place-items-center text-fg-muted transition hover:text-text"
-                          >
-                            <X size={14} aria-hidden="true" />
-                          </IconButton>
-                        )}
-                      </div>
+                      <HoursRange key={rangeIdx} from={range.from} to={range.to} onChange={(patch) => patchRange(i, rangeIdx, patch)}
+                      fromLabel={`${tDays(key)} ${t("from_label")}${nth}`} toLabel={`${tDays(key)} ${t("to_label")}${nth}`}
+                      onRemove={day.ranges.length > 1 ? () => removeRange(i, rangeIdx) : null} removeLabel={`${tDays(key)}: ${t("remove_range")}`} removeTestId={`location-hours-remove-${i}-${rangeIdx}`} />
                     );
                   })}
                   {/* Right under the hours it is about: below the day's links

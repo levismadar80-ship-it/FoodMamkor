@@ -44,7 +44,7 @@ import { showToast } from "@/lib/toast";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { MARKET } from "@/lib/site-region";
 
-const ICON_BTN = "w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-primary/[0.06] focus-ring disabled:opacity-50";
+const ICON_BTN = "size-touch flex items-center justify-center rounded-full text-fg-muted hover:bg-primary/[0.06] focus-ring disabled:opacity-50";
 const RULES = /** @type {const} */ (["one_required", "one_optional", "any", "custom"]);
 
 /** @typedef {import("@/lib/option-groups").Draft} Draft */

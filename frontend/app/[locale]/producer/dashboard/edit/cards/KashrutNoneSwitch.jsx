@@ -19,7 +19,7 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { useInstantProfileSave } from "@/lib/use-instant-profile-save";
 import InstantSaveStatus from "@/components/ui/InstantSaveStatus";
-import Switch from "@/components/ui/Switch";
+import { SwitchRow } from "@/components/ui/Switch";
 
 export default function KashrutNoneSwitch({ profile, onSave = () => {} }) {
   const t = useTranslations("dashboard.producer.kashrut");
@@ -43,25 +43,7 @@ export default function KashrutNoneSwitch({ profile, onSave = () => {} }) {
 
   return (
     <div data-testid="kashrut-none-row" className="space-y-2">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p id="kashrut-none-label" className="text-sm font-medium text-text">
-            {tAxis("label")}
-          </p>
-          {/* MEH-1539 dashboard-field standard: the "where it appears" line. */}
-          <p id="kashrut-none-helper" className="text-xs text-fg-muted mt-1">
-            {t("none_helper")}
-          </p>
-        </div>
-        <Switch
-          checked={checked}
-          aria-labelledby="kashrut-none-label"
-          aria-describedby="kashrut-none-helper"
-          aria-disabled={saving}
-          onClick={toggle}
-          data-testid="kashrut-none-switch"
-        />
-      </div>
+      <SwitchRow id="kashrut-none" label={tAxis("label")} sub={t("none_helper")} checked={checked} onClick={toggle} saving={saving} testId="kashrut-none-switch" />
       <InstantSaveStatus saved={saved} savedText={tChrome("saved")} errorMsg={errorMsg} />
     </div>
   );

@@ -20,7 +20,6 @@ import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import { Bread, Plus } from "@phosphor-icons/react";
 import EmptyState from "@/components/ui/EmptyState";
-import Box from "@/components/ui/Box";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import { SkeletonList } from "@/components/Skeleton";
@@ -35,6 +34,7 @@ import Button from "@/components/ui/Button";
 import DashboardPage from "@/components/ui/DashboardPage";
 import { useAdminList } from "@/lib/use-admin-list";
 import { useUndoRows } from "@/lib/use-undo-rows";
+import SampleItem from "@/components/dashboard/SampleItem";
 
 export default function ProducerRecipesPage() {
   const t = useTranslations("recipes.dashboard");
@@ -122,20 +122,7 @@ export default function ProducerRecipesPage() {
             description={t("empty_description")}
             ctaLabel={t("empty_cta")}
             ctaOnClick={() => setShowForm(true)}
-            example={
-              <div className="w-full max-w-xs text-start">
-                <p className="text-xs text-fg-muted mb-1">{t("sample_label")}</p>
-                <Box tone="white" className="p-3 flex items-center gap-3">
-                  <Box tone="green" corner="field" bare className="w-14 h-14 flex items-center justify-center shrink-0">
-                    <Bread size={24} className="text-fg-muted" aria-hidden="true" />
-                  </Box>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-text">{t("sample_title")}</p>
-                    <p className="text-xs text-fg-muted">{t("sample_meta")}</p>
-                  </div>
-                </Box>
-              </div>
-            }
+            example={<SampleItem icon={Bread} label={t("sample_label")} title={t("sample_title")} meta={t("sample_meta")} />}
           />
         )
       ) : (

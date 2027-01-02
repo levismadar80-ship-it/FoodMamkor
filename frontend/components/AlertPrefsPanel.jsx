@@ -233,9 +233,9 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose, inW
   );
 
   // In a window (AlertPrefsWindow) the title, the X and the box are the window's.
-  const Box = inWindow ? "div" : Card;
+  const Frame = inWindow ? "div" : Card;
   return (
-    <Box
+    <Frame
       // MEH-2199: a labelled GROUP, which is what this is. The panel is inline
       // and always visible — no modal semantics, no focus trap, no way out,
       // because it needs none. It used to claim the dialog role, which tells a
@@ -396,6 +396,6 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose, inW
         {saving ? t("saving") : t("save_cta")}
       </Button>
       </>)}
-    </Box>
+    </Frame>
   );
 }

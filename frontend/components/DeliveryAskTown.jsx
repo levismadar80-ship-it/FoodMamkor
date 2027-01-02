@@ -45,7 +45,7 @@ export default function DeliveryAskTown({ producer, areas, excluded = [], childr
           <Pressable
             onClick={openCheck}
             data-testid="delivery-ask"
-            className="inline-flex min-h-touch items-center rounded text-start text-sm text-fg-muted text-link hover:text-primary transition focus-ring"
+            className="inline-flex min-h-touch items-center text-start text-sm text-fg-muted text-link"
           >
             {t("not_in_list")}
           </Pressable>

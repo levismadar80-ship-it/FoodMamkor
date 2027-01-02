@@ -312,7 +312,7 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
       <div className="mx-auto flex max-w-md items-center isolate">
         <Link prefetch={false} href="/" aria-label={t("nav.footer.brand_aria")} data-testid="home-hero-brand-mark"
           data-home-row-logo onClick={scrollHomeToTop}
-          className={`group focus-ring me-2 inline-flex size-11 shrink-0 items-center justify-center overflow-hidden ${surfaceLook("white", "round", "none")} ${FLOATING_PRESS}`}>
+          className={`group focus-ring me-2 inline-flex size-touch shrink-0 items-center justify-center overflow-hidden ${surfaceLook("white", "round", "none")} ${FLOATING_PRESS}`}>
           <span className={`inline-flex ${FLOATING_ICON}`}>
             <SeedMark size={32} className="theme-light-only" />
             <SeedMark size={32} variant="dark" className="theme-dark-only" />

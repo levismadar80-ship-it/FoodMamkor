@@ -368,7 +368,7 @@ function OrderHead({ order, hideStatus, onChanged }) {
 }
 
 const ROUND_ICON =
-  `${surfaceLook("white", "round")} inline-flex h-11 w-11 shrink-0 items-center justify-center text-primary focus-ring`;
+  `${surfaceLook("white", "round")} inline-flex size-touch shrink-0 items-center justify-center text-primary focus-ring`;
 
 /** Phone and WhatsApp as two round icons, beside the next step. @param {{ order: any }} props */
 function ContactIcons({ order }) {

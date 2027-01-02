@@ -340,7 +340,7 @@ export default function ChecklistSettings({ preload } = {}) {
                       return next;
                     })
                   }
-                  className="min-h-touch min-w-touch md:min-h-8 text-sm text-primary text-link disabled:opacity-50"
+                  className="min-h-touch min-w-touch md:min-h-8 text-sm text-primary text-link"
                 >
                   {tProducts("done_cta")}
                 </Pressable>

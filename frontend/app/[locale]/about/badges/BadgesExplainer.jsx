@@ -177,7 +177,7 @@ export default function BadgesExplainer() {
               <p className="mb-4 text-base sm:text-lg leading-[1.8] text-text/90">
                 {t.rich(`groups.${evidence}.intro`, {
                   link: (chunks) => (
-                    <Link href={href} className="text-link text-primary hover:opacity-90 focus-ring rounded-sm">
+                    <Link href={href} className="text-link text-primary">
                       {chunks}
                     </Link>
                   ),

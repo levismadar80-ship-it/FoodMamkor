@@ -102,7 +102,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
           {REVIEW_REPORT_REASONS.map((r, i) => (
             <label
               key={r}
-              className="flex items-center gap-3 min-h-11 text-sm text-text cursor-pointer"
+              className="flex items-center gap-3 min-h-touch text-sm text-text cursor-pointer"
             >
               <input
                 id={i === 0 ? reasonId : undefined}

@@ -28,7 +28,7 @@ export default function AnswerHelped({ about }) {
           <span aria-hidden="true">{t("question")}</span>
           {/** @type {const} */ (["yes", "no"]).map((helped) => (
             <Pressable key={helped} type="button" onClick={() => say(helped)}
-              className="inline-flex min-h-touch min-w-touch items-center justify-center rounded-lg px-2 font-medium text-primary text-link focus-ring">
+              className="inline-flex min-h-touch min-w-touch items-center justify-center rounded-lg px-2 font-medium text-primary text-link">
               {t(helped)}
             </Pressable>
           ))}

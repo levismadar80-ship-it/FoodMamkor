@@ -28,16 +28,17 @@
  * </Card>
  */
 import { forwardRef } from "react";
+import { surfaceLook } from "./surface-look";
 
 const PADDING = { md: "p-4", lg: "p-5", xl: "p-6", wide: "py-4 px-[min(1rem,5vw)] md:p-6" };
-const TONE = { default: "border-border", highlight: "border-primary" };
+const TONE = { default: surfaceLook("white", "card"), highlight: surfaceLook("white", "card", "strong") };
 
 /** @type {import("react").ForwardRefExoticComponent<{ as?: import("react").ElementType, padding?: "md" | "lg" | "xl" | "wide", tone?: "default" | "highlight", className?: string, children?: import("react").ReactNode, [key: string]: unknown }>} */
 const Card = forwardRef(/** @param {any} props @param {any} ref */ function Card({ as: Tag = "div", padding = "md", tone = "default", className = "", children, ...rest }, ref) {
   return (
     <Tag
       ref={ref}
-      className={`rounded-lg border ${TONE[tone] ?? TONE.default} bg-surface ${PADDING[padding] ?? PADDING.md}${className ? ` ${className}` : ""}`}
+      className={`${TONE[tone] ?? TONE.default} ${PADDING[padding] ?? PADDING.md}${className ? ` ${className}` : ""}`}
       {...rest}
     >
       {children}

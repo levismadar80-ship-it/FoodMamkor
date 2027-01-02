@@ -19,7 +19,7 @@ import { Minus, Plus } from "@phosphor-icons/react";
 
 import IconButton from "@/components/ui/IconButton";
 
-const STEPPER_ROUND = "w-11 h-11 flex items-center justify-center rounded-full focus-ring disabled:opacity-50 aria-disabled:opacity-50";
+const STEPPER_ROUND = "size-touch flex items-center justify-center rounded-full focus-ring disabled:opacity-50 aria-disabled:opacity-50";
 const ICON = 16;
 
 /**

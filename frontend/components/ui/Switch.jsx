@@ -67,3 +67,24 @@ export default function Switch({ checked, className = "", type = "button", ...re
     </button>
   );
 }
+
+/**
+ * A setting with its switch: the words at the start, a quiet line under them,
+ * the switch at the end. The name and the description are wired here. Ten
+ * settings each built this row, with two gaps and two places for the ids.
+ * `saving` keeps the focus: the switch goes aria-disabled, never disabled.
+ * @param {{ id: string, label: import("react").ReactNode, sub?: import("react").ReactNode, checked: boolean, onClick: () => unknown,
+ *   saving?: boolean, disabled?: boolean, className?: string, testId?: string, rowTestId?: string }} props
+ */
+export function SwitchRow({ id, label, sub, checked, onClick, saving = false, disabled = false, className = "", testId, rowTestId }) {
+  return (
+    <div className={`flex justify-between gap-4 ${sub ? "items-start" : "items-center"} ${className}`.trim()} data-testid={rowTestId}>
+      <div className="min-w-0">
+        <p id={`${id}-label`} className="text-sm font-medium text-text">{label}</p>
+        {sub && <p id={`${id}-helper`} className="mt-1 text-xs text-fg-muted">{sub}</p>}
+      </div>
+      <Switch checked={checked} onClick={onClick} disabled={disabled} aria-disabled={saving || undefined}
+        aria-labelledby={`${id}-label`} aria-describedby={sub ? `${id}-helper` : undefined} data-testid={testId} />
+    </div>
+  );
+}

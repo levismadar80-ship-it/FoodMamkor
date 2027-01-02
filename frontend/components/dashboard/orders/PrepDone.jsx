@@ -29,7 +29,7 @@ export default function PrepDone({ item, name, onMark }) {
       label={t("mark", { name })}
       aria-pressed={done}
       onClick={() => onMark(item, done ? 0 : prepTotal(item))}
-      className="-ms-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-ring"
+      className="-ms-2 flex size-touch shrink-0 items-center justify-center rounded-full focus-ring"
       data-testid="orders-prep-done"
     >
       <Icon size={24} weight={done ? "fill" : "regular"} className={done ? "text-primary" : "text-fg-muted"} aria-hidden="true" />

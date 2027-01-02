@@ -64,6 +64,7 @@ import { withSeen } from "@/lib/use-seen";
 import DisclosureRow from "@/components/ui/DisclosureRow";
 import { PhotoPickButton } from "@/components/PhotoField";
 import { uiNames } from "@/components/ui/UiNames";
+import ExcludedTowns from "@/components/ExcludedTowns";
 
 // MEH-1297: a producer may hold at most 5 categories (MEH-2925: was 3); the first-selected is the
 // primary (drives categories[0] on the card/map pin). Reads the backend cap
@@ -1089,15 +1090,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               )}
               {/* MEH-1255: nationwide exclusion list — "לכל הארץ חוץ מ:" */}
               {form.delivery_nationwide && (
-                <div>
-                  <span className="block text-sm text-muted mb-1">{t("producers.form.fields.delivery_excluded_label")}</span>
-                  <p className="text-xs text-fg-muted mb-1">{t("producers.form.fields.delivery_excluded_hint")}</p>
-                  <CitiesAutocomplete
-                    value={form.delivery_excluded_cities}
-                    onChange={(cities) => update("delivery_excluded_cities", cities)}
-                    showRegionChips
-                  />
-                </div>
+                <ExcludedTowns value={form.delivery_excluded_cities} onChange={(cities) => update("delivery_excluded_cities", cities)} />
               )}
             </div>
           )}

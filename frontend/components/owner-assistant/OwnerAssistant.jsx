@@ -23,6 +23,7 @@
  *           dashboard home (26/11, MEH-3902).
  */
 
+import { wideFrom } from "@/lib/screen-widths";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
@@ -65,7 +66,7 @@ export default function OwnerAssistant({ className = "" }) {
   }, [userId]);
   const [mounted, setMounted] = useState(false);
   const oneBar = useMediaQuery(ONE_BAR);
-  const wide = useMediaQuery("(min-width: 640px)");
+  const wide = useMediaQuery(wideFrom("sm"));
   // Asked as Tailwind asks `sm:`, so a width of 639.5 has a button too.
   // In the header on a phone, and from xl, where the dashboard has one bar.
   const inRow = wide !== false && oneBar !== true;

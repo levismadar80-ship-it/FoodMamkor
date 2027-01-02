@@ -19,10 +19,10 @@ import { dayChoices } from "@/lib/order-delivery-terms";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import Button from "@/components/ui/Button";
 import Box from "@/components/ui/Box";
-import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Select from "@/components/ui/Select";
 import { DayOptions } from "@/components/dashboard/edit/cards/CityDayField";
+import CheckGroup from "@/components/ui/CheckGroup";
 
 /** Below this many cities a per-row select is quicker than a bulk step. */
 const MIN_CITIES_FOR_BULK = 2;
@@ -63,24 +63,10 @@ export default function DeliveryBulkDay({ cities, hourDays = [], disabled = fals
   return (
     <Box as="fieldset" corner="field" className="mb-3 min-w-0 py-3 px-[min(0.75rem,4vw)]" data-testid="delivery-bulk-day">
       <legend className="px-1 text-sm text-muted">{t("bulk_label")}</legend>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 mb-2">
-        {cities.map((c, i) => (
-          <li key={c}>
-            <Checkbox
-              id={i === 0 ? firstCityId : undefined}
-              invalid={!!noCity}
-              aria-describedby={noCity ? `${firstCityId}-error` : undefined}
-              className="inline-flex items-center gap-1.5 text-sm"
-              checked={live.includes(c)}
-              onChange={() => toggle(c)}
-              aria-label={t("bulk_city_aria", { city: cityLabel(c) })}
-              data-testid={`delivery-bulk-city-${c}`}
-            >
-              {cityLabel(c)}
-            </Checkbox>
-          </li>
-        ))}
-      </ul>
+      <div className="mb-2">
+        <CheckGroup items={cities} nameOf={cityLabel} checked={live} onToggle={toggle} testId="delivery-bulk-city" firstId={firstCityId}
+          invalid={!!noCity} describedBy={noCity ? `${firstCityId}-error` : undefined} ariaOf={(c) => t("bulk_city_aria", { city: cityLabel(c) })} />
+      </div>
       {noCity && (
         <InlineMessage id={`${firstCityId}-error`} size="xs" className="mb-2" data-testid="delivery-bulk-no-city">{noCity}</InlineMessage>
       )}

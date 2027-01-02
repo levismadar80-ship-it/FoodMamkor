@@ -10,7 +10,7 @@ import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { badgeIcon } from "@/lib/chip-icons";
 import InstantSaveStatus from "@/components/ui/InstantSaveStatus";
 import { LABEL, surfaceLook } from "@/components/ui/surface-look";
-import Switch from "@/components/ui/Switch";
+import { SwitchRow } from "@/components/ui/Switch";
 
 /**
  * Module:   ReservistOwnedCard
@@ -54,28 +54,7 @@ export default function ReservistOwnedCard({ profile, onSave }) {
     <div data-testid="reservist-owned-row" className="space-y-2 border-t border-border pt-4">
       {/* Same switch as CoverageCtaToggle.jsx (house pattern): 40×24 track
           inside a 44×44 tap target, knob on logical start/end. */}
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p id="reservist-owned-label" className="text-sm font-medium text-text">
-            {t("label")}
-          </p>
-          {/* MEH-1539 dashboard-field standard: the "where it appears" line. */}
-          <p id="reservist-owned-helper" className="text-xs text-fg-muted mt-1">
-            {t("scope_helper")}
-          </p>
-        </div>
-        <Switch
-          checked={checked}
-          aria-labelledby="reservist-owned-label"
-          aria-describedby="reservist-owned-helper"
-          // aria-disabled, not disabled: a disabled button drops keyboard /
-          // screen-reader focus for the length of the PUT; toggle() already
-          // ignores clicks while saving.
-          aria-disabled={saving}
-          onClick={toggle}
-          data-testid="reservist-owned-switch"
-        />
-      </div>
+      <SwitchRow id="reservist-owned" label={t("label")} sub={t("scope_helper")} checked={checked} onClick={toggle} saving={saving} testId="reservist-owned-switch" />
 
       {checked && (
         <span

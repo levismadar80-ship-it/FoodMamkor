@@ -226,7 +226,7 @@ function DietDefinitions({ id, tForm }) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={id}
-        className="inline-flex items-center gap-1 rounded-md text-xs text-fg-muted text-link focus-ring"
+        className="inline-flex items-center gap-1 text-xs text-fg-muted text-link"
       >
         {tForm("diet_definitions_cta")}
         {open ? <CaretUp size={14} aria-hidden="true" /> : <CaretDown size={14} aria-hidden="true" />}

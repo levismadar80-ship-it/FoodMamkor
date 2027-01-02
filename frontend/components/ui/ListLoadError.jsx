@@ -41,7 +41,7 @@ export default function ListLoadError({ message, onRetry = null, testId, retryTe
   const { busy, retry } = useBusyRetry(onRetry);
   if (inline) {
     return (
-      <InlineMessage as="div" variant="box" data-testid={testId} className={`rounded-md px-4 pt-3 ${onRetry ? "pb-1" : "pb-3"} text-start ${className}`.trim()}>
+      <InlineMessage as="div" variant="box" data-testid={testId} className={`px-4 pt-3 ${onRetry ? "pb-1" : "pb-3"} text-start ${className}`.trim()}>
         <p>{uiNames(message)}</p>
         {onRetry && (
           <Button type="button" variant="text" size="sm" className="-ms-3 text-link print:hidden" onClick={retry} loading={busy} data-testid={retryTestId}>{t("retry")}</Button>

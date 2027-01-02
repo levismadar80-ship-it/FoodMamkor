@@ -41,9 +41,9 @@ export function OAuthTermsLine({ termsKey, testId, className }) {
 
 /**
  * The «או» rule between the OAuth buttons and the email way in.
- * @param {{ className: string, labelClassName: string }} props
+ * @param {{ className?: string, labelClassName: string }} props
  */
-export function OrDivider({ className, labelClassName }) {
+export function OrDivider({ className = "", labelClassName }) {
   const t = useTranslations();
   return (
     <div className={`relative ${className}`}>

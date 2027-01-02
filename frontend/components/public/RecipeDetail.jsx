@@ -31,7 +31,7 @@
 import CheckMark from "@/components/ui/CheckMark";
 import { useState } from "react";
 import Image from "next/image";
-import { Clock, CookingPot, Users, Check } from "@phosphor-icons/react";
+import { Clock, CookingPot, Users } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation"; // MEH-2543: next/link dropped the /en prefix
 import { optimizeCloudinary } from "@/lib/cloudinary";
@@ -78,7 +78,7 @@ function FactTile({ icon: Icon, label, value }) {
 // announced when it changes.
 function ServingsStepper({ value, onChange, t }) {
   const btn =
-    `${surfaceLook("line", "round")} w-11 h-11 grid place-items-center text-text hover:border-primary focus-ring aria-disabled:opacity-50 aria-disabled:hover:border-border aria-disabled:cursor-default`;
+    `${surfaceLook("line", "round")} size-touch grid place-items-center text-text hover:border-primary focus-ring aria-disabled:opacity-50 aria-disabled:hover:border-border aria-disabled:cursor-default`;
   // keepFocus: aria-disabled, not disabled: a button that disables itself
   // under the finger drops keyboard focus to the page.
   const atMin = value <= MIN_SERVINGS;

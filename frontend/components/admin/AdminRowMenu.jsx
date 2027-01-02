@@ -330,7 +330,7 @@ export default function AdminRowMenu({ items = [], ariaLabel, ariaLabelledBy, to
         // desktop floor (it was 26px).
         className={
           touch
-            ? "inline-flex items-center justify-center rounded-full min-h-11 min-w-11 text-fg-muted hover:bg-surface hover:text-text transition focus-visible:ring-2 focus-visible:ring-primary"
+            ? "inline-flex items-center justify-center rounded-full min-h-touch min-w-11 text-fg-muted hover:bg-surface hover:text-text transition focus-visible:ring-2 focus-visible:ring-primary"
             : "inline-flex items-center justify-center rounded-lg p-1 min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-muted hover:bg-background-alt hover:text-text transition"
         }
       >

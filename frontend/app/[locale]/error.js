@@ -70,7 +70,7 @@ export default function GlobalError({ error, retry }) {
           </Button>
         </ActionRow>
         <p className="mt-4">
-          <Link href="/" className="tap-area text-primary text-link hover:text-primary-dark transition">
+          <Link href="/" className="tap-area text-primary text-link">
             <MarkedText mark="back">{tHome("home")}</MarkedText>
           </Link>
         </p>

@@ -107,7 +107,7 @@ export default function JoinCompare({ rows = COMPARE_ROWS, embedded = false } = 
       <Link
         href={JOIN_COMPARE_PATH}
         data-testid="join-compare-full"
-        className="tap-area rounded font-semibold text-primary text-link focus-ring"
+        className="tap-area font-medium text-primary text-link"
       >
         {t("full_link")}
       </Link>

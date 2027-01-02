@@ -27,7 +27,7 @@ import { NO_ICON, groupIcon, searchGroupIcons } from "@/lib/product-group-icons"
 /** @typedef {{ id: string, name: string, icon?: string | null }} Group */
 /** @typedef {(k: string, v?: any) => string} T */
 
-const TILE = "inline-flex items-center justify-center w-11 h-11 focus-ring";
+const TILE = "inline-flex items-center justify-center size-touch focus-ring";
 const panelId = (/** @type {Group} */ group) => `group-icons-${group.id}`;
 
 /** @param {{ group: Group, open: boolean, onToggle: () => void, t: T }} props */

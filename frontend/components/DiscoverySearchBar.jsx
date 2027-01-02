@@ -60,7 +60,7 @@ const WIDE_CITY_LINE = "relative after:absolute after:end-0 after:inset-y-2.5 af
  * it says «בחרו עיר», and that city comes first in the window it opens.
  */
 const COMPACT_SEARCH_CLASS =
-  "group min-w-0 items-center gap-[6px] min-h-11 rounded-full " +
+  "group min-w-0 items-center gap-[6px] min-h-touch rounded-full " +
   "pe-1 focus-ring text-fg-muted [container:search-pill/inline-size]";
 // More room after the city (Sapir 28/12: «עוד טיפה רווח»), out of the free room after
 // «חיפוש». «Search» is longer, so in English only from 390px.

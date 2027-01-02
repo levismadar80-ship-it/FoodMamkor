@@ -30,7 +30,6 @@ import { Link, useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useAuth } from "@/lib/auth-context";
-import Button from "@/components/ui/Button";
 import { surfaceLook } from "@/components/ui/surface-look";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
@@ -40,6 +39,7 @@ import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
 import DashboardPage from "@/components/ui/DashboardPage";
 import { SkeletonRows } from "@/components/Skeleton";
 import { discountSharePage } from "@/lib/discount-share";
+import ListLoadError from "@/components/ui/ListLoadError";
 
 /** The owner profile, with a retry. `null` while loading. */
 function useProfile() {
@@ -94,12 +94,7 @@ export default function ProducerDashboardOfferPage() {
   return (
     <DashboardPage template="settings" data-testid="offer-page" back={{ href: "/producer/dashboard/tools", label: tEvents("back_to_tools") }} title={tPosts("page_title")}>
       {error && (
-        <Card padding="lg" role="alert" data-testid="offer-page-error" className="text-center">
-          <p className="text-fg-muted mb-3">{t("section_errors.profile")}</p>
-          <Button variant="primary" size="sm" onClick={retry}>
-            {t("section_errors.retry_cta")}
-          </Button>
-        </Card>
+        <ListLoadError message={t("section_errors.profile")} onRetry={retry} testId="offer-page-error" />
       )}
       {!error && !profile && <SkeletonRows count={2} lines={4} rowClassName={`${surfaceLook("white", "card")} p-5`} className="space-y-4" label={t("loading_data")} />}
       {profile && profile.kind !== "organizer" && (
@@ -123,7 +118,7 @@ export default function ProducerDashboardOfferPage() {
           {/* Both are called «מבצע» by owners: this card is the whole-order offer, the product form holds a product's own discount. */}
           <p className="text-sm text-fg-muted mt-4">
             {tOffer("product_discount")}{" "}
-            <Link href="/producer/dashboard/edit#products" className="inline-flex min-h-11 items-center text-primary font-semibold text-link">
+            <Link href="/producer/dashboard/edit#products" className="inline-flex min-h-touch items-center text-primary font-medium text-link">
               {tOffer("product_discount_cta")}
             </Link>
           </p>

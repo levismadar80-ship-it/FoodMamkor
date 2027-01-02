@@ -28,7 +28,7 @@ const LOOK = `${surfaceLook("white", "row", "green")} block w-full px-4 py-3 hov
 export default function ImportWay({ icon, title, body, testId, onClick, href, disabled = false, expanded, controls }) {
   const inner = (
     <span className="flex items-center gap-3 text-start">
-      <span className={`${surfaceLook("tint", "round", "none")} shrink-0 w-11 h-11 text-primary-dark flex items-center justify-center`} aria-hidden="true">{icon}</span>
+      <span className={`${surfaceLook("tint", "round", "none")} shrink-0 size-touch text-primary-dark flex items-center justify-center`} aria-hidden="true">{icon}</span>
       <span className="flex flex-col">
         <span className="font-semibold text-text">{title}</span>
         {body && <span className="text-sm text-fg-muted">{uiNames(body)}</span>}

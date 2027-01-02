@@ -37,7 +37,7 @@ import ContactUsLink from "@/components/ContactUsLink";
 import { uiNames } from "@/components/ui/UiNames";
 
 export const GUIDE_CARD = `${surfaceLook("white", "card")} p-4 sm:p-5`;
-export const GUIDE_LINK = "tap-area font-medium text-action-primary text-link focus-ring rounded-sm";
+export const GUIDE_LINK = "tap-area font-medium text-primary text-link";
 
 const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 

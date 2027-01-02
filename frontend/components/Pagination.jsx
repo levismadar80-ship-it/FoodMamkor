@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { narrowerThan } from "@/lib/screen-widths";
 import { buttonLook } from "@/components/ui/button-look";
 import { PILL, PILL_OFF, PILL_ON } from "@/components/ui/PillChoice";
 import { useTranslations } from "next-intl";
@@ -46,7 +47,7 @@ export default function Pagination({
   const safePage = clampPage(page, totalPages);
   // A phone has room for the first, the current and the last page next to
   // prev and next; the neighbours come back from md.
-  const phone = useMediaQuery("(max-width: 767.98px)") === true;
+  const phone = useMediaQuery(narrowerThan("md")) === true;
   const range = buildPageRange(safePage, totalPages, phone ? 0 : 1);
   const showPerPage = typeof perPage === "number" && typeof onPerPageChange === "function";
 

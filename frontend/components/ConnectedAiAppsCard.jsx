@@ -30,7 +30,7 @@ import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Switch from "@/components/ui/Switch";
+import { SwitchRow } from "@/components/ui/Switch";
 import ConfirmInCard from "@/components/ConfirmInCard";
 import ListLoadError from "@/components/ui/ListLoadError";
 import { blockedRequestMessage, formErrorMessage } from "@/lib/errors";
@@ -83,20 +83,17 @@ function CustomerDetailsSwitch({ row, onChanged, onEnded }) {
 
   return (
     <div className="mt-3" data-testid="connected-app-customer-details">
-      <div className="flex items-center justify-between gap-3">
-        <span id={labelId} className="text-sm text-text">{t("customer_details")}</span>
-        <Switch
-          checked={Boolean(row.customer_details)}
-          onClick={toggle}
-          aria-disabled={saving}
-          aria-labelledby={labelId}
-          aria-describedby={`${labelId}-hint`}
-        />
-      </div>
-      <p id={`${labelId}-hint`} className="mt-1 text-sm text-fg-muted">
-        {t("customer_details_hint", { app: row.app_name })}
-        <span className="block">{t("customer_details_after_off", { app: row.app_name })}</span>
-      </p>
+      <SwitchRow
+        id={labelId}
+        label={t("customer_details")}
+        sub={<>
+          {t("customer_details_hint", { app: row.app_name })}
+          <span className="block">{t("customer_details_after_off", { app: row.app_name })}</span>
+        </>}
+        checked={Boolean(row.customer_details)}
+        onClick={toggle}
+        saving={saving}
+      />
       {error && <InlineMessage size="xs" className="mt-2">{error}</InlineMessage>}
     </div>
   );

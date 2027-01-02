@@ -89,7 +89,7 @@ export default function SignInAgainForm() {
             testId="again-oauth-terms"
             className="text-sm leading-relaxed text-fg-muted"
           />
-          <OrDivider className="" labelClassName="bg-background" />
+          <OrDivider labelClassName="bg-background" />
         </>
       )}
       <form onSubmit={submit} noValidate className="grid gap-4">

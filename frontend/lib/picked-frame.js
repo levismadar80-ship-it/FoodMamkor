@@ -10,23 +10,13 @@
  * Related:  app/[locale]/map/components/MobileSheetSelectedCard.jsx (phone),
  *           MapCardList.jsx (computer), components/MapProducerCard.jsx.
  */
+import { COLOR, seeThrough } from "@/lib/color-tokens";
 import { styleForProducer } from "@/lib/category-registry";
 
 const SELECTED_TINT = 0.06;
 
-/**
- * Hex to rgba; brand green for a malformed value.
- * @param {string} hex
- * @param {number} alpha
- */
-function categoryTint(hex, alpha) {
-  const h = String(hex || "").replace("#", "");
-  if (h.length !== 6) return `rgba(46, 104, 83, ${alpha})`;
-  const r = parseInt(h.slice(0, 2), 16);
-  const g = parseInt(h.slice(2, 4), 16);
-  const b = parseInt(h.slice(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
+/** Brand green for a malformed value. @param {string} hex @param {number} alpha */
+const categoryTint = (hex, alpha) => seeThrough(/^#[0-9a-f]{6}$/i.test(String(hex)) ? hex : COLOR.primary, alpha);
 
 /**
  * The selected card's own border and wash. Inside a frame its caller draws

@@ -3266,8 +3266,6 @@
           "type_validation_by_save": "כדי לשמור, סמנו למעלה, בחלק \"סוג העסק\", לפחות אפשרות אחת",
           "delivery_nationwide": "משלוחים לכל הארץ",
           "delivery_cities_label": "ערים שמשלוחים אליהן",
-          "delivery_excluded_label": "חוץ מ:",
-          "delivery_excluded_hint": "לא חובה",
           "pickup_points": "נקודות איסוף ברחבי הארץ",
           "add_images": "הוספת תמונות",
           "pickup_managed_in_locations": "נקודות איסוף מנוהלות בעריכת מיקומים",

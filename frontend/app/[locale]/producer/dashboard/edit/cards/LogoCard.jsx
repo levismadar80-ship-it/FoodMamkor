@@ -23,6 +23,7 @@ import { useSeen } from "@/lib/use-seen";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PhotoField from "@/components/PhotoField";
 import { uiNames } from "@/components/ui/UiNames";
+import LabelWithPlace from "@/components/ui/LabelWithPlace";
 
 /** @param {{ profile: any, onSave: (patch: object) => void }} props */
 export function LogoCard({ profile, onSave }) {
@@ -63,10 +64,7 @@ export function LogoCard({ profile, onSave }) {
 
   return (
     <div className="space-y-1.5 pb-4 mb-4 border-b border-border" data-testid="logo-card">
-      <div className="flex items-baseline gap-2">
-        <span className="text-sm font-medium">{t("label")}</span>
-        <span className="text-xs text-fg-muted">{t("where")}</span>
-      </div>
+      <LabelWithPlace label={t("label")} where={t("where")} />
       <PhotoField
         url={logoUrl} alt={t("label")} shape="round" contain
         words={{ add: t("cta"), replace: t("replace_cta"), busy: t("uploading"), remove: t("remove_cta") }}

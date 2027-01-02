@@ -1,4 +1,5 @@
 // @ts-check
+import { SCREEN, wideFrom } from "@/lib/screen-widths";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -40,7 +41,7 @@ export default function FilterChipsBar(allProps) {
   const closeSheet = useCallback(() => setSheetOpen(false), []);
   // Both shells are mounted and CSS shows one, so only the shown one answers
   // the header's city and «סינון» (Sapir 26/12: the same bar at every width).
-  const shown = (useMediaQuery("(min-width: 1024px)") === true) !== singleRow;
+  const shown = (useMediaQuery(wideFrom("lg")) === true) !== singleRow;
   const connected = useMobileDiscoveryToolbar({
     route: "/map",
     filterLabel: tFilters("button"),
@@ -156,7 +157,7 @@ function FilterChipsBarLayout({
           type="button"
           onClick={resetAllFilters}
           data-testid="map-clear-all"
-          className="inline-flex items-center min-h-touch text-primary text-xs text-link hover:opacity-80 transition"
+          className="inline-flex items-center min-h-touch text-primary text-xs text-link"
         >
           {t("producers.filters.clear_all")}
         </Pressable>}
@@ -178,7 +179,7 @@ function FilterChipsBarLayout({
       onClearAll={() => clearSheetFilters()}
       onClearAllPhone={() => clearSheetFilters(true)}
       separatePhoneFulfillment={singleRow && connected}
-      phoneBelow={1024}
+      phoneBelow={SCREEN.lg}
       railKeys={SERVICE_CHIP_KEYS}
       areaPickerOutside={!singleRow}
       day={day}

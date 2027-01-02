@@ -174,7 +174,7 @@ export default async function FaqForBusinessesPage({ params }) {
                         <p className="mt-3">
                           <Link
                             href={JOIN_TOOLS_PATH}
-                            className="tap-area font-semibold text-primary text-link rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            className="tap-area font-medium text-primary text-link"
                             data-testid="for-businesses-tools-link"
                           >
                             {tPricing("page.tools_link")}
@@ -185,7 +185,7 @@ export default async function FaqForBusinessesPage({ params }) {
                         <p className="mt-3">
                           <Link
                             href={PRICING_PATH}
-                            className="tap-area font-semibold text-primary text-link rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            className="tap-area font-medium text-primary text-link"
                             data-testid="for-businesses-pricing-link"
                           >
                             {tPricing("link_full")}

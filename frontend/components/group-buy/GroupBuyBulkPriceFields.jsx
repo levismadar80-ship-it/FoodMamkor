@@ -15,8 +15,8 @@ import { AddButton } from "@/components/ui/ActionButton";
 import { useTranslations } from "next-intl";
 import { MARKET } from "@/lib/site-region"; // MEH-4444: the currency sign is the market's
 import { X } from "@phosphor-icons/react";
-import Input from "@/components/ui/Input";
 import IconButton from "@/components/ui/IconButton";
+import UnitsAndPrice from "@/components/group-buy/UnitsAndPrice";
 
 /** @typedef {{ units: string, price: string }} BulkValue */
 
@@ -53,40 +53,13 @@ export default function GroupBuyBulkPriceFields({ value, onChange }) {
       </div>
     );
   }
-  const started = value.units !== "" || value.price !== "";
   const setField = (field) => (e) => onChange({ ...value, [field]: e.target.value });
   return (
     <fieldset className="sm:col-span-2 space-y-3" data-testid="gb-bulk">
       <legend className="text-sm font-medium text-text mb-1">{t("bulk_toggle")}</legend>
       <p className="text-xs text-fg-muted">{t("bulk_help")}</p>
       <div className="flex flex-wrap items-end gap-2">
-        {/* wider than the price: its label is the longer one (no wrap at 390) */}
-        <div className="flex-[3_1_6rem] min-w-0">
-          <Input
-            type="number"
-            min={2}
-            max={100}
-            label={t("bulk_units_label")}
-            value={value.units}
-            onChange={setField("units")}
-            required={started}
-            placeholder={t("bulk_units_placeholder")}
-            data-testid="gb-bulk-units"
-          />
-        </div>
-        <div className="flex-[2_1_5rem] min-w-0">
-          <Input
-            type="number"
-            min={1}
-            step={0.01}
-            label={t("tier_price_label")} /* same «מחיר ליחידה» as a tier row */
-            value={value.price}
-            onChange={setField("price")}
-            required={started}
-            startAdornment={MARKET.currencySymbol}
-            data-testid="gb-bulk-price"
-          />
-        </div>
+        <UnitsAndPrice testId="gb-bulk" max={100} units={value.units} price={value.price} onUnits={setField("units")} onPrice={setField("price")} unitsLabel={t("bulk_units_label")} unitsPlaceholder={t("bulk_units_placeholder")} />
         <IconButton
           label={t("bulk_remove")}
           onClick={() => onChange(null)}

@@ -4,7 +4,7 @@
  * treatment consistent, including the larger hit target around the face.
  */
 export const DISCOVERY_ACTION_TARGET =
-  "group focus-ring inline-flex min-h-11 shrink-0 items-center rounded-full text-primary";
+  "group focus-ring inline-flex min-h-touch shrink-0 items-center rounded-full text-primary";
 
 export function DiscoveryActionPill({ children }) {
   return (

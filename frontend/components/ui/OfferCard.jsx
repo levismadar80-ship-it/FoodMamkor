@@ -72,7 +72,7 @@ function OfferHead({ icon, title, titleTestId, trailing, lines }) {
   return (
     <div className="flex items-start gap-3">
       {icon && (
-        <span aria-hidden="true" className="w-11 h-11 rounded-lg bg-green-50 text-primary grid place-items-center shrink-0">
+        <span aria-hidden="true" className="size-touch rounded-lg bg-green-50 text-primary grid place-items-center shrink-0">
           {icon}
         </span>
       )}

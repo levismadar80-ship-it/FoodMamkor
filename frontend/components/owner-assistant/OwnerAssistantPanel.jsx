@@ -19,18 +19,19 @@
  *           from the camera button (MEH-4013, lib/owner-photos.js).
  */
 
+import { SCREEN } from "@/lib/screen-widths";
 import { FLOATING_PANEL_MD } from "@/components/ui/floating-panel";
 import ChatBubble from "@/components/ui/ChatBubble";
-import { roundLook } from "@/components/ui/button-look";
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { roundLook } from "@/components/ui/button-look";
+import Input from "@/components/ui/Input";
+import CollectionNotice from "@/components/CollectionNotice";
 import { Sparkle, X, PaperPlaneTilt, ArrowCounterClockwise, Camera } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import IconButton from "@/components/ui/IconButton";
 import Button from "@/components/ui/Button";
-import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
-import CollectionNotice from "@/components/CollectionNotice";
 import OwnerAssistantCard from "@/components/owner-assistant/OwnerAssistantCard";
 import OwnerAssistantChangeCard from "@/components/owner-assistant/OwnerAssistantChangeCard";
 import OwnerAssistantText from "@/components/owner-assistant/OwnerAssistantText";
@@ -103,7 +104,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
 
   // MEH-4467: on a phone the panel covers the page, so Back closes it. From md
   // it sits beside the page, and Back stays the page's.
-  useBackClosesBelow(768, true, onClose);
+  useBackClosesBelow(SCREEN.md, true, onClose);
   const boxRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const dragHandle = useDragToClose({ panelRef: boxRef, onClose });
   // The opener needs the box too; one node, two refs.
@@ -270,11 +271,11 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
         <div className="flex items-center gap-1">
           {messages.length > 0 && (
             <IconButton label={t("new_chat")} onClick={() => { generation.current += 1; setError(""); onNewChat(); }}
-              className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-primary-dark focus-ring" data-testid="owner-assistant-new-chat">
+              className="flex size-touch items-center justify-center rounded-full hover:bg-primary-dark focus-ring" data-testid="owner-assistant-new-chat">
               <ArrowCounterClockwise size={20} aria-hidden="true" />
             </IconButton>
           )}
-          <IconButton label={t("close")} onClick={onClose} className="-me-3 flex h-11 w-11 items-center justify-center rounded-full hover:bg-primary-dark focus-ring">
+          <IconButton label={t("close")} onClick={onClose} className="-me-3 flex size-touch items-center justify-center rounded-full hover:bg-primary-dark focus-ring">
             <X size={20} aria-hidden="true" />
           </IconButton>
         </div>
@@ -299,7 +300,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
           </div>
         ))}
         {sending && <p className="text-sm text-fg-muted" data-testid="owner-assistant-typing">{t(waitLine.key, { count: waitLine.count })}</p>}
-        {error && <InlineMessage size="xs" variant="box" className="rounded-md px-3 py-2">{error}</InlineMessage>}
+        {error && <InlineMessage size="xs" variant="box" className="px-3 py-2">{error}</InlineMessage>}
         {!sending && prompts.length > 0 && (
           <div className="flex flex-col gap-2 pt-1" data-testid="owner-assistant-prompts">
             {prompts.map((id) => (

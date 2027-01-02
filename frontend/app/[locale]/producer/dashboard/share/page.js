@@ -24,7 +24,6 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import Button from "@/components/ui/Button";
 import { surfaceLook } from "@/components/ui/surface-look";
 import Card from "@/components/ui/Card";
 import BusinessQrCard from "@/components/producer/BusinessQrCard";
@@ -38,6 +37,7 @@ import { LockSimple } from "@phosphor-icons/react";
 import { producerCompleteness } from "@/lib/producer-completeness";
 import DashboardPage from "@/components/ui/DashboardPage";
 import { SkeletonRows } from "@/components/Skeleton";
+import ListLoadError from "@/components/ui/ListLoadError";
 
 /**
  * Profile + status for the page; `error` is a failed load, kept apart from
@@ -161,12 +161,7 @@ export default function ProducerDashboardSharePage() {
   return (
     <DashboardPage template="overview" data-testid="share-page" back={{ href: "/producer/dashboard/tools", label: tEvents("back_to_tools") }} title={tShare("quiet_label")}>
       {error && (
-        <Card padding="lg" role="alert" data-testid="share-page-error" className="text-center">
-          <p className="text-fg-muted mb-3">{t("section_errors.profile")}</p>
-          <Button variant="primary" size="sm" onClick={retry}>
-            {t("section_errors.retry_cta")}
-          </Button>
-        </Card>
+        <ListLoadError message={t("section_errors.profile")} onRetry={retry} testId="share-page-error" />
       )}
       {!error && !profile && <SkeletonRows count={2} lines={4} rowClassName={`${surfaceLook("white", "card")} p-5`} className="space-y-4" label={t("loading_data")} />}
       {/* Nothing to share before the page is public (an unapproved page 404s). */}

@@ -106,7 +106,7 @@ export function FreeLineForm({ onDone, onAdd = addFreeLine, menu = [], onMenu })
     <div ref={box} className={`${surfaceLook("line", "card")} space-y-3 p-3`} data-testid="free-line-form">
       <Input label={t("name")} placeholder={t("name_example")} maxLength={FREE_NAME_MAX} value={typed.name} onChange={(e) => type("name", e.target.value)} error={error === "name" ? t("error_name") : undefined} onKeyDown={enterAdds} data-testid="free-line-name" />
       {found.length > 0 && (
-          <InlineMessage as="div" tone="success" variant="box" className="space-y-1 rounded-md p-3" data-testid="free-line-on-menu">
+          <InlineMessage as="div" tone="success" variant="box" className="space-y-1 p-3" data-testid="free-line-on-menu">
             <p className="text-text">{found.length === 1 ? t("on_menu", { name: isolate(found[0].name), price: shekelsText(found[0].priceAgorot) }) : t("on_menu_many", { name: isolate(found[0].base) })}</p>
             {found.map((row) => (
               <Button key={row.key} type="button" variant="text" size="sm" className="-mx-2 !px-2" onClick={() => addFromMenu(row)} data-testid="free-line-from-menu">

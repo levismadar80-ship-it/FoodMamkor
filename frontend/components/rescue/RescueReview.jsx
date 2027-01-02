@@ -104,7 +104,7 @@ export default function RescueReview({ orderId, goesPublic, onDone }) {
             aria-label={t("review.star", { n })}
             onClick={() => change({ rating: n })}
             data-testid={`rescue-review-star-${n}`}
-            className={`w-11 h-11 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+            className={`size-touch rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
               n <= rating ? "text-gold-deep" : "text-fg-muted"
             }`}
           >

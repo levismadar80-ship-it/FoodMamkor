@@ -35,7 +35,7 @@ import { OFFER_TARGET, withoutSentence } from "@/lib/text-offers";
 
 const SHOWN = 3;
 const ACTION =
-  "min-h-touch min-w-touch inline-flex items-center text-sm text-primary font-medium text-link shrink-0 focus-ring rounded disabled:opacity-50";
+  "min-h-touch min-w-touch inline-flex items-center text-sm text-primary font-medium text-link shrink-0";
 
 /** @typedef {import("@/hooks/useTextOffers").Offer} Offer */
 

@@ -20,8 +20,8 @@ import { useTranslations } from "next-intl";
 import { useNamesLocale } from "@/lib/place-names-context";
 import { Link } from "@/i18n/navigation";
 import { DELIVERY_DAYS, deliveryDayText } from "@/lib/delivery-days";
-import Checkbox from "@/components/ui/Checkbox";
 import Box from "@/components/ui/Box";
+import CheckGroup from "@/components/ui/CheckGroup";
 import OrderCutoffPicker from "@/components/dashboard/edit/OrderCutoffPicker"; // MEH-3511: shared with zones
 
 /**
@@ -48,24 +48,10 @@ export default function PickupScheduleField({ days, cutoffDay, cutoffTime, fromO
           </Link>
         </p>
       ) : (
-        <fieldset>
-          <legend className="mb-1 text-xs font-medium text-fg-muted">{t("pickup_days_label")}</legend>
-          <ul className="flex flex-wrap gap-x-4 gap-y-1">
-            {DELIVERY_DAYS.map((day) => (
-              <li key={day}>
-                <Checkbox
-                  className="inline-flex items-center gap-1.5 text-sm"
-                  checked={days.includes(day)}
-                  onChange={() => toggle(day)}
-                  data-testid={`pickup-day-${day}`}
-                >
-                  {deliveryDayText(day, namesLocale)}
-                </Checkbox>
-              </li>
-            ))}
-          </ul>
+        <div>
+          <CheckGroup legend={t("pickup_days_label")} items={DELIVERY_DAYS} nameOf={(day) => deliveryDayText(day, namesLocale)} checked={days} onToggle={toggle} testId="pickup-day" />
           <span className="mt-1 block text-xs text-fg-muted">{t("pickup_days_hint")}</span>
-        </fieldset>
+        </div>
       )}
       <OrderCutoffPicker
         day={cutoffDay}

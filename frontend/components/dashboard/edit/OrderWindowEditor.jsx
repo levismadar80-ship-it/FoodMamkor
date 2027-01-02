@@ -21,7 +21,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useSeededDraft } from "@/lib/use-seeded-state";
 import { useSeen } from "@/lib/use-seen";
 import { useTranslations } from "next-intl";
-import { Warning, CheckCircle, X } from "@phosphor-icons/react";
+import { Warning, CheckCircle } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { DAY_KEYS } from "@/lib/hours";
@@ -36,10 +36,9 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Checkbox from "@/components/ui/Checkbox";
-import IconButton from "@/components/ui/IconButton";
-import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import Pressable from "@/components/ui/Pressable";
 import { uiNames } from "@/components/ui/UiNames";
+import HoursRange from "@/components/ui/HoursRange";
 
 // MEH-3475: `saveUrl` — the admin edit page mounts this against
 // PUT /admin/producers/{id}.
@@ -208,34 +207,9 @@ export default function OrderWindowEditor({
                   {day.ranges.map((range, rangeIdx) => (
                     // Index key: rows are positional, carry no identity, and
                     // cannot be reordered (ranges stay sorted by construction).
-                    <div key={rangeIdx} className="flex items-center gap-2">
-                      {/* Time range is inherently LTR numeric (HH:MM–HH:MM);
-                          dir="ltr" keeps the two inputs in reading order on the
-                          RTL page. rtl-ok */}
-                      <div className="flex flex-wrap items-center gap-2" dir="ltr">
-                        <TimeOfDaySelect
-                          value={range.from}
-                          onChange={(v) => patchRange(i, rangeIdx, { from: v })}
-                          ariaLabel={`${tDays(key)} ${t("from_label")} ${rangeIdx + 1}`}
-                        />
-                        <span aria-hidden="true" className="text-fg-muted">–</span>
-                        <TimeOfDaySelect
-                          value={range.to}
-                          onChange={(v) => patchRange(i, rangeIdx, { to: v })}
-                          ariaLabel={`${tDays(key)} ${t("to_label")} ${rangeIdx + 1}`}
-                        />
-                      </div>
-                      {day.ranges.length > 1 && (
-                        <IconButton
-                          onClick={() => removeRange(i, rangeIdx)}
-                          label={`${tDays(key)}: ${t("remove_range")}`}
-                          data-testid={`order-window-remove-${i}-${rangeIdx}`}
-                          className="text-fg-muted hover:text-danger-600 transition p-1"
-                        >
-                          <X size={14} aria-hidden="true" />
-                        </IconButton>
-                      )}
-                    </div>
+                    <HoursRange key={rangeIdx} from={range.from} to={range.to} onChange={(patch) => patchRange(i, rangeIdx, patch)}
+                      fromLabel={`${tDays(key)} ${t("from_label")} ${rangeIdx + 1}`} toLabel={`${tDays(key)} ${t("to_label")} ${rangeIdx + 1}`}
+                      onRemove={day.ranges.length > 1 ? () => removeRange(i, rangeIdx) : null} removeLabel={`${tDays(key)}: ${t("remove_range")}`} removeTestId={`order-window-remove-${i}-${rangeIdx}`} />
                   ))}
 
                   {canAddOrderRange(day) && (
@@ -294,7 +268,7 @@ export default function OrderWindowEditor({
             onClick={clearAll}
             busy={saving}
             data-testid="order-window-clear"
-            className="min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-xs font-medium text-primary text-link hover:text-primary-dark transition disabled:opacity-50"
+            className="min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-xs font-medium text-primary text-link"
           >
             {t("clear_cta")}
           </Pressable>

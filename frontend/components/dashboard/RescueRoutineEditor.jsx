@@ -30,7 +30,6 @@ import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
-import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import WeekdayChips from "@/components/ui/WeekdayChips";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
@@ -39,6 +38,7 @@ import { draftProblem, draftBody, draftOf, placeOf, pointId, routineBody, savePl
 import { movedSeen, withSeen } from "@/lib/use-seen";
 import { MARKET } from "@/lib/site-region";
 import { uiNames } from "@/components/ui/UiNames";
+import RescueHoursFields from "@/components/rescue/RescueHoursFields";
 
 /** @typedef {{ text: string, error?: boolean, saved?: string, retry?: () => void } | null} Note saved: the line before a partial failure; retry: what «נסו שוב» does */
 
@@ -267,7 +267,7 @@ function EditorNote({ note, busy }) {
   const tShared = useTranslations("error");
   if (!note.error) return <InlineMessage tone="success" data-testid="rescue-schedule-note">{note.text}</InlineMessage>;
   return (
-    <InlineMessage as="div" variant="box" className="rounded-md px-3 py-3 space-y-2" data-testid="rescue-schedule-note">
+    <InlineMessage as="div" variant="box" className="px-3 py-3 space-y-2" data-testid="rescue-schedule-note">
       {note.saved && <p className="text-text">{note.saved}</p>}
       <p>{note.text}</p>
       {note.retry && <Button variant="outlined" size="sm" busy={busy} onClick={note.retry} data-testid="rescue-schedule-retry">{tShared("retry")}</Button>}
@@ -296,16 +296,7 @@ function RoutineFields({ draft, set, each }) {
       <div className="grid grid-cols-2 gap-3">
         <Input label={each ? t("qty_each") : tf("qty")} type="number" inputMode="numeric" min={1} max={RESCUE_MAX_QTY} value={draft.qty} onChange={(e) => set({ qty: e.target.value })} data-testid="rescue-schedule-qty" />
         <Input label={tf("price")} startAdornment={MARKET.currencySymbol} type="number" inputMode="decimal" min={0} step="any" value={draft.price} onChange={(e) => set({ price: e.target.value })} data-testid="rescue-schedule-price" />
-        {/* Hour and minute selects, not <input type="time">, which shows AM/PM
-            on a device set to English (MEH-3823). min-w-0: MEH-2730. */}
-        <div className="text-sm font-medium min-w-0" role="group" aria-labelledby={`${id}-from`}>
-          <span id={`${id}-from`}>{tf("from")}</span>
-          <TimeOfDaySelect value={draft.pickup_start} onChange={(v) => set({ pickup_start: v })} hourLabel={tf("from_hour")} minuteLabel={tf("from_minute")} testId="rescue-schedule-from" className="mt-1" />
-        </div>
-        <div className="text-sm font-medium min-w-0" role="group" aria-labelledby={`${id}-to`}>
-          <span id={`${id}-to`}>{tf("to")}</span>
-          <TimeOfDaySelect value={draft.pickup_end} onChange={(v) => set({ pickup_end: v })} hourLabel={tf("to_hour")} minuteLabel={tf("to_minute")} testId="rescue-schedule-to" className="mt-1" />
-        </div>
+        <RescueHoursFields from={draft.pickup_start} to={draft.pickup_end} onFrom={(v) => set({ pickup_start: v })} onTo={(v) => set({ pickup_end: v })} testId="rescue-schedule" />
       </div>
       <PriceVatHint />
     </>

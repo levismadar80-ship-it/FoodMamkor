@@ -116,7 +116,7 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
           type="button"
           onClick={onClose}
           label={t("close_aria")}
-          className={`absolute top-4 end-4 z-10 w-11 h-11 ${OVERLAY_CONTROL_CLS}`}
+          className={`absolute top-4 end-4 z-10 size-touch ${OVERLAY_CONTROL_CLS}`}
         >
           <X size={24} weight="bold" aria-hidden="true" />
         </IconButton>

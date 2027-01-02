@@ -617,7 +617,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
               data-route-loader: the site footer waits while this shows (MEH-3878). */}
           {/* Two loaders, not one that moves: once cards take the first one's place,
               another (new, by its key) waits below them for the rest. */}
-          {!settled && <div key={loaderFor(lists, day)} data-route-loader=""><SkeletonRows count={1} lines={2} className="" label={t("loading")} testId="rescue-loading" /></div>}
+          {!settled && <div key={loaderFor(lists, day)} data-route-loader=""><SkeletonRows count={1} lines={2} label={t("loading")} testId="rescue-loading" /></div>}
           {nothingToday && tomorrowBlock}
           {nothingToday && publishBlock}
         </div>

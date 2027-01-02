@@ -57,7 +57,7 @@ function TopicRow({ topic, asked, onAnswer, disabled, onHide }) {
           disabled={disabled}
           data-focus={`topic-${topic}`}
           aria-label={t("answer_topic_aria", { topic: name })}
-          className="shrink-0 text-sm text-primary text-link min-h-touch disabled:opacity-50 disabled:cursor-not-allowed"
+          className="shrink-0 text-sm text-primary text-link min-h-touch"
           data-testid="unanswered-answer"
         >
           {t("answer_topic")}

@@ -286,7 +286,7 @@ export default function ProducerDecisionModal({
         </Heading>
 
         {note && !confirming && (
-          <InlineMessage tone="info" variant="box" id="producer-decision-note" className="mb-4 rounded-sm px-3 py-2" data-testid="decision-note">{note}</InlineMessage>
+          <InlineMessage tone="info" variant="box" id="producer-decision-note" className="mb-4 px-3 py-2" data-testid="decision-note">{note}</InlineMessage>
         )}
 
         {confirming ? (

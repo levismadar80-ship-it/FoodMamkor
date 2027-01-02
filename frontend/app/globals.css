@@ -1909,6 +1909,16 @@ body { text-underline-offset: 5px; }
     text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
   }
   .text-link:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
+  /* The ring, its corner and the disabled look too: 120 links each wrote their
+     own (MEH-4821). Guard: scripts/codemods/text-link.mjs --check. */
+  .text-link:focus-visible {
+    outline: none;
+    border-radius: 4px;
+    box-shadow: 0 0 0 2px theme("colors.surface"), 0 0 0 4px theme("ringColor.primary");
+  }
+  /* A text button is a shade heavier than the words around it. */
+  button.text-link { font-weight: 500; }
+  .text-link:disabled { opacity: 0.5; cursor: not-allowed; }
 }
 
 /* ── MEH-3827 — .tap-area: a 44×44 hit area without moving the layout ──

@@ -29,7 +29,7 @@ import { withNewWindow } from "./NewWindowHint";
  * <Link href="/map" variant="nav" active>מפה</Link>
  */
 const VARIANT_CLASSES = {
-  default: "text-primary hover:text-primary-dark text-link",
+  default: "text-primary text-link",
   muted: "text-fg-muted hover:text-text",
   accent: "text-accent hover:text-accent text-link",
   inherit: "text-link",

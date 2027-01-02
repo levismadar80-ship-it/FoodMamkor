@@ -140,7 +140,7 @@ export default function Toaster() {
                 closeToast(t.key);
                 t.action.onClick();
               }}
-              className="-my-3 -me-3 min-h-touch px-3 text-link font-semibold whitespace-nowrap rounded-md hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
+              className="-my-3 -me-3 min-h-touch px-3 text-link font-medium whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
               data-testid="toast-action"
             >
               {t.action.label}
@@ -151,7 +151,7 @@ export default function Toaster() {
             <Link
               href={t.action.href}
               onClick={() => closeToast(t.key)}
-              className="-my-3 -me-3 inline-flex min-h-touch items-center px-3 text-link font-semibold whitespace-nowrap rounded-md hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
+              className="-my-3 -me-3 inline-flex min-h-touch items-center px-3 text-link font-medium whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
               data-testid="toast-action"
             >
               {t.action.label}

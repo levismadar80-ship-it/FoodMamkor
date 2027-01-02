@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { wideFrom } from "@/lib/screen-widths";
 import { surfaceLook } from "@/components/ui/surface-look";
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -262,7 +263,7 @@ const splitChannels = (channels, canExpand) =>
   canExpand ? [channels.slice(0, CHANNEL_ROW_MAX - 1), channels.slice(CHANNEL_ROW_MAX - 1)] : [channels, []];
 
 /** A desktop has no dialer: a tap shows the number. Read at click time, not while rendering. */
-const tapShowsNumber = () => typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches;
+const tapShowsNumber = () => typeof window !== "undefined" && window.matchMedia(wideFrom("lg")).matches;
 
 /** Something to show under the name: a clock line, a channel or a number. */
 const hasContact = (producer, t, next) =>
@@ -654,7 +655,7 @@ function ContactBody({ producer, inCard = false, listPrimary = false, next = nul
               // the second number, so no CTA ever reads it.
               href={contactHref("phone", { phone: producer.secondary_phone })}
               dir="ltr"
-              className="tap-area numeric text-primary-dark text-link focus-visible:ring-2 focus-visible:ring-primary rounded"
+              className="tap-area numeric text-primary-dark text-link"
             >
               {producer.secondary_phone.trim()}
             </ExternalLink>

@@ -208,7 +208,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
           disabled={phase === "busy"}
           label={tCommon("close")}
           data-testid="delivery-waitlist-close"
-          className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary"
+          className="shrink-0 size-touch flex items-center justify-center rounded-full text-fg-muted hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary"
         >
           <X size={18} aria-hidden="true" />
         </IconButton>

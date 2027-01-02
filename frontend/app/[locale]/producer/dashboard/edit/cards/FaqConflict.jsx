@@ -19,7 +19,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
-import { ANCHOR_TO_KEY } from "@/lib/dashboard-edit-anchors";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 
@@ -103,10 +102,10 @@ export default function FaqConflict({ subject, onClose }) {
         {t("conflict", { about })}
         <span className="flex flex-wrap gap-x-4">
           {/* eslint-disable-next-line design-system/no-html-anchor -- a card on this same page; an in-page anchor stays <a> (ui/ExternalLink doc) */}
-          <a href={`#${anchor}`} onClick={() => followAgain(anchor)} className="inline-flex items-center min-h-touch text-primary text-link focus-ring rounded" data-testid="faq-conflict-link">
+          <a href={`#${anchor}`} onClick={() => followAgain(anchor)} className="inline-flex items-center min-h-touch text-primary text-link" data-testid="faq-conflict-link">
             {t("conflict_link", { about })}
           </a>
-          <Pressable tapArea onClick={onClose} className="text-fg-muted hover:text-text text-link min-h-touch" data-testid="faq-conflict-close">
+          <Pressable tapArea onClick={onClose} className="text-fg-muted text-link min-h-touch" data-testid="faq-conflict-close">
             {tNew("card_close")}
           </Pressable>
         </span>

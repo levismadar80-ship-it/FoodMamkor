@@ -285,7 +285,7 @@ function Panel({ group, features, t, tw, headingAs: Tag = "h3" }) {
               <p className="mt-1 text-sm leading-snug text-fg-muted">{uiNames(t(`items.${feature.id}.tile_line`))}</p>
               {/* MEH-4316: a tile with its own explainer page (bags, group buys) links to it too. */}
               {feature.guide ? (
-                <Link href={feature.guide} data-testid="join-feature-guide" className="mt-2 inline-flex min-h-touch items-center text-sm font-medium text-action-primary text-link focus-ring rounded-sm">
+                <Link href={feature.guide} data-testid="join-feature-guide" className="mt-2 inline-flex min-h-touch items-center text-sm font-medium text-primary text-link">
                   {guideLabel(tg, feature.id)}
                 </Link>
               ) : null}
@@ -310,7 +310,7 @@ function Panel({ group, features, t, tw, headingAs: Tag = "h3" }) {
                     <span id={`join-item-${feature.id}`}>{uiNames(t(`items.${feature.id}.label`))}</span>
                     {/* MEH-3981: a tool with its own explainer page links to it. */}
                     {feature.guide ? (
-                      <Link href={feature.guide} data-testid="join-feature-guide" className="ms-2 whitespace-nowrap text-sm font-medium text-action-primary text-link focus-ring rounded-sm">
+                      <Link href={feature.guide} data-testid="join-feature-guide" className="ms-2 whitespace-nowrap text-sm font-medium text-primary text-link">
                         {guideLabel(tg, feature.id)}
                       </Link>
                     ) : null}

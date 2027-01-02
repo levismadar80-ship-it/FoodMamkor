@@ -189,7 +189,7 @@ export default function CostCalculator({ priceUnit, max, set, tForm }) {
               {tCommon("aria.close")}
             </Button>
           </ActionRow>
-          <LocaleLink href={CALCULATOR_HREF} target="_blank" aria-describedby={NEW_WINDOW_ID} className="inline-flex min-h-11 items-center font-body-sm text-sm text-primary text-link hover:text-primary-dark" data-testid="product-cost-calculator-link">
+          <LocaleLink href={CALCULATOR_HREF} target="_blank" aria-describedby={NEW_WINDOW_ID} className="inline-flex min-h-touch items-center font-body-sm text-sm text-primary text-link" data-testid="product-cost-calculator-link">
             {tForm("cost_calc_full")}
           </LocaleLink>
         </div>

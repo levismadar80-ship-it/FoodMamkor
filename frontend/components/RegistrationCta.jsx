@@ -281,7 +281,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
     return (
       <div ref={revealOnMount} data-testid="registration-list-full">
         {/* A fact, not her mistake: the quiet box, no red. */}
-        <InlineMessage tone="info" variant="box" className="rounded-md p-3">
+        <InlineMessage tone="info" variant="box" className="p-3">
           {listFull}
         </InlineMessage>
       </div>
@@ -291,7 +291,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
   return (
     <form onSubmit={isPreview ? holdForm : submit} onFocus={() => isPreview || startHumanCheck("registration")} onChange={() => isPreview || startHumanCheck("registration")} noValidate className="space-y-3" data-testid="registration-form">
       {banner && (
-        <InlineMessage variant="box" className="rounded-md p-3">
+        <InlineMessage variant="box" className="p-3">
           {banner}
         </InlineMessage>
       )}
@@ -597,7 +597,7 @@ export default function RegistrationCta(props) {
       type="button"
       onClick={closeForm}
       label={tCommon("close")}
-      className="absolute top-0 end-0 w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-background focus-ring"
+      className="absolute top-0 end-0 size-touch flex items-center justify-center rounded-full text-fg-muted hover:bg-background focus-ring"
       data-testid="registration-close"
     >
       <X size={20} aria-hidden="true" />

@@ -19,7 +19,7 @@ import { PIN_SHADOW } from "@/lib/basemap";
 import { styleForProducer } from "@/lib/category-registry";
 import { chipIconComponent } from "@/lib/chip-icons";
 import { IMAGE_RATIOS, optimizeCloudinary } from "@/lib/cloudinary";
-import { COLOR } from "@/lib/color-tokens";
+import { COLOR, seeThrough } from "@/lib/color-tokens";
 import { categoryGlyphSvg } from "@/lib/marker-glyph";
 
 export const BUSINESS_MARK_PX = 36;
@@ -155,8 +155,8 @@ export function businessMarkHtml(
   // shadows so the circle, its anchor and the verified tick stay where they
   // were. Order matters: the first shadow is painted on top.
   const line = active ? `5.5px ${COLOR["state-selected"]}` : `4px ${COLOR.primary}`;
-  const activeRing = active ? ",0 0 0 9px rgba(46,104,83,0.22)" : "";
-  const hoverRing = hovered && !active ? ",0 0 0 7px rgba(46,104,83,0.18)" : "";
+  const activeRing = active ? `,0 0 0 9px ${seeThrough(COLOR.primary, 0.22)}` : "";
+  const hoverRing = hovered && !active ? `,0 0 0 7px ${seeThrough(COLOR.primary, 0.18)}` : "";
   // MEH-1412: precision=approximate (e.g. a private home) → soft outer halo so
   // the pin reads as "around here", not a pinpoint address. Inline rgba is the
   // primary token (#2e6853), same divIcon raw-HTML exception noted above.
@@ -165,7 +165,7 @@ export function businessMarkHtml(
   // overlap area wherever approximate pins sit close together — the density
   // complaint this ticket fixes. 4px keeps the "around here" read without the
   // pile-up. MEH-953: it starts outside the 4px of rings, so 7px here shows 3.
-  const approxRing = approximate ? ",0 0 0 7px rgba(46,104,83,0.2)" : "";
+  const approxRing = approximate ? `,0 0 0 7px ${seeThrough(COLOR.primary, 0.2)}` : "";
   const boxShadow = `0 0 0 2.5px ${COLOR.surface},0 0 0 ${line}${activeRing}${hoverRing}${approxRing},${PIN_SHADOW}`;
 
   return `
@@ -215,10 +215,10 @@ export function pickupMarkHtml(
   // only the halo shrinks (MEH-1569), so the precision signal survives at 24px.
   const borderStyle = approximate ? "dashed" : "solid";
   // MEH-953: a white ring outside the coloured one, as on the primary pin.
-  const activeRing = active ? ",0 0 0 6px rgba(46,104,83,0.22)" : "";
-  const hoverRing = hovered && !active ? ",0 0 0 5px rgba(46,104,83,0.18)" : "";
+  const activeRing = active ? `,0 0 0 6px ${seeThrough(COLOR.primary, 0.22)}` : "";
+  const hoverRing = hovered && !active ? `,0 0 0 5px ${seeThrough(COLOR.primary, 0.18)}` : "";
   // MEH-1569: a small halo, matching createCategoryMarker above.
-  const approxRing = approximate ? ",0 0 0 5px rgba(46,104,83,0.2)" : "";
+  const approxRing = approximate ? `,0 0 0 5px ${seeThrough(COLOR.primary, 0.2)}` : "";
   const boxShadow = `0 0 0 2px ${COLOR.surface}${activeRing}${hoverRing}${approxRing},${PIN_SHADOW}`;
   const glyph = categoryGlyphSvg(GlyphIcon, {
     color: categoryColor,

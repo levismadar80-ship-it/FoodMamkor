@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { wideFrom } from "@/lib/screen-widths";
 import { roundLook } from "@/components/ui/button-look";
 import { FLOATING_PANEL, FLOATING_PANEL_MD } from "@/components/ui/floating-panel";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -271,7 +272,7 @@ export default function HeroSearch({
   // stricter mobile cap; the dropdown only renders after typing, i.e. after
   // the effect below has measured, so there is no SSR/hydration exposure.
   // REUSES: components/BackToTop.jsx:45 — same md (768px) breakpoint read.
-  const isDesktop = useMediaQuery("(min-width: 768px)") === true;
+  const isDesktop = useMediaQuery(wideFrom("md")) === true;
   const containerRef = useRef(null);
   const inputRef = useRef(null);
 

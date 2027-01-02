@@ -17,7 +17,7 @@ import { useLocale, useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { formatDate } from "@/lib/format-date";
-import Switch from "@/components/ui/Switch";
+import { SwitchRow } from "@/components/ui/Switch";
 import { AdminSetSocialConsentAdminProducersProducerIdSocialConsentPutResponse as Saved } from "@/lib/generated/api.zod";
 
 /** @param {{ producerId: string, consentAt?: string | null, source?: string | null }} props */
@@ -45,24 +45,17 @@ export default function AdminSocialConsentToggle({ producerId, consentAt = null,
 
   return (
     <div className="mb-6" data-testid="admin-social-consent">
-      <div className="flex items-center gap-2">
-        <Switch
-          checked={on}
-          disabled={saving}
-          onClick={onChange}
-          aria-labelledby="admin-social-consent-label"
-          aria-describedby="admin-social-consent-hint"
-          data-testid="admin-social-consent-toggle"
-        />
-        <span id="admin-social-consent-label" className="text-sm font-medium">
-          {t("label")}
-        </span>
-      </div>
-      <p id="admin-social-consent-hint" className="mt-1 text-xs text-fg-muted">
-        {on
+      <SwitchRow
+        id="admin-social-consent"
+        label={t("label")}
+        sub={on
           ? t("given", { date: formatDate(state.at, locale), source: t(`source.${state.source ?? "whatsapp_admin"}`) })
           : t("hint")}
-      </p>
+        checked={on}
+        disabled={saving}
+        onClick={onChange}
+        testId="admin-social-consent-toggle"
+      />
     </div>
   );
 }

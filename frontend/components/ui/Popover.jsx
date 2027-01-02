@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { narrowerThan } from "@/lib/screen-widths";
 import {
   cloneElement,
   useCallback,
@@ -317,7 +318,7 @@ export default function Popover({
         setSheetActive(
           sheetOnMobile &&
             typeof window !== "undefined" &&
-            window.matchMedia("(max-width: 1023px)").matches,
+            window.matchMedia(narrowerThan("lg")).matches,
         );
       }
       setOpen(next);
@@ -393,7 +394,7 @@ export default function Popover({
               setOpen(false);
               triggerRef.current?.focus();
             }}
-            className="w-11 h-11 inline-flex items-center justify-center rounded-full text-text hover:bg-green-50 transition-colors"
+            className="size-touch inline-flex items-center justify-center rounded-full text-text hover:bg-green-50 transition-colors"
           >
             <X size={18} weight="regular" aria-hidden="true" />
           </button>

@@ -34,7 +34,7 @@ export default function WindowHead({ id, title, onClose, closeLabel, closeTestId
         <Heading level={2} size={size} id={id} tabIndex={-1} className="m-0 min-w-0 flex-1 text-balance focus:outline-none">{title}</Heading>
         {/* 44px to the finger, the drawn X on the text's own edge. */}
         <IconButton label={closeLabel} onClick={onClose} data-testid={closeTestId} data-autofocus={autofocusClose || undefined}
-          className={`${centered ? "absolute -top-2 -end-3" : "-my-2 -me-3"} flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-text hover:bg-green-50`}>
+          className={`${centered ? "absolute -top-2 -end-3" : "-my-2 -me-3"} flex size-touch shrink-0 items-center justify-center rounded-full text-text hover:bg-green-50`}>
           <X size={20} aria-hidden="true" />
         </IconButton>
       </div>

@@ -44,7 +44,7 @@ import PriceJumpAsk, { usePriceJumpAsk } from "@/components/dashboard/PriceJumpA
 
 // MAX_VARIANTS_PER_PRODUCT (backend/app/limits.py), via lib/server-constants.json; the server holds it.
 export const MAX_VARIANTS = SHARED.max_variants_per_product;
-const ICON_BTN = "w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-primary/[0.06] focus-ring disabled:opacity-50";
+const ICON_BTN = "size-touch flex items-center justify-center rounded-full text-fg-muted hover:bg-primary/[0.06] focus-ring disabled:opacity-50";
 
 /** @typedef {{ key: string, id: string | null, name: string, price: string, cost: string, in_stock: boolean }} Row */
 

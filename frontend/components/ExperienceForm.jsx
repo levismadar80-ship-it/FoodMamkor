@@ -84,7 +84,7 @@ import FORM_SHARED from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import PhotoField from "@/components/PhotoField";
 import { isWholeNumber } from "@/lib/number-shape";
-import { uiNames } from "@/components/ui/UiNames";
+import { FieldShell } from "@/components/ui/field";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -587,7 +587,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
     <form onSubmit={submit} noValidate className="space-y-5">
       {(unverifiedHits > 0 || emailUnverified) && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
       {serverError && (
-        <InlineMessage ref={revealOnMount} as="div" variant="box" className="rounded-md p-3">{serverError}</InlineMessage>
+        <InlineMessage ref={revealOnMount} as="div" variant="box" className="p-3">{serverError}</InlineMessage>
       )}
 
       {/* MEH-3751 follow-up: the paste-to-fill box, where EventForm has it —
@@ -611,7 +611,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           />
           {/* MEH-2708: id ties the <label> to the control — without it axe
               reported select-name (critical) and a screen reader read no name. */}
-          <Field id="experience-category" label={t("field_category")}>
+          <FieldShell id="experience-category" label={t("field_category")}>
             <Select inline size="md"
               id="experience-category"
               value={form.category}
@@ -625,9 +625,9 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                 </option>
               ))}
             </Select>
-          </Field>
+          </FieldShell>
         </div>
-        <Field id="experience-description" label={t("field_description")} required error={fieldErrors.description}>
+        <FieldShell id="experience-description" label={t("field_description")} required message={fieldErrors.description} invalid={Boolean(fieldErrors.description)} describedById={"experience-description-error"}>
           <Textarea counter={false}
             id="experience-description"
             aria-required={true}
@@ -641,7 +641,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             aria-describedby={fieldErrors.description ? "experience-description-error" : undefined}
           />
           <p className="mt-1 text-xs text-fg-muted"><span dir="ltr" className="numeric">{form.description.length}/{SHARED.experience_description_max}</span></p>
-        </Field>
+        </FieldShell>
         <OrganicHint texts={[form.title, form.description]} />
 
         {/* Live moderation feedback */}
@@ -657,7 +657,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           </Notice>
         )}
         {verdict?.status === "REJECTED" && (
-          <InlineMessage as="div" variant="box" className="rounded-md p-3">
+          <InlineMessage as="div" variant="box" className="p-3">
             <XCircle size={16} weight="fill" className="inline align-[-2px]" aria-hidden="true" /> {verdict.reason || t("rejected_fallback")}
           </InlineMessage>
         )}
@@ -819,7 +819,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* MEH-2013: `id` on Field associates its <label> with CitySearch's
               input (CitySearch renders its own label only when passed one). */}
-          <Field id={EXPERIENCE_FIELD_ID.city} label={t("field_city")} required error={fieldErrors.city}>
+          <FieldShell id={EXPERIENCE_FIELD_ID.city} label={t("field_city")} required message={fieldErrors.city} invalid={Boolean(fieldErrors.city)} describedById={`${EXPERIENCE_FIELD_ID.city}-error`}>
             <CitySearch
               id={EXPERIENCE_FIELD_ID.city}
               required
@@ -831,7 +831,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
               aria-describedby={fieldErrors.city ? `${EXPERIENCE_FIELD_ID.city}-error` : undefined}
               aria-invalid={fieldErrors.city ? true : undefined}
             />
-          </Field>
+          </FieldShell>
           <div>
             <label htmlFor="experience-address" className="block text-sm font-medium text-text mb-1">
               {t("field_address")}
@@ -982,31 +982,3 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   );
 }
 
-// MEH-1809: `id` associates the label with its control and `error` renders the
-// message under it, matching ui/Input's error slot (text-xs text-error). Both
-// are optional, so the callers that pass neither render exactly as before —
-// this is the textarea/select path that ui/Input, an <input>-only primitive,
-// cannot cover.
-// MEH-2015: `required` mirrors ui/Input's marker — the ONE asterisk mechanism.
-// The span is aria-hidden; the hosted control carries aria-required itself.
-/** @param {{ id?: string, label: import("react").ReactNode, required?: boolean, error?: import("react").ReactNode, children?: import("react").ReactNode }} props */
-function Field({ id, label, required, error, children }) {
-  return (
-    <div>
-      <label htmlFor={id} className="block text-sm font-medium text-text mb-1">
-        {label}
-        {required && (
-          <span className="text-error" aria-hidden="true">
-            {" *"}
-          </span>
-        )}
-      </label>
-      {children}
-      {error && (
-        <span id={id ? `${id}-error` : undefined} className="text-xs text-error mt-1 block">
-          {uiNames(error)}
-        </span>
-      )}
-    </div>
-  );
-}

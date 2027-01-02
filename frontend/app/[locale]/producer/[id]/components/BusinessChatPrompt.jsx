@@ -142,7 +142,7 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
           data-testid="business-chat-open"
           aria-haspopup="dialog"
           label={t("page_title", { name })}
-          className="grid size-11 flex-shrink-0 place-items-center rounded-full text-primary focus-visible:ring-2 focus-visible:ring-primary"
+          className="grid size-touch flex-shrink-0 place-items-center rounded-full text-primary focus-visible:ring-2 focus-visible:ring-primary"
         >
           <PaperPlaneTilt size={18} weight="fill" className="rtl:-scale-x-100" aria-hidden="true" />
         </IconButton>

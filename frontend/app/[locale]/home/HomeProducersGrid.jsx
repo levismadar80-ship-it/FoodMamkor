@@ -4,7 +4,7 @@
 import { scrollBehavior } from "@/lib/reduced-motion";
 import { Link } from "@/i18n/navigation";
 import { useRevealSkip } from "@/lib/route-memory";
-import { ArrowLeft, Faders, Info, Leaf } from "@phosphor-icons/react";
+import { Faders, Info, Leaf } from "@phosphor-icons/react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
@@ -60,6 +60,7 @@ import { DISCOVERY_PINNED, FILTER_TRIGGER_CLASS } from "@/components/ui/discover
 import { useCityLabel } from "@/lib/place-names-context";
 import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 import MarkedText from "@/components/ui/MarkedText";
+import ArrowLink from "@/components/ui/ArrowLink";
 
 // It opens only after a tap, so its code loads then (spec 60, first-load budget).
 const HomeFilterPanel = dynamic(windowChunk(() => import("./HomeFilterPanel"), "HomeFilterPanel"), { ssr: false, loading: WindowLoading });
@@ -554,7 +555,7 @@ export function HomeProducersGrid({
               pillTestId={(key) => `home-active-filter-${key}`} />
             {(tagChips.length > 0 || daysActive.length > 0 || filters.available_on) && (
               <Pressable type="button" onClick={() => onClearChips(true)} data-testid="home-clear-all"
-                className="inline-flex items-center min-h-touch whitespace-nowrap text-primary text-xs text-link hover:opacity-80 transition">
+                className="inline-flex items-center min-h-touch whitespace-nowrap text-primary text-xs text-link">
                 {t("producers.filters.clear_all")}
               </Pressable>
             )}
@@ -702,7 +703,7 @@ export function HomeProducersGrid({
                 <Pressable
                   type="button"
                   onClick={onClearDays}
-                  className="text-link text-primary hover:text-primary-dark transition font-medium"
+                  className="text-link text-primary font-medium"
                 >
                   {t("home.producers.day_empty_clear_cta")}
                 </Pressable>
@@ -810,14 +811,11 @@ export function HomeProducersGrid({
               {/* MEH-2827 PR 4: nothing here → someone may know a business that
                   belongs here. Carries the active city so the form starts there. */}
               <div className="mt-4">
-                <Link
+                <ArrowLink
                   href={filters.delivery_city ? `/recommend?city=${encodeURIComponent(filters.delivery_city)}` : "/recommend"}
-                  data-testid="recommend-link-home-empty"
-                  className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  {t("nav.footer.recommend")}
-                  <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
-                </Link>
+                  data-testid="recommend-link-home-empty">
+                {t("nav.footer.recommend")}
+              </ArrowLink>
               </div>
             </div>
           )}

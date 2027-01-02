@@ -34,7 +34,7 @@ export default function ShopOwnershipLine({ producerId }) {
       <p className="mt-1 text-sm leading-[44px] text-fg-muted sm:mt-4" data-testid="shop-ownership-line">
         {t.rich("line", {
           link: (chunks) => (
-            <Pressable tapArea onClick={show} aria-haspopup="dialog" className="text-link hover:text-text transition">
+            <Pressable tapArea onClick={show} aria-haspopup="dialog" className="text-link">
               {chunks}
             </Pressable>
           ),

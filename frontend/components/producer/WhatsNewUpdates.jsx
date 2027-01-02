@@ -45,7 +45,7 @@ export function UpdateLinks({ links }) {
         <Link
           key={id}
           href={UPDATE_LINKS[/** @type {keyof typeof UPDATE_LINKS} */ (id)]}
-          className="min-h-touch inline-flex items-center text-sm font-semibold text-primary text-link hover:text-primary-dark focus-ring"
+          className="min-h-touch inline-flex items-center text-sm font-medium text-primary text-link"
         >
           {t(labelKey("links", id))}
         </Link>

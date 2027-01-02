@@ -741,7 +741,7 @@ function EditPageInner() {
                   tapArea
                   onClick={() => jumpToCard(key)}
                   data-testid={`unsaved-jump-${key}`}
-                  className="text-link font-medium hover:text-primary transition-colors"
+                  className="text-link font-medium"
                 >
                   {DIRTY_CARD_NAMES[key]}
                 </Pressable>

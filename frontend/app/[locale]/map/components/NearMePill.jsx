@@ -72,7 +72,7 @@ export default function NearMePill({ onClick }) {
       // MEH-4622: it also steps aside while «מה רואים במפה?» is open. Both are
       // map-controls (1000) and this one is later in the DOM, so it sat on top
       // of the panel's rows (Sapir 11/12, IMG_1380).
-      className="group lg:hidden end-4 z-map-controls w-11 h-11 flex items-center justify-center text-primary max-md:text-fg-muted focus-ring [@media(max-height:600px)]:group-data-[pick=on]/mapshell:hidden group-has-[[data-map-key-panel]]/mapshell:hidden"
+      className="group lg:hidden end-4 z-map-controls size-touch flex items-center justify-center text-primary max-md:text-fg-muted focus-ring [@media(max-height:600px)]:group-data-[pick=on]/mapshell:hidden group-has-[[data-map-key-panel]]/mapshell:hidden"
     >
       <LocateMeIcon size={20} weight="bold" aria-hidden="true" className={FLOATING_ICON} />
     </FloatingShape>

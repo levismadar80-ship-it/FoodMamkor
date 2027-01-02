@@ -50,7 +50,7 @@ export default function LanguageOffer() {
       <LanguageToggle to={code} variant="bare" className="flex min-h-touch min-w-0 flex-1 items-center gap-2.5 text-start text-base font-medium focus-ring [&>svg]:shrink-0">
         <span className="text-link">{LANGUAGES[code].readHere}</span>
       </LanguageToggle>
-      <IconButton label={LANGUAGES[code].hide} onClick={hideOffer} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-background">
+      <IconButton label={LANGUAGES[code].hide} onClick={hideOffer} className="flex size-touch shrink-0 items-center justify-center rounded-full hover:bg-background">
         <X size={18} aria-hidden="true" />
       </IconButton>
     </div>

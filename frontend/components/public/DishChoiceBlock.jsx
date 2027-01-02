@@ -48,7 +48,7 @@ import { MARKET } from "@/lib/site-region";
 import { useStuckRowRoom } from "@/lib/use-stuck-row-room";
 import { scrollBehavior } from "@/lib/reduced-motion";
 
-const ROUND = "w-11 h-11 flex items-center justify-center rounded-full focus-ring disabled:opacity-50";
+const ROUND = "size-touch flex items-center justify-center rounded-full focus-ring disabled:opacity-50";
 
 /**
  * @param {{

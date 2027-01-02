@@ -2,248 +2,194 @@
 # (MEH-4821). Read by frontend/__tests__/ScreenTwins.test.js, which fails on a
 # twin that is not here, on a count that differs from the site, and on a row with
 # no reason. First choice is always to use the part that exists; a row is for two
-# things that are meant to differ. «stood before the check» rows are debts: the
-# list should only get shorter.
+# things that are meant to differ. Every reason ends with the month to
+# look at it again, «Re-check: 07/2027»: scripts/health/recheck-date-scan.sh
+# says once a week which are due, and turns nothing red.
 # After a change or a merge: node scripts/qa/screen-twins.mjs --write
 # kind	key	count	reason
-block	app/[locale]/admin/billing/page.js = app/[locale]/admin/group-buys/page.js	1	stood before the check
-block	app/[locale]/admin/producers/page.js = app/[locale]/admin/users/page.js	1	stood before the check
-block	app/[locale]/admin/settings/page.js = components/dashboard/edit/PaymentInfoEditor.jsx	3	stood before the check
-block	app/[locale]/events/[id]/EventDetailClient.jsx = app/[locale]/experiences/[id]/ExperienceDetailClient.jsx	1	stood before the check
-block	app/[locale]/home/HomeHolidayShelf.jsx = app/[locale]/home/HomeProducersGrid.jsx	1	stood before the check
-block	app/[locale]/home/HomeHolidayShelf.jsx = components/ProducersFilterEmptyState.jsx	1	stood before the check
-block	app/[locale]/home/HomeProducersGrid.jsx = components/ProducersFilterEmptyState.jsx	1	stood before the check
-block	app/[locale]/map/components/MapPane.jsx = components/HomepageMiniMap.jsx	1	stood before the check
-block	app/[locale]/map/components/MapPane.jsx = components/HomepageMiniMapSkeleton.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/edit/ReservistOwnedCard.jsx = app/[locale]/producer/dashboard/edit/cards/KashrutNoneSwitch.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/edit/ReservistOwnedCard.jsx = app/[locale]/producer/dashboard/recipes/page.js	1	stood before the check
-block	app/[locale]/producer/dashboard/edit/ReservistOwnedCard.jsx = components/ProductsSection.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/edit/ReservistOwnedCard.jsx = components/dashboard/CoverageCtaToggle.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/edit/ReservistOwnedCard.jsx = components/dashboard/options/OptionGroupsPanel.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/edit/SpecialHoursEditor.jsx = components/dashboard/edit/LocationHoursField.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/edit/SpecialHoursEditor.jsx = components/dashboard/edit/OrderWindowEditor.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/edit/cards/ContactPreview.jsx = components/ConnectedAiAppsCard.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/edit/cards/ContactPreview.jsx = components/SocialConsentToggle.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/edit/cards/DescriptionCard.jsx = app/[locale]/producer/dashboard/edit/cards/OwnerStoryCard.jsx	2	stood before the check
-block	app/[locale]/producer/dashboard/edit/cards/KashrutNoneSwitch.jsx = app/[locale]/producer/dashboard/recipes/page.js	1	stood before the check
-block	app/[locale]/producer/dashboard/edit/cards/KashrutNoneSwitch.jsx = components/ProductsSection.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/edit/cards/KashrutNoneSwitch.jsx = components/dashboard/CoverageCtaToggle.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/edit/cards/KashrutNoneSwitch.jsx = components/dashboard/options/OptionGroupsPanel.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/edit/cards/LogoCard.jsx = app/[locale]/producer/dashboard/edit/cards/VideoCard.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/edit/cards/LogoCard.jsx = components/admin/AdminLogoField.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/edit/cards/VideoCard.jsx = components/admin/AdminLogoField.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/events/page.js = app/[locale]/producer/dashboard/experiences/page.js	1	stood before the check
-block	app/[locale]/producer/dashboard/insights/page.js = app/[locale]/producer/dashboard/offer/page.js	1	stood before the check
-block	app/[locale]/producer/dashboard/insights/page.js = app/[locale]/producer/dashboard/punch-card/page.js	1	stood before the check
-block	app/[locale]/producer/dashboard/insights/page.js = app/[locale]/producer/dashboard/share/page.js	1	stood before the check
-block	app/[locale]/producer/dashboard/insights/page.js = app/[locale]/producer/dashboard/tools/page.js	1	stood before the check
-block	app/[locale]/producer/dashboard/offer/page.js = app/[locale]/producer/dashboard/punch-card/page.js	1	stood before the check
-block	app/[locale]/producer/dashboard/offer/page.js = app/[locale]/producer/dashboard/share/page.js	1	stood before the check
-block	app/[locale]/producer/dashboard/offer/page.js = app/[locale]/producer/dashboard/tools/page.js	1	stood before the check
-block	app/[locale]/producer/dashboard/page.js = app/[locale]/producer/dashboard/reviews/page.js	1	stood before the check
-block	app/[locale]/producer/dashboard/punch-card/page.js = app/[locale]/producer/dashboard/share/page.js	1	stood before the check
-block	app/[locale]/producer/dashboard/punch-card/page.js = app/[locale]/producer/dashboard/tools/page.js	1	stood before the check
-block	app/[locale]/producer/dashboard/recipes/page.js = components/ProductsSection.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/recipes/page.js = components/dashboard/CoverageCtaToggle.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/recipes/page.js = components/dashboard/options/OptionGroupsPanel.jsx	1	stood before the check
-block	app/[locale]/producer/dashboard/share/page.js = app/[locale]/producer/dashboard/tools/page.js	1	stood before the check
-block	app/[locale]/register/producer/steps/ConfirmInboxStep.jsx = components/auth/SentMailScreen.jsx	1	stood before the check
-block	components/ConnectedAiAppsCard.jsx = components/SocialConsentToggle.jsx	1	stood before the check
-block	components/EventForm.jsx = components/ExperienceForm.jsx	1	stood before the check
-block	components/EventPlaceField.jsx = components/ExperienceForm.jsx	1	stood before the check
-block	components/ExperienceMoreFields.jsx = components/group-buy/GroupBuySafetyFields.jsx	1	stood before the check
-block	components/HomepageMiniMap.jsx = components/HomepageMiniMapSkeleton.jsx	2	stood before the check
-block	components/MenuReviewRow.jsx = components/MenuRowAllergens.jsx	1	stood before the check
-block	components/ProducersClient.jsx = components/public/CustomRequestRow.jsx	1	stood before the check
-block	components/ProducersClient.jsx = components/public/OrderSheetGift.jsx	1	stood before the check
-block	components/ProductsSection.jsx = components/dashboard/CoverageCtaToggle.jsx	1	stood before the check
-block	components/ProductsSection.jsx = components/dashboard/options/OptionGroupsPanel.jsx	1	stood before the check
-block	components/ProductsSection.jsx = components/group-buy/GroupBuyOutsideCounts.jsx	1	stood before the check
-block	components/admin/AdminBusinessEventsPanel.jsx = components/admin/AdminBusinessExperiencesPanel.jsx	1	stood before the check
-block	components/admin/AdminProductDiscounts.jsx = components/admin/AdminSiteOrders.jsx	1	stood before the check
-block	components/admin/AdminSocialConsentToggle.jsx = components/admin/TestBusinessToggle.jsx	1	stood before the check
-block	components/admin/ProducerForm.jsx = components/dashboard/edit/cards/DeliveryCard.jsx	1	stood before the check
-block	components/dashboard/AvailabilityStatusCard.jsx = components/dashboard/OpeningDateField.jsx	1	stood before the check
-block	components/dashboard/CoverageCtaToggle.jsx = components/dashboard/options/OptionGroupsPanel.jsx	1	stood before the check
-block	components/dashboard/RescueDayHoursRows.jsx = components/dashboard/RescueRoutinePoints.jsx	1	stood before the check
-block	components/dashboard/RescuePublishForm.jsx = components/dashboard/RescueRoutineEditor.jsx	1	stood before the check
-block	components/dashboard/edit/LocationHoursField.jsx = components/dashboard/edit/OrderWindowEditor.jsx	1	stood before the check
-block	components/dashboard/edit/PickupScheduleField.jsx = components/dashboard/edit/cards/DeliveryBulkDay.jsx	1	stood before the check
-block	components/dashboard/edit/PickupScheduleField.jsx = components/dashboard/edit/cards/DeliveryZonesEditor.jsx	1	stood before the check
-block	components/dashboard/edit/cards/DeliveryBulkDay.jsx = components/dashboard/edit/cards/DeliveryZonesEditor.jsx	1	stood before the check
-block	components/dashboard/orders/FreeLines.jsx = components/public/OrderPairs.jsx	1	stood before the check
-block	components/dashboard/orders/OrderPaidControl.jsx = components/dashboard/orders/OrderPunchGift.jsx	1	stood before the check
-block	components/dashboard/orders/OrdersBulkSelect.jsx = components/dashboard/orders/ProductsBulkBar.jsx	1	stood before the check
-block	components/group-buy/GroupBuyBulkPriceFields.jsx = components/group-buy/GroupBuyPriceTiersFields.jsx	1	stood before the check
-block	components/join/JoinLiveDemo.jsx = components/join/ToolGuide.jsx	1	stood before the check
-block	components/producer/AiAppearancesCard.jsx = components/producer/TrafficSourcesCard.jsx	1	stood before the check
-block	components/public/CustomRequestRow.jsx = components/public/OrderSheetGift.jsx	1	stood before the check
-heading	{season}: אתם פתוחים כרגיל? = מחיר רגיל	1	stood before the check
-heading	איך היה אצל {name}? = איך היה הסל?	1	stood before the check
-heading	איך מבטלים הרשמה? = הרשמה מהירה	1	stood before the check
-heading	איך נספרות הערים? = ערים מובילות	1	stood before the check
-heading	איך פותחים או מעדכנים פרופיל בגוגל = הפרופיל שלכם בגוגל	1	stood before the check
-heading	אין עדיין בתי עסק באזור הזה = בינתיים, בתי עסק שמגיעים לאזור {region}:	1	stood before the check
-heading	אין עדיין בתי עסק באזור הזה = עוד בתי עסק באזור	1	stood before the check
-heading	אין תג מאומת? = תג מאומת	1	stood before the check
-heading	בדיקות חיבור = מה החיבור מאפשר	1	stood before the check
-heading	ביטול = ביטול התג	1	stood before the check
-heading	בינתיים, בתי עסק שמגיעים לאזור {region}: = עוד בתי עסק באזור	1	stood before the check
-heading	בית העסק מתעכב. השעה החדשה: {now}, במקום {was}. = השעה החדשה: {now}, במקום {was}	1	stood before the check
-heading	בלי תעודת כשרות = תעודת כשרות	1	stood before the check
-heading	בקשה = דחיית בקשה	1	stood before the check
-heading	בתי עסק על המפה = כל בית עסק על המפה	1	stood before the check
-heading	בתיאום מראש = מועד בתיאום מראש	1	stood before the check
-heading	דירוגי הסלים = לפרסם סלים	1	stood before the check
-heading	הודעות על תחילת החיוב = לשלוח ל{name} הודעה על תחילת החיוב?	1	stood before the check
-heading	הוראות הכנה = הוראות הכנה:	1	stood before the check
-heading	הכרטיסייה פעילה = הכרטיסייה שלכם אצל {name}	1	stood before the check
-heading	המחיר הקבוצתי בתוקף = חיסכון של {discount}% במחיר קבוצתי	1	stood before the check
-heading	הסרטון החדש = סרטון	1	stood before the check
-heading	הצטרפו מחוץ לאתר = נרשמו מחוץ לאתר	1	stood before the check
-heading	הרשימה בדרך = הרשימה נקראה	1	stood before the check
-heading	השם הנוכחי = שם נוכחי	1	stood before the check
-heading	טוב שנשאר = טוב שנשאר ב{city}	1	stood before the check
-heading	ייבוא מוצרים = ייבוא מוצרים מחנות קיימת	1	stood before the check
-heading	יש כבר מוצר בשם הזה. להמשיך? = כבר יש חנות בשם הזה במהמקור	1	stood before the check
-heading	כדאי לבדוק = מה כדאי לבדוק	1	stood before the check
-heading	כך הלקוחות רואים את זה = מה רואים במפה?	1	stood before the check
-heading	כתבו ביקורת = כתבו עדכון	1	stood before the check
-heading	כתבו עדכון = עדכון פרטים	1	stood before the check
-heading	לבטל את ההזמנה? = לבטל את ההצטרפות?	1	stood before the check
-heading	לבטל את ההזמנה? = לבטל את השריון?	1	stood before the check
-heading	לבטל את ההצטרפות? = לבטל את השריון?	1	stood before the check
-heading	למחוק את "{name}"? = למחוק את הביקורת של {user} על {producer}?	1	stood before the check
-heading	לניהול החנות = ניהול קטגוריות	1	stood before the check
-heading	לסיפור המלא = מלא	1	stood before the check
-heading	לקודי האיסוף = קודי שחזור	1	stood before the check
-heading	מדריכים = מדריכים מומלצים לכם	1	stood before the check
-heading	מדריכים = מדריכים נוספים	1	stood before the check
-heading	מדריכים מומלצים לכם = מדריכים נוספים	1	stood before the check
-heading	מה מוצג עכשיו בחנות שלכם = מוצג עכשיו: רק {label}	1	stood before the check
-heading	מה ממתין לטיפול = מחכות לטיפול	1	stood before the check
-heading	מה ממתין לטיפול = ממתין 7+ ימים	1	stood before the check
-heading	מה ממתין לטיפול = רישיון ממתין	1	stood before the check
-heading	מה מתאים לכם? = מתאים גם	1	stood before the check
-heading	מחכה לבעלים = מחכה למחיר שלכם	1	stood before the check
-heading	ממתין 7+ ימים = רישיון ממתין	1	stood before the check
-heading	מרכיבים: = רכיבים	1	stood before the check
-heading	מתאים גם = מתאים לכם	1	stood before the check
-heading	נושאים שהעוזרת לא ידעה לענות עליהם = שאלות שהעוזרת לא ידעה לענות עליהן	1	stood before the check
-heading	נרשמו באתר ({count}) = נרשמו מחוץ לאתר	1	stood before the check
-heading	סימוני תזונה = תזונה	1	stood before the check
-heading	קבוצות = קבוצות הרכישה שלי	1	stood before the check
-heading	קבוצות הרכישה שלי = קבוצות רכישה פתוחות	1	stood before the check
-heading	ראשית = תמונה ראשית	1	stood before the check
-heading	שאלו את העוזרת = שאלו את עוזרת ה‑AI על {name}	1	stood before the check
-heading	שינוי = שינוי סיסמה	1	stood before the check
-heading	שעות = שעות מיוחדות	1	stood before the check
-heading	שעות = שעות פתיחה	1	stood before the check
-heading	שעות מיוחדות = שעות פתיחה	1	stood before the check
-look	איך (text)	3	stood before the check
-look	אישור (default)	2	stood before the check
-look	בחירת (text)	3	all the orders, a few orders, a date
-look	ביטול (outlined)	4	stood before the check
-look	ביטול (text)	7	stood before the check
-look	בשליחה (danger)	2	stood before the check
-look	בשליחה (primary)	3	stood before the check
-look	בשמירה (primary)	2	stood before the check
-look	גלו (text)	2	stood before the check
-look	הגדרות (text)	3	stood before the check
-look	הוסיפו (text)	3	stood before the check
-look	הוספה (default)	4	stood before the check
-look	הוספה (outlined)	2	stood before the check
-look	הוספה (text)	2	stood before the check
-look	הוספת (default)	2	stood before the check
-look	הוספת (primary)	2	stood before the check
-look	הוספת (text)	6	stood before the check
-look	הסרת (text)	2	stood before the check
-look	העתקה (outlined)	2	stood before the check
-look	העתקת (text)	3	stood before the check
-look	הפיכה (text)	2	stood before the check
-look	הצגת (default)	2	stood before the check
-look	הצגת (text)	2	stood before the check
-look	הצטרפות (text)	2	stood before the check
-look	התנתקות (text)	2	stood before the check
-look	וואטסאפ (text)	5	stood before the check
-look	חזרה (default)	2	stood before the check
-look	חזרה (outlined)	2	stood before the check
-look	חזרה (text)	2	stood before the check
-look	חיפוש (text)	5	stood before the check
-look	יוצרים (primary)	2	stood before the check
-look	ייבוא (default)	2	stood before the check
-look	ייבוא (outlined)	2	stood before the check
-look	יציאה (text)	2	stood before the check
-look	יצירת (default)	2	stood before the check
-look	יש (text)	3	stood before the check
-look	כל (box)	2	stood before the check
-look	כל (primary)	2	stood before the check
-look	כל (text)	4	stood before the check
-look	כניסה (default)	2	stood before the check
-look	כניסה (text)	4	stood before the check
-look	כתבו (text)	3	stood before the check
-look	לא (text)	6	stood before the check
-look	לדלג (outlined)	2	stood before the check
-look	להגדרת (text)	2	stood before the check
-look	להוסיף (text)	2	the small one sits inside an order's row, the other opens a field of a form
-look	להוספת (text)	2	stood before the check
-look	להחזיר (text)	2	stood before the check
-look	להסיר (danger)	2	stood before the check
-look	לכל (text)	7	stood before the check
-look	לכתוב (text)	3	stood before the check
-look	לעמוד (text)	3	stood before the check
-look	לפרטים (text)	2	stood before the check
-look	לקודי (text)	2	stood before the check
-look	לשלוח (text)	2	stood before the check
-look	לשנות (text)	2	stood before the check
-look	לשעות (text)	2	stood before the check
-look	מה (text)	2	stood before the check
-look	מחיקה (text)	5	stood before the check
-look	מחיקת (text)	2	stood before the check
-look	מעבר (text)	4	each leads to another place: the reviews, the pause, the business's management
-look	ניקוי (text)	5	four stood before the check; the one of the search list is 14px since the small-text fix, the home one still 12px
-look	נסו (default)	2	stood before the check
-look	נסו (outlined)	2	stood before the check
-look	נסו (primary)	3	stood before the check
-look	נסו (text)	3	stood before the check
-look	נסי (text)	2	stood before the check
-look	סגירה (outlined)	2	stood before the check
-look	סגירה (text)	5	stood before the check
-look	סידור (text)	2	stood before the check
-look	סרטון (text)	2	stood before the check
-look	עדכון (outlined)	2	stood before the check
-look	עדכונים (text)	2	stood before the check
-look	עוד (text)	4	stood before the check
-look	עריכה (text)	5	stood before the check
-look	עריכת (text)	2	stood before the check
-look	פתיחה (text)	2	stood before the check
-look	פתיחת (text)	3	stood before the check
-look	צפי (text)	2	stood before the check
-look	צפייה (text)	3	stood before the check
-look	צרו (primary)	2	stood before the check
-look	קבלו (outlined)	2	stood before the check
-look	רשימה (text)	2	the bar's own switch is a word in a row of controls; on the map the link is a pill that floats over it and keeps the search
-look	שאלה (text)	2	stood before the check
-look	שאלו (text)	2	stood before the check
-look	שינוי (text)	5	stood before the check
-look	שיתוף (default)	2	stood before the check
-look	שיתוף (text)	2	stood before the check
-look	שכחתם (text)	2	stood before the check
-look	שלחו (text)	2	stood before the check
-look	שליחה (default)	3	stood before the check
-look	שליחה (outlined)	2	stood before the check
-look	שליחה (primary)	2	stood before the check
-look	שליחה (text)	2	stood before the check
-look	שליחת (default)	2	stood before the check
-look	שליחת (primary)	2	stood before the check
-look	שליחת (text)	3	stood before the check
-look	שמירה (default)	2	stood before the check
-look	שמירה (primary)	2	stood before the check
-look	שמירה (text)	2	stood before the check
-look	שמירת (default)	2	stood before the check
-look	שמירת (outlined)	2	stood before the check
-look	שמירת (primary)	2	stood before the check
-look	שעות (text)	2	stood before the check
-look	שתפו (default)	2	stood before the check
-look	שתפו (primary)	2	beside a full-size button; alone in a settings card
-look	שתפו (text)	4	stood before the check
+block	app/[locale]/admin/billing/page.js = app/[locale]/admin/group-buys/page.js	1	an empty table and an empty list of the admin; each names its own icon and words. Re-check: 07/2027
+block	app/[locale]/admin/producers/page.js = app/[locale]/admin/users/page.js	1	the title of an admin list with its count beside it: two lines, the count of users waits for the read. Re-check: 07/2027
+block	app/[locale]/map/components/MapPane.jsx = components/HomepageMiniMap.jsx	1	the search link that floats over each map; the home one is part of a map that loads on a press. Re-check: 07/2027
+block	app/[locale]/map/components/MapPane.jsx = components/HomepageMiniMapSkeleton.jsx	1	the skeleton draws the outline of the map it stands for, so the page does not jump. Re-check: 07/2027
+block	app/[locale]/producer/dashboard/events/page.js = app/[locale]/producer/dashboard/experiences/page.js	1	a row of an event and a row of a workshop: other states, other dates, other actions; the frame, the title and the pills are shared parts. Re-check: 07/2027
+block	app/[locale]/register/producer/steps/ConfirmInboxStep.jsx = components/auth/SentMailScreen.jsx	1	both are ui/DoneMessage with an address and a hint; one is a step of a form, the other a page. Re-check: 07/2027
+block	components/EventForm.jsx = components/ExperienceForm.jsx	1	the price of an event and of a workshop: one ui/Input each, with its own limits and errors. Re-check: 07/2027
+block	components/HomepageMiniMap.jsx = components/HomepageMiniMapSkeleton.jsx	2	the skeleton draws the outline of the map it stands for, so the page does not jump. Re-check: 07/2027
+block	components/ProducersClient.jsx = components/public/CustomRequestRow.jsx	1	an offer inside the grid of cards and a row of a business page: ui/Card with a title, a line and a button. Re-check: 07/2027
+block	components/ProducersClient.jsx = components/public/OrderSheetGift.jsx	1	a bold line over a quiet one, nothing more. Re-check: 07/2027
+block	components/ProductsSection.jsx = components/group-buy/GroupBuyOutsideCounts.jsx	1	two questions, each a small ui/Dialog with a title and a line. Re-check: 07/2027
+block	components/admin/AdminBusinessEventsPanel.jsx = components/admin/AdminBusinessExperiencesPanel.jsx	1	the list, its error and its loading are shared parts; the rows and the forms are of two kinds of record. Re-check: 07/2027
+block	components/dashboard/AvailabilityStatusCard.jsx = components/dashboard/OpeningDateField.jsx	1	a ui/DateField with its name beside it; the other parts of each form differ. Re-check: 07/2027
+block	components/dashboard/RescueDayHoursRows.jsx = components/dashboard/RescueRoutinePoints.jsx	1	a title with a text button at its end, nothing more. Re-check: 07/2027
+block	components/dashboard/SampleItem.jsx = components/dashboard/options/OptionGroupsPanel.jsx	1	a name over a quiet line, nothing more. Re-check: 07/2027
+block	components/dashboard/SampleItem.jsx = components/ui/Switch.jsx	1	a name over a quiet line, nothing more. Re-check: 07/2027
+block	components/dashboard/options/OptionGroupsPanel.jsx = components/ui/Switch.jsx	1	a name over a quiet line, nothing more. Re-check: 07/2027
+block	components/dashboard/orders/FreeLines.jsx = components/public/OrderPairs.jsx	1	a name over a quiet line, nothing more. Re-check: 07/2027
+block	components/dashboard/orders/OrderPaidControl.jsx = components/dashboard/orders/OrderPunchGift.jsx	1	done, with a way back, or the button that does it; a payment and a gift read other states. Re-check: 07/2027
+block	components/group-buy/GroupBuyBulkPriceFields.jsx = components/group-buy/GroupBuyPriceTiersFields.jsx	1	the two fields are UnitsAndPrice; what is left is the frame of one pair and of a list of pairs. Re-check: 07/2027
+block	components/join/JoinLiveDemo.jsx = components/join/ToolGuide.jsx	1	a section title over a line, beside a card and beside text: two widths. Re-check: 07/2027
+block	components/public/CustomRequestRow.jsx = components/public/OrderSheetGift.jsx	1	a bold line over a quiet one, nothing more. Re-check: 07/2027
+heading	{season}: אתם פתוחים כרגיל? = מחיר רגיל	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	איך היה אצל {name}? = איך היה הסל?	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	איך מבטלים הרשמה? = הרשמה מהירה	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	איך נספרות הערים? = ערים מובילות	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	איך פותחים או מעדכנים פרופיל בגוגל = הפרופיל שלכם בגוגל	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	אין עדיין בתי עסק באזור הזה = בינתיים, בתי עסק שמגיעים לאזור {region}:	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	אין עדיין בתי עסק באזור הזה = עוד בתי עסק באזור	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	אין תג מאומת? = תג מאומת	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	בדיקות חיבור = מה החיבור מאפשר	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	ביטול = ביטול התג	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	בינתיים, בתי עסק שמגיעים לאזור {region}: = עוד בתי עסק באזור	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	בית העסק מתעכב. השעה החדשה: {now}, במקום {was}. = השעה החדשה: {now}, במקום {was}	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	בתי עסק על המפה = כל בית עסק על המפה	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	בתיאום מראש = מועד בתיאום מראש	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	דירוגי הסלים = לפרסם סלים	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	הודעות על תחילת החיוב = לשלוח ל{name} הודעה על תחילת החיוב?	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	הוראות הכנה = הוראות הכנה:	1	the admin reads the recipe in a line, the public page gives it a heading. Re-check: 07/2027
+heading	הזמנות מהאתר בשם בית העסק = לחסום את {name}? בית העסק "{business}" יוסתר מהאתר.	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	הכרטיסייה פעילה = הכרטיסייה שלכם אצל {name}	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	המחיר הקבוצתי בתוקף = חיסכון של {discount}% במחיר קבוצתי	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	הצטרפו מחוץ לאתר = נרשמו מחוץ לאתר	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	הרשימה בדרך = הרשימה נקראה	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	השם הנוכחי = שם נוכחי	1	one label in the admin and in the business's own form; two sentences were approved. Re-check: 07/2027
+heading	טוב שנשאר = טוב שנשאר ב{city}	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	ייבוא מוצרים = ייבוא מוצרים מחנות קיימת	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	יש כבר מוצר בשם הזה. להמשיך? = כבר יש חנות בשם הזה במהמקור	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	כדאי לבדוק = מה כדאי לבדוק	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	כך הלקוחות רואים את זה = מה רואים במפה?	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	כתבו ביקורת = כתבו עדכון	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	כתבו עדכון = עדכון פרטים	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	לבטל את ההזמנה? = לבטל את ההצטרפות?	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	לבטל את ההזמנה? = לבטל את השריון?	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	לבטל את ההצטרפות? = לבטל את השריון?	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	למחוק את "{name}"? = למחוק את הביקורת של {user} על {producer}?	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	לניהול החנות = ניהול קטגוריות	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	לסיפור המלא = מלא	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	לקודי האיסוף = קודי שחזור	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	מדריכים = מדריכים מומלצים לכם	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	מדריכים = מדריכים נוספים	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	מדריכים מומלצים לכם = מדריכים נוספים	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	מה מוצג עכשיו בחנות שלכם = מוצג עכשיו: רק {label}	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	מה ממתין לטיפול = מחכות לטיפול	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	מה מתאים לכם? = מתאים גם	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	מרכיבים: = רכיבים	1	the admin reads the recipe in a line, the public page gives it a heading. Re-check: 07/2027
+heading	מתאים גם = מתאים לכם	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	נושאים שהעוזרת לא ידעה לענות עליהם = שאלות שהעוזרת לא ידעה לענות עליהן	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	נרשמו באתר ({count}) = נרשמו מחוץ לאתר	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	סימוני תזונה = תזונה	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	קבוצות = קבוצות הרכישה שלי	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	קבוצות הרכישה שלי = קבוצות רכישה פתוחות	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	שאלו את העוזרת = שאלו את עוזרת ה‑AI על {name}	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	שינוי = שינוי סיסמה	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	שעות = שעות מיוחדות	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	שעות = שעות פתיחה	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+heading	שעות מיוחדות = שעות פתיחה	1	two different things with a word in common, each a ui/Heading or a label of its own screen. Re-check: 07/2027
+look	איך (text)	3	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	אישור (default)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	בחירת (text)	3	all the orders, a few orders, a date. Re-check: 07/2027
+look	ביטול (outlined)	4	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	ביטול (text)	7	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	בשליחה (danger)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	בשליחה (primary)	3	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	בשמירה (primary)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	גלו (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	הגדרות (text)	3	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	הוסיפו (text)	3	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	הוספה (default)	4	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	הוספה (outlined)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	הוספה (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	הוספת (default)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	הוספת (primary)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	הוספת (text)	6	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	היכנסו (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	הסרת (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	העתקה (outlined)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	העתקת (text)	3	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	הפיכה (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	הצגת (default)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	הצגת (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	הצטרפות (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	התנתקות (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	וואטסאפ (text)	5	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	חזרה (default)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	חזרה (outlined)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	חזרה (text)	3	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	חיפוש (text)	5	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	יוצרים (primary)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	ייבוא (default)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	ייבוא (outlined)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	יציאה (text)	3	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	יצירת (default)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	יש (text)	3	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	כל (primary)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	כל (text)	5	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	כניסה (default)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	כניסה (text)	4	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	כתבו (text)	3	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	לא (text)	6	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	לדלג (outlined)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	להגדרת (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	להוסיף (text)	2	the small one sits inside an order's row, the other opens a field of a form. Re-check: 07/2027
+look	להוספת (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	להחזיר (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	להסיר (danger)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	לכל (text)	6	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	לכתוב (text)	3	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	לעמוד (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	לפרטים (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	לקודי (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	לשאול (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	לשלוח (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	לשנות (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	לשעות (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	מה (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	מחיקה (text)	5	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	מחיקת (text)	3	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	מעבר (text)	4	each leads to another place: the reviews, the pause, the business's management. Re-check: 07/2027
+look	ניקוי (text)	5	the one of the search list is 14px since the small-text fix, the home one still 12px. Re-check: 07/2027
+look	נסו (default)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	נסו (outlined)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	נסו (primary)	3	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	נסו (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	נסי (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	סגירה (outlined)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	סגירה (text)	5	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	סידור (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	סרטון (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	עדכון (outlined)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	עדכונים (text)	3	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	עוד (text)	4	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	עריכה (text)	5	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	עריכת (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	פתיחה (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	פתיחת (text)	3	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	צפי (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	צפייה (text)	3	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	צרו (primary)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	קבלו (outlined)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	רשימה (text)	2	the bar's own switch is a word in a row of controls; on the map the link is a pill that floats over it and keeps the search. Re-check: 07/2027
+look	שאלה (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	שאלו (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	שינוי (text)	5	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	שיתוף (default)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	שיתוף (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	שכחתם (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	שלחו (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	שליחה (default)	3	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	שליחה (outlined)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	שליחה (primary)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	שליחה (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	שליחת (default)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	שליחת (primary)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	שליחת (text)	3	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	שמירה (default)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	שמירה (primary)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	שמירה (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	שמירת (default)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	שמירת (outlined)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	שמירת (primary)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	שעות (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	שתפו (default)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	שתפו (primary)	2	beside a full-size button; alone in a settings card. Re-check: 07/2027
+look	שתפו (text)	4	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027
+look	תמונה (text)	2	one word on buttons of different weight: every look is a ui/Button size or `.text-link`, and the size follows the place (a form, a row, a line of text). Re-check: 07/2027

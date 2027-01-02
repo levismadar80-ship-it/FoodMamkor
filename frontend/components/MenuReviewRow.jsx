@@ -27,7 +27,6 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import { PRICE_UNITS } from "@/lib/product-price";
 import { formatPrice } from "@/lib/utils";
-import ToggleChips from "@/components/ui/ToggleChips";
 import { useChoices } from "@/lib/choice-lists";
 import { DIET } from "@/lib/owner-choice-lists";
 import MenuRowMatch, { defaultAction } from "@/components/MenuRowMatch";
@@ -35,6 +34,7 @@ import MenuRowPhoto from "@/components/MenuRowPhoto";
 import MenuRowAllergens from "@/components/MenuRowAllergens";
 import { MARKET } from "@/lib/site-region";
 import { uiNames } from "@/components/ui/UiNames";
+import FoundChoices from "@/components/menu/FoundChoices";
 
 const UNITS = PRICE_UNITS;  // MEH-2936: one list
 const MIN_PRICE = SHARED.product_price_min;
@@ -116,12 +116,7 @@ function MenuRowDiet({ row, onToggle }) {
   if (offered.length === 0) return null;
   const id = `${row.key}-diet`;
   return (
-    <div data-testid="menu-row-diet">
-      <p id={id} className="text-xs font-medium text-fg-muted mb-1">{tMenu("diet_found")}</p>
-      <ToggleChips tiles labelledBy={id} testIdPrefix={`menu-diet-${row.key}`} value={row.diet ?? []}
-        options={diets} onToggle={onToggle} />
-      <p className="text-xs text-fg-muted mt-1">{t("diet_helper")}</p>
-    </div>
+    <FoundChoices id={id} testId="menu-row-diet" title={tMenu("diet_found")} note={t("diet_helper")} value={row.diet ?? []} options={diets} onToggle={onToggle} testIdPrefix={`menu-diet-${row.key}`} />
   );
 }
 

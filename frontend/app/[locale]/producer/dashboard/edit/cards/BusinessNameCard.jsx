@@ -148,7 +148,7 @@ export function BusinessNameCard({ profile, onRenamed }) {
 
       {(justSent || liveName) && (
         <InlineMessage
-          tone="success" variant="box" className="rounded-md px-4 py-3"
+          tone="success" variant="box" className="px-4 py-3"
           data-testid={liveName ? "name-change-live" : "name-change-sent"}
         >
           {liveName ? t("live_confirmation", { name: liveName }) : t("sent_confirmation")}

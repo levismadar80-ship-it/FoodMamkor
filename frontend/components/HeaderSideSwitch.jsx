@@ -8,6 +8,7 @@
  * Related:  lib/owner-bar.js (from which width), WaitingOrdersCount.jsx.
  * History:  MEH-4821 (creation, out of Header.jsx)
  */
+import { narrowerThan, wideFrom } from "@/lib/screen-widths";
 import { useTranslations } from "next-intl";
 import { buttonLook } from "@/components/ui/Button";
 import WaitingOrdersCount from "@/components/WaitingOrdersCountLazy";
@@ -25,7 +26,7 @@ export const TO_OWNER_SIDE = new Set(["producerDashboard", "staffOrders"]);
  * @param {any} user @param {boolean} ownerBar
  */
 export function useCountOnAvatar(user, ownerBar) {
-  const between = useMediaQuery("(min-width: 768px) and (max-width: 1279.98px)") === true;
+  const between = useMediaQuery(`${wideFrom("md")} and ${narrowerThan("xl")}`) === true;
   return between && !ownerBar && answersOrders(user);
 }
 

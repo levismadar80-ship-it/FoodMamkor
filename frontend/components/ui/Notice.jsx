@@ -16,11 +16,12 @@
  */
 
 import { forwardRef } from "react";
+import { surfaceLook } from "./surface-look";
 import { uiNames } from "@/components/ui/UiNames";
 
 const TONE = {
-  info: { box: "bg-green-50 border border-primary/30", icon: "text-primary" },
-  warning: { box: "bg-warning-50 border border-warning-200", icon: "text-warning-800" },
+  info: { box: surfaceLook("green", "row", "green"), icon: "text-primary" },
+  warning: { box: surfaceLook("warning", "row"), icon: "text-warning-800" },
 };
 
 /**
@@ -34,7 +35,7 @@ const Notice = forwardRef(/** @param {{ [key: string]: any, tone?: "info" | "war
     <Tag
       {...rest}
       ref={ref}
-      className={`flex items-start gap-2 ${look.box} rounded-md px-4 py-3 text-sm text-text text-start ${className}`.trim()}
+      className={`flex items-start gap-2 ${look.box} px-4 py-3 text-sm text-text text-start ${className}`.trim()}
     >
       {Icon && <Icon size={18} aria-hidden="true" className={`shrink-0 mt-0.5 ${look.icon}`} />}
       <Words className="min-w-0 flex-1">{uiNames(children)}</Words>

@@ -37,7 +37,7 @@ function placeKey({ loading, city, near }) {
 }
 
 // The phone hero's row: a full-width line, no box.
-const ROW_CLASS = "focus-ring flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg px-1.5 text-start text-sm font-semibold text-text hover:bg-background-alt";
+const ROW_CLASS = "focus-ring flex min-h-touch w-full min-w-0 items-center gap-2 rounded-lg px-1.5 text-start text-sm font-semibold text-text hover:bg-background-alt";
 // In a discovery bar (`chip`): the same box as «סינון» and the category chips
 // beside it, so the row reads as one set of controls (Sapir 15/12, «שיהיה יותר
 // יפה ויתאים לעיצוב»; Airbnb's and Booking's filter rows: one height, one

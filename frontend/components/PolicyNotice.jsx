@@ -20,7 +20,7 @@ import { policyNoticeShows } from "@/lib/policy-notice";
 /** @param {{ href: string, children: import("react").ReactNode }} props */
 function PolicyLink({ href, children }) {
   return (
-    <Link prefetch={false} href={href} className="text-link text-primary hover:text-primary-dark focus-ring rounded-sm">
+    <Link prefetch={false} href={href} className="text-link text-primary">
       {children}
     </Link>
   );

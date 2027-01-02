@@ -12,6 +12,7 @@
  *           arrive), and a `[ref]` effect would never see it.
  * History:  MEH-3080 follow-up (Sapir 11/12): one category row on home.
  */
+import { narrowerThan } from "@/lib/screen-widths";
 import { useLayoutEffect, useState } from "react";
 
 /**
@@ -24,7 +25,7 @@ export function useScrolledPast(extraTop = 0, { mobileToolbar = false, clearance
   useLayoutEffect(() => {
     if (!el || typeof IntersectionObserver === "undefined") return undefined;
     const header = document.querySelector("[data-chrome-track]");
-    const mobile = window.matchMedia?.("(max-width: 767px)");
+    const mobile = window.matchMedia?.(narrowerThan("md"));
     let watcher;
     let topInset = 0;
     let frame = 0;

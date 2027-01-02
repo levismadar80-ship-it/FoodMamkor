@@ -66,7 +66,7 @@ export default function GroupBuyWaitlistPanel({ gb, user, waiting = false, onCha
             type="button"
             onClick={leave}
             busy={busy} disabled={waiting}
-            className="min-h-11 w-full text-sm text-fg-muted hover:text-error transition text-center"
+            className="min-h-touch w-full text-sm text-fg-muted hover:text-error transition text-center"
           >
             {t("waitlist_leave")}
           </Pressable>

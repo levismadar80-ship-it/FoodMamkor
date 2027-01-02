@@ -41,7 +41,7 @@ const DANGER = `${buttonLook("danger", "lg")} w-full`;
 const SECONDARY = `w-full disabled:opacity-50 ${buttonLook("outlined", "lg")}`;
 
 /** A way out, not a second choice: quiet, so one button leads the page. */
-const LINK = "min-h-touch inline-flex items-center justify-center px-4 text-primary font-medium text-link rounded-sm";
+const LINK = "min-h-touch inline-flex items-center justify-center px-4 text-primary font-medium text-link";
 
 function Action({ action, className }) {
   if (!action) return null;

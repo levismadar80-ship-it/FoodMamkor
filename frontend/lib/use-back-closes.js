@@ -37,6 +37,7 @@
  * CloseWatcher closes on Back only in Chromium, and the iPhone, where Sapir
  * tests, has neither, hence the history entry.
  */
+import { narrowerThan } from "@/lib/screen-widths";
 import { useEffect, useLayoutEffect, useReducer, useRef } from "react";
 import { useMediaQuery } from "@/lib/use-client-store";
 
@@ -222,6 +223,6 @@ export function resetBackClosesForTests() {
  * @param {(() => void) | undefined} onClose
  */
 export function useBackClosesBelow(px, open, onClose) {
-  const narrow = useMediaQuery(`(max-width: ${px - 1}px)`) === true;
+  const narrow = useMediaQuery(narrowerThan(px)) === true;
   useBackCloses(open && narrow, () => onClose?.());
 }

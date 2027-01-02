@@ -1,4 +1,5 @@
 // @ts-check
+import { SCREEN } from "@/lib/screen-widths";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -572,7 +573,7 @@ export default function ProducerHeader({
       {showAlerts && alertsOpen && (
         <AlertPrefsWindow
           key={panelKey}
-          from={1024}
+          from={SCREEN.lg}
           place={`ltr:origin-top-right rtl:origin-top-left w-80 ${hasImages ? "top-[calc(4rem-var(--cover-h,20rem))] end-[max(1rem,calc(50%-35rem))]" : "top-2 end-4"}`}
           testId="alerts-reentry-panel"
           producerId={producer.id}

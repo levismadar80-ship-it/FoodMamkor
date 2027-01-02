@@ -34,7 +34,7 @@ export default async function ShopFacts({ facts, href }) {
         ))}
       </dl>
       {/* A new tab: this one no longer has the link's token in its address. */}
-      <Link href={href} target="_blank" className="mt-3 inline-flex min-h-11 items-center" data-testid="freshness-shop">
+      <Link href={href} target="_blank" className="mt-3 inline-flex min-h-touch items-center" data-testid="freshness-shop">
         {tMenu("view_page")}
       </Link>
     </div>

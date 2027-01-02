@@ -180,7 +180,7 @@ export function SkeletonList({ count = 4, label, className = "", testId }) {
           className="flex items-center gap-3 p-3"
           aria-hidden="true"
         >
-          <div className="skeleton-box rounded-sm w-11 h-11 shrink-0" />
+          <div className="skeleton-box rounded-sm size-touch shrink-0" />
           <div className="flex-1 min-w-0 flex flex-col gap-2">
             <div className="skeleton-box rounded-lg h-[14px] w-[62%]" />
             <div className="skeleton-box rounded-lg h-[10px] w-[38%]" />

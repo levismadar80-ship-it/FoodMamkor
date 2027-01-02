@@ -27,6 +27,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
 import { useMissingFields } from "@/lib/use-missing-fields";
+import LabelWithPlace from "@/components/ui/LabelWithPlace";
 
 /** @param {any} data */
 function parseVideo(data) {
@@ -78,17 +79,14 @@ export function VideoCard() {
 
   return (
     <div className="space-y-2 pt-4 mt-4 border-t border-border" data-testid="video-card" id="video">
-      <div className="flex items-baseline gap-2">
-        <span className="text-sm font-medium">{t("label")}</span>
-        <span className="text-xs text-fg-muted">{t("where")}</span>
-      </div>
+      <LabelWithPlace label={t("label")} where={t("where")} />
 
       {isLoading && <div className="h-5" aria-hidden="true" data-testid="video-loading" />}
       {loadError && <ListLoadError inline message={t("load_error")} onRetry={() => mutate()} testId="video-load-error" />}
 
       {live && !broken && <VideoLine video={live} label={t("live_label")} />}
       {broken && (
-        <InlineMessage size="xs" variant="box" data-testid="video-broken" className="p-2 rounded-md">
+        <InlineMessage size="xs" variant="box" data-testid="video-broken" className="p-2">
           {t("broken")}
         </InlineMessage>
       )}
@@ -99,7 +97,7 @@ export function VideoCard() {
         </div>
       )}
       {data?.rejection_reason && !pending && (
-        <InlineMessage size="xs" variant="box" data-testid="video-rejected" className="p-2 rounded-md">
+        <InlineMessage size="xs" variant="box" data-testid="video-rejected" className="p-2">
           {t("rejected", { reason: data.rejection_reason })}
         </InlineMessage>
       )}

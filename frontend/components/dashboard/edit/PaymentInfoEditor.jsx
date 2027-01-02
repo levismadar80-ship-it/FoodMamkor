@@ -38,7 +38,7 @@ import {
   paymentStateFrom,
   serializePaymentInfo,
 } from "@/lib/payment-info";
-import Switch from "@/components/ui/Switch";
+import { SwitchRow } from "@/components/ui/Switch";
 import Input from "@/components/ui/Input";
 import ToggleChips from "@/components/ui/ToggleChips";
 import { useChoices } from "@/lib/choice-lists";
@@ -48,15 +48,7 @@ import { uiNames } from "@/components/ui/UiNames";
 
 function SelectAllSwitch({ on, label, onToggle }) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <span id="payment-select-all-label" className="text-sm">{label}</span>
-      <Switch
-        checked={on}
-        aria-labelledby="payment-select-all-label"
-        onClick={onToggle}
-        data-testid="payment-select-all"
-      />
-    </div>
+    <SwitchRow id="payment-select-all" label={label} checked={on} onClick={onToggle} testId="payment-select-all" />
   );
 }
 

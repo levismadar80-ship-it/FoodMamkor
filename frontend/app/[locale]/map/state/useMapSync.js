@@ -1,4 +1,5 @@
 // @ts-check
+import { SCREEN } from "@/lib/screen-widths";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
@@ -193,7 +194,7 @@ export function useMapSync({
     // On a computer the pick opens the actions under the card, which for the
     // last card in view is below the fold. `nearest` moves the list only then,
     // and only after a double click's second tap would have landed (MEH-1298).
-    if (window.innerWidth >= 1024) {
+    if (window.innerWidth >= SCREEN.lg) {
       setTimeout(() => visibleCard(cardRefs.current, producer.id)?.scrollIntoView({ behavior: scrollBehavior(), block: "nearest" }), 500);
     }
   }, [setActiveProducerId, setSelectedProducer]);
@@ -210,7 +211,7 @@ export function useMapSync({
       // no longer a lat/lng fallback marker to be null FOR (MEH-1938 chunk 5a).
       setSelectedLocation(location);
     });
-    const isDesktop = typeof window !== "undefined" && window.innerWidth >= 1024;
+    const isDesktop = typeof window !== "undefined" && window.innerWidth >= SCREEN.lg;
     // MEH-4094: a pin opened on the map (consent-gated; the device only).
     trackEvent("map_pin_opened", { device: isDesktop ? "desktop" : "phone" });
     if (!isDesktop) {
@@ -236,7 +237,7 @@ export function useMapSync({
     setActiveProducerId(producer.id);
     setSelectedProducer(producer);
     setSelectedLocation(location);
-    const isDesktop = typeof window !== "undefined" && window.innerWidth >= 1024;
+    const isDesktop = typeof window !== "undefined" && window.innerWidth >= SCREEN.lg;
     if (!isDesktop) setSheetSnap(PEEK); // MEH-3119: the floating card, as after a marker tap
   }, [setActiveProducerId, setSelectedProducer, setSheetSnap]);
 

@@ -34,7 +34,7 @@ import Heading from "@/components/ui/Heading";
 // Same token set as NearMePill.jsx (MapPane's shared constant left with the
 // pickup-layer toggle, 13/11).
 const CONTROL_CLASS =
-  "group w-11 h-11 items-center justify-center z-map-controls focus-ring";
+  "group size-touch items-center justify-center z-map-controls focus-ring";
 const CONTROL_OFF = "text-primary max-md:text-fg-muted";
 const CONTROL_ON = "!bg-primary text-white";
 
@@ -101,7 +101,7 @@ export default function MapKey({ buttonClassName = "", buttonStyle, panelClassNa
               ref={closeRef}
               onClick={close}
               label={t("common.aria.close")}
-              className="-m-2 inline-flex w-11 h-11 shrink-0 items-center justify-center rounded-full text-fg-muted hover:text-primary focus-visible:ring-2 focus-visible:ring-primary"
+              className="-m-2 inline-flex size-touch shrink-0 items-center justify-center rounded-full text-fg-muted hover:text-primary focus-visible:ring-2 focus-visible:ring-primary"
             >
               <X size={16} weight="bold" aria-hidden="true" />
             </IconButton>

@@ -87,6 +87,7 @@ import SHARED from "@/lib/server-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import PhotoField from "@/components/PhotoField";
 import { uiNames } from "@/components/ui/UiNames";
+import SampleItem from "@/components/dashboard/SampleItem";
 
 
 // MEH-1809: unified submit-validation — every required/range check runs
@@ -705,28 +706,13 @@ export default function ProductsSection({
           description={t("empty.description")}
           ctaLabel={t("empty.cta")}
           ctaOnClick={() => { setAdding(true); clearError(); setFormErrors({}); }}
-          example={
-            // MEH-1172: no floating decorative icon — the example card IS the
-            // visual (Carbon empty-state pattern). Full opacity, slightly wider.
-            <div className="w-full max-w-sm text-start">
-              <p className="text-xs text-fg-muted mb-1">{t("empty.sample_label")}</p>
-              <Box tone="white" className="p-3 flex items-center gap-3">
-                <Box tone="green" corner="field" bare className="w-14 h-14 flex items-center justify-center shrink-0">
-                  <Package size={24} className="text-fg-muted" aria-hidden="true" />
-                </Box>
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-text">{t("empty.sample_name")}</p>
-                  <p className="text-xs text-fg-muted">{t("empty.sample_price")}</p>
-                </div>
-              </Box>
-            </div>
-          }
+          example={<SampleItem icon={Package} label={t("empty.sample_label")} title={t("empty.sample_name")} meta={t("empty.sample_price")} />}
         />
         {/* MEH-4467: a workshop counts like a first product (submission_gate
             `_has_offering`), and every «מוצר ראשון או סדנה» row lands here. */}
         {!hasWorkshops && (
           <p className="text-center -mt-6 mb-4">
-            <Link href="/producer/dashboard/experiences/new" className="min-h-touch inline-flex items-center text-sm text-primary text-link hover:text-primary-dark focus-ring rounded">
+            <Link href="/producer/dashboard/experiences/new" className="min-h-touch inline-flex items-center text-sm text-primary text-link">
               {t("empty.workshop_link")}
             </Link>
           </p>

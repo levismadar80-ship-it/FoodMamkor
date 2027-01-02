@@ -83,7 +83,7 @@ export default function VerifyBanner() {
           <Pressable
             onClick={handleResend}
             disabled={resendSending}
-            className="tap-area text-primary text-link text-xs font-medium disabled:opacity-50"
+            className="tap-area text-primary text-link text-xs font-medium"
           >
             {resendSending ? t("auth.verify.sending") : t("auth.verify.resend")}
           </Pressable>
@@ -96,7 +96,7 @@ export default function VerifyBanner() {
         type="button"
         onClick={handleDismiss}
         label={t("auth.verify.dismiss")}
-        className="absolute end-1 top-1/2 -translate-y-1/2 flex items-center justify-center w-11 h-11 rounded-full text-fg-muted hover:text-text focus-ring"
+        className="absolute end-1 top-1/2 -translate-y-1/2 flex items-center justify-center size-touch rounded-full text-fg-muted hover:text-text focus-ring"
       >
         <X size={18} aria-hidden="true" />
       </IconButton>

@@ -12,7 +12,8 @@
  */
 
 /** Tailwind's `xl`, where the tabs fit beside a search field that can be read. */
-export const ONE_BAR = "(min-width: 1280px)";
+import { wideFrom } from "@/lib/screen-widths";
+export const ONE_BAR = wideFrom("xl");
 
 /** In the header on every page, so it is there before the dashboard looks for it. */
 export const HEADER_TABS_SLOT = "header-owner-tabs";

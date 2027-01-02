@@ -3,6 +3,7 @@
 
 // MEH-2578: locale-aware Link — next/link dropped the /en prefix, and with
 // localeDetection off an /en reader landed on the Hebrew page.
+import { wideFrom } from "@/lib/screen-widths";
 import { Link } from "@/i18n/navigation";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 // MEH-2850: every Link element here carries prefetch={false} — the footer is
@@ -131,7 +132,7 @@ export default function Footer({ year }) {
   const [isDesktop, setIsDesktop] = useState(false);
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return undefined;
-    const mq = window.matchMedia("(min-width: 768px)");
+    const mq = window.matchMedia(wideFrom("md"));
     const sync = () => setIsDesktop(mq.matches);
     sync();
     mq.addEventListener("change", sync);

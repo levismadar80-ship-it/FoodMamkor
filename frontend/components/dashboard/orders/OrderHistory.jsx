@@ -99,7 +99,7 @@ export default function OrderHistory({ orderId, open, panelId, parcel = false })
       <div id={panelId} className="pt-1" hidden={!open}>
         {open && state.failed && <ListLoadError inline message={t("failed")} onRetry={load} testId="order-history-load-error" />}
         {open && !state.failed && !state.events && (
-          <SkeletonRows count={2} lines={2} rowClassName="py-1" className="" label={tA11y("loading")} />
+          <SkeletonRows count={2} lines={2} rowClassName="py-1" label={tA11y("loading")} />
         )}
         {open && state.events && <HistoryRows events={state.events} parcel={parcel} />}
       </div>

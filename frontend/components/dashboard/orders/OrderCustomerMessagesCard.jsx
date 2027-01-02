@@ -137,7 +137,7 @@ export default function OrderCustomerMessagesCard() {
         {open && <p className="text-sm text-fg-muted">{t("intro")}</p>}
         {open && state.failed && <ListLoadError inline message={t("failed")} onRetry={load} testId="customer-messages-load-error" />}
         {open && !state.failed && !state.messages && (
-          <SkeletonRows count={3} lines={2} rowClassName="py-1" className="" label={tA11y("loading")} />
+          <SkeletonRows count={3} lines={2} rowClassName="py-1" label={tA11y("loading")} />
         )}
         {open && state.messages && <MessageSteps messages={state.messages} />}
       </div>

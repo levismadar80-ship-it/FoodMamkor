@@ -196,7 +196,7 @@ export default function CartBusinessCard({ producerId, picks }) {
         {businessLoading ? (
           // Not the «בית עסק» fallback: that is for a read that failed, and
           // while loading it looks like the business's name.
-          <span aria-busy="true" className="flex-1 min-w-0 min-h-11 flex items-center gap-3" data-testid="cart-business-loading">
+          <span aria-busy="true" className="flex-1 min-w-0 min-h-touch flex items-center gap-3" data-testid="cart-business-loading">
             <SkeletonBlock watch className="block w-10 h-10 shrink-0 rounded-full" />
             <SkeletonBlock className="block h-5 w-1/2" />
           </span>
@@ -269,7 +269,7 @@ function BusinessName({ producer, href, name }) {
     </>
   );
   return href ? (
-    <Link href={href} className="flex-auto basis-40 min-w-0 min-h-11 flex items-center gap-3 text-primary hover:underline focus-ring rounded-md" data-testid="cart-business-link">
+    <Link href={href} className="flex-auto basis-40 min-w-0 min-h-touch flex items-center gap-3 text-primary hover:underline focus-ring rounded-md" data-testid="cart-business-link">
       {face}
       <CaretLeft size={16} weight="bold" aria-hidden="true" className="shrink-0 ltr:rotate-180" />
     </Link>

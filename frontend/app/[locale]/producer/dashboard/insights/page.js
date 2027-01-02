@@ -59,7 +59,6 @@ import Heading from "@/components/ui/Heading";
 import ExternalLink from "@/components/ui/ExternalLink";
 import PillChoice from "@/components/ui/PillChoice";
 import Pressable from "@/components/ui/Pressable";
-import Button from "@/components/ui/Button";
 import { numberFormat } from "@/lib/intl-cache";
 import { formatDate } from "@/lib/format-date";
 import { INSIGHTS_PERIODS } from "@/lib/server-lists";
@@ -67,6 +66,7 @@ import { SkeletonDashboardPage } from "@/components/Skeleton";
 import { buttonLook } from "@/components/ui/button-look";
 import ProgressBar from "@/components/ui/ProgressBar";
 import { uiNames } from "@/components/ui/UiNames";
+import ListLoadError from "@/components/ui/ListLoadError";
 
 export default function ProducerDashboardInsightsPage() {
   const router = useRouter();
@@ -111,19 +111,7 @@ export default function ProducerDashboardInsightsPage() {
   if (analyticsError) {
     return (
       <DashboardPage template="overview" title={t("nav.insights")}>
-        <Card padding="xl"
-          data-testid="insights-load-error"
-          className="text-center"
-          role="alert"
-        >
-          <p className="text-fg-muted mb-4">{t("section_errors.analytics")}</p>
-          <Button variant="primary" size="sm"
-            type="button"
-            onClick={() => setAnalyticsAttempt((n) => n + 1)}
-          >
-            {t("section_errors.retry_cta")}
-          </Button>
-        </Card>
+        <ListLoadError message={t("section_errors.analytics")} onRetry={() => setAnalyticsAttempt((n) => n + 1)} testId="insights-load-error" />
       </DashboardPage>
     );
   }

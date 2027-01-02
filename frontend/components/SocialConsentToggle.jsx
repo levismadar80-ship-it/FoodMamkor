@@ -19,7 +19,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
-import Switch from "@/components/ui/Switch";
+import { SwitchRow } from "@/components/ui/Switch";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
 import {
@@ -74,24 +74,9 @@ export default function SocialConsentToggle() {
   };
 
   return (
-    <div className="min-h-11" data-testid={`${ID}-row`}>
+    <div className="min-h-touch" data-testid={`${ID}-row`}>
       {on !== null && (
-        <div className="flex items-center justify-between gap-3 py-1">
-          <span id={ID} className="text-sm text-text">{t("toggle")}</span>
-          <Switch
-            checked={on}
-            disabled={saving}
-            aria-labelledby={ID}
-            aria-describedby={`${ID}-helper`}
-            onClick={toggle}
-            data-testid={ID}
-          />
-        </div>
-      )}
-      {on !== null && (
-        <p id={`${ID}-helper`} className="text-xs text-fg-muted">
-          {t("helper")}
-        </p>
+        <SwitchRow id={ID} label={t("toggle")} sub={t("helper")} checked={on} disabled={saving} onClick={toggle} testId={ID} className="py-1" />
       )}
       {loadFailed && <ListLoadError inline message={tFailed("tools")} onRetry={retry} testId={`${ID}-load-error`} />}
       {error && <InlineMessage>{error}</InlineMessage>}

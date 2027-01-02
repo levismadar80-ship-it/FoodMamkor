@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { wideFrom } from "@/lib/screen-widths";
 import ChatBubble from "@/components/ui/ChatBubble";
 import { roundLook } from "@/components/ui/button-look";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -171,7 +172,7 @@ export default function ChatWidget() {
   // MEH-2499: `viewportKnown` is false until the media query has been read.
   // MEH-4467: read as a store (null on the server and while hydrating), not
   // set from an effect.
-  const desktopQuery = useMediaQuery("(min-width: 768px)");
+  const desktopQuery = useMediaQuery(wideFrom("md"));
   const viewportKnown = desktopQuery !== null;
   const isDesktop = desktopQuery === true;
 
@@ -345,7 +346,7 @@ export default function ChatWidget() {
         <IconCircle tone="cream"><SeedMark size={32} /></IconCircle>
         <p className="m-0 min-w-0 flex-1 line-clamp-2 text-lg font-bold leading-snug text-text">{title}</p>
         <Pressable type="button" onClick={() => setOpen(false)} aria-label={t("panel_close_label")}
-          className="-me-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-text hover:bg-green-50"><X size={20} /></Pressable>
+          className="-me-3 flex size-touch shrink-0 items-center justify-center rounded-full text-text hover:bg-green-50"><X size={20} /></Pressable>
       </div>
 
       {/* Messages */}
@@ -373,7 +374,7 @@ export default function ChatWidget() {
           </div>
         )}
         {error && (
-          <InlineMessage size="xs" variant="box" className="rounded-md px-3 py-2">
+          <InlineMessage size="xs" variant="box" className="px-3 py-2">
             {error}
           </InlineMessage>
         )}

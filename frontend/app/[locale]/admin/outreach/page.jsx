@@ -687,7 +687,7 @@ function AddLeadModal({ onClose, onCreated }) {
 function ScriptModal({ onClose }) {
   const t = useTranslations("admin");
   return (
-    <Dialog labelledBy="outreach-script-title" size="lg" onClose={onClose}>
+    <Dialog mobileSheet labelledBy="outreach-script-title" size="lg" onClose={onClose}>
         <Heading level={2} size={3} id="outreach-script-title" className="mb-3 inline-flex items-center gap-2">
           <Phone size={20} className="text-primary" aria-hidden="true" />
           {t("outreach.modal_script.title")}
@@ -760,7 +760,7 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
   });
 
   return (
-    <Dialog labelledBy="outreach-whatsapp-title" size="lg" onClose={onClose} className="space-y-4">
+    <Dialog mobileSheet labelledBy="outreach-whatsapp-title" size="lg" onClose={onClose} className="space-y-4">
         <Heading level={2} size={3} id="outreach-whatsapp-title">
           {t("outreach.modal_wa.title", { name: lead.name })}
         </Heading>

@@ -63,7 +63,7 @@ export default function OrderPairs({ products, onAdd }) {
           const rule = ruleLine(product);
           return (
             <li key={product.id} className="flex items-center gap-3 pt-2" data-testid="order-pair">
-              <ProductThumb src={product.image_url} name={product.name} px={THUMB_PX} className="w-11 h-11 rounded-lg" initialClassName="text-lg" decorative />
+              <ProductThumb src={product.image_url} name={product.name} px={THUMB_PX} className="size-touch rounded-lg" initialClassName="text-lg" decorative />
               <span className="min-w-0 flex-1">
                 <span className="block text-text">{product.name}</span>
                 <span className="block text-xs text-fg-muted">{[[pairPrice(product), productUnitLabel(product, tUnit)].filter(Boolean).join(" "), rule].filter(Boolean).join(" · ")}</span>

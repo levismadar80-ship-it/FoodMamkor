@@ -59,7 +59,7 @@ export default function ProducerLicenseField({ form, categories, update }) {
         <Pressable
           type="button"
           onClick={() => setOptionalExpanded(true)}
-          className="tap-area text-xs text-primary text-link hover:text-primary-dark"
+          className="tap-area text-xs text-primary text-link"
         >
           {t("producers.form.fields.license_optional_toggle")}
         </Pressable>

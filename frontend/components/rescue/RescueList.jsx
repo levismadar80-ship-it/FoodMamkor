@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { wideFrom } from "@/lib/screen-widths";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -158,7 +159,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   const setSheetFilters = (/** @type {Set<string>} */ next) => setFilters(new Set([...pickedTypes, ...next]));
   // A panel with no day, hour or diet to offer, and no sort (from lg it is on the
   // row), would be empty, and there is no «סינון».
-  const isDesktop = useMediaQuery("(min-width: 1024px)") === true;
+  const isDesktop = useMediaQuery(wideFrom("lg")) === true;
   // The panel counts what it holds: from lg not the sort.
   const selectedCount = sheetFilters.size + Number(!isDesktop && order !== "time");
   const held = counts ? rescueSheetKeys(counts, sheetFilters) : { days: [], hours: [], diets: [] };

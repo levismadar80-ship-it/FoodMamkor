@@ -132,7 +132,7 @@ export default function RescueOfferAction({ offer, reservation }) {
         under={ownBag ? (
           <p className="text-sm text-fg-muted" data-testid="rescue-own-bag">
             {t(words.own)}{" "}
-            <Link href="/producer/dashboard/rescue" className="text-primary font-semibold text-link">{t("offer_page.own_bag_link")}</Link>
+            <Link href="/producer/dashboard/rescue" className="text-primary font-medium text-link">{t("offer_page.own_bag_link")}</Link>
           </p>
         ) : available ? (
           <ReserveTerms offer={offer} errorKey={errorKey} />
@@ -256,15 +256,15 @@ function NotForReserving({ state, tomorrow, said }) {
   const t = useTranslations("rescue");
   if (said) {
     return (
-      <Link href="/rescue" className="inline-flex min-h-touch items-center text-primary font-semibold text-link" data-testid="rescue-other-bags">
+      <Link href="/rescue" className="inline-flex min-h-touch items-center text-primary font-medium text-link" data-testid="rescue-other-bags">
         {t("offer_page.other_bags")}
       </Link>
     );
   }
   return (
-    <InlineMessage tone="info" variant="box" className="rounded-md px-3 py-2 grid gap-1" data-testid="rescue-offer-unavailable">
+    <InlineMessage tone="info" variant="box" className="px-3 py-2 grid gap-1" data-testid="rescue-offer-unavailable">
       <span className="text-text">{t((tomorrow ? STATE_KEY_TOMORROW : STATE_KEY)[state])}</span>
-      <Link href="/rescue" className="tap-area text-primary font-semibold text-link">{t("offer_page.other_bags")}</Link>
+      <Link href="/rescue" className="tap-area text-primary font-medium text-link">{t("offer_page.other_bags")}</Link>
     </InlineMessage>
   );
 }

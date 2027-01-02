@@ -65,7 +65,7 @@ import Notice from "@/components/ui/Notice";
 import { SkeletonDashboardPage, SkeletonRows } from "@/components/Skeleton";
 import MarkedText from "@/components/ui/MarkedText";
 import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
-import { uiNames } from "@/components/ui/UiNames";
+import ListLoadError from "@/components/ui/ListLoadError";
 
 /**
  * Module:   producer/dashboard/page (Overview / סקירה index)
@@ -87,29 +87,6 @@ import { uiNames } from "@/components/ui/UiNames";
  *           MEH-964 1C (anonymous activity pulse, §5 final spec);
  *           MEH-4467 (tasks first, closed rows, 24px greeting).
  */
-// MEH-1261 F2: shared inline error card for an Overview section whose fetch
-// failed — visible message + retry, never a frozen loading line or a silently
-// missing card. Kept quiet (bordered card, no red wash) — a section-level
-// hiccup, not a page-level failure.
-function SectionFetchError({ message, retryLabel, onRetry, testid }) {
-  return (
-    <Card
-      role="alert"
-      data-testid={testid}
-      className="mb-6 flex items-center justify-between gap-3"
-    >
-      <p className="text-sm text-fg-muted">{uiNames(message)}</p>
-      <Pressable
-        type="button"
-        onClick={onRetry}
-        className="tap-area text-sm text-primary font-medium text-link shrink-0"
-      >
-        {retryLabel}
-      </Pressable>
-    </Card>
-  );
-}
-
 /**
  * A stopped page with nothing of its own left to add. The email has its own bar.
  * Paused by the team: no detail she adds brings it back, only talking to us.
@@ -449,7 +426,7 @@ export default function ProducerDashboardPage() {
             <LocaleLink
               href="/contact"
               data-testid="dashboard-load-error-cta"
-              className="inline-flex items-center min-h-touch text-primary font-semibold text-link"
+              className="inline-flex items-center min-h-touch text-primary font-medium text-link"
             >
               {t("load_error.cta")}
             </LocaleLink>
@@ -609,12 +586,7 @@ export default function ProducerDashboardPage() {
       {/* MEH-1261 F2: profile fetch failed → say so where the completeness
           card would render (completenessFirst is true when profile is null). */}
       {completenessFirst && !profile && profileError && (
-        <SectionFetchError
-          message={t("section_errors.profile")}
-          retryLabel={t("section_errors.retry_cta")}
-          onRetry={() => setProfileAttempt((n) => n + 1)}
-          testid="dashboard-profile-error"
-        />
+        <ListLoadError inline className="mb-6" message={t("section_errors.profile")} onRetry={() => setProfileAttempt((n) => n + 1)} testId="dashboard-profile-error" />
       )}
     </>
   );
@@ -642,12 +614,7 @@ export default function ProducerDashboardPage() {
         analyticsError ? (
           // MEH-1261 F2: a failed analytics fetch used to leave the loading
           // line up forever — surface it + retry instead.
-          <SectionFetchError
-            message={t("section_errors.analytics")}
-            retryLabel={t("section_errors.retry_cta")}
-            onRetry={() => setAnalyticsAttempt((n) => n + 1)}
-            testid="dashboard-analytics-error"
-          />
+          <ListLoadError inline className="mb-6" message={t("section_errors.analytics")} onRetry={() => setAnalyticsAttempt((n) => n + 1)} testId="dashboard-analytics-error" />
         ) : (
           <SkeletonRows count={1} lines={3} rowClassName="p-3" className={surfaceLook("white", "card")} label={t("loading_analytics")} />
         )
@@ -757,7 +724,7 @@ export default function ProducerDashboardPage() {
           aria-describedby={NEW_WINDOW_ID}
           rel="noopener noreferrer"
           data-testid="view-public-link"
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm text-primary hover:underline"
+          className="inline-flex min-h-touch items-center gap-1.5 text-sm text-primary hover:underline"
         >
           <Eye size={16} aria-hidden="true" />
           {/* Only organizers read this link, and theirs is «העמוד» and not

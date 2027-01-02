@@ -137,7 +137,7 @@ export default function CookieBanner({ onRequestOnly = false }) {
         <p data-testid="cookie-text" className="flex-1 min-w-[8.5rem] text-xs md:text-sm text-text">
           {t.rich("message", {
             link: (chunks) => (
-              <Link prefetch={false} href="/privacy" className="text-link text-primary hover:text-primary-dark focus-ring rounded-sm">
+              <Link prefetch={false} href="/privacy" className="text-link text-primary">
                 {chunks}
               </Link>
             ),

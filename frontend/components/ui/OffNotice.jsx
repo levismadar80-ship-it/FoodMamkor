@@ -29,7 +29,7 @@ export default function OffNotice({ children, href = null, linkLabel, "data-test
         <Link
           href={href}
           data-testid="off-notice-link"
-          className="mb-1 py-2 inline-flex items-center min-h-touch font-semibold text-primary-dark text-link rounded focus-ring"
+          className="mb-1 py-2 inline-flex items-center min-h-touch font-medium text-primary-dark text-link"
         >
           {linkLabel}
         </Link>

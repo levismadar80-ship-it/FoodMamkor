@@ -11,6 +11,7 @@
  * History:  MEH-4821 (creation: the two bells each drew a sheet of their own,
  *           one dimmed the page and one did not).
  */
+import { wideFrom } from "@/lib/screen-widths";
 import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import AlertPrefsPanel from "@/components/AlertPrefsPanel";
@@ -28,7 +29,7 @@ import { useDismiss } from "@/lib/use-dismiss";
  */
 export default function AlertPrefsWindow({ producerId, producerName, onClose, from, place, bell, testId }) {
   const t = useTranslations("sweep_tail.alert_prefs");
-  const wide = useMediaQuery(`(min-width: ${from}px)`) === true;
+  const wide = useMediaQuery(wideFrom(from)) === true;
   const panelRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const opener = useRef(/** @type {HTMLElement | null} */ (null));
   useEffect(() => {

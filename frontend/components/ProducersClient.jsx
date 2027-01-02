@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { SCREEN } from "@/lib/screen-widths";
 import { fieldFrame } from "@/components/ui/field";
 import { surfaceLook } from "@/components/ui/surface-look";
 import { Fragment, useState, useCallback, useEffect, useEffectEvent, useRef } from "react";
@@ -1213,7 +1214,7 @@ export default function ProducersClient({
                   type="button"
                   onClick={clearAll}
                   data-testid="producers-clear-all"
-                  className="min-h-11 text-sm text-primary text-link whitespace-nowrap shrink-0 ms-1"
+                  className="min-h-touch text-sm text-primary text-link whitespace-nowrap shrink-0 ms-1"
                 >
                   {t("filters.clear_all")}
                 </Pressable>
@@ -1484,7 +1485,7 @@ export default function ProducersClient({
         currentCity={cityFilter || ""}
         onClearLocation={cityFilter ? () => handleChipClick("city") : undefined}
         fulfillmentControl={<HomeFulfillmentChoice value={discoveryFulfillmentMode(chips)} onChange={handleFulfillmentChange} />}
-        fulfillmentFrom={768}
+        fulfillmentFrom={SCREEN.md}
       />
 
       {/* MEH-1309: floating back-to-top for the paginated catalog scroll. */}

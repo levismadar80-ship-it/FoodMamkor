@@ -20,7 +20,7 @@ const TONE = {
   cream: `${surfaceLook("cream", "round", "none")} text-primary`,
   sand: `${surfaceLook("sand", "round", "none")} text-text`,
 };
-const SIZE = { xs: "h-8 w-8", sm: "h-9 w-9", md: "h-11 w-11", lg: "h-16 w-16" };
+const SIZE = { xs: "h-8 w-8", sm: "h-9 w-9", md: "size-touch", lg: "h-16 w-16" };
 
 /** @param {{ as?: import("react").ElementType, tone?: keyof typeof TONE, size?: keyof typeof SIZE, className?: string, children?: import("react").ReactNode, [key: string]: unknown }} props */
 export default function IconCircle({ as: Tag = "span", tone = "green", size = "md", className = "", children, ...rest }) {

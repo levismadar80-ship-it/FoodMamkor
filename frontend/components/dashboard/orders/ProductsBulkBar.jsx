@@ -28,6 +28,7 @@ import Select from "@/components/ui/Select";
 import { LEAD_DAY_CHOICES } from "@/components/dashboard/orders/LeadDaysField";
 import { detailToMessage } from "@/lib/errors";
 import { saveProductsOrderingBulk } from "@/lib/orderable-products";
+import PickAllHead from "@/components/dashboard/PickAllHead";
 
 /** The four one-tap actions, in the order the bar shows them. */
 const ACTIONS = [
@@ -67,19 +68,7 @@ export default function ProductsBulkBar({ selected, visible, onSelect, onSaved }
 
   return (
     <Box tone="cream" className="p-3 space-y-2" data-testid="products-bulk-bar">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-text" aria-live="polite" data-testid="products-bulk-count">
-          {t("selected", { n: selected.length })}
-        </p>
-        <Button
-          size="sm"
-          variant="text"
-          onClick={() => onSelect(allShown ? [] : visible)}
-          data-testid="products-select-all"
-        >
-          {allShown ? tOrganize("clear_selection") : tPay("select_all")}
-        </Button>
-      </div>
+      <PickAllHead count={t("selected", { n: selected.length })} allOn={allShown} onPress={() => onSelect(allShown ? [] : visible)} countTestId="products-bulk-count" testId="products-select-all" />
       <div className="flex flex-wrap gap-2">
         {ACTIONS.map(({ key, change }) => (
           <Button

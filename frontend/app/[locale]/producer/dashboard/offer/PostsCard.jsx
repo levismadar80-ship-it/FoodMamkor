@@ -48,6 +48,7 @@ import WritingHelp from "@/components/dashboard/WritingHelp";
 import { invalidateApi } from "@/lib/use-api";
 import PhotoField from "@/components/PhotoField";
 import { uiNames } from "@/components/ui/UiNames";
+import ListLoadError from "@/components/ui/ListLoadError";
 
 // The server's POST_MAX_CHARS (models/producer_posts.py) and MAX_LIVE_POSTS
 // (limits.py), generated into server-constants.json (MEH-4443): the server
@@ -312,12 +313,7 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
       <div className="pt-2 border-t border-border">
         <Heading level={3} size={4} className="mb-2">{t("list_heading")}</Heading>
         {loadError && (
-          <div className="flex items-center gap-3" data-testid="posts-load-error">
-            <p className="text-sm text-fg-muted">{t("load_error")}</p>
-            <Button variant="outlined" size="sm" onClick={load}>
-              {tDash("section_errors.retry_cta")}
-            </Button>
-          </div>
+          <ListLoadError inline message={t("load_error")} onRetry={load} testId="posts-load-error" />
         )}
         {!loadError && posts === null && <SkeletonRows count={2} lines={2} label={t("loading")} />}
         {!loadError && posts?.length === 0 && (
@@ -377,7 +373,7 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
                     <Pressable
                       type="button"
                       onClick={() => setConfirmId(post.id)}
-                      className="text-xs text-fg-muted hover:text-text text-link min-h-touch min-w-touch"
+                      className="text-xs text-fg-muted text-link min-h-touch min-w-touch"
                       data-testid="posts-delete"
                     >
                       {tDash("manage_events.action_delete")}
