@@ -222,7 +222,8 @@ def _product_agorot(p: Any) -> int | None:
     when the product has no price, or a range."""
     if getattr(p, "sale", None):
         return int(p.sale.price_agorot)
-    low, high = p.price_min, p.price_max
+    # guard-ok: a sale answered above, so the regular price is what is charged
+    low, high = p.price_min, p.price_max  # guard-ok: no sale is running here
     return agorot_from_shekels(low) if low and high in (None, low) else None
 
 
