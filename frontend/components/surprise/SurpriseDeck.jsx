@@ -175,7 +175,8 @@ function Round({ rounds }) {
   const takeOff = useTakeOff();
   const { cards, city, dealt, error, ready, again, retry, see, look, more } = rounds;
   if (error) return <ListLoadError message={t("load_failed")} onRetry={retry} testId="surprise-error" />;
-  if (!ready) return <SkeletonBlock as="div" watch className={`mx-auto mb-[6.75rem] w-full max-w-sm rounded-xl ${PILE}`} />;
+  // The room of the buttons and the count is padding: a margin would swallow the one of the quiz button under it.
+  if (!ready) return <div className="pb-[6.75rem]"><SkeletonBlock as="div" watch className={`mx-auto w-full max-w-sm rounded-xl ${PILE}`} /></div>;
   if (cards.length === 0 && more) return <RoundOver few={false} onAgain={again} onEverywhere={() => look(true)} />;
   if (cards.length === 0) return <NoCards kept={rounds.allKept} inCity={Boolean(city)} onEverywhere={() => look(true)} />;
 
