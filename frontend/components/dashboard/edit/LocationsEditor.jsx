@@ -46,6 +46,7 @@ import OptionalMark from "@/components/ui/OptionalMark";
 // MEH-3512: pickup days + own order cutoff, as fields.
 import PickupScheduleField from "@/components/dashboard/edit/PickupScheduleField";
 import PlaceFeaturesField from "@/components/dashboard/edit/PlaceFeaturesField"; // MEH-4478
+import PrivatePickupAddressField from "@/components/dashboard/edit/PrivatePickupAddressField";
 import { MapPin, Star, WarningCircle, X } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
@@ -133,6 +134,7 @@ const EMPTY_FORM = {
   phone: "",
   // MEH-3593: «הוראות איסוף» for this point.
   pickup_note: "",
+  private_pickup_address: "", // MEH-4467
   // MEH-4478: what a visitor finds here.
   place_features: [],
   location_precision: "exact",
@@ -160,6 +162,8 @@ function buildPayload(form) {
     phone: str(form.phone),
     // MEH-3593: null clears it (the server stores "" as NULL too).
     pickup_note: str(form.pickup_note),
+    // MEH-4467: kept on an exact point too, where the server never shows it.
+    private_pickup_address: str(form.private_pickup_address),
     // MEH-4478: [] clears. A home point (approximate) shows no picker, and
     // sends [] so a point switched to «משוער» drops what it had.
     place_features: form.location_precision === "exact" ? form.place_features || [] : [],
@@ -204,6 +208,7 @@ function toEditForm(loc) {
     opening_hours: loc.opening_hours || "",
     phone: loc.phone || "",
     pickup_note: loc.pickup_note || "",
+    private_pickup_address: loc.private_pickup_address || "",
     place_features: loc.place_features || [], // MEH-4478
     location_precision: loc.location_precision || "exact",
     is_primary: !!loc.is_primary,
@@ -1186,6 +1191,9 @@ function LocationForm({
             />
             <p className="text-xs text-fg-muted">{tForm("precision_helper")}</p>
           </div>
+          {form.location_precision === "approximate" && (
+            <PrivatePickupAddressField value={form.private_pickup_address} onChange={set("private_pickup_address")} />
+          )}
           {/* MEH-2144: hidden when the business has NO locations yet. The
               server forces the first row primary regardless
               (producer_me.py `create_my_location`: `if existing_count == 0`),

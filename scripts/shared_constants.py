@@ -570,7 +570,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
             "gluten_detail",
             "nuts_detail",
         ),
-        "ProducerLocationCreate": ("label",),
+        "ProducerLocationCreate": ("label", "private_pickup_address"),
     },
     "app.schemas.admin_on_behalf": {"AdminOrdersOnBehalfIn": ("business_id_number",)},
 }

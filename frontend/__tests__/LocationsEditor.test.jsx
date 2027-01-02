@@ -812,6 +812,42 @@ describe("pickup instructions (MEH-3593)", () => {
   });
 });
 
+// MEH-4467: the address only buyers whose order she confirmed will see.
+describe("private pickup address (MEH-4467)", () => {
+  const field = () => screen.queryByTestId("location-private-address");
+  const AREA = { id: 9, kind: "pickup", city: "חיפה", address: "הנמל 5", location_precision: "approximate" };
+  const saved = async () => {
+    apiMock.put.mockClear();
+    fireEvent.click(screen.getByTestId("location-save"));
+    await waitFor(() => expect(apiMock.put).toHaveBeenCalled());
+    return apiMock.put.mock.calls.at(-1)[1].private_pickup_address;
+  };
+
+  it("is offered only for an approximate point, and empty: never filled from the address", async () => {
+    await openEditForm(AREA);
+    expect(field().value).toBe("");
+    pickPrecision("exact");
+    expect(field()).toBeNull();
+    pickPrecision("approximate");
+    expect(field().value).toBe("");
+    expect(await saved()).toBeNull();
+  });
+
+  it("a stored address is in view, and is sent back as edited", async () => {
+    await openEditForm({ ...AREA, private_pickup_address: "הרצל 12" });
+    expect(field().value).toBe("הרצל 12");
+    expect(field().closest("details").open).toBe(true);
+    fireEvent.change(field(), { target: { value: " הרצל 14, קומה 2 " } });
+    expect(await saved()).toBe("הרצל 14, קומה 2");
+  });
+
+  it("an emptied address is sent as null, which clears it", async () => {
+    await openEditForm({ ...AREA, private_pickup_address: "הרצל 12" });
+    fireEvent.change(field(), { target: { value: " " } });
+    expect(await saved()).toBeNull();
+  });
+});
+
 // MEH-3790: on the owner's edit page opening hours live in the one «שעות» card
 // (HoursCard.jsx). The location form there neither shows the hours picker nor
 // sends `opening_hours`, so a form opened before an hours save cannot write the
