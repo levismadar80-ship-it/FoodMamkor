@@ -30,7 +30,6 @@ const SHARED_LABELS = /** @type {Readonly<Record<string, string>>} */ (Object.fr
   producers: "nav.footer.producers",
   categories: "producers.filters.category_all",
   season: "home.seasonal.heading",
-  surprise: "surprise.title",
   my_orders: "my_orders.title",
   cart: "cart.title",
   help: "nav.footer.help",
