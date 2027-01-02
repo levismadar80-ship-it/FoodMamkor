@@ -247,7 +247,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose, inW
       role="group"
       aria-labelledby={inWindow ? undefined : headingId}
       aria-label={inWindow ? t("heading") : undefined}
-      className={inWindow ? "space-y-3" : "space-y-3 shadow-sm max-h-[70vh] overflow-y-auto"}
+      className={inWindow ? "space-y-3" : "space-y-3 max-h-[70vh] overflow-y-auto"}
     >
       {!inWindow && <div className="flex items-center justify-between gap-2">
         {/* MEH-1359: the fixed "הודיעו לי כש…" label (+ bell) stays shrink-0 so it

@@ -14,6 +14,7 @@
  *           button), components/HeroSearch.jsx (the row).
  */
 
+import { surfaceLook } from "@/components/ui/surface-look";
 import { CaretLeft, Sparkle } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { usePageSubject } from "@/lib/assistant-subject";
@@ -34,7 +35,7 @@ export default function AssistantButton({ askBusiness, className = "" }) {
   if (askBusiness) label = t("business.find_ask");
   else if (subject) label = t("subject.ask_about", { name: subject.name });
   return (
-    <FloatingShape as={Pressable} type="button" aria-haspopup="dialog" aria-label={t("launcher_word")} title={label}
+    <FloatingShape framed as={Pressable} type="button" aria-haspopup="dialog" aria-label={t("launcher_word")} title={label}
       data-replay-tap="" // a tap before React runs is kept (MEH-4467)
       // iOS does not focus a tapped button; the chat returns focus here on close.
       onClick={(event) => {
@@ -43,7 +44,7 @@ export default function AssistantButton({ askBusiness, className = "" }) {
         else if (subject) openSubjectChat(subject, "header");
         else openSiteChat("header");
       }}
-      className={`group flex size-touch shrink-0 items-center justify-center gap-1.5 border border-border bg-surface text-primary focus-ring max-md:border-0 max-md:text-fg-muted xl:w-auto xl:px-3.5 ${className}`}
+      className={`group flex size-touch shrink-0 items-center justify-center gap-1.5 text-primary focus-ring max-md:text-fg-muted xl:w-auto xl:px-3.5 ${className}`}
       data-testid={askBusiness ? "header-business-assistant" : "header-assistant"}>
       <Sparkle size={20} aria-hidden="true" className={`max-md:size-[24px] ${FLOATING_ICON}`} />
       {/* A word where there is room: people missed AI buttons that were small
@@ -53,8 +54,7 @@ export default function AssistantButton({ askBusiness, className = "" }) {
   );
 }
 
-const SEARCH_ROW =
-  "mt-4 flex w-full min-h-touch items-center gap-3 rounded-md border border-border bg-surface px-3 py-3 text-start focus-ring md:mx-3 md:mb-3 md:mt-3 md:w-[calc(100%-1.5rem)] md:hover:bg-background";
+const SEARCH_ROW = `mt-4 flex w-full min-h-touch items-center gap-3 px-3 py-3 text-start focus-ring hover:border-primary md:mx-3 md:mb-3 md:mt-3 md:w-[calc(100%-1.5rem)] ${surfaceLook("white", "row")}`;
 
 /**
  * The row with words, at every width: on a computer the search opens over the

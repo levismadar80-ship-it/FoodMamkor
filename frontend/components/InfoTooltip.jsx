@@ -1,6 +1,8 @@
 // @ts-check
 "use client";
 
+import { FLOATS } from "@/components/ui/floating-panel";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { HELP_MARK } from "@/components/ui/help-mark";
 import { useId, useRef } from "react";
 import { useTranslations } from "next-intl";
@@ -50,7 +52,7 @@ export default function InfoTooltip({
           ref={bubbleRef}
           id={tooltipId}
           role="tooltip"
-          className={`pointer-events-none absolute z-tooltip whitespace-normal w-56 max-w-[calc(100vw-16px)] bg-text text-white text-xs leading-relaxed rounded-sm px-[10px] py-[6px] shadow-lg ${POSITION_CLASSES[position] ?? POSITION_CLASSES.top}`}
+          className={`pointer-events-none absolute z-tooltip whitespace-normal w-56 max-w-[calc(100vw-16px)] text-xs leading-relaxed px-[10px] py-[6px] ${FLOATS} ${surfaceLook("ink", "field")} ${POSITION_CLASSES[position] ?? POSITION_CLASSES.top}`}
         >
           {uiNames(content)}
         </span>

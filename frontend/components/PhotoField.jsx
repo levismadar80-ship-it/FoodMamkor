@@ -17,7 +17,7 @@
  *           looks, and four of them showed a keyboard user no focus ring).
  */
 import IconCircle from "@/components/ui/IconCircle";
-import { PHOTO_BADGE, PHOTO_CHIP, PHOTO_REMOVE_WIDE } from "@/components/ui/overlay-icon-button";
+import { PHOTO_BADGE, PHOTO_BUSY, PHOTO_CHIP, PHOTO_REMOVE_WIDE } from "@/components/ui/overlay-icon-button";
 import { useId, useState } from "react";
 import { Camera, ImageSquare, Trash } from "@phosphor-icons/react";
 import ButtonSpinner from "@/components/ui/ButtonSpinner";
@@ -121,7 +121,7 @@ export default function PhotoField({ url, alt, onPick, onRemove, busy = false, d
           className={`absolute inset-0 h-full w-full ${round ? "rounded-full" : "rounded-lg"} ${contain ? "object-contain" : "object-cover"}`} />
       )}
       {!url && <EmptyFace busy={busy} cover={shape === "cover"} />}
-      {url && busy && <span className={`absolute inset-0 grid place-items-center bg-background/80 ${round ? "rounded-full" : "rounded-lg"}`}><ButtonSpinner size={28} /></span>}
+      {url && busy && <span className={`${PHOTO_BUSY} ${round ? "rounded-full" : "rounded-lg"}`}><ButtonSpinner size={28} /></span>}
       {beside && (
         <span aria-hidden="true" className={`h-8 w-8 ${PHOTO_BADGE}`}>
           <Camera size={16} weight="bold" />

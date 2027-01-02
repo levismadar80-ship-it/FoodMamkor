@@ -14,6 +14,7 @@
  *           rows come from the dashboard).
  * History:  MEH-2359 (creation; Sapir 30/12/2026).
  */
+import { surfaceLook } from "@/components/ui/surface-look";
 import { useTranslations } from "next-intl";
 import {
   Bread, CheckCircle, HourglassSimple, Package, Quotes, Seal, Storefront, Table, Tag, TextAa, Ticket, VideoCamera, Warning,
@@ -68,7 +69,7 @@ function StartCard({ items }) {
   const t = useApprovalWords();
   const [first] = items;
   return (
-    <section data-testid="admin-home-pending" className={`bg-surface border rounded-lg p-5 ${first ? "border-warning-300" : "border-border"}`}>
+    <section data-testid="admin-home-pending" className={`p-5 ${surfaceLook("white", "card", first ? "warning" : "plain")}`}>
       {first ? (
         <>
           <Heading level={2} size={3} className="flex items-center gap-2">

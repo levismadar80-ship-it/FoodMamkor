@@ -1,6 +1,8 @@
 // @ts-check
 "use client";
 
+import { roundLook } from "@/components/ui/button-look";
+import { FLOATING_PANEL, FLOATING_PANEL_MD } from "@/components/ui/floating-panel";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 // MEH-1975: the LOCALE-AWARE Link and router, not plain next/link + next/navigation.
 // routing.js sets localePrefix "as-needed" with defaultLocale "he", so Hebrew
@@ -131,13 +133,13 @@ function useSearchAnswer(value, asTyped) {
 const PANEL = "absolute z-hero-suggestions top-full mt-2 inset-x-0 text-start";
 const LOOK_SCREEN = {
   field: "md:relative",
-  panel: `${PANEL} bg-background min-h-dvh pb-[45dvh] md:min-h-0 md:pb-0 md:bg-surface md:border md:border-border md:rounded-md md:shadow-xl`,
+  panel: `${PANEL} bg-background min-h-dvh pb-[45dvh] md:min-h-0 md:pb-0 ${FLOATING_PANEL_MD}`,
   scroll: "",
   guide: "max-md:hidden",
 };
 const LOOK_CARD = {
   field: "relative",
-  panel: `${surfaceLook("white", "row")} ${PANEL} shadow-xl`,
+  panel: `${FLOATING_PANEL} ${PANEL}`,
   scroll: "max-h-[70vh] overflow-auto",
   guide: "",
 };
@@ -523,16 +525,8 @@ export default function HeroSearch({
       {/* Magnifying glass on the end-side (left in RTL) */}
       <IconButton
         onClick={() => submitRaw()}
-        // MEH-991 (HOME-05): filled green submit per S14 (was icon-only).
-        // MEH-1684: rounded-md → rounded-full. The Airbnb-editorial pill wants a
-        // circle riding inside it, and with the "גלו בתי עסק" button gone from
-        // the chips row this is the hero zone's ONE filled-primary control.
-        // DO NOT add `.focus-ring` here — it sets `outline: none` and swaps in a
-        // 40%-opacity PRIMARY ring, which lands on the pill's white fill at
-        // ~1.6:1 and fails WCAG 1.4.11's 3:1 for focus indicators. On the cream
-        // chips the same ring is fine; on this control the browser default
-        // outline is the stronger indicator, so it is deliberately left alone.
-        className="shrink-0 text-primary md:bg-action-primary md:hover:bg-action-primary-hover md:text-white rounded-full transition p-1 min-h-touch min-w-touch flex items-center justify-center"
+        // The one filled control of the search (MEH-991), at every width.
+        className={roundLook("primary")}
         label={t("submit_aria")}
         data-testid="hero-search-submit"
       >

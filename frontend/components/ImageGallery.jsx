@@ -1,6 +1,8 @@
 // @ts-check
 "use client";
 
+import { PHOTO_CHIP } from "@/components/ui/overlay-icon-button";
+import { surfaceLook } from "@/components/ui/surface-look";
 import SeedMark from "@/components/brand/SeedMark";
 import { useState, useRef, useCallback, useEffect, useLayoutEffect, ViewTransition } from "react";
 import { useTranslations } from "next-intl";
@@ -50,7 +52,7 @@ function SmallPhoto({ src, label, on, more, onClick }) {
       onClick={onClick}
       aria-label={label}
       aria-current={on ? "true" : undefined}
-      className={`relative h-[min(2.75rem,15vw)] w-[min(2.75rem,15vw)] overflow-hidden rounded-md border-2 bg-background-alt shadow-sm focus-ring ${on ? "border-primary" : "border-surface"}`}
+      className={`relative h-[min(2.75rem,15vw)] w-[min(2.75rem,15vw)] overflow-hidden focus-ring ${surfaceLook("sand", "row", on ? "strong" : "none")} ${on ? "ring-1 ring-primary" : ""}`}
       data-testid="gallery-thumb"
     >
       <ImageWithFallback src={src} alt="" fill className="object-cover" sizes="44px" />
@@ -385,7 +387,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
         type="button"
         data-replay-tap=""
         onClick={(e) => openLightbox(0, e.currentTarget)}
-        className="absolute bottom-7 end-[max(1rem,calc(50%-35rem))] z-20 hidden min-h-touch items-center gap-1.5 rounded-full bg-surface-card px-4 text-sm font-label-md text-text shadow-sm focus-ring md:inline-flex"
+        className={`absolute bottom-7 end-[max(1rem,calc(50%-35rem))] z-20 hidden min-h-touch items-center gap-1.5 !px-4 text-sm font-label-md text-text focus-ring md:inline-flex ${PHOTO_CHIP}`}
         data-testid="gallery-all-pill"
       >
         <Images size={16} weight="bold" aria-hidden="true" />

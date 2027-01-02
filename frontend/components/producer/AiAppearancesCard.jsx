@@ -16,13 +16,13 @@
  * History:  MEH-4610 (creation).
  */
 
+import ProgressBar from "@/components/ui/ProgressBar";
 import { z } from "zod";
 import { useLocale, useTranslations } from "next-intl";
 import { Sparkle } from "@phosphor-icons/react";
 import { numberFormat } from "@/lib/intl-cache";
 import InsightCardFrame from "./InsightCardFrame";
 import Box from "@/components/ui/Box";
-import { surfaceLook } from "@/components/ui/surface-look";
 
 // The backend's family for everything it could not name.
 const OTHER = "Other";
@@ -94,12 +94,7 @@ export default function AiAppearancesCard({ appearances, period }) {
               <span dir="auto">{a.name === OTHER ? t("other") : a.name}</span>
               <span className="tabular-nums font-semibold">{fmt.format(a.shown)}</span>
             </div>
-            <div className={`${surfaceLook("sand", "round", "none")} mt-1 h-1.5`} aria-hidden="true">
-              <div
-                className={`${surfaceLook("solid", "round")} h-1.5`}
-                style={{ width: `${Math.max(4, Math.round((a.shown / max) * 100))}%` }}
-              />
-            </div>
+            <ProgressBar className="mt-1" share={Math.max(0.04, a.shown / max)} />
             {a.opened > 0 && (
               <p className="mt-1 text-xs text-fg-muted">{t("opened_count", { count: a.opened })}</p>
             )}

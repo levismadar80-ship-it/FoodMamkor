@@ -9,6 +9,7 @@
  * Related:  components/dashboard/RescueScheduleForm.jsx (the host)
  * History:  MEH-4480 (creation; Sapir picked the mockup 23/12).
  */
+import { LABEL, surfaceLook } from "@/components/ui/surface-look";
 import { AddButton } from "@/components/ui/ActionButton";
 import { useTranslations } from "next-intl";
 import { RESCUE_CARD } from "@/components/dashboard/RescueTodayCard";
@@ -93,7 +94,7 @@ function PlaceTags({ rows, filled = false }) {
   return (
     <ul className="flex flex-wrap gap-2">
       {rows.map((row) => (
-        <li key={pointId(row)} className={`rounded-full px-2.5 py-0.5 text-sm text-text ${filled ? "bg-green-50" : "border border-border"}`}>{placeOf(row)}</li>
+        <li key={pointId(row)} className={`text-text ${LABEL.md} ${filled ? surfaceLook("green", "round", "none") : surfaceLook("line", "round")}`}>{placeOf(row)}</li>
       ))}
     </ul>
   );

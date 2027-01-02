@@ -5,6 +5,8 @@
 // @ts-check
 "use client";
 
+import { PHONE_SHEET_TOP } from "@/components/ui/phone-sheet";
+import { FLOATING_PANEL_MD } from "@/components/ui/floating-panel";
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -23,7 +25,7 @@ import { useCityLabel } from "@/lib/place-names-context";
 import { useRouter } from "@/i18n/navigation";
 
 // `close`: level with the field. A page's own search has one line of label above it.
-const SHELL_BUSINESS = { panel: "max-h-dvh rounded-b-xl pb-3 shadow-xl", row: "", field: "relative", role: undefined, close: "mt-[1.625rem]" };
+const SHELL_BUSINESS = { panel: `max-h-dvh pb-3 ${PHONE_SHEET_TOP}`, row: "", field: "relative", role: undefined, close: "mt-[1.625rem]" };
 const SHELL_SITE = { panel: "h-dvh", row: "relative md:static", field: "md:relative", role: "search", close: "mt-1.5" };
 
 /** Has the visitor narrowed the home page? @param {any} homeScope */
@@ -133,7 +135,7 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
         aria-modal="true"
         aria-label={businessMode ? scopeSearchLabel ?? t("chat.business.find_label") : t("home.hero.search_area_label")}
         data-testid="header-search-sheet"
-        className={`overflow-y-auto overscroll-contain w-full bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] md:h-auto md:overflow-visible md:max-w-xl md:mx-auto md:mt-20 md:rounded-xl md:bg-surface md:p-4 md:shadow-xl ${shell.panel}`}
+        className={`overflow-y-auto overscroll-contain w-full bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] md:h-auto md:overflow-visible md:max-w-xl md:mx-auto md:mt-20 md:p-4 ${FLOATING_PANEL_MD} ${shell.panel}`}
       >
         {/* MEH-1812: /en visitors learn before typing that listings are Hebrew.
             Above the field: the suggestions open with it and cover what is below.

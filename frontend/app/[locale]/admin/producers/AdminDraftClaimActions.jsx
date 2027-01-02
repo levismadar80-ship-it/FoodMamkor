@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import StatePill from "@/components/ui/StatePill";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
@@ -39,15 +40,9 @@ export function DraftOwnerBadge({ producer }) {
   }
   const claimed = producer.has_owner;
   return (
-    <span
-      data-testid="draft-owner-badge"
-      data-owner={claimed ? "claimed" : "waiting"}
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-compact font-medium ${
-        claimed ? "bg-green-100 text-green-700" : "bg-gold-on-dark/30 text-gold-deep"
-      }`}
-    >
-      {claimed ? t("owner_claimed") : t("owner_waiting")}
-    </span>
+    <StatePill tone={claimed ? "success" : "info"} testId="draft-owner-badge" data-owner={claimed ? "claimed" : "waiting"}>
+          {claimed ? t("owner_claimed") : t("owner_waiting")}
+        </StatePill>
   );
 }
 

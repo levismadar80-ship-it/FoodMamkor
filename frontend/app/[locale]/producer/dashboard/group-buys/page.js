@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { surfaceLook } from "@/components/ui/surface-look";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import DashboardPage from "@/components/ui/DashboardPage";
 import Card from "@/components/ui/Card";
@@ -739,7 +740,7 @@ export default function ProducerGroupBuysPage() {
         data-group-buy-card={gb.id}
         data-owner-row={gb.id}
         tabIndex={-1}
-        className={ended && linked !== gb.id ? ENDED_ROW : `bg-surface rounded-lg border p-5 focus:outline-none scroll-mt-40 ${linked === gb.id ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
+        className={ended && linked !== gb.id ? ENDED_ROW : `p-5 focus:outline-none scroll-mt-40 ${linked === gb.id ? `ring-2 ring-primary/30 ${surfaceLook("white", "card", "strong")}` : surfaceLook("white", "card")}`}
       >
         <div className={`flex flex-wrap items-start justify-between gap-x-3 gap-y-1 ${ended ? "mb-1" : "mb-3"}`}>
           <div className="flex-1 min-w-24">

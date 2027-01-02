@@ -8,6 +8,7 @@
  *           Nothing is downloaded before the tap.
  * Related:  components/join/JoinFeatures.jsx (the muted clips that play by themselves).
  */
+import { PHOTO_PLAY } from "@/components/ui/overlay-icon-button";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Play } from "@phosphor-icons/react";
@@ -44,7 +45,7 @@ export default function ClickToPlayVideo({ src, poster, width, height, ariaLabel
           label={t("play")}
           onClick={start}
           data-testid="join-video-play"
-          className="absolute inset-0 m-auto inline-flex h-16 w-16 items-center justify-center rounded-full bg-background/90 text-primary shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className={`absolute inset-0 m-auto h-16 w-16 ${PHOTO_PLAY}`}
         >
           <Play size={32} weight="fill" aria-hidden="true" />
         </IconButton>

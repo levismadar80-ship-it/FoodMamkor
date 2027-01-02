@@ -56,7 +56,7 @@ function classesIn(node) {
       else if (n[key]?.type) walk(n[key]);
     }
   })(node);
-  return text.split(/\s+/).filter((c) => !/^(hover|focus|active|group|peer|disabled|aria|data|print|motion)[-\w[\]=/]*:/.test(c)).map((c) => c.replace(/^(?:[\w-]+:|\[[^\]]+\]:)+/, ""));
+  return text.split(/\s+/).filter((c) => !/(^|:)(hover|focus|active|group|peer|disabled|aria|data|print|motion)[-\w[\]=/]*:/.test(c)).map((c) => c.replace(/^(?:[\w-]+:|\[[^\]]+\]:)+/, ""));
 }
 
 const PRESSED = /^(Pressable|button|a|\w*Link|summary|FloatingShape)$/;

@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { WIDE_PANEL, surfaceLook } from "@/components/ui/surface-look";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
@@ -60,7 +61,6 @@ import { showToast } from "@/lib/toast";
 import { shareOrCopyText } from "@/lib/share-link";
 import { useNow } from "@/lib/use-israel-today";
 import Notice, { NoticeLine } from "@/components/ui/Notice";
-import { surfaceLook } from "@/components/ui/surface-look";
 import PageTitle from "@/components/ui/PageTitle";
 import StatusPage from "@/components/StatusPage";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
@@ -1003,7 +1003,7 @@ function RegisterProducerPageBody({ routeKind }) {
   if (!formShown && !submitted) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-12">
-        <div className="md:bg-surface md:rounded-md md:p-8">
+        <div className={`md:p-8 ${WIDE_PANEL}`}>
           {showDraftBanner && importScreen === "choose" && (
             <DraftBanner onContinue={() => { restoreDraft(); closeOpener(); }} onDismiss={dismissDraft} />
           )}
@@ -1021,7 +1021,7 @@ function RegisterProducerPageBody({ routeKind }) {
   // MEH-4467: the answer after sending sits on the page too, like every other one.
   return (
     <div className="max-w-2xl mx-auto px-4 py-12">
-      <div className={step < STEP.CONFIRM ? "md:bg-surface md:rounded-md md:p-8" : ""}>
+      <div className={step < STEP.CONFIRM ? `md:p-8 ${WIDE_PANEL}` : ""}>
         {/* MEH-960: hero pitch is wizard chrome — hide on CONFIRM so it doesn't
             double up with the success-screen heading. Mirrors the
             step < STEP.CONFIRM guard on the banners + stepper. */}

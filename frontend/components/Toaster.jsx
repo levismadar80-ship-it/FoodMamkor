@@ -1,6 +1,8 @@
 // @ts-check
 "use client";
 
+import { FLOATS } from "@/components/ui/floating-panel";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { useEffect, useState } from "react";
 import { CheckCircle, Info, WarningCircle } from "@phosphor-icons/react";
 import { closeToast, getToasts, holdToast, releaseToast, subscribe } from "@/lib/toast";
@@ -120,13 +122,10 @@ export default function Toaster() {
           onFocus={() => holdToast(t.key)}
           onBlur={() => releaseToast(t.key)}
           className={[
-            "pointer-events-auto w-fit min-w-[min(16rem,100%)] max-w-full px-5 py-3 rounded-md shadow-lg text-sm font-medium flex flex-wrap items-center gap-3",
+            "pointer-events-auto w-fit min-w-[min(16rem,100%)] max-w-full px-5 py-3 text-sm font-medium flex flex-wrap items-center gap-3",
             "animate-[toast-in_200ms_ease-out]",
-            t.type === "error"
-              ? "bg-danger-600 text-white"
-              : t.type === "info"
-                ? "bg-primary-dark text-white"
-                : "bg-primary text-white",
+            surfaceLook(t.type === "error" ? "alert" : "solid", "row"),
+            FLOATS,
           ].join(" ")}
         >
           {icon && (

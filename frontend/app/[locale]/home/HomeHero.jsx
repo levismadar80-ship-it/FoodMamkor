@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { surfaceLook } from "@/components/ui/surface-look";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import DiscoverySearchBar from "@/components/DiscoverySearchBar";
 import { requestDiscoveryLocation, useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
@@ -311,7 +312,7 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
       <div className="mx-auto flex max-w-md items-center isolate">
         <Link prefetch={false} href="/" aria-label={t("nav.footer.brand_aria")} data-testid="home-hero-brand-mark"
           data-home-row-logo onClick={scrollHomeToTop}
-          className={`group focus-ring me-2 inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface ${FLOATING_PRESS}`}>
+          className={`group focus-ring me-2 inline-flex size-11 shrink-0 items-center justify-center overflow-hidden ${surfaceLook("white", "round", "none")} ${FLOATING_PRESS}`}>
           <span className={`inline-flex ${FLOATING_ICON}`}>
             <SeedMark size={32} className="theme-light-only" />
             <SeedMark size={32} variant="dark" className="theme-dark-only" />
@@ -340,7 +341,7 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
       data-top-bar="always"
       className="pointer-events-none sticky top-3 z-header -mt-6 mb-4 hidden w-full md:block">
       <div data-home-wide-search className="pointer-events-auto relative mx-auto">
-        <DiscoverySearchBar wide className="shadow-sm" {...bar}
+        <DiscoverySearchBar wide {...bar}
           locationTestId="home-bar-location"
           searchTestId="home-search-entry-desktop"
           searchLabel={t("home.search.sr_label")}

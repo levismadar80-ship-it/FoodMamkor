@@ -21,7 +21,7 @@ import { createPortal } from "react-dom";
 import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
 import useBackCloses from "@/lib/use-back-closes";
 import { acquireScrollLock } from "@/lib/scroll-lock";
-import { OVERLAY_CONTROL_CLS } from "./ui/overlay-icon-button";
+import { OVERLAY_CONTROL_CLS, PHOTO_TAG } from "./ui/overlay-icon-button";
 import { useTranslations } from "next-intl";
 import { ArrowSquareOut, Play, X } from "@phosphor-icons/react";
 import IconButton from "./ui/IconButton";
@@ -30,7 +30,7 @@ import Pressable from "./ui/Pressable";
 import { trackEvent } from "@/lib/analytics";
 
 const CHIP =
-  "tap-area inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-sm font-label-md text-white shadow-lg hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark";
+  `tap-area inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-label-md hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark ${PHOTO_TAG}`;
 
 const YT_ID = /^[A-Za-z0-9_-]{11}$/;
 

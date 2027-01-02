@@ -14,6 +14,7 @@
  * prefix (next/link dropped it under localePrefix: as-needed).
  */
 
+import { surfaceLook } from "@/components/ui/surface-look";
 import Avatar from "@/components/ui/Avatar";
 import DotFacts from "@/components/ui/DotFacts";
 import { useLocale, useTranslations } from "next-intl";
@@ -255,9 +256,9 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
         name={entry.ownerInitial}
         fallback=""
         size={20}
-        tone="none"
+        tone="photo"
         data-testid="event-row-owner-initial"
-        className="absolute bottom-1 end-1 bg-surface text-primary shadow-sm"
+        className="absolute bottom-1 end-1"
         letterClassName="text-2xs font-bold"
       />
     )
@@ -343,7 +344,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
           data-testid="event-row-image"
           data-kind={!picture ? "category" : ownPicture ? "event" : "owner"}
           // Decorative, so it gives its room to the words when the text is enlarged.
-          className={`[@container_event-row_(max-width:14rem)]:hidden relative overflow-hidden my-4 md:my-5 me-4 ${big ? "hidden md:grid md:w-[400px] md:h-[250px]" : "grid w-20 h-20 md:w-28 md:h-28"} rounded-md bg-cover bg-center place-items-center ${picture ? "bg-border" : tileTone}${compact ? " lg:hidden" : ""}`}
+          className={`[@container_event-row_(max-width:14rem)]:hidden relative overflow-hidden my-4 md:my-5 me-4 ${big ? "hidden md:grid md:w-[400px] md:h-[250px]" : "grid w-20 h-20 md:w-28 md:h-28"} bg-cover bg-center place-items-center ${picture ? surfaceLook("sand", "row", "none") : `rounded-md ${tileTone}`}${compact ? " lg:hidden" : ""}`}
           style={thumbBg}
         >
           {pictureFace}

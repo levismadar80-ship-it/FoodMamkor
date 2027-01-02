@@ -14,7 +14,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import Button from "@/components/ui/Button";
-import { surfaceLook } from "@/components/ui/surface-look";
+import { LABEL, surfaceLook } from "@/components/ui/surface-look";
 import { uiNames } from "@/components/ui/UiNames";
 import PageTitle from "@/components/ui/PageTitle";
 import { formatDate } from "@/lib/format-date";
@@ -74,7 +74,7 @@ function History({ item }) {
 
 /** The number a keyboard presses, on a screen that has one. @param {{ n: number }} props */
 const Key = ({ n }) => (
-  <kbd aria-hidden="true" className="hidden md:[@media(hover:hover)]:inline-block rounded-sm border border-current px-1.5 text-xs font-semibold opacity-75">{n}</kbd>
+  <kbd aria-hidden="true" className="hidden md:[@media(hover:hover)]:inline-block text-xs font-semibold opacity-75">{n}</kbd>
 );
 
 /** @param {{ item: ApprovalItem, draft: Draft, setDraft: (part: Draft) => void, last: boolean, first: boolean,
@@ -177,7 +177,7 @@ export default function ItemScreen({ item, draft, setDraft, last, first, decide,
       {/* As tall as the screen, so the buttons keep one place from item to item. */}
       <div ref={wrap} tabIndex={-1} className="flex min-h-[calc(100dvh-var(--chrome-top,82px)-5rem)] flex-col outline-none" data-testid="approval-item" data-kind={item.kind}>
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mb-2.5">
-          <span className={`rounded-full px-3 py-0.5 text-sm font-semibold ${item.urgent ? "bg-danger-100 text-danger-900" : "bg-green-50 text-primary-dark"}`}>
+          <span className={`${LABEL.md} ${item.urgent ? `text-danger-900 ${surfaceLook("danger", "round")}` : `text-primary-dark ${surfaceLook("green", "round", "none")}`}`}>
             {kind}
           </span>
           {item.waiting_since && <span className="text-sm text-fg-muted"><Waiting since={item.waiting_since} /></span>}

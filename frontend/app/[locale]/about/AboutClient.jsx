@@ -12,6 +12,7 @@
  *          Refs MEH-2827 (halved on a phone, Sapir 23/12/2026).
  */
 
+import { WIDE_PICTURE } from "@/components/ui/surface-look";
 import { Link } from "@/i18n/navigation";
 // MEH-1840: locale-aware Link. next/link is NOT — with localePrefix "as-needed"
 // (i18n/routing.js) a plain <Link href="/about/process"> renders that href
@@ -196,7 +197,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
           <figure data-testid="about-lede-figure" className="m-0 -mx-4 md:mx-0">
             <div
               data-testid="about-lede-image-box"
-              className="relative w-full h-[200px] md:h-auto md:aspect-[3/2] md:max-h-[460px] overflow-hidden rounded-none md:rounded-xl bg-background-alt"
+              className={`relative w-full h-[200px] md:h-auto md:aspect-[3/2] md:max-h-[460px] ${WIDE_PICTURE}`}
             >
               {imgFailed ? null : (
                 <Image
@@ -278,14 +279,17 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
               icons are aria-hidden: the copy carries the meaning, and the
               <table>/<th>/<td> semantics are unchanged. */}
           {/* Large text: a long word breaks inside its column; «At the supermarket» at 200% widened the whole phone page by 29px (MEH-4821). */}
-          <table className="w-full table-fixed border-separate border-spacing-0 hyphens-auto [overflow-wrap:anywhere]">
+          <div className="relative">
+          {/* One card behind the whole column: its cells draw no sides or corners. */}
+          <Box aria-hidden="true" tone="white" corner="card" className="absolute inset-y-0 start-0 w-[58%]" />
+          <table className="relative w-full table-fixed border-separate border-spacing-0 hyphens-auto [overflow-wrap:anywhere]">
             <colgroup>
               <col style={{ width: "58%" }} />
               <col style={{ width: "42%" }} />
             </colgroup>
             <thead>
               <tr>
-                <th scope="col" className="pb-2.5 pt-3 ps-3 text-start align-bottom font-body-md text-sm md:text-sm font-semibold text-primary-dark bg-surface-card border-x border-t border-border border-b border-b-accent/35 rounded-t-xl">
+                <th scope="col" className="pb-2.5 pt-3 ps-3 text-start align-bottom font-body-md text-sm md:text-sm font-semibold text-primary-dark border-b border-b-accent/35">
                   <span className="inline-flex items-center gap-1.5">
                     <Image src="/logo.svg" alt="" aria-hidden="true" width={18} height={18} unoptimized />
                     {tCompare("col_brand")}
@@ -301,11 +305,11 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
               </tr>
             </thead>
             <tbody>
-              {COMPARE_STOPS.map((row, i) => (
+              {COMPARE_STOPS.map((row) => (
                 <tr key={row}>
                   <th
                     scope="row"
-                    className={`py-3 md:py-5 ps-3 pe-4 md:pe-8 text-start align-top font-headline-md font-bold text-primary-dark text-lg md:text-xl leading-snug bg-surface-card border-x border-b border-border ${i === COMPARE_STOPS.length - 1 ? "rounded-b-xl" : ""}`}
+                    className="py-3 md:py-5 ps-3 pe-4 md:pe-8 text-start align-top font-headline-md font-bold text-primary-dark text-lg md:text-xl leading-snug border-b border-border"
                   >
                     <span className="flex gap-2">
                       <Check size={18} weight="bold" aria-hidden="true" className="mt-1 shrink-0 text-primary" />
@@ -322,6 +326,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       </FadeInSection>
 

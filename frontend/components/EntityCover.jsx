@@ -12,6 +12,7 @@
  *           MEH-2559 (save heart corner) · MEH-2992 (one shared component —
  *           the two pages carried byte-identical copies).
  */
+import { WIDE_PICTURE } from "@/components/ui/surface-look";
 import { cssUrl } from "@/lib/css-url";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import useImageLoads from "@/lib/use-image-loads";
@@ -64,7 +65,7 @@ export default function EntityCover({ imageUrl, alt, actions, testIdPrefix, chil
       <div
         data-testid={`${testIdPrefix}-cover`}
         data-entity-photo=""
-        className="h-[210px] md:h-[300px] lg:h-[min(380px,40svh)] bg-cover bg-center lg:rounded-xl bg-border"
+        className={`h-[210px] md:h-[300px] lg:h-[min(380px,40svh)] bg-cover bg-center ${WIDE_PICTURE}`}
         style={{ backgroundImage: cssUrl(cover) }}
         role="img"
         aria-label={alt}

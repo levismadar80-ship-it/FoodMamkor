@@ -10,6 +10,7 @@
  *           components/ui/StatePill.jsx (the badge above it, same colours).
  * History:  Refs MEH-4467 (creation, from the recipes page's two copies).
  */
+import { surfaceLook } from "@/components/ui/surface-look";
 import { useTranslations } from "next-intl";
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 
@@ -18,7 +19,7 @@ export default function TeamNote({ kind, text, className = "" }) {
   const t = useTranslations("recipes.dashboard");
   const rejected = kind === "rejected";
   return (
-    <p data-testid="team-note" className={`whitespace-pre-wrap rounded-sm border p-3 text-sm [overflow-wrap:anywhere] ${STATUS_CLASSES[rejected ? "error" : "warning"]} ${className}`}>
+    <p data-testid="team-note" className={`whitespace-pre-wrap p-3 text-sm [overflow-wrap:anywhere] ${rejected ? `text-danger-700 ${surfaceLook("danger", "row")}` : `text-warning-800 ${surfaceLook("warning", "row")}`} ${className}`}>
       <strong>{t(rejected ? "notes_rejected" : "notes_needs_revision")}</strong> <bdi>{text}</bdi>
     </p>
   );

@@ -112,7 +112,7 @@ export default function OwnerAssistant({ className = "" }) {
   return (
     <>
       {slot ? createPortal(
-        <FloatingShape
+        <FloatingShape framed
           as={Pressable}
           type="button"
           onClick={() => (open ? close() : openPanel())}
@@ -120,7 +120,7 @@ export default function OwnerAssistant({ className = "" }) {
           aria-label={word}
           title={word}
           data-testid={OPEN_ID}
-          className="group grid size-touch shrink-0 place-items-center border border-border bg-surface text-primary focus-ring max-md:border-0 max-md:text-fg-muted"
+          className="group grid size-touch shrink-0 place-items-center text-primary focus-ring max-md:text-fg-muted"
         >
           <Sparkle size={20} aria-hidden="true" className={`max-md:size-6 ${FLOATING_ICON}`} />
         </FloatingShape>,

@@ -201,7 +201,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
   const daysHintAt = zones.findIndex((z) => !hourDays[z.savedName || z.name]);
 
   return (
-    <section aria-labelledby="delivery-zones-title" className="mt-4 border-t border-border pt-4 md:rounded-sm md:border md:p-3" data-testid="delivery-zones">
+    <section aria-labelledby="delivery-zones-title" className="mt-4 border-t border-border pt-4" data-testid="delivery-zones">
       <FieldHelpLabel
         as={headingAs}
         labelId="delivery-zones-title"

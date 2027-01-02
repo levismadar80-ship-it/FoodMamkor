@@ -19,6 +19,8 @@
  *           from the camera button (MEH-4013, lib/owner-photos.js).
  */
 
+import { FLOATING_PANEL_MD } from "@/components/ui/floating-panel";
+import ChatBubble from "@/components/ui/ChatBubble";
 import { roundLook } from "@/components/ui/button-look";
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -257,7 +259,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
       data-testid="owner-assistant-panel"
       data-clarity-mask="true"
       style={keyboard?.panel}
-      className={`${PHONE_SHEET} print:hidden fixed z-chat inset-x-0 bottom-0 md:inset-x-auto md:end-6 md:bottom-6 md:w-[400px] max-h-[85vh] md:max-h-[min(640px,85vh)] flex flex-col md:bg-surface-floating md:border md:border-border md:shadow-lg md:rounded-md overflow-hidden`}
+      className={`${PHONE_SHEET} print:hidden fixed z-chat inset-x-0 bottom-0 md:inset-x-auto md:end-6 md:bottom-6 md:w-[400px] max-h-[85vh] md:max-h-[min(640px,85vh)] flex flex-col overflow-hidden ${FLOATING_PANEL_MD}`}
     >
       <SheetHandle drag={dragHandle} testId="owner-assistant-handle" className="pt-3 pb-3" />
       <div className="bg-primary text-white px-4 py-1.5 flex items-center justify-between gap-2">
@@ -362,13 +364,9 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
 function Bubble({ from, children }) {
   return (
     <div className={`flex ${from === "user" ? "justify-start" : "justify-end"}`}>
-      <div
-        className={`max-w-[88%] px-3 py-2 rounded-md text-sm leading-relaxed whitespace-pre-line ${
-          from === "user" ? "bg-primary text-white" : "bg-surface text-text border border-border"
-        }`}
-      >
+      <ChatBubble mine={from === "user"} className="text-sm whitespace-pre-line">
         {children}
-      </div>
+      </ChatBubble>
     </div>
   );
 }

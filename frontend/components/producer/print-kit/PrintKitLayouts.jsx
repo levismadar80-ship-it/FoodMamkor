@@ -21,6 +21,7 @@
  * under a code is plain text on purpose.
  */
 
+import { surfaceLook } from "@/components/ui/surface-look";
 import SeedMark from "@/components/brand/SeedMark";
 import { MARKET } from "@/lib/site-region"; // MEH-4443
 
@@ -58,7 +59,7 @@ function BrandLine({ className = "" }) {
 }
 
 /** MEH-4298: the code sits in a rounded brand-green frame. */
-const QR_FRAME = "print-kit-frame rounded-lg border-[2.5px] border-primary p-[2mm] bg-surface";
+const QR_FRAME = `print-kit-frame p-[2mm] ${surfaceLook("white", "card", "strong")}`;
 
 /** MEH-4298: a brand-green bar across the top edge of a card or poster. */
 function TopBar() {

@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { PILL, PILL_OFF, PILL_ON } from "@/components/ui/PillChoice";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { Bell } from "@phosphor-icons/react";
@@ -76,12 +77,7 @@ const TYPES = rescueBagsEnabled() ? [...BASE_TYPES, "notify_new_rescue"] : BASE_
 // «שמירה» / «שיתוף». Same anatomy as FavoriteButton's variants of those names.
 const FOCUS = "transition disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary";
 const VARIANT_CLASS = {
-  pill: (on) =>
-    `inline-flex items-center gap-1.5 min-h-touch px-4 rounded-full text-sm font-medium border ${FOCUS} ${
-      on
-        ? "bg-primary/10 text-primary-dark border-primary/30 hover:bg-primary/15"
-        : "bg-surface text-text border-border hover:bg-green-50"
-    }`,
+  pill: (on) => `gap-1.5 ${PILL} ${on ? PILL_ON : PILL_OFF}`,
   // MEH-4467: a row of the order page's business card, like the rows above it.
   row: (on) =>
     on ? `${LIST_ROW} text-primary` : LIST_ROW,

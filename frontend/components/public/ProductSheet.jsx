@@ -1,6 +1,9 @@
 // @ts-check
 "use client";
 
+import { SURFACE_GROUNDS } from "@/components/ui/surface-look";
+import { PHONE_SHEET, SCRIM, SheetHandle } from "@/components/ui/phone-sheet";
+import { OVERLAY_ICON_FACE, OVERLAY_ICON_SIZE, PHOTO_CHIP } from "@/components/ui/overlay-icon-button";
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -55,7 +58,6 @@ import { hebrewLang } from "@/lib/hebrew-lang";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Lightbox from "@/components/LazyLightbox"; // MEH-4467: the whole photo, on a tap
 import Pressable from "@/components/ui/Pressable";
-import { OVERLAY_ICON_FACE, OVERLAY_ICON_SIZE } from "@/components/ui/overlay-icon-button";
 import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
 
 /**
@@ -105,7 +107,6 @@ import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
 import useBackCloses from "@/lib/use-back-closes";
 import { isZoomTouch } from "@/lib/use-photo-swipe";
 import useDragToClose from "@/lib/use-drag-to-close";
-import { PHONE_SHEET, SheetHandle } from "@/components/ui/phone-sheet";
 import { currentOpener, returnFocus } from "@/lib/opener";
 import { languageOf } from "@/i18n/languages";
 
@@ -515,7 +516,7 @@ export default function ProductSheet({
 
   return (
     <div
-      className="fixed inset-0 z-product-sheet flex items-end justify-center bg-black/40 enter-scrim md:items-center"
+      className={`z-product-sheet flex items-end justify-center md:items-center ${SCRIM}`}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       role="presentation"
       data-testid="product-sheet-backdrop"
@@ -583,8 +584,8 @@ export default function ProductSheet({
               (qa-artifacts/MEH-1901/*-noimage-before.png): the placeholder took
               ~60% of the panel. It collapses to a short band instead. */}
           <div
-            className={`relative w-full overflow-hidden rounded-t-xl ${
-              bare ? "h-[4.25rem]" : `bg-background ${fullFrame ? "aspect-[4/3] max-h-[45svh]" : "h-28"}`
+            className={`relative w-full overflow-hidden ${
+              bare ? "h-[4.25rem]" : `${SURFACE_GROUNDS.cream} ${fullFrame ? "aspect-[4/3] max-h-[45svh]" : "h-28"}`
             }`}
             onTouchStart={canPage ? onTouchStart : undefined}
             onTouchEnd={canPage ? onTouchEnd : undefined}
@@ -686,7 +687,7 @@ export default function ProductSheet({
                     total,
                   })}
                   data-testid="product-sheet-counter"
-                  className={`absolute inset-x-0 ${bare ? "top-[1.4rem]" : "bottom-2"} z-10 mx-auto w-fit rounded-full bg-surface/90 px-2.5 py-1 text-xs font-medium tabular-nums text-text`}
+                  className={`absolute inset-x-0 ${bare ? "top-[1.4rem]" : "bottom-2"} z-10 mx-auto w-fit ${PHOTO_CHIP} text-xs font-medium tabular-nums text-text`}
                 >
                   {/* MEH-1933: "2 / 5" is an EN run, a neutral run, an EN run.
                       Under UBA rule N1 the neutral " / " inherits the

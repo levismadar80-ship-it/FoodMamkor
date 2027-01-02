@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { PILL, PILL_OFF, PILL_ON } from "@/components/ui/PillChoice";
 import ActionButton from "@/components/ui/ActionButton";
 import CountBadge from "@/components/ui/CountBadge";
 import { Link } from "@/i18n/navigation";
@@ -66,11 +67,7 @@ function QueueToggle({ active, onToggle, label, title, Icon, count, testId }) {
       aria-pressed={active}
       title={title}
       data-testid={testId}
-      className={`inline-flex min-h-touch items-center gap-1.5 rounded-full border px-4 text-sm whitespace-nowrap transition ${
-        active
-          ? "bg-warning-100 border-warning-400 text-warning-900"
-          : "bg-surface border-border text-text hover:border-warning-400"
-      }`}
+      className={`gap-1.5 whitespace-nowrap ${PILL} ${active ? PILL_ON : PILL_OFF}`}
     >
       {Icon && <Icon size={ICON_SIZE_SM} weight="fill" aria-hidden="true" />}
       {active ? t("producers.toolbar.show_all") : label}

@@ -16,6 +16,7 @@
  * History:  MEH-4467 (Sapir 27/12/2026: events and opportunities each get a tab
  *           of their own in the bottom bar, so the map moves up).
  */
+import { surfaceLook } from "@/components/ui/surface-look";
 import { MapTrifold } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -33,7 +34,7 @@ export default function HeaderMapLink({ className = "" }) {
   return (
     <Link prefetch={false} href={href} {...(current ? {} : intent(href))} aria-label={t("nav.map")} title={t("nav.map")}
       data-testid="header-map" aria-current={current ? "page" : undefined}
-      className={`grid size-touch shrink-0 place-items-center rounded-full border focus-ring md:hidden ${current ? "border-primary bg-primary text-white" : "border-border bg-surface text-primary"} ${className}`}>
+      className={`grid size-touch shrink-0 place-items-center focus-ring md:hidden ${current ? surfaceLook("solid", "round", "strong") : `text-primary ${surfaceLook("white", "round")}`} ${className}`}>
       <MapTrifold size={20} weight={current ? "fill" : "regular"} aria-hidden="true" />
     </Link>
   );

@@ -17,7 +17,8 @@
  */
 const GROUND = {
   line: "", white: "bg-surface", cream: "bg-background", sand: "bg-background-alt", green: "bg-green-50",
-  tint: "bg-primary/5", gold: "bg-accent/10", solid: "bg-primary text-white", warning: "bg-warning-50", danger: "bg-danger-50",
+  tint: "bg-primary/5", gold: "bg-accent/10", solid: "bg-primary text-white", warning: "bg-warning-50", danger: "bg-danger-50", alert: "bg-danger-600 text-white",
+  floating: "bg-surface-floating", ink: "bg-text text-white",
   lines: "bg-border", // shows through the 1px gaps of a grid, as the lines between its cells
 };
 const LINE = {
@@ -26,13 +27,14 @@ const LINE = {
 };
 const CORNER = { row: "rounded-md", card: "rounded-lg", field: "rounded-sm", round: "rounded-full", picture: "rounded-xl" };
 /** The line a ground comes with when none is named. @type {Partial<Record<keyof typeof GROUND, keyof typeof LINE>>} */
-const OWN_LINE = { tint: "green", gold: "gold", warning: "warning", danger: "danger", solid: "none" };
+const OWN_LINE = { tint: "green", gold: "gold", warning: "warning", danger: "danger", solid: "none", ink: "none", alert: "none" };
 
 /** @typedef {keyof typeof GROUND} SurfaceTone @typedef {keyof typeof LINE} SurfaceLine @typedef {keyof typeof CORNER} SurfaceCorner */
 
 /**
  * @param {SurfaceTone} [tone] line (a frame, no ground) · white · cream · sand · green · tint (stands out) ·
- *   gold (the team's word) · warning · danger · solid (the brand green) · lines
+ *   gold (the team's word) · warning · danger · solid (the brand green) · floating (over
+ *   the page or the map) · ink (a hint) · alert (something failed) · lines
  * @param {SurfaceCorner} [corner] row 12px · card 16px · field 8px · round · picture 20px
  * @param {SurfaceLine} [line] its own by default; `none` for the ground alone
  */
@@ -41,6 +43,9 @@ export const surfaceLook = (tone = "line", corner = "row", line = OWN_LINE[tone]
 
 /** A white panel on a wide screen only: on a phone a form is the page itself. */
 export const WIDE_PANEL = "md:rounded-lg md:border md:border-border md:bg-surface";
+
+/** A photo at the head of a page: edge to edge on a phone, with corners beside the page's margins. */
+export const WIDE_PICTURE = "overflow-hidden bg-background-alt md:rounded-xl";
 
 /** The three sizes of a small label. With `surfaceLook(tone, "round")`. */
 export const LABEL = {

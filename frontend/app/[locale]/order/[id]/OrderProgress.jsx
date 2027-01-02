@@ -19,6 +19,7 @@
  *           order page draws its steps (Sapir's OK).
  */
 
+import { surfaceLook } from "@/components/ui/surface-look";
 import { HandHeart, HouseLine, PaperPlaneTilt, ShoppingBagOpen, ThumbsUp } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
@@ -28,9 +29,9 @@ import { statusWord } from "@/lib/parcel"; // MEH-4467
 /** The circle of a step, by its state: done and current are filled, and the
  *  current one also gets a ring, so it reads as «here» without a check mark. */
 const DOT_CLASS = {
-  done: "border-primary bg-primary text-white",
-  current: "border-primary bg-primary text-white ring-4 ring-primary/20",
-  todo: "border-border bg-surface text-fg-muted",
+  done: surfaceLook("solid", "round", "strong"),
+  current: `ring-4 ring-primary/20 ${surfaceLook("solid", "round", "strong")}`,
+  todo: `text-fg-muted ${surfaceLook("white", "round")}`,
 };
 
 const ICONS = { PaperPlaneTilt, ThumbsUp, ShoppingBagOpen, HouseLine, HandHeart };
@@ -111,7 +112,7 @@ export default function OrderProgress({ status, fulfilment, seen = false, dotRef
             <span
               ref={current ? dotRef : undefined}
               aria-hidden="true"
-              className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 motion-safe:transition-colors motion-safe:duration-fast ${
+              className={`relative z-10 flex h-8 w-8 items-center justify-center motion-safe:transition-colors motion-safe:duration-fast ${
                 DOT_CLASS[state]
               }`}
               data-testid={`order-progress-icon-${key}`}

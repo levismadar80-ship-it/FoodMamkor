@@ -1,4 +1,5 @@
 // @ts-check
+import { FLOATS } from "@/components/ui/floating-panel";
 import { useTranslations } from "next-intl";
 
 import { getPrimaryContactLabel, getPrimaryMethod, isPrimaryExternal } from "@/lib/contact-method";
@@ -36,7 +37,6 @@ import { scrollToProducts, takesSiteOrdersFirst } from "@/components/public/Orde
  */
 // MEH-3027: the BottomNav pill's lift shadow (BottomNav.jsx nav className),
 // darker alpha because this pill is solid, not glass. rgba — no shadow token.
-const PILL_SHADOW = "shadow-lg";
 
 const fromMd = (shown) => (shown ? "" : "md:hidden");
 
@@ -138,7 +138,7 @@ export default function StickyContactBar({
         <Button
           variant="primary"
           size="lg"
-          className={`pointer-events-auto w-full ${isBarVisible ? PILL_SHADOW : ""}`}
+          className={`pointer-events-auto w-full ${isBarVisible ? FLOATS : ""}`}
           onClick={scrollToProducts}
           data-testid="sticky-site-order-cta"
         >
@@ -181,7 +181,7 @@ export default function StickyContactBar({
           // MEH-76 chunk 1: the vacation pale-green CTA fork was an ADR-019
           // violation (state-color fill + raw hex). The CTA keeps its normal
           // colour — the pill in the card above says «בחופשה».
-          className={`${variant.className} pointer-events-auto w-full text-center ${isBarVisible ? PILL_SHADOW : ""}`}
+          className={`${variant.className} pointer-events-auto w-full text-center ${isBarVisible ? FLOATS : ""}`}
         >
           <CtaIcon size={20} />
           {isVacation ? t("producer.detail.sticky_bar.vacation_msg") : getPrimaryContactLabel(producer, t)}

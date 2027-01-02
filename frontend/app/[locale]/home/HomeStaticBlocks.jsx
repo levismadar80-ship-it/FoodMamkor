@@ -12,7 +12,7 @@ import ClosingCtaBand from "@/components/ClosingCtaBand";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import BusinessLink from "@/components/BusinessLink";
 import ExternalLink from "@/components/ui/ExternalLink";
-import { surfaceLook } from "@/components/ui/surface-look";
+import { WIDE_PICTURE, surfaceLook } from "@/components/ui/surface-look";
 import { buttonLook } from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ProducerStrip from "@/components/ProducerStrip";
@@ -217,7 +217,7 @@ export function HomeFeaturedProducer({ featured }) {
       {/* The same edges as the grid above and the map below. */}
       <div className="max-w-7xl mx-auto md:px-4">
         <SectionHeading className="mb-4 md:mb-7 px-4 md:px-0">{t("eyebrow")}</SectionHeading>
-        <FadeInSection data-testid="home-featured-block" className="grid grid-cols-1 md:grid-cols-12 overflow-hidden bg-background-alt text-text md:min-h-[520px] md:rounded-xl">
+        <FadeInSection data-testid="home-featured-block" className={`grid grid-cols-1 md:grid-cols-12 text-text md:min-h-[520px] ${WIDE_PICTURE}`}>
           {/* From md the photo fills the panel's height, however long the text. */}
           <div className="relative aspect-[4/3] md:aspect-auto md:col-span-6 lg:col-span-7">
             {photo && !photoFailed ? (

@@ -57,7 +57,7 @@ export function PresenceSignup({ score, band, gaps }) {
         <JoinLink
           href="/register/producer"
           placement="presence-check"
-          className={`${buttonLook("secondary", "lg")} w-full bg-surface-card hover:!bg-background active:!bg-background-alt sm:w-auto`}
+          className={`${buttonLook("secondary", "lg")} w-full sm:w-auto`}
           onClick={() => trackEvent("presence_check_cta", { score, band })}
           data-testid="presence-cta"
         >

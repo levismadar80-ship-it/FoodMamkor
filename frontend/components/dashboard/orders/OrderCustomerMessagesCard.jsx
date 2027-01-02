@@ -16,12 +16,12 @@
  *           MEH-4034 timeline, 04/12/2026 (9 flat rows → steps, Sapir)
  */
 
+import { LABEL, surfaceLook } from "@/components/ui/surface-look";
 import { useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { EnvelopeSimple, WhatsappLogo } from "@phosphor-icons/react";
 
 import ListLoadError from "@/components/ui/ListLoadError";
-import { LABEL, surfaceLook } from "@/components/ui/surface-look";
 import Box from "@/components/ui/Box";
 import Card from "@/components/ui/Card";
 import ShowMore from "@/components/ui/ShowMore";
@@ -31,7 +31,7 @@ import SHARED from "@/lib/server-constants.json";
 import { SkeletonRows } from "@/components/Skeleton";
 import { uiNames } from "@/components/ui/UiNames";
 
-const STEP_DOT = "absolute start-0 top-3 grid h-5 w-5 place-items-center rounded-full border-2 border-primary bg-surface text-2xs font-bold text-primary";
+const STEP_DOT = `absolute start-0 top-3 grid h-5 w-5 place-items-center text-2xs font-bold text-primary ${surfaceLook("white", "round", "strong")}`;
 
 /**
  * A channel as a small chip with its icon.

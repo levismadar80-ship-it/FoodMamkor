@@ -576,7 +576,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
           framed in primary, the regular price beside it, struck through. */}
       {/* On a phone the card at the top of the page says both prices already. */}
       <div className="hidden lg:grid grid-cols-2 gap-2">
-        <div className="rounded-lg border-2 border-primary bg-background px-3 py-2.5" data-testid="group-buy-price-group">
+        <div className={`px-3 py-2.5 ${surfaceLook("cream", "card", "strong")}`} data-testid="group-buy-price-group">
           <p className="text-xs font-semibold text-primary">{tForm("price_group_label")}</p>
           <p className="mt-0.5 flex flex-wrap items-baseline gap-1">
             <span className="font-headline-md text-4xl font-bold text-text leading-none">

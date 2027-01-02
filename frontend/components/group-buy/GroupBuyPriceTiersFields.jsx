@@ -10,6 +10,7 @@
  * Related: backend/app/schemas/group_buys_requests.py GroupBuyCreate
  *          (_price_tiers_in_order: the rules the server checks).
  */
+import { roundLook } from "@/components/ui/button-look";
 import { AddButton } from "@/components/ui/ActionButton";
 import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { useTranslations } from "next-intl";
@@ -101,7 +102,7 @@ export default function GroupBuyPriceTiersFields({ rows, onChange, open, onOpen 
           <IconButton
             label={t("tier_remove")}
             onClick={() => onChange(rows.filter((_, j) => j !== i))}
-            className="w-11 h-11 shrink-0 flex items-center justify-center rounded-md border border-border text-fg-muted hover:bg-background"
+            className={roundLook("outlined")}
             data-testid="gb-tier-remove"
           >
             <X size={16} aria-hidden="true" />

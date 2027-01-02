@@ -20,6 +20,7 @@
  * History:  Refs MEH-2827 (creation, 23/12/2026: one goal at a time instead
  *           of nine sections; 5,410px → about 1,500px on a phone).
  */
+import { STEP_COUNTED } from "@/components/ui/StepNumber";
 import { useLayoutEffect, useState } from "react";
 import PillTabs, { pillPanelId, pillTabId } from "@/components/ui/PillTabs";
 import { surfaceLook } from "@/components/ui/surface-look";
@@ -35,8 +36,7 @@ const OTHER = "other";
 const CARD = `${surfaceLook("white", "card")} relative p-5 md:p-7`;
 // The number is a CSS counter: a hidden step is not counted, so what shows is
 // always 1, 2, 3.
-const STEP =
-  "relative ps-10 [counter-increment:step] before:content-[counter(step)] before:absolute before:start-0 before:top-0 before:grid before:place-items-center before:w-7 before:h-7 before:rounded-full before:bg-background-alt before:text-sm before:font-semibold group-data-[plain]/steps:ps-0 group-data-[plain]/steps:before:hidden";
+const STEP = `${STEP_COUNTED} group-data-[plain]/steps:ps-0 group-data-[plain]/steps:before:hidden`;
 
 /** A name shown only without JavaScript, above a part a pick would open.
  * @param {{ children: import("react").ReactNode }} props */

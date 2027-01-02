@@ -1,6 +1,9 @@
 // @ts-check
 "use client";
 
+import { SURFACE_GROUNDS, surfaceLook } from "@/components/ui/surface-look";
+import { PHOTO_PLAY } from "@/components/ui/overlay-icon-button";
+import Dot from "@/components/ui/Dot";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import NextImage from "next/image";
 import { useTranslations } from "next-intl";
@@ -26,7 +29,6 @@ import { Link } from "@/i18n/navigation";
 import FeatureTip from "./FeatureTip";
 import MoreDetails from "./MoreDetails";
 import PageTitle from "@/components/ui/PageTitle";
-import { surfaceLook } from "@/components/ui/surface-look";
 import Box from "@/components/ui/Box";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { useMediaQuery } from "@/lib/use-client-store";
@@ -177,7 +179,7 @@ function GroupClip({ group, alt, labels, paused, setPaused }) {
           event.stopPropagation();
           setPaused((v) => !v);
         }}
-        className="absolute bottom-2 end-2 inline-flex h-11 w-11 items-center justify-center rounded-full bg-background/90 text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className={`absolute bottom-2 end-2 size-touch ${PHOTO_PLAY}`}
       >
         {paused ? <Play size={20} aria-hidden="true" /> : <Pause size={20} aria-hidden="true" />}
       </Pressable>
@@ -236,12 +238,12 @@ function GroupCard({ group, selected, active, index, onSelect, copy, media }) {
           onSelect(group, index);
         }}
         className={`flex w-full items-center gap-3 px-3 py-3 text-start transition-colors duration-fast ease-quart motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
-          active ? "bg-state-selected text-background" : "bg-surface-card text-text"
+          active ? SURFACE_GROUNDS.solid : `text-text ${SURFACE_GROUNDS.white}`
         }`}
       >
         <span
-          className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors duration-fast ease-quart motion-reduce:transition-none ${
-            active ? "bg-background/[0.12] text-gold-on-dark" : "bg-green-50 text-primary"
+          className={`inline-flex h-9 w-9 shrink-0 items-center justify-center transition-colors duration-fast ease-quart motion-reduce:transition-none ${
+            active ? "rounded-full text-gold-on-dark" : `text-primary ${surfaceLook("green", "round", "none")}`
           }`}
         >
           <Icon size={20} aria-hidden="true" />
@@ -538,11 +540,12 @@ export default function JoinFeatures({ headingAs = "h2", after = null } = {}) {
             </div>
             <div aria-hidden="true" className="mt-3 flex justify-center gap-1.5 min-[700px]:hidden">
               {BUSINESS_FEATURE_GROUPS.map((group) => (
-                <span
+                <Dot
                   key={group}
                   data-testid="join-shelf-dot"
                   data-active={group === (preview ?? selected) ? "true" : "false"}
-                  className={`h-1.5 w-1.5 rounded-full ${group === (preview ?? selected) ? "bg-primary" : "bg-primary/25"}`}
+                  size="sm"
+                  className={group === (preview ?? selected) ? "" : "opacity-25"}
                 />
               ))}
             </div>

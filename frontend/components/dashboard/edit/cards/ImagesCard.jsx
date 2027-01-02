@@ -16,6 +16,7 @@
  *           MEH-4826 — what to photograph, by business type (PhotoIdeas.jsx).
  */
 
+import { surfaceLook } from "@/components/ui/surface-look";
 import { PHOTO_FRAME, PHOTO_REMOVE } from "@/components/ui/overlay-icon-button";
 import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
@@ -470,13 +471,9 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
           if (!e.currentTarget.contains(e.relatedTarget)) setDragOver(false);
         }}
         onDrop={atCap ? (e) => e.preventDefault() : handleDrop}
-        className={`inline-flex items-center text-sm border border-dashed rounded-md px-4 py-3 transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary ${
-          atCap
-            ? "border-border text-fg-muted cursor-not-allowed"
-            : dragOver
-              ? "border-primary bg-green-50 cursor-pointer"
-              : "border-border hover:bg-green-50 cursor-pointer"
-        }`}
+        className={`inline-flex items-center text-sm border-dashed px-4 py-3 transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary ${
+          dragOver && !atCap ? surfaceLook("green", "row", "strong") : surfaceLook("line", "row")
+        } ${atCap ? "text-fg-muted cursor-not-allowed" : "hover:bg-green-50 cursor-pointer"}`}
       >
         <input
           type="file"

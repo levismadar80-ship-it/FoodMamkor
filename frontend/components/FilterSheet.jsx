@@ -1,6 +1,8 @@
 // @ts-check
 "use client";
 
+import { PHONE_SHEET, SCRIM, SheetHandle } from "@/components/ui/phone-sheet";
+import { FLOATING_PANEL_LG } from "@/components/ui/floating-panel";
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useDialogEscape } from "@/hooks/useDialogFocus";
@@ -25,7 +27,6 @@ import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import useBackCloses from "@/lib/use-back-closes";
 import useDragToClose from "@/lib/use-drag-to-close";
-import { PHONE_SHEET, SheetHandle } from "@/components/ui/phone-sheet";
 import { keepTabInside, tabStops } from "@/lib/tab-stops";
 import { currentOpener, returnFocus } from "@/lib/opener";
 import { scrollBehavior } from "@/lib/reduced-motion";
@@ -519,7 +520,7 @@ export default function FilterSheet({
         type="button"
         aria-label={t("filters.sheet.close_aria")}
         onClick={onClose}
-        className="fixed inset-0 z-filter-sheet bg-black/40 enter-scrim lg:bottom-auto lg:h-dvh lg:bg-transparent"
+        className={`z-filter-sheet lg:bottom-auto lg:h-dvh lg:bg-transparent ${SCRIM}`}
       />
       <div
         ref={panelRef}
@@ -531,7 +532,7 @@ export default function FilterSheet({
         // The title and the buttons stand still and only the choices between them
         // scroll, so the scrollbar runs beside the choices and never beside the
         // buttons (Sapir 26/12). The safe-area inset is paid by the footer.
-        className={`${PHONE_SHEET} lg:enter-popover fixed inset-x-0 bottom-0 z-filter-sheet p-4 pb-0 max-h-[80dvh] flex flex-col overflow-hidden lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-full ${edge === "start" ? "lg:start-0 lg:origin-top-right" : "lg:end-0 lg:origin-top-left"} lg:mt-2 lg:w-96 lg:rounded-xl lg:border lg:border-border lg:shadow-lg lg:max-h-[min(720px,calc(100svh-220px))]`}
+        className={`${PHONE_SHEET} lg:enter-popover fixed inset-x-0 bottom-0 z-filter-sheet p-4 pb-0 max-h-[80dvh] flex flex-col overflow-hidden lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-full ${edge === "start" ? "lg:start-0 lg:origin-top-right" : "lg:end-0 lg:origin-top-left"} lg:mt-2 lg:w-96 ${FLOATING_PANEL_LG} lg:max-h-[min(720px,calc(100svh-220px))]`}
       >
         <SheetHandle drag={dragHandle} until="lg" testId="filter-sheet-handle" className="-mx-4 -mt-4 pt-4 pb-2" />
 

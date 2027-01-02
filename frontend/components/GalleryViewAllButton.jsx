@@ -13,6 +13,7 @@
  *           look, same `gallery.view_all` string), components/Lightbox.jsx.
  * History:  MEH-3341 (creation).
  */
+import { PHOTO_CHIP } from "@/components/ui/overlay-icon-button";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Images } from "@phosphor-icons/react";
@@ -37,7 +38,7 @@ export default function GalleryViewAllButton({ images = [], className = "" }) {
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         data-testid="gallery-view-all"
-        className={`inline-flex items-center gap-1.5 min-h-touch rounded-full bg-accent px-3 text-sm font-label-md text-white shadow-lg focus-ring ${className}`}
+        className={`inline-flex items-center gap-1.5 min-h-touch !px-4 text-sm font-label-md text-text focus-ring ${PHOTO_CHIP} ${className}`}
       >
         <Images size={16} weight="bold" aria-hidden="true" />
         {t("view_all", { n: images.length })}

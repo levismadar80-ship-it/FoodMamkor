@@ -31,11 +31,12 @@ export const FLOATING_PRESS = "max-md:motion-safe:transition-transform max-md:mo
 /** The icon under the finger dims. Its button is a `group`. */
 export const FLOATING_ICON = "transition-opacity duration-[120ms] max-md:group-active:opacity-60";
 
-/** `position`: a button that floats by itself names its own.
- * @type {import("react").ForwardRefExoticComponent<{ as?: import("react").ElementType, position?: "relative" | "absolute" | "fixed", className?: string, children: import("react").ReactNode, [prop: string]: any }>} */
-const FloatingShape = forwardRef(function FloatingShape({ as: Tag = "div", position = "relative", className = "", children, ...rest }, ref) {
+/** `position`: a button that floats by itself names its own. `framed`: from md
+ * up, where the bars are flat, it is a round button with a line of its own.
+ * @type {import("react").ForwardRefExoticComponent<{ as?: import("react").ElementType, position?: "relative" | "absolute" | "fixed", framed?: boolean, className?: string, children: import("react").ReactNode, [prop: string]: any }>} */
+const FloatingShape = forwardRef(function FloatingShape({ as: Tag = "div", position = "relative", framed = false, className = "", children, ...rest }, ref) {
   return (
-    <Tag ref={ref} {...rest} className={`${position} rounded-full max-md:bg-surface ${FLOATING_PRESS} ${className}`}>
+    <Tag ref={ref} {...rest} className={`${position} rounded-full max-md:bg-surface ${framed ? "md:border md:border-border md:bg-surface md:transition-colors md:hover:bg-green-50" : ""} ${FLOATING_PRESS} ${className}`}>
       <span aria-hidden="true" data-floating-shadow="" className="pointer-events-none absolute inset-0 -z-10 rounded-full shadow-lg md:hidden" />
       {children}
     </Tag>

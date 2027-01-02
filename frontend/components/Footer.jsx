@@ -473,7 +473,7 @@ export default function Footer({ year }) {
                   likely to pass the site on. One «שתפו» (the phone's own share
                   sheet), on-dark colours; shares the site URL. */}
               {status === "success" && (
-                <div className="mt-4 rounded-lg border border-background/15 bg-background/5 p-4" data-testid="newsletter-share">
+                <div className="mt-4 border-t border-background/15 pt-4" data-testid="newsletter-share">
                   <p className="text-sm font-semibold text-background">{t("share_page.h1")}</p>
                   <ShareSiteActions layout="compact" className="mt-3" />
                 </div>

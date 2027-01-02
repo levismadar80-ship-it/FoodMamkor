@@ -98,3 +98,8 @@ export const PHOTO_BADGE =
 export const PHOTO_TAG = "rounded-full bg-black/60 text-white";
 /** A picture as a small frame in a form, a list or a table. */
 export const PHOTO_FRAME = "rounded-sm border border-border bg-background object-cover";
+
+/** A round button on a picture that is not dark, or while it loads: play, pause. */
+export const PHOTO_PLAY = "inline-flex items-center justify-center rounded-full bg-background/90 text-primary shadow-sm focus-ring";
+/** The veil over a picture while a new one is on its way. */
+export const PHOTO_BUSY = "absolute inset-0 grid place-items-center bg-background/80";

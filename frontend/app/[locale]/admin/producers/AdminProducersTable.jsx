@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { surfaceLook } from "@/components/ui/surface-look";
 import React from "react";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
@@ -469,7 +470,7 @@ function PendingPhotoThumb({ url, index, producerName, t }) {
       href={url}
       newTab
       title={alt}
-      className="relative block shrink-0 rounded-sm overflow-hidden border border-border bg-background focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      className={`relative block shrink-0 overflow-hidden focus-ring ${surfaceLook("cream", "field")}`}
       style={{ width: PENDING_THUMB_PX, height: PENDING_THUMB_PX }}
     >
       {broken ? (

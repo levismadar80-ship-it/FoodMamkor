@@ -10,6 +10,7 @@
  *          (_bulk_price_whole: the rules the server checks, Hebrew 422),
  *          components/group-buy/GroupBuyPriceTiersFields.jsx (same layout).
  */
+import { roundLook } from "@/components/ui/button-look";
 import { AddButton } from "@/components/ui/ActionButton";
 import { useTranslations } from "next-intl";
 import { MARKET } from "@/lib/site-region"; // MEH-4444: the currency sign is the market's
@@ -89,7 +90,7 @@ export default function GroupBuyBulkPriceFields({ value, onChange }) {
         <IconButton
           label={t("bulk_remove")}
           onClick={() => onChange(null)}
-          className="w-11 h-11 shrink-0 flex items-center justify-center rounded-md border border-border text-fg-muted hover:bg-background"
+          className={roundLook("outlined")}
           data-testid="gb-bulk-remove"
         >
           <X size={16} aria-hidden="true" />

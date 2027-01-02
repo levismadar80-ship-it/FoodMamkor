@@ -20,6 +20,8 @@
  *           before any product is picked)
  */
 
+import { FLOATING_PANEL, FLOATS } from "@/components/ui/floating-panel";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { useTranslations } from "next-intl";
 
 import { getCtaVariant } from "@/components/ContactCtaVariants";
@@ -29,7 +31,6 @@ import { useManualOrder, usePreviewMode } from "@/lib/preview-mode";
 import { scrollBehavior } from "@/lib/reduced-motion";
 import { shekelsText } from "@/lib/product-orders";
 import { withReferralParams } from "@/lib/utils";
-import { FLOATING_PANEL } from "@/components/ui/floating-panel";
 import ExternalLink from "@/components/ui/ExternalLink";
 import { sideColumnBar } from "@/components/ui/side-card";
 import Button from "@/components/ui/Button";
@@ -61,7 +62,7 @@ export default function OrderBar({ producer, count, totalAgorot, minimumAgorot =
       data-testid="order-bar"
       data-chat-hide=""
     >
-      {!manual && <ContactCircle producer={producer} className="lg:hidden shadow-lg" testId="order-bar-contact" />}
+      {!manual && <ContactCircle producer={producer} className={`lg:hidden ${FLOATS}`} testId="order-bar-contact" />}
       <div className="relative w-full max-w-md">
         {/* Over the button, not above it in the flow: it comes and goes, and
             the button must stay where the finger is. */}
@@ -77,7 +78,7 @@ export default function OrderBar({ producer, count, totalAgorot, minimumAgorot =
           totalAgorot={totalAgorot}
           onOpen={onOpen}
           testId="order-bar-open"
-          className="pointer-events-auto w-full shadow-lg"
+          className={`pointer-events-auto w-full ${FLOATS}`}
         />
       </div>
     </div>
@@ -158,7 +159,7 @@ export function ContactCircle({ producer, className = "", testId = "contact-circ
       }}
       data-testid={testId}
       data-method={method}
-      className={`pointer-events-auto shrink-0 w-12 h-12 flex items-center justify-center rounded-full bg-surface-card border border-action-primary text-action-primary focus-ring ${className}`}
+      className={`pointer-events-auto grid h-12 w-12 shrink-0 place-items-center text-action-primary focus-ring ${surfaceLook("white", "round", "strong")} ${className}`}
     >
       <Icon size={20} aria-hidden="true" />
     </ExternalLink>

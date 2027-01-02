@@ -18,6 +18,7 @@
  *           counter instead of a button and a pop-up (Sapir, decision card).
  */
 
+import { surfaceLook } from "@/components/ui/surface-look";
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -123,7 +124,7 @@ export default function SearchProductCard({ card, demo = false, textRow }) {
   return (
     // MEH-4467: with a mouse the card answers like a business card (docs/DESIGN.md
     // «Hover», LOCKED: name and border turn primary, no shadow); the demo is no link.
-    <article className={`relative flex h-full flex-col rounded-lg border border-border bg-surface overflow-hidden ${demo ? "" : "group transition-colors duration-fast ease-quart hover:border-primary"}`} data-testid="search-product-card" {...(demo ? {} : { "data-cart-fly": "" })}>
+    <article className={`relative flex h-full flex-col overflow-hidden ${surfaceLook("white", "card")} ${demo ? "" : "group transition-colors duration-fast ease-quart hover:border-primary"}`} data-testid="search-product-card" {...(demo ? {} : { "data-cart-fly": "" })}>
       <CardBody
         card={card}
         textRow={asText}

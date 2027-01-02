@@ -1,4 +1,5 @@
 // @ts-check
+import { FLOATS } from "@/components/ui/floating-panel";
 import { Fragment } from "react";
 import { useTranslations } from "next-intl";
 import { Leaf } from "@phosphor-icons/react";
@@ -123,7 +124,7 @@ export default function MapCardList({
           // double up with the pin-echo. `active` is still passed to the card below.
           // The hover ring skips the active card for the same reason: a tap on a
           // phone leaves the card hovered, and it was framed twice.
-          className={`${hoveredProducerId === p.id && activeProducerId !== p.id ? "ring-2 ring-primary rounded-lg" : ""} ${pickedPanel && activeProducerId === p.id ? `${surfaceLook("cream", "row", "none")} relative shadow-lg` : ""} transition`}
+          className={`${hoveredProducerId === p.id && activeProducerId !== p.id ? "ring-2 ring-primary rounded-lg" : ""} ${pickedPanel && activeProducerId === p.id ? `${surfaceLook("cream", "row", "none")} relative ${FLOATS}` : ""} transition`}
           // One frame around the picked card and its panel, as on the phone.
           style={pickedPanel && activeProducerId === p.id ? pickedFrameStyle(p) : undefined}
         >

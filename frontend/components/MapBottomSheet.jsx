@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { PHONE_SHEET_STILL } from "@/components/ui/phone-sheet";
 import BusinessListBar from "@/components/BusinessListBar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSlowLoading } from "@/lib/slow-loading";
@@ -300,7 +301,7 @@ export default function MapBottomSheet({
       ref={sheetRef}
       data-testid="map-bottom-sheet"
       // .vv-pin-exempt: the map controls ride this sheet's edge via --map-sheet-h and would split from it (globals.css .vv-pin note)
-      className="vv-pin-exempt fixed inset-x-0 bottom-0 z-map-sheet bg-background rounded-t-xl border-t border-border flex flex-col"
+      className={`vv-pin-exempt fixed inset-x-0 bottom-0 z-map-sheet flex flex-col ${PHONE_SHEET_STILL}`}
       style={{
         height: sheetHeight(heightVh),
         transition: transient != null ? "none" : "height 0.3s cubic-bezier(0.32,0.72,0,1)",

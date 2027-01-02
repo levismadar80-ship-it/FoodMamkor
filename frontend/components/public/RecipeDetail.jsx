@@ -28,6 +28,7 @@
  * MEH-2558 (share + save on the hero).
  */
 
+import CheckMark from "@/components/ui/CheckMark";
 import { useState } from "react";
 import Image from "next/image";
 import { Clock, CookingPot, Users, Check } from "@phosphor-icons/react";
@@ -39,7 +40,7 @@ import EntityHead from "@/components/business/EntityHead";
 import PrimaryContactButton from "@/components/PrimaryContactButton";
 import { ContactCircle, takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-4692
 import { buttonLook } from "@/components/ui/Button";
-import { surfaceLook } from "@/components/ui/surface-look";
+import { WIDE_PICTURE, surfaceLook } from "@/components/ui/surface-look";
 import Card from "@/components/ui/Card";
 import SaveButton from "@/components/SaveButton"; // MEH-2558
 import ShareButton from "@/components/ShareButton";
@@ -177,7 +178,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
           />
         </div>
         {showPhoto ? (
-          <div data-entity-photo="" className="relative aspect-[4/3] md:aspect-[21/9] bg-green-50 md:rounded-lg overflow-hidden">
+          <div data-entity-photo="" className={`relative aspect-[4/3] md:aspect-[21/9] ${WIDE_PICTURE}`}>
             <Image
               src={heroSrc}
               alt={recipe.title}
@@ -190,7 +191,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
           </div>
         ) : (
           <div
-            className="relative h-24 md:h-28 bg-background-alt md:rounded-lg overflow-hidden"
+            className={`relative h-24 md:h-28 ${WIDE_PICTURE}`}
             data-testid="recipe-hero-missing"
           >
             <Seed
@@ -256,14 +257,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                         onClick={() => toggleIngredient(i)}
                         className="w-full min-h-touch flex items-center gap-3 py-2 text-start focus-ring rounded-sm"
                       >
-                        <span
-                          aria-hidden="true"
-                          className={`shrink-0 w-5 h-5 rounded border grid place-items-center transition-colors ${
-                            on ? "bg-primary border-primary" : "border-fg-muted/50"
-                          }`}
-                        >
-                          {on && <Check size={14} weight="bold" className="text-white" />}
-                        </span>
+                        <CheckMark on={on} />
                         <span className={on ? "text-fg-muted line-through" : "text-text"}>
                           {line}
                         </span>

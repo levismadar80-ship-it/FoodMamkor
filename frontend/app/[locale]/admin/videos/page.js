@@ -17,6 +17,7 @@
  * History:  MEH-339 (creation, 04/12/2026).
  */
 
+import { surfaceLook } from "@/components/ui/surface-look";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
@@ -49,7 +50,7 @@ function parseQueue(data) {
 function VideoPreview({ video, title }) {
   if (video.plays_in_page) {
     return (
-      <div className="aspect-video w-full max-w-md bg-black rounded-md overflow-hidden">
+      <div className={`aspect-video w-full max-w-md overflow-hidden ${surfaceLook("ink", "row")}`}>
         <iframe
           src={youtubeEmbedSrc(video.id, { autoplay: false })}
           title={title}

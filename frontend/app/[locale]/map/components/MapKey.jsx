@@ -34,9 +34,9 @@ import Heading from "@/components/ui/Heading";
 // Same token set as NearMePill.jsx (MapPane's shared constant left with the
 // pickup-layer toggle, 13/11).
 const CONTROL_CLASS =
-  "group w-11 h-11 md:shadow-lg items-center justify-center md:transition-colors z-map-controls focus-visible:ring-2 focus-visible:ring-primary";
-const CONTROL_OFF = "text-primary max-md:text-fg-muted md:bg-surface-floating md:border md:border-border md:hover:bg-green-50";
-const CONTROL_ON = "max-md:!bg-primary text-white md:bg-primary md:border md:border-primary";
+  "group w-11 h-11 items-center justify-center z-map-controls focus-ring";
+const CONTROL_OFF = "text-primary max-md:text-fg-muted";
+const CONTROL_ON = "!bg-primary text-white";
 
 // The samples come when the key opens, in a slot that already has their height.
 const MapKeySample = dynamic(() => import("./MapKeySample"), { ssr: false });
@@ -70,7 +70,7 @@ export default function MapKey({ buttonClassName = "", buttonStyle, panelClassNa
 
   return (
     <>
-      <FloatingShape as={IconButton} position="absolute"
+      <FloatingShape framed as={IconButton} position="absolute"
         ref={toggleRef}
         onClick={() => (open ? close() : setOpen(true))}
         aria-expanded={open}

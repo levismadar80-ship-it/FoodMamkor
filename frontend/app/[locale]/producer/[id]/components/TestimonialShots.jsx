@@ -20,6 +20,7 @@
  *           `_approved_testimonials_only` (the only gate on what reaches here).
  * History:  MEH-4271 (creation, chunk 5).
  */
+import { surfaceLook } from "@/components/ui/surface-look";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Lightbox from "@/components/LazyLightbox";
@@ -81,7 +82,7 @@ export default function TestimonialShots({ images }) {
               }}
               aria-haspopup="dialog"
               data-testid="testimonial-shot"
-              className="relative block w-36 md:w-44 aspect-[3/4] overflow-hidden rounded-lg border border-border bg-surface shadow-sm focus-ring"
+              className={`relative block w-36 md:w-44 aspect-[3/4] overflow-hidden focus-ring ${surfaceLook("white", "card")}`}
             >
               <ImageWithFallback src={src} alt="" fill sizes="(min-width: 768px) 176px, 144px" className="object-cover object-top" />
             </IconButton>

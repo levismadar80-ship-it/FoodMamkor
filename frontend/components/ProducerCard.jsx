@@ -474,7 +474,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                     tone="none"
                     decorative
                     data-testid="card-logo"
-                    className="bg-surface shadow-sm"
+                    
                   />
                 ) : (
                   !noGlyph && <CategoryGlyph aria-hidden="true" data-testid="card-category-glyph" className="size-14 sm:size-20 text-primary/45" />

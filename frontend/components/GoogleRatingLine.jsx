@@ -36,6 +36,8 @@
  *           (load jumps, 04/12). MEH-4452: the reviews-area card holds its
  *           place the same way (a hidden copy of the card while pending).
  */
+import { PILL, PILL_OFF } from "@/components/ui/PillChoice";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { useTranslations } from "next-intl";
 import { Star, StarHalf } from "@phosphor-icons/react";
 
@@ -144,7 +146,7 @@ export function GoogleRatingChip({ producerId, className = "" }) {
         target="_blank"
         rel="noopener noreferrer nofollow"
         data-testid="google-rating-chip"
-        className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 !rounded-full border border-border bg-surface px-3 py-1.5 text-sm hover:border-primary"
+        className={`max-w-full flex-wrap gap-x-1.5 ${PILL} ${PILL_OFF}`}
       >
         <Stars rating={data.rating} size={14} />
         <RatingNumber rating={data.rating} className="font-bold text-text" />
@@ -168,7 +170,7 @@ export function GoogleRatingChip({ producerId, className = "" }) {
 function GoogleRatingCardSlot() {
   return (
     <div
-      className="mb-6 rounded-lg border border-transparent px-4 py-3.5 invisible"
+      className={`mb-6 px-4 py-3.5 invisible ${surfaceLook("line", "card")}`}
       aria-hidden="true"
       inert={INERT_PRESENT}
       data-testid="google-rating-card-slot"

@@ -1,7 +1,8 @@
 // @ts-check
 "use client";
 
-import { PHOTO_BADGE } from "@/components/ui/overlay-icon-button";
+import { WIDE_PANEL } from "@/components/ui/surface-look";
+import { PHOTO_BADGE, PHOTO_BUSY } from "@/components/ui/overlay-icon-button";
 import { buttonLook } from "@/components/ui/button-look";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -304,7 +305,7 @@ export function ProfileTab() {
   return (
     // MEH-2565: card from md up only. On a phone the profile form uses the full
     // width; the security tab keeps its cards (three separate sections).
-    <section role="tabpanel" aria-label={t("tabpanel_aria")} className="md:bg-surface md:border md:border-border md:rounded-lg md:p-6">
+    <section role="tabpanel" aria-label={t("tabpanel_aria")} className={`md:p-6 ${WIDE_PANEL}`}>
       {/* Avatar */}
       <div ref={photoRow} className="flex items-start gap-4 mb-6">
         <label
@@ -324,8 +325,8 @@ export function ProfileTab() {
             <Camera size={14} weight="bold" aria-hidden="true" />
           </span>
           {uploading && (
-            <div className="absolute inset-0 rounded-full bg-black/50 flex items-center justify-center">
-              <ButtonSpinner size={24} className="text-white" />
+            <div className={`rounded-full ${PHOTO_BUSY}`}>
+              <ButtonSpinner size={24} />
               <SlowLoadingWatch kind="action" />
             </div>
           )}

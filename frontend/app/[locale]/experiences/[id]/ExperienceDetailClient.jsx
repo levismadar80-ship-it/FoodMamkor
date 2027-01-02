@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { surfaceLook } from "@/components/ui/surface-look";
 import SeedMark from "@/components/brand/SeedMark";
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
@@ -213,15 +214,15 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
 
   const STATUS_BANNER = {
     pending: {
-      className: "bg-warning-50 border-warning-300 text-warning-900",
+      tone: "warning", className: "text-warning-900",
       label: t("status_pending"),
     },
     changes_requested: {
-      className: "bg-warning-50 border-warning-300 text-warning-900",
+      tone: "warning", className: "text-warning-900",
       label: t("status_changes_requested"),
     },
     rejected: {
-      className: "bg-danger-50 border-danger-300 text-danger-900",
+      tone: "danger", className: "text-danger-900",
       label: t("status_rejected"),
     },
   };
@@ -387,7 +388,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
           )}
 
           {banner && !justSubmitted && (
-            <div className={`border rounded-md p-4 mb-4 ${banner.className}`}>
+            <div className={`p-4 mb-4 ${banner.className} ${surfaceLook(banner.tone, "row")}`}>
               <p className="font-medium">{banner.label}</p>
               {ex.status === "changes_requested" && ex.admin_feedback && (
                 <p className="text-sm mt-2 whitespace-pre-wrap">

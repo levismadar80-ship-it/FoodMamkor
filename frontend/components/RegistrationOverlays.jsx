@@ -21,6 +21,7 @@
  *           the footer).
  */
 
+import { FLOATS } from "@/components/ui/floating-panel";
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { keepTabInside } from "@/lib/tab-stops";
 import { watchInReach } from "@/lib/watch-in-reach";
@@ -127,7 +128,7 @@ export function StickyRegistrationBar({ note, children }) {
       data-chat-hide=""
     >
       <div
-        className={`${surfaceLook("white", "round")} pointer-events-auto w-full flex items-center gap-3 shadow-lg p-1.5`}
+        className={`${surfaceLook("white", "round")} pointer-events-auto w-full flex items-center gap-3 ${FLOATS} p-1.5`}
         data-testid="registration-bar-pill"
       >
         {note && <p className="flex-1 min-w-0 ps-3.5 text-sm font-semibold text-text truncate">{note}</p>}

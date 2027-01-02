@@ -15,6 +15,15 @@
 /** From which width the window stops being a sheet, and its handle goes. */
 const UNTIL = { md: "md:hidden", lg: "lg:hidden", always: "" };
 
+/** The same top corners for a sheet that is part of the page and never floats over it (the map's list). */
+export const PHONE_SHEET_STILL = "rounded-t-xl border-t border-border bg-background";
+
+/** A sheet that comes down from the top of a phone (search). */
+export const PHONE_SHEET_TOP = "rounded-b-xl shadow-xl";
+
+/** The veil behind a window, on the whole screen. */
+export const SCRIM = "fixed inset-0 bg-black/40 enter-scrim";
+
 export const PHONE_SHEET = "vv-pin enter-sheet rounded-t-xl bg-surface shadow-xl";
 
 /**

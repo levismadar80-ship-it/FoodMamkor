@@ -12,6 +12,7 @@
  * Does NOT: draw the photo (EntityCover) or the page's body.
  * Related:  app/[locale]/producer/[id]/ProducerDetail.jsx (the same card)
  */
+import { splitCardHead } from "@/components/ui/side-card";
 import OwnerRow from "@/components/OwnerRow";
 import { useCoverPhoto } from "@/components/EntityCover";
 import PageTitle from "@/components/ui/PageTitle";
@@ -31,7 +32,7 @@ export default function EntityHead({ photo = null, title, lead = null, kind = nu
     <div
       data-testid={`${testId}-head`}
       data-entity-head={hasPhoto ? "over-photo" : ""}
-      className={`max-lg:relative max-lg:border max-lg:border-border max-lg:bg-surface max-lg:p-4 ${joined ? "max-lg:rounded-t-xl max-lg:border-b-0" : "max-lg:rounded-xl max-lg:shadow-sm"} [overflow-wrap:anywhere] ${hasPhoto ? "max-lg:-mt-16" : ""}`}
+      className={`${splitCardHead(joined)} [overflow-wrap:anywhere] ${hasPhoto ? "max-lg:-mt-16" : ""}`}
     >
       <PageTitle kind="entity" lang={hebrewLang(title)}>{title}</PageTitle>
       {lead && <p className="mt-2 text-text/85 leading-relaxed whitespace-pre-line" lang={hebrewLang(lead)}>{lead}</p>}

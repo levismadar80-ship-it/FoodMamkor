@@ -15,6 +15,8 @@
  *           backend/app/services/product_search.py (chooses the products).
  * History:  MEH-4467 (Sapir 28/12/2026; the products the same day, as Wolt).
  */
+import Dot from "@/components/ui/Dot";
+import { PHOTO_TAG } from "@/components/ui/overlay-icon-button";
 import { useState } from "react";
 import Image from "next/image";
 import ProductPrice from "@/components/ProductPrice";
@@ -103,9 +105,9 @@ export default function CardPhotoSwipe({ producerId, images, name }) {
           </span>
         ))}
       </div>
-      <span data-testid="card-photo-dots" className="pointer-events-none absolute bottom-3 end-3 flex gap-1 rounded-full bg-black/45 px-2 py-1.5">
+      <span data-testid="card-photo-dots" className={`pointer-events-none absolute bottom-3 end-3 flex gap-1 px-2 py-1.5 ${PHOTO_TAG}`}>
         {slides.map(({ url }, i) => (
-          <span key={url} data-testid="card-photo-dot" className={`size-1.5 rounded-full bg-white ${i === shown ? "" : "opacity-50"}`} />
+          <Dot key={url} data-testid="card-photo-dot" tone="ink" size="sm" className={i === shown ? "" : "opacity-50"} />
         ))}
       </span>
     </>

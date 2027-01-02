@@ -16,10 +16,10 @@
  * History:  MEH-4011 (creation)
  */
 
+import CheckMark from "@/components/ui/CheckMark";
 import { useTranslations } from "next-intl";
 
 import Badge from "@/components/ui/Badge";
-import { surfaceLook } from "@/components/ui/surface-look";
 import Pressable from "@/components/ui/Pressable";
 import { ORDER_STYLES, ORDER_STYLE_IDS } from "@/lib/order-style";
 import { uiNames } from "@/components/ui/UiNames";
@@ -52,12 +52,7 @@ export default function OrderStyleQuestion({ picked, suggested = null, onPick, f
               className="flex w-full items-start gap-3 py-3 text-start min-h-touch focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
               data-testid={`order-style-${id}`}
             >
-              <span
-                aria-hidden="true"
-                className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-primary" : "border-fg-muted"}`}
-              >
-                {on ? <span className={`${surfaceLook("solid", "round")} h-2.5 w-2.5`} /> : null}
-              </span>
+              <CheckMark round on={on} className="mt-0.5" />
               <span className="flex flex-col gap-0.5">
                 <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-text">
                   {t(`${id}`)}

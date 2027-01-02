@@ -13,6 +13,10 @@
  * History:  creation, seven hand-made circles in four looks (Refs MEH-4467).
  */
 
+/** The same circle on a list whose items are written words: the list counts (`[counter-reset:step]`). */
+export const STEP_COUNTED =
+  "relative ps-10 [counter-increment:step] before:content-[counter(step)] before:absolute before:start-0 before:top-0 before:grid before:h-7 before:w-7 before:place-items-center before:rounded-full before:bg-green-50 before:text-base before:font-bold before:text-primary";
+
 /**
  * @param {{ n: number | string, spoken?: boolean }} props
  *   `spoken`: a screen reader says the number too. Leave it off inside a list

@@ -183,13 +183,7 @@ export default function EditAccordionCard({
                 // joins the card list and breaks its ordering assertion. Caught
                 // by that test, which is doing exactly its job.
                 data-testid={`section-chip-${anchorId}`}
-                className={`shrink-0 rounded-full px-2 text-compact font-normal ${
-                  required
-                    ? "bg-primary/10 text-primary-dark"
-                    : chipKey === "chip_recommended"
-                      ? "bg-accent/10 text-text"
-                      : "bg-border/60 text-fg-muted"
-                }`}
+                className={`shrink-0 ${LABEL.sm} ${surfaceLook(required ? "green" : chipKey === "chip_recommended" ? "gold" : "sand", "round", "none")} ${required ? "text-primary-dark" : "text-text"}`}
               >
                 {tChip(chipKey)}
               </span>

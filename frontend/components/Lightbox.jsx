@@ -138,7 +138,7 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
               role="img"
               aria-label={t("image_error")}
               data-testid="lightbox-image-error"
-              className="flex flex-col items-center justify-center gap-3 rounded-xl bg-white/10 ring-1 ring-white/40 px-8 text-center text-white/90 w-[min(90vw,420px)] h-[min(60vh,320px)]"
+              className="flex flex-col items-center justify-center gap-3 rounded-xl ring-1 ring-white/40 px-8 text-center text-white/90 w-[min(90vw,420px)] h-[min(60vh,320px)]"
             >
               <ImageBroken size={48} aria-hidden="true" />
               <span className="text-sm">{t("image_error")}</span>

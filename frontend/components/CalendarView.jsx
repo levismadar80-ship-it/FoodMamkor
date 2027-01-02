@@ -262,7 +262,7 @@ export default function CalendarView({ items, renderItem, kind = "events" }) {
                 data-day={key}
                 data-selected={key === selectedKey ? "true" : "false"}
                 data-testid="calendar-list-item"
-                className={`rounded-lg transition scroll-my-28 ${key === selectedKey ? "bg-green-50 ring-2 ring-primary" : ""}`}
+                className={`transition scroll-my-28 ${key === selectedKey ? surfaceLook("green", "card", "strong") : ""}`}
               >
                 {renderItem(item)}
               </li>

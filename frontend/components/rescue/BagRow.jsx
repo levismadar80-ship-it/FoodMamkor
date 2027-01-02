@@ -100,17 +100,17 @@ export default function BagRow({ offer, headingTag = "h3", lead = false, pickupL
       // place of the basket, as ProducerCard shows a logo instead of the seed.
       tileClassName={logo ? "bg-surface border border-border" : undefined}
       tile={logo
-        ? <Avatar src={logo} size={48} fit="contain" tone="none" decorative data-testid="rescue-row-logo" />
+        ? <Avatar src={logo} size={48} fit="contain" tone="photo" decorative data-testid="rescue-row-logo" />
         : <ShoppingBagOpen size={24} weight="regular" />}
       badge={logo && (
         <Avatar
           src={logo}
           size={28}
           fit="contain"
-          tone="none"
+          tone="photo"
           decorative
           data-testid="rescue-row-logo"
-          className="absolute -bottom-2 -start-2 bg-surface ring-2 ring-background shadow-sm"
+          className="absolute -bottom-2 -start-2"
         />
       )}
       // The events row's date rail, with the pickup hour as the numeral.

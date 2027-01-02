@@ -2,6 +2,7 @@
 /// <reference path="../types/leaflet-plugins.d.ts" />
 "use client";
 
+import { MAP_ROUND } from "@/components/ui/map-control";
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { keepTabInside } from "@/lib/tab-stops";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -23,7 +24,6 @@ import { coordsNavLinks } from "@/lib/nav-links";
 import { MINI_MAP_HEIGHT, isApproximateTarget, isUsableCoord, resolveMiniMapCenter, toUsablePoints } from "@/lib/mini-map-points";
 import { spreadPins } from "@/lib/mini-map-spread";
 import Pressable from "@/components/ui/Pressable";
-import { surfaceLook } from "@/components/ui/surface-look";
 import Box from "@/components/ui/Box";
 import useBackCloses from "@/lib/use-back-closes";
 
@@ -76,8 +76,7 @@ const MAP_BUTTON_POSITION = "absolute top-3 right-3"; // rtl-ok: map control lay
 // inside a stacking context of their own — the inline wrapper below carries
 // `isolate`, the overlay is `fixed … z-[1150]` — so a LOCAL value is sufficient
 // and cannot reach the page scale again.
-const MAP_BUTTON_STYLE =
-  `${surfaceLook("white", "round")} z-10 flex h-11 w-11 items-center justify-center text-primary shadow-lg transition hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary`;
+const MAP_BUTTON_STYLE = `z-10 ${MAP_ROUND}`;
 
 // pickup / market_stand are the business's satellite points; a branch (and any
 // unknown kind) is the business itself. Same split as the /map fan-out

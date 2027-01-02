@@ -9,6 +9,7 @@
  * idempotent; an already-cancelled sign-up just reads «ההרשמה בוטלה»
  */
 
+import { buttonLook } from "@/components/ui/button-look";
 import { useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import api from "@/lib/api";
@@ -57,7 +58,7 @@ function Unreadable({ missing, onRetry }) {
 /** A button still loading: as wide and tall as the words it will hold. */
 function ButtonShape({ children }) {
   return (
-    <SkeletonBlock as="div" className="min-h-touch border border-transparent px-6 py-3 rounded-full font-medium">
+    <SkeletonBlock as="div" className={`invisible ${buttonLook("outlined", "lg")}`}>
       <span className="invisible">{children}</span>
     </SkeletonBlock>
   );

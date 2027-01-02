@@ -19,6 +19,7 @@
  * error (form kept, message above the button; a 429 shows the same message).
  */
 
+import { WIDE_PANEL } from "@/components/ui/surface-look";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -120,7 +121,7 @@ export default function OwnBusinessRequestClient() {
   return (
     <section className="min-h-svh">
       <div className="max-w-2xl mx-auto px-4 py-16">
-        <div className="md:bg-surface md:rounded-lg md:p-8 md:border md:border-border md:shadow-sm">
+        <div className={`md:p-8 ${WIDE_PANEL}`}>
           <RecommendTitle>{t("own.title")}</RecommendTitle>
           <p className="text-fg-muted text-start mb-8">{t("own.subtitle")}</p>
 

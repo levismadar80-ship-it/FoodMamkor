@@ -299,7 +299,7 @@ function Group({ id, legend, rule, required, missing, missingId, children }) {
     <fieldset
       data-group={id}
       aria-describedby={missing ? missingId : undefined}
-      className={`rounded-xl p-3 -mx-3 ${missing ? "bg-error-subtle ring-1 ring-error" : ""}`}
+      className={`p-3 -mx-3 ${missing ? surfaceLook("danger", "card") : ""}`}
       data-testid="dish-group"
     >
       <legend className="contents">

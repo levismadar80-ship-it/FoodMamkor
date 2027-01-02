@@ -20,6 +20,7 @@
  *           the tabs and the team in «צריכים עזרה?» at the end of the home).
  */
 
+import ProgressBar from "@/components/ui/ProgressBar";
 import { ActionIcon, ACTION_PAD } from "@/components/ui/ActionButton";
 import Pressable from "@/components/ui/Pressable";
 import Card from "@/components/ui/Card";
@@ -50,10 +51,7 @@ function StageBar({ stage }) {
           data-testid="owner-welcome-stage"
           className={`text-xs text-balance ${i === current ? "font-semibold text-primary" : "text-fg-muted"}`}
         >
-          <span
-            aria-hidden="true"
-            className={`block h-1.5 rounded-full mb-1.5 ${i <= current ? "bg-primary" : "bg-border"}`}
-          />
+          <ProgressBar share={i <= current ? 1 : 0} className="mb-1.5" />
           {t(`stages.${key}`)}
         </li>
       ))}

@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { PHOTO_CHIP } from "@/components/ui/overlay-icon-button";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Bell, HeartStraight } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
@@ -85,7 +86,7 @@ function FavoriteCardWrapper({ fav, open, onToggle, onClose }) {
         // on a phone (8+34+8+8), 100% − 76px from sm (12+44+12+8). Below that
         // width the bell gives way, then the label truncates; the accessible name
         // keeps the full text.
-        className="tap-area absolute top-2 start-2 sm:top-3 sm:start-3 max-w-[calc(100%-58px)] sm:max-w-[calc(100%-76px)] h-[34px] sm:h-11 px-2.5 sm:px-3 flex items-center justify-center rounded-full bg-background/90 hover:bg-background text-primary transition z-10"
+        className={`tap-area absolute top-2 start-2 sm:top-3 sm:start-3 max-w-[calc(100%-58px)] sm:max-w-[calc(100%-76px)] h-[34px] sm:h-11 px-2.5 sm:px-3 flex items-center justify-center text-primary z-10 ${PHOTO_CHIP}`}
       >
         {/* With no room for both, the bell gives way and the word stays whole:
             the word drops to a second line and the box shows its last one

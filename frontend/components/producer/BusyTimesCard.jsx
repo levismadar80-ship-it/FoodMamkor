@@ -13,6 +13,7 @@
  * History:  MEH-4621 (creation).
  */
 
+import { surfaceLook } from "@/components/ui/surface-look";
 import { z } from "zod";
 import { useLocale, useTranslations } from "next-intl";
 import { Clock } from "@phosphor-icons/react";
@@ -84,7 +85,7 @@ export default function BusyTimesCard({ busy }) {
             <span className="text-2xs text-fg-muted tabular-nums" aria-hidden="true">{d.views}</span>
             <span className="w-full flex items-end h-20" aria-hidden="true">
               <span
-                className={`w-full rounded-sm ${d.weekday === data.top_weekday ? "bg-primary" : "bg-primary/40"}`}
+                className={`w-full ${surfaceLook("solid", "field")} ${d.weekday === data.top_weekday ? "" : "opacity-40"}`}
                 style={{ height: `${Math.max(4, Math.round((d.views / max) * 100))}%` }}
               />
             </span>

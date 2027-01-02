@@ -24,6 +24,7 @@
  *           VisitRouteDialog.jsx (the open list).
  * History:  MEH-4784 (creation).
  */
+import { MAP_PILL } from "@/components/ui/map-control";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -131,7 +132,7 @@ export function VisitRoutePill() {
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         data-testid="map-route-pill"
-        className="min-h-touch bg-surface-floating border border-border rounded-full px-3 min-[360px]:px-5 py-2.5 text-sm font-medium hover:bg-green-50 transition flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-primary"
+        className={MAP_PILL}
       >
         <Path size={18} weight="bold" className="text-primary" aria-hidden="true" />
         {t("pill", { count: stops.length })}

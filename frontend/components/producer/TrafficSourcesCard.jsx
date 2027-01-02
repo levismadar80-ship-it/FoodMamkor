@@ -17,12 +17,12 @@
  * History:  MEH-4609 (creation).
  */
 
+import ProgressBar from "@/components/ui/ProgressBar";
 import { z } from "zod";
 import { useLocale, useTranslations } from "next-intl";
 import { Compass } from "@phosphor-icons/react";
 import { numberFormat } from "@/lib/intl-cache";
 import InsightCardFrame from "./InsightCardFrame";
-import { surfaceLook } from "@/components/ui/surface-look";
 
 // The groups and their rows, in the order the card shows them. A key the
 // card does not know (a newer backend) is skipped, never shown raw.
@@ -82,12 +82,7 @@ export default function TrafficSourcesCard({ sources, period }) {
                       <span>{t(`rows.${r.key}`)}</span>
                       <span className="tabular-nums font-semibold">{fmt.format(r.count)}</span>
                     </div>
-                    <div className={`${surfaceLook("sand", "round", "none")} mt-1 h-1.5`} aria-hidden="true">
-                      <div
-                        className={`${surfaceLook("solid", "round")} h-1.5`}
-                        style={{ width: `${Math.max(4, Math.round((r.count / max) * 100))}%` }}
-                      />
-                    </div>
+                    <ProgressBar className="mt-1" share={Math.max(0.04, r.count / max)} />
                   </li>
                 ))}
               </ul>

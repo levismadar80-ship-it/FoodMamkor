@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { LABEL, surfaceLook } from "@/components/ui/surface-look";
 import { useTranslations } from "next-intl";
 import Tooltip from "@/components/ui/Tooltip";
 
@@ -22,7 +23,7 @@ import Tooltip from "@/components/ui/Tooltip";
 // a stale 5 (or any unknown tier) renders nothing, because the tier-4 label
 // claims "10+ reviews" and must never land on a business that didn't earn it.
 const TIER_CLASSNAME = {
-  4: "bg-warning-50 text-warning-700 border-warning-200",
+  4: `text-warning-700 ${surfaceLook("warning", "round")}`,
 };
 
 export default function TrustBadge({ tier, compact = false, avoidRef = null }) {
@@ -52,12 +53,7 @@ export default function TrustBadge({ tier, compact = false, avoidRef = null }) {
     // which are unchanged.
     <Tooltip content={tooltip} position="bottom-start" overlay={Boolean(avoidRef)} avoidRef={avoidRef}>
       <span
-        className={[
-          "inline-flex items-center rounded-full border font-medium",
-          "text-compact py-0.5",
-          compact ? "px-1.5" : "px-2",
-          TIER_CLASSNAME[tierKey],
-        ].join(" ")}
+        className={`${compact ? LABEL.xs : LABEL.sm} ${TIER_CLASSNAME[tierKey]}`}
         data-testid="trust-badge"
       >
         {t(`tier_${tierKey}.label`)}

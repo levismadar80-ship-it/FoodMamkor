@@ -34,6 +34,7 @@
  * enforces the same rule (422), so disabling JS does not bypass it.
  */
 
+import { WIDE_PANEL } from "@/components/ui/surface-look";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { ArrowLeft } from "@phosphor-icons/react";
@@ -260,7 +261,7 @@ export default function RecommendClient() {
   return (
     <section className="min-h-svh">
       <div className="max-w-2xl mx-auto px-4 py-16">
-        <div className="md:bg-surface md:rounded-lg md:p-8 md:border md:border-border md:shadow-sm">
+        <div className={`md:p-8 ${WIDE_PANEL}`}>
           {/* MEH-2827: the standard page title (RecommendFormParts.jsx). */}
           <RecommendTitle>{t("title")}</RecommendTitle>
           <p className="text-fg-muted text-start mb-8">{t("subtitle")}</p>

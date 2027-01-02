@@ -12,6 +12,7 @@
  * History:  Sapir 26/12/2026 (the Shopify comparison, item 4).
  */
 
+import CheckMark from "@/components/ui/CheckMark";
 import { useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react";
 
@@ -38,14 +39,7 @@ export default function PunchCard({ name, card, inList = false }) {
       <p className="sr-only">{t("count", { stamps, needed })}</p>
       <div aria-hidden="true" className="flex flex-wrap gap-1.5" data-testid="punch-card-marks">
         {Array.from({ length: needed }, (_, i) => (
-          <span
-            key={i}
-            className={`w-6 h-6 rounded-full flex items-center justify-center ${
-              i < stamps ? "bg-primary text-white" : "border border-control"
-            }`}
-          >
-            {i < stamps && <Check size={14} weight="bold" />}
-          </span>
+          <CheckMark key={i} round size="lg" on={i < stamps} />
         ))}
       </div>
       <p className="text-sm text-text break-words" data-testid="punch-card-line">

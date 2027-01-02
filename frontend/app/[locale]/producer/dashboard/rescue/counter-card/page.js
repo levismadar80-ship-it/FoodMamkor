@@ -1,4 +1,5 @@
 // @ts-check
+import { surfaceLook } from "@/components/ui/surface-look";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -37,7 +38,7 @@ function CounterStepRow({ stepKey, stepNumber, t }) {
         {stepKey === "ask" && (
           <div aria-hidden="true" data-testid="counter-code-boxes" className="flex gap-[2mm] mt-[3mm]">
             {CODE_DIGITS.map((digit) => (
-              <span key={digit} className="w-[10mm] h-[12mm] rounded-md border-2 border-primary" />
+              <span key={digit} className={`w-[10mm] h-[12mm] ${surfaceLook("line", "row", "strong")}`} />
             ))}
           </div>
         )}
@@ -88,7 +89,7 @@ export default async function CounterCardPage({ params }) {
           is capped at 148mm instead of fixed to it — a fixed 148mm (~559px)
           overflowed a 375px phone. Print keeps the exact A5 size. */}
       <article
-        className="w-full max-w-[148mm] print:w-[148mm] print:h-[210mm] print:max-w-none print:overflow-hidden mx-auto sm:my-6 print:my-0 bg-surface text-text sm:rounded-lg sm:shadow-sm print:rounded-none print:shadow-none px-4 sm:px-[9mm] print:px-[9mm] py-6 sm:py-[9mm] print:py-[8mm] flex flex-col"
+        className="w-full max-w-[148mm] print:w-[148mm] print:h-[210mm] print:max-w-none print:overflow-hidden mx-auto sm:my-6 print:my-0 bg-surface text-text px-4 sm:px-[9mm] print:px-[9mm] py-6 sm:py-[9mm] print:py-[8mm] flex flex-col"
         style={{ minHeight: "210mm" }}
       >
         {/* MEH-4314: the business's own name between the mark and the domain. */}

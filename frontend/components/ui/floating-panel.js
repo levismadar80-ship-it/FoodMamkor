@@ -10,3 +10,10 @@
  * History:  MEH-4821 (creation: seven boxes, four corners).
  */
 export const FLOATING_PANEL = "bg-surface-floating border border-border rounded-md shadow-lg";
+
+/** A window that is a sheet or a whole screen on a phone (ui/phone-sheet.jsx) and this box from a width up. */
+export const FLOATING_PANEL_MD = "md:bg-surface-floating md:border md:border-border md:rounded-md md:shadow-lg";
+export const FLOATING_PANEL_LG = "lg:bg-surface-floating lg:border lg:border-border lg:rounded-md lg:shadow-lg";
+
+/** What is not a box and still floats over the page: a bar, a round button over a map. */
+export const FLOATS = "shadow-lg";

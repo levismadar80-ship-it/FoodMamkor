@@ -26,6 +26,7 @@
  * History:  MEH-3447 (creation); MEH-3898 (course meetings).
  */
 
+import { roundLook } from "@/components/ui/button-look";
 import { AddButton } from "@/components/ui/ActionButton";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -135,7 +136,7 @@ export default function ExperienceSessionsField({ sessions, onChange, invalid = 
             type="button"
             onClick={() => remove(i)}
             label={label(keys.remove, i)}
-            className="w-11 h-11 shrink-0 flex items-center justify-center rounded-md border border-border text-fg-muted hover:bg-background focus-ring"
+            className={roundLook("outlined")}
             data-testid="experience-session-remove"
           >
             <X size={16} aria-hidden="true" />

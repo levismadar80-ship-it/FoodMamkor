@@ -505,10 +505,10 @@ function CardPicture({ entry, children, show }) {
           src={logo}
           size={40}
           fit="contain"
-          tone="none"
+          tone="photo"
           decorative
           data-testid="whats-on-logo"
-          className="absolute bottom-2 start-2 bg-surface ring-2 ring-background shadow-sm"
+          className="absolute bottom-2 start-2"
         />
       )}
       {children}

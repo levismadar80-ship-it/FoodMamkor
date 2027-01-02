@@ -391,7 +391,7 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss
               id={openContent && r.key === "phone_verified" ? "phone-verify" : undefined}
               data-testid={`completeness-open-${r.key}`}
               data-first={first}
-              className={`${first ? "bg-primary/5 border-primary/20" : "border-border"} border rounded-md p-4 my-2`}
+              className={`p-4 my-2 ${surfaceLook(first ? "tint" : "line", "row")}`}
             >
               <div className="flex items-start gap-2">
                 <p className="flex flex-1 items-center gap-2 text-sm font-semibold text-text">

@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { surfaceLook } from "@/components/ui/surface-look";
 import Dialog from "@/components/ui/Dialog";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
@@ -126,9 +127,7 @@ export default function AdminReportsPage() {
               shown.map((r) => (
                 <div
                   key={r.producer_id}
-                  className={`bg-surface rounded-lg p-5 border ${
-                    r.auto_flagged ? "border-danger-200" : "border-border"
-                  }`}
+                  className={`p-5 ${surfaceLook("white", "card", r.auto_flagged ? "danger" : "plain")}`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1 basis-56">
@@ -171,7 +170,7 @@ export default function AdminReportsPage() {
                     {r.reports.map((rep) => (
                       <li
                         key={rep.id}
-                        className={`rounded-sm p-2 text-xs ${r.auto_flagged ? "bg-danger-50" : "bg-background"}`}
+                        className={`p-2 text-xs ${surfaceLook(r.auto_flagged ? "danger" : "cream", "field", "none")}`}
                       >
                         {/* MEH-4182: what an item report is about; the link is gone
                             once the item was deleted (the title stays). */}

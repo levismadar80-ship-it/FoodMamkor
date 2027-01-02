@@ -34,6 +34,7 @@
  * card prints no URL at all. The brand lockup is this card's attribution.)
  */
 
+import { surfaceLook } from "@/components/ui/surface-look";
 import ActionButton from "@/components/ui/ActionButton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -465,7 +466,7 @@ export default function ReviewCardCanvas({ producer }) {
               ratio with `height: auto` (MEH-2511: a percentage height inside a
               table cell went unresolved in WebKit and rendered ×4). */}
           <div
-            className="relative bg-[#1f4a3a] rounded-md overflow-hidden"
+            className={`relative overflow-hidden ${surfaceLook("solid", "row")}`}
             style={{ aspectRatio: "9/16", maxWidth: PREVIEW_MAX_W }}
           >
             <canvas

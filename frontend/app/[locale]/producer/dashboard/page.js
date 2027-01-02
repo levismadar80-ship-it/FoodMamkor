@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import StepNumber from "@/components/ui/StepNumber";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Eye, PauseCircle, ShareNetwork } from "@phosphor-icons/react";
@@ -872,10 +873,7 @@ export default function ProducerDashboardPage() {
                 aria-current={i === 0 ? "step" : undefined}
                 className={`flex items-center gap-2 ${i === 0 ? "font-semibold" : ""}`}
               >
-                <span
-                  aria-hidden="true"
-                  className={`h-3 w-3 shrink-0 rounded-full border-2 border-current ${i === 0 ? "bg-current" : "bg-transparent"}`}
-                />
+                <StepNumber n={i + 1} />
                 {tSignup(key)}
               </li>
             ))}

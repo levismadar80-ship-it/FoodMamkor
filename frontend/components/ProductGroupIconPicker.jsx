@@ -14,6 +14,7 @@
  * The search takes no focus on opening: on a phone the keyboard would cover
  * the icons.
  */
+import { surfaceLook } from "@/components/ui/surface-look";
 import { useState } from "react";
 import { MagnifyingGlass, Plus } from "@phosphor-icons/react";
 import GroupIcon from "@/components/icons/GroupIcon";
@@ -26,7 +27,7 @@ import { NO_ICON, groupIcon, searchGroupIcons } from "@/lib/product-group-icons"
 /** @typedef {{ id: string, name: string, icon?: string | null }} Group */
 /** @typedef {(k: string, v?: any) => string} T */
 
-const TILE = "inline-flex items-center justify-center w-11 h-11 rounded-sm border bg-surface-card focus-visible:ring-2 focus-visible:ring-primary";
+const TILE = "inline-flex items-center justify-center w-11 h-11 focus-ring";
 const panelId = (/** @type {Group} */ group) => `group-icons-${group.id}`;
 
 /** @param {{ group: Group, open: boolean, onToggle: () => void, t: T }} props */
@@ -38,7 +39,7 @@ export function GroupIconButton({ group, open, onToggle, t }) {
       aria-expanded={open}
       aria-controls={open ? panelId(group) : undefined}
       onClick={onToggle}
-      className={`${TILE} shrink-0 md:w-8 md:h-8 ${open ? "border-primary" : "border-border hover:border-primary/40"} ${shown ? "text-primary" : "text-fg-muted"}`}
+      className={`${TILE} shrink-0 md:w-8 md:h-8 ${surfaceLook("white", "field", open ? "strong" : "plain")} ${shown ? "text-primary" : "text-fg-muted"}`}
       data-testid="product-group-icon-open"
     >
       {shown ? <GroupIcon id={shown} size={24} /> : <Plus size={18} aria-hidden="true" />}

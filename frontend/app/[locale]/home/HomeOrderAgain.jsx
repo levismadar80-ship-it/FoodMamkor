@@ -16,6 +16,8 @@
  * History:  MEH-4697 (creation)
  */
 
+import Dot from "@/components/ui/Dot";
+import { FLOATS } from "@/components/ui/floating-panel";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -198,9 +200,9 @@ export function HomeActiveOrderBar({ orders }) {
     <Link
       href={one ? `/order/${one.id}` : "/my-orders"}
       data-testid="home-active-order-bar"
-      className="flex items-center gap-3 rounded-full bg-primary text-white px-5 py-3 min-h-touch shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary"
+      className={`flex items-center gap-3 px-5 py-3 min-h-touch ${FLOATS} ${surfaceLook("solid", "round")} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary`}
     >
-      <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full bg-current text-green-300 shrink-0" />
+      <Dot tone="ink" className="text-green-300" />
       <span className="flex-1 min-w-0 text-sm font-medium line-clamp-2">{text}</span>
       <span className="shrink-0 text-sm font-bold">{t(one ? "home.active_order.details" : "home.active_order.all")}</span>
     </Link>

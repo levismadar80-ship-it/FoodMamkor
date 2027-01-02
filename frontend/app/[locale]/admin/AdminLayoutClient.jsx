@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { surfaceLook } from "@/components/ui/surface-look";
 import { buttonLook } from "@/components/ui/button-look";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -294,10 +295,10 @@ function AdminShell({ children }) {
         href={n.href}
         // The phone menu closes on a pick, the current screen's included.
         onClick={() => setMenuOpenOn(null)}
-        className={`flex items-center gap-2.5 min-h-touch md:min-h-0 px-3 py-2.5 rounded-sm text-sm transition ${
+        className={`flex items-center gap-2.5 min-h-touch md:min-h-0 px-3 py-2.5 text-sm transition ${
           active
-            ? "bg-primary text-white"
-            : "text-fg-muted hover:bg-background hover:text-text"
+            ? surfaceLook("solid", "field")
+            : "rounded-sm text-fg-muted hover:bg-background hover:text-text"
         }`}
         aria-current={isActive(n.href) ? "page" : undefined}
       >

@@ -18,6 +18,7 @@
  * printed sheet shows the phone and address as text instead.
  */
 
+import { surfaceLook } from "@/components/ui/surface-look";
 import { useLocale, useTranslations } from "next-intl";
 import { Phone, WhatsappLogo } from "@phosphor-icons/react";
 
@@ -108,7 +109,7 @@ export function PrintCheckbox({ className = "" }) {
     <span
       aria-hidden="true"
       data-testid="order-day-checkbox"
-      className={`hidden print:block w-5 h-5 shrink-0 rounded border-2 border-primary bg-surface ${className}`}
+      className={`hidden print:block w-5 h-5 shrink-0 ${surfaceLook("white", "field", "strong")} ${className}`}
     />
   );
 }

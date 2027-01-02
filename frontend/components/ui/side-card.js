@@ -20,3 +20,13 @@ export const SIDE_CARD_STICKY = "lg:sticky lg:top-24";
  */
 export const sideColumnBar = (sideColumn) =>
   sideColumn ? "lg:justify-end lg:px-[calc(max(0px,(100%-80rem)/2)+1rem)] lg:[&>*]:max-w-80" : "";
+
+/**
+ * The page's card in two parts: the title, then the facts and the action. On a
+ * phone they are one card, one under the other; from lg the title stands on the
+ * page itself and the facts are the side card.
+ * @param {boolean} joined whether the second part follows on a phone
+ */
+export const splitCardHead = (joined) =>
+  `max-lg:relative max-lg:border max-lg:border-border max-lg:bg-surface max-lg:p-4 ${joined ? "max-lg:rounded-t-xl max-lg:border-b-0" : "max-lg:rounded-xl"}`;
+export const SPLIT_CARD_BODY = "border border-border bg-surface max-lg:rounded-b-xl max-lg:border-t-0 lg:rounded-lg lg:shadow-lg";

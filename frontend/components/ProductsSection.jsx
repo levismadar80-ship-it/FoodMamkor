@@ -861,11 +861,7 @@ export default function ProductsSection({
               // MEH-2094: the marked row is distinguishable AT REST (ring +
               // tinted fill), not only on hover — a hover-only cue is invisible
               // on touch, which is the primary surface here.
-              className={`relative flex flex-wrap items-center gap-3 p-3 rounded-md transition-colors ${
-                isTopProduct(product)
-                  ? "bg-primary/5 ring-2 ring-primary hover:bg-primary/10"
-                  : "bg-green-50 hover:bg-green-100"
-              }`}
+              className={`relative flex flex-wrap items-center gap-3 p-3 ${isTopProduct(product) ? surfaceLook("green", "row", "strong") : surfaceLook("green", "row", "none")}`}
             >
               {product.image_url && failedThumbs[product.id] !== product.image_url ? (
                 <div className="relative w-12 h-12 shrink-0 rounded-sm overflow-hidden">

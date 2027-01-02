@@ -1,6 +1,8 @@
 // @ts-check
 "use client";
 
+import { MAP_PILL, MAP_ROUND } from "@/components/ui/map-control";
+import { FLOATING_PANEL } from "@/components/ui/floating-panel";
 import dynamic from "next/dynamic";
 
 import { useTranslations } from "next-intl";
@@ -176,7 +178,7 @@ export default function MapPane({
           )}
           {showSearchArea && (
           <div className="pointer-events-auto">
-            <Pressable type="button" data-testid="map-search-this-area" onClick={(e) => { e.stopPropagation(); onSearchThisArea(); }} className="bg-surface-floating border border-border rounded-full px-5 py-2.5 text-sm font-medium hover:bg-green-50 transition flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-primary">
+            <Pressable type="button" data-testid="map-search-this-area" onClick={(e) => { e.stopPropagation(); onSearchThisArea(); }} className={MAP_PILL}>
                 {t("map.pane.search_this_area")}
               </Pressable>
           </div>
@@ -185,7 +187,7 @@ export default function MapPane({
       )}
       {!mapMoved && visibleProducers.length === 0 && allProducers.length > 0 && (
         // eslint-disable-next-line no-restricted-syntax -- rtl-ok: horizontal centering idiom
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-map-controls bg-surface-floating rounded-lg border border-border p-6 text-center max-w-[280px]" role="status">
+        <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-map-controls p-6 text-center max-w-[280px] ${FLOATING_PANEL}`} role="status">
           <Leaf size={48} className="text-primary mx-auto mb-3" aria-hidden="true" />
           {/* MEH-2425: this overlay fires when the loaded set is non-empty but
               nothing survives the client-side filters — i.e. mostly BECAUSE of
@@ -223,7 +225,7 @@ export default function MapPane({
         data-testid="map-gps-button"
         aria-label={t("map.pane.aria.center_on_me")}
         // eslint-disable-next-line no-restricted-syntax -- rtl-ok: geographic map control; physical right keeps it opposite the physical-left legend in every locale
-        className="hidden lg:flex absolute bottom-24 right-4 w-11 h-11 rounded-full bg-surface-floating border border-border shadow-lg items-center justify-center text-primary hover:bg-green-50 transition-colors z-map-controls focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
+        className={`max-lg:hidden absolute bottom-24 right-4 z-map-controls ${MAP_ROUND}`}
       >
         {gpsLoading
           ? <ButtonSpinner size={20} />
@@ -243,7 +245,7 @@ export default function MapPane({
             rtl-ok: the whole legend is physically anchored left-4 (documented
             map exception), so the physical bottom-left origin is correct. */}
         {legendOpen && (
-          <div className="mb-2 origin-bottom-left bg-surface-floating border border-border rounded-lg p-2 min-w-[180px]" role="group" data-testid="map-legend-panel" aria-label={t("map.pane.aria.categories")}>
+          <div className={`mb-2 origin-bottom-left p-2 min-w-[180px] ${FLOATING_PANEL}`} role="group" data-testid="map-legend-panel" aria-label={t("map.pane.aria.categories")}>
             <div className="space-y-0.5">
               {CATEGORY_LEGEND.map((cat) => {
                 // MEH-3076: a row is a group (cat.key), labelled in the reader's
@@ -290,7 +292,7 @@ export default function MapPane({
           data-testid="map-legend-toggle"
           label={t("map.pane.aria.categories")}
           aria-expanded={legendOpen}
-          className="w-8 h-8 rounded-full bg-surface-floating border border-border flex items-center justify-center hover:bg-green-50 transition focus-visible:ring-2 focus-visible:ring-primary"
+          className={MAP_ROUND}
         >
           <SquaresFour size={16} weight="bold" className="text-text" />
         </IconButton>

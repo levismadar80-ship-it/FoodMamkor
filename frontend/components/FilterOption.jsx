@@ -22,6 +22,7 @@
  *           beside full-width ones, and then pills as wide as their words,
  *           both read as a mess; rows line up whatever the label's length.
  */
+import CheckMark from "@/components/ui/CheckMark";
 import { useState } from "react";
 import { Check, Info } from "@phosphor-icons/react";
 import IconButton from "@/components/ui/IconButton";
@@ -76,9 +77,7 @@ export default function FilterOption({ label, active, onToggle, testId, inset = 
           onClick={onToggle}
           className={`flex min-h-touch min-w-0 items-center gap-2.5 py-2 text-start text-sm text-text after:absolute after:inset-0 after:rounded-lg hover:after:bg-primary/5 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary lg:min-h-10 lg:py-1.5 ${active ? "font-semibold" : ""}`}
         >
-          <span aria-hidden="true" className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border ${active ? "border-primary bg-primary text-white" : "border-fg-muted"}`}>
-            {active && <Check size={14} weight="bold" />}
-          </span>
+          <CheckMark on={active} />
           <span className="min-w-0">{label}</span>
         </Pressable>
         {note && (

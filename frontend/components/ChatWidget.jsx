@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import ChatBubble from "@/components/ui/ChatBubble";
 import { roundLook } from "@/components/ui/button-look";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X, PaperPlaneTilt } from "@phosphor-icons/react";
@@ -355,11 +356,9 @@ export default function ChatWidget() {
       >
         {messages.map((m, i) => (
           <div key={i} className={`flex ${m.role === "user" ? "justify-start" : "justify-end"}`}>
-            <div className={`max-w-[85%] px-3.5 py-2.5 rounded-xl text-base leading-relaxed whitespace-pre-line ${
-              m.role === "user" ? "bg-primary text-white" : "bg-green-50 text-text"
-            }`}>
+            <ChatBubble mine={m.role === "user"} className="text-base whitespace-pre-line">
               {m.role === "assistant" ? <ChatMessageText text={m.content} links={m.links} /> : m.content}
-            </div>
+            </ChatBubble>
           </div>
         ))}
         {sending && (

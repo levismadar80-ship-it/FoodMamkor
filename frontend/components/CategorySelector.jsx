@@ -291,12 +291,12 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
                     // MEH-4467: two a row on a phone, glyph over the text, so 18
                     // categories no longer push «הצטרפו» far below the fold.
                     "relative flex flex-col items-start justify-start gap-2 text-start md:grid md:grid-cols-[46px_1fr] md:items-center md:gap-[14px]",
-                    "rounded-lg md:rounded-full border p-3 md:p-[18px] min-h-[78px] transition",
+                    "p-3 md:p-[18px] min-h-[78px] transition",
                     selected
-                      ? "border-primary bg-green-50"
+                      ? surfaceLook("green", "card", "strong")
                       : capDisabled
-                        ? "border-border bg-surface-card"
-                        : "border-border bg-surface-card hover:border-primary",
+                        ? surfaceLook("white", "card")
+                        : `hover:border-primary ${surfaceLook("white", "card")}`,
                     // MEH-1297: cap-disabled cards read as unavailable, not dimmed-by-search.
                     capDisabled ? "opacity-50 cursor-not-allowed" : "",
                     dimmed ? "opacity-[.32]" : "",

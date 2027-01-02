@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { WIDE_PICTURE } from "@/components/ui/surface-look";
 import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
@@ -60,7 +61,7 @@ export default function OtherBusinesses({ producer, similarProducers = [], nearb
     <div
       data-testid="other-businesses"
       data-ground="alt"
-      className="mt-12 -mx-4 px-4 py-8 bg-background-alt md:mx-0 md:px-6 md:rounded-lg"
+      className={`mt-12 -mx-4 px-4 py-8 md:mx-0 md:px-6 ${WIDE_PICTURE}`}
     >
       <FadeInSection as="section" {...REVEAL_PRESET}>
         {showSimilar ? (

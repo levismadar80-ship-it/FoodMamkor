@@ -49,6 +49,7 @@ export function avatarInitial(name, fallback = "?") {
 }
 
 const TONES = {
+  photo: "bg-surface text-primary shadow-sm ring-2 ring-background", // a logo that sits on a photo
   primary: "bg-primary text-white",
   soft: "bg-green-50 text-primary",
   none: "",
@@ -66,7 +67,7 @@ function letterClass(size) {
 const PLACED = /(^|\s)(absolute|fixed|sticky)(\s|$)/;
 
 /**
- * @param {{ src?: string | null, name?: string | null, size?: number, tone?: "primary" | "soft" | "none", className?: string, letterClassName?: string, fallback?: string, fit?: "cover" | "contain", decorative?: boolean, style?: import("react").CSSProperties, [key: string]: any }} props
+ * @param {{ src?: string | null, name?: string | null, size?: number, tone?: "primary" | "soft" | "photo" | "none", className?: string, letterClassName?: string, fallback?: string, fit?: "cover" | "contain", decorative?: boolean, style?: import("react").CSSProperties, [key: string]: any }} props
  */
 export default function Avatar({
   src,
@@ -97,7 +98,7 @@ export default function Avatar({
       data-avatar=""
       {...(decorative ? { "aria-hidden": "true" } : {})}
       {...rest}
-      className={`${position}inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ${src ? "" : TONES[tone]} ${className}`}
+      className={`${position}inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ${src && tone !== "photo" ? "" : TONES[tone]} ${className}`}
       style={{ width: size, height: size, ...style }}
     >
       {src ? (

@@ -17,7 +17,7 @@
 import ExternalLink from "@/components/ui/ExternalLink";
 import { LABEL, surfaceLook } from "@/components/ui/surface-look";
 import Pressable from "@/components/ui/Pressable";
-import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
+import { SIDE_CARD_STICKY, SPLIT_CARD_BODY } from "@/components/ui/side-card";
 import WindowButton from "@/components/WindowButton";
 
 /**
@@ -30,7 +30,7 @@ export default function EntityTicket({ testId, className = "", children }) {
       <div
         data-testid={testId}
         data-entity-ticket=""
-        className="border border-border bg-surface max-lg:rounded-b-xl max-lg:border-t-0 max-lg:shadow-sm lg:rounded-lg lg:shadow-lg"
+        className={SPLIT_CARD_BODY}
       >
         {children}
       </div>

@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { surfaceLook } from "@/components/ui/surface-look";
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -457,7 +458,7 @@ function ContactBody({ producer, inCard = false, listPrimary = false, next = nul
         data-testid={`contact-channel-${channel.key}`}
         aria-label={t(`producer.detail.contact_card.aria.${channel.labelKey?.(producer) ?? channel.key}`)}
         onClick={(e) => onChannelClick(e, channel)}
-        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-action-primary bg-surface-card text-action-primary focus-ring ${NO_RING_FROM_MD}`}
+        className={`grid h-12 w-12 shrink-0 place-items-center text-action-primary focus-ring ${surfaceLook("white", "round", "strong")} ${NO_RING_FROM_MD}`}
       >
         <Icon size={20} aria-hidden="true" />
       </ExternalLink>

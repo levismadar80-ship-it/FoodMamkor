@@ -1,4 +1,5 @@
 // @ts-check
+import { FLOATS } from "@/components/ui/floating-panel";
 import { useLayoutEffect, useRef } from "react";
 
 import MapProducerCard from "@/components/MapProducerCard";
@@ -93,7 +94,7 @@ export default function MobileSheetSelectedCard({
     >
       {/* The card and the X's `end-0` both follow the page's direction, so the
           X never lands on the photo (Hebrew or /en). */}
-      <div className={`${surfaceLook("cream", "row", "none")} relative shadow-lg`} style={pickedFrameStyle(selectedProducer)}>
+      <div className={`${surfaceLook("cream", "row", "none")} relative ${FLOATS}`} style={pickedFrameStyle(selectedProducer)}>
         <MapProducerCard producer={selectedProducer} active framed={false} />
         {/* The same panel opens under the active row on a computer. */}
         <MapPickedCardPanel producer={selectedProducer} location={selectedLocation} onClose={onClose} />

@@ -1,4 +1,5 @@
 // @ts-check
+import ChatBubble from "@/components/ui/ChatBubble";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Check } from "@phosphor-icons/react/ssr";
 import RememberGuide from "@/components/RememberGuide";
@@ -98,10 +99,10 @@ function OrdersShot({ id, alt, sample }) {
 /** @param {{ label?: string, text: string, testId: string }} props */
 function Message({ label, text, testId }) {
   return (
-    <figure className="max-w-md rounded-lg rounded-es-none bg-primary/10 px-4 py-3" data-testid={testId}>
+    <ChatBubble as="figure" data-testid={testId}>
       {label ? <figcaption className="mb-1 text-xs text-fg-muted">{label}</figcaption> : null}
       <p className="whitespace-pre-line text-sm leading-relaxed text-text">{text}</p>
-    </figure>
+    </ChatBubble>
   );
 }
 

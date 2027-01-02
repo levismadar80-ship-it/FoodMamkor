@@ -18,6 +18,7 @@
  *           23/12: Refs MEH-2827, one goal and one assistant at a time, the
  *           long lists in closed rows. All of it stays in the server HTML).
  */
+import ChatBubble from "@/components/ui/ChatBubble";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { brandNameFor } from "@/lib/constants";
 import { MARKET } from "@/lib/site-region"; // MEH-4443
@@ -108,9 +109,9 @@ const SearchPanel = ({ tr }) => (
     {/* eslint-disable-next-line jsx-a11y/no-redundant-roles -- Safari/VoiceOver drops an unstyled list's role, as in OrderProgress */}
     <ul role="list" className="space-y-2" data-testid="mcp-examples">
       {EXAMPLE_KEYS.map((key) => (
-        <li key={key} className="w-fit rounded-lg rounded-es-sm bg-background-alt px-3.5 py-2.5">
+        <ChatBubble as="li" key={key}>
           {tr(`sections.examples.${key}`)}
-        </li>
+        </ChatBubble>
       ))}
     </ul>
     <p className="mt-3 text-fg-muted">{tr("sections.examples.no_login")}</p>

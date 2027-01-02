@@ -8,9 +8,7 @@ import { useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { THEME_CHOICES, applyThemeChoice } from "@/lib/theme-choice";
 import { useThemeChoice } from "@/lib/use-theme-choice";
-import SeedMark from "@/components/brand/SeedMark";
 import Pressable from "@/components/ui/Pressable";
-import { surfaceLook } from "@/components/ui/surface-look";
 import Box from "@/components/ui/Box";
 
 /**
@@ -171,34 +169,34 @@ export function ThemePreview({ mode }) {
   );
 }
 
-/** @param {{ scope: "light" | "dark", className?: string }} props */
-// Text bars are drawn in the INK of their token (`bg-current` under
-// `text-*`): `bg-text` would read the fill, and the dark fill of `text` is a
-// border shade that vanishes on the dark page (theme-colors.js, fill vs ink).
+/** A page in small, as a drawing: a bar with the seed, a title, two lines, a
+ * button and two cards. Its fills are the page's own tokens, read inside
+ * `data-theme-preview`, so it is always the colours of the look it stands for.
+ * @param {{ scope: "light" | "dark", className?: string }} props */
 function PreviewPage({ scope, className = "" }) {
   return (
-    <span data-theme-preview={scope} className={`absolute inset-0 flex flex-col gap-1 bg-background p-1.5 ${className}`.trim()}>
-      <span className={`${surfaceLook("white", "round", "none")} flex h-2.5 items-center gap-px px-1`}>
-        <SeedMark size={7} />
-        <span className="ms-0.5 block h-0.5 w-3 rounded-full bg-current text-text" />
-        <span className="ms-auto block size-1 rounded-full border border-fg-muted" />
-      </span>
-      <span className="mt-0.5 block h-1 w-4/5 rounded-full bg-current text-text" />
-      <span className="block h-0.5 w-3/5 rounded-full bg-current text-fg-muted/60" />
-      <span className={`${surfaceLook("solid", "round")} block h-1.5 w-2/5`} />
-      <span className="mt-auto grid grid-cols-2 gap-1">
-        <PreviewCard />
-        <PreviewCard />
-      </span>
-    </span>
-  );
-}
-
-function PreviewCard() {
-  return (
-    <Box as="span" tone="white" corner="field" bare className="block overflow-hidden">
-      <span className="block h-2.5 bg-green-100" />
-      <span className="m-0.5 block h-0.5 w-3/4 rounded-full bg-current text-fg-muted/60" />
-    </Box>
+    <svg data-theme-preview={scope} viewBox="0 0 80 60" className={`absolute inset-0 h-full w-full ltr:-scale-x-100 ${className}`.trim()}>
+      <rect width="80" height="60" className="fill-background" />
+      <g className="fill-surface">
+        <rect x="5" y="5" width="70" height="9" rx="4.5" />
+        <rect x="5" y="35" width="33" height="20" rx="3" />
+        <rect x="42" y="35" width="33" height="20" rx="3" />
+      </g>
+      <g className="fill-green-100">
+        <path d="M5 45v-7a3 3 0 0 1 3-3h27a3 3 0 0 1 3 3v7z" />
+        <path d="M42 45v-7a3 3 0 0 1 3-3h27a3 3 0 0 1 3 3v7z" />
+      </g>
+      <g className="text-text" fill="currentColor">
+        <rect x="52" y="8.5" width="12" height="2" rx="1" />
+        <rect x="19" y="17" width="56" height="4" rx="2" />
+      </g>
+      <g className="text-fg-muted" fill="currentColor" opacity=".6">
+        <rect x="33" y="23" width="42" height="2" rx="1" />
+        <rect x="11" y="49" width="24" height="2" rx="1" />
+        <rect x="48" y="49" width="24" height="2" rx="1" />
+      </g>
+      <rect x="47" y="27" width="28" height="5" rx="2.5" className="fill-primary" />
+      <circle cx="69" cy="9.5" r="2.5" className="fill-primary" />
+    </svg>
   );
 }
