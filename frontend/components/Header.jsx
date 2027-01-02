@@ -70,9 +70,9 @@ const HeaderSearchSheet = dynamic(windowChunk(() => import("@/components/HeaderS
  * __tests__/NavRegistryParity.test.jsx compares the rendered link set against
  * the registry for every auth state.
  */
-// The page links beside the logo («גלו», «מפה») are the registry's `row` items in
-// REQUIRED_NAV order (Sapir 31/12; MEH-3080 had taken the row out on 11/12).
-// «אירועים», «הזדמנויות» and «אודות» are still the Footer's on desktop.
+// The page links beside the logo are the phone's own (lib/use-main-links.js;
+// Sapir 31/12 and 02/01/2027, MEH-3080 had taken the row out on 11/12).
+// «אודות» is still the Footer's on desktop.
 const HEADER_MENU_ORDER = [
   "producerDashboard",
   "staffOrders", // MEH-3526
@@ -223,6 +223,7 @@ export default function Header() {
   // MEH-4321: the homepage trust strip is gone — its "personal introduction" claim was
   // no longer true. locale now only picks the /en login link below.
   const locale = useLocale();
+  const markOnly = locale === "en";
   const pathname = useHistoryChromePath(usePathname());
   const fromHome = pathname === "/";
   // One mobile shell. Routes can supply search scope and optional actions,
@@ -549,7 +550,7 @@ export default function Header() {
           {/* LOGO, and from md the page links beside it — start of the row
               (visual right in RTL), the grid's first column. */}
           <div className={`flex shrink-0 items-center ${logoSide} md:justify-self-start`}>
-            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className={`group logo-glow shrink-0 inline-flex items-center min-h-touch w-touch justify-center lg:w-auto ${FLOATING_PRESS}`} data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
+            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className={`group logo-glow shrink-0 inline-flex items-center min-h-touch w-touch justify-center ${markOnly ? "" : "lg:w-auto"} ${FLOATING_PRESS}`} data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
               {/* MEH-4419 (small delight 11): hover / keyboard focus lights the
                   seeds (.logo-glow, globals.css); data-cursor-plain keeps the
                   custom cursor dot small here so it does not cover the glow. */}
@@ -563,14 +564,15 @@ export default function Header() {
                   search. The mark is the logo (never recoloured: the light
                   set on cream, the on-dark set in dark mode); the link's
                   aria-label still names the brand. The full lockup from lg:
-                  on a tablet the page links need its room (Sapir 31/12). */}
-              <span className={`inline-flex items-center justify-center lg:hidden ${FLOATING_ICON}`} data-testid="header-home-mobile-symbol">
+                  on a tablet the page links need its room (Sapir 31/12), and in
+                  English, whose words are longer, at every width (02/01/2027). */}
+              <span className={`inline-flex items-center justify-center ${markOnly ? "" : "lg:hidden"} ${FLOATING_ICON}`} data-testid="header-home-mobile-symbol">
                 <SeedMark size={32} className="theme-light-only" />
                 <SeedMark size={32} variant="dark" className="theme-dark-only" />
               </span>
-              <span className="hidden lg:inline-flex items-center" data-testid="header-logo-lockup">
+              {!markOnly && <span className="hidden lg:inline-flex items-center" data-testid="header-logo-lockup">
                 <LogoLockup locale={locale} width={111} height={42} />
-              </span>
+              </span>}
             </Link>
             <HeaderPageLinks user={user} pathname={pathname} />
           </div>

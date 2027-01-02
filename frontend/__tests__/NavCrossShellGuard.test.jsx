@@ -349,8 +349,8 @@ describe("REQUIRED_NAV — on every width, signed in or not", () => {
   // Sapir 02/01/2027: «why not use exactly what the phone has». A computer had the
   // map twice, and its links had no icons, because each bar wrote its own.
   it("a page link is the same button in both: one of it, same word, picture and address", () => {
-    const read = (container) => Object.fromEntries(REQUIRED_NAV
-      .map((id) => NAV_ITEMS.find((item) => item.id === id))
+    opportunitiesTabRef.current = true; // three experiences are open, so it leads to /experiences
+    const read = (container) => Object.fromEntries(NAV_ITEMS
       .filter((item) => item.surfaces.header?.row)
       .map(({ id, href }) => [id, within(container).queryAllByRole("link", { hidden: true })
         .filter((link) => link.getAttribute("href") === href && !within(link).queryAllByTestId(/^header-logo-/).length)
@@ -358,12 +358,21 @@ describe("REQUIRED_NAV — on every width, signed in or not", () => {
         .map((link) => ({ word: link.textContent, picture: link.querySelector("[data-icon]")?.getAttribute("data-icon") }))]));
     const header = read(render(<Header />).container);
     cleanup();
-    expect(Object.keys(header)).toEqual(["home", "map"]);
+    expect(Object.keys(header)).toEqual(["home", "map", "opportunities"]);
     for (const [id, found] of Object.entries(header)) {
       expect(found, id).toHaveLength(1);
       expect(found[0].picture, id).toBeTruthy();
     }
     expect(header).toEqual(read(render(<BottomNav />).container));
+  });
+
+  // At 768 the Hebrew search field is 126px wide (measured 02/01/2027); a third link would come out of it.
+  it("on a narrow screen the header keeps «גלו» and «מפה», and «הזדמנויות» waits for a computer's width", () => {
+    opportunitiesTabRef.current = true;
+    render(<Header />);
+    const shown = within(screen.getByTestId("header-page-links")).getAllByRole("link", { hidden: true })
+      .map((a) => [a.textContent, a.classList.contains("hidden") && a.classList.contains("xl:inline-flex")]);
+    expect(shown).toEqual([["nav.discover", false], ["nav.map", false], ["nav.opportunities", true]]);
   });
 
   for (const id of REQUIRED_NAV) {
@@ -525,20 +534,17 @@ describe("MEH-1703 chunk 4 — items declared on both platforms render on both",
   });
 
   // The loop above skips data-gated items, so without this «הזדמנויות» could
-  // lose a platform unseen. MEH-3080 (Sapir 11/12): the desktop header has no
-  // page links, so the tab is the phone's only; on desktop the Footer leads there.
-  it("the opportunities tab reaches mobile once it joined, whatever is open today, and never the desktop header", () => {
+  // lose a platform unseen. In the computer's header since 02/01/2027 (Sapir).
+  it.each([["the phone", BottomNav], ["the computer's header", Header]])("the opportunities link reaches %s once it joined, whatever is open today", (_, Shell) => {
     const item = NAV_ITEMS.find((i) => i.dataGate === "opportunities-tab");
-    expect(item.only).toBe("mobile");
+    expect(item.only).toBeUndefined();
     // Three experiences are open (the suite's default) and the tab has not joined.
-    expect(hrefsIn(render(<BottomNav />).container)).not.toContain("/experiences");
+    expect(hrefsIn(render(<Shell />).container)).not.toContain("/experiences");
     cleanup();
     opportunitiesTabRef.current = true;
-    expect(hrefsIn(render(<BottomNav />).container)).toContain("/experiences");
-    cleanup();
-    expect(hrefsIn(render(<Header />).container)).not.toContain("/experiences");
+    expect(hrefsIn(render(<Shell />).container)).toContain("/experiences");
     cleanup();
     experiencesGateRef.current = false; // nothing open: the tab stays, on its default page
-    expect(hrefsIn(render(<BottomNav />).container)).toContain(item.href);
+    expect(hrefsIn(render(<Shell />).container)).toContain(item.href);
   });
 });

@@ -75,6 +75,31 @@ test.describe("the buttons every visitor has", () => {
     await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
   });
 
+  // 02/01/2027: the search box lay over the end of «הזדמנויות» and «מפה», and the
+  // check below was green, because it asks about the middle of each button only.
+  // The supply answer is the server's, so «הזדמנויות» is measured where it joined.
+  for (const width of [768, 1024, 1279, 1280, 1440]) {
+    test(`@${width}: the page links end before the search starts, in both languages`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      for (const route of ["/", "/producers", "/map", "/en", "/en/producers"]) {
+        await page.goto(route);
+        const row = page.getByTestId("header-page-links");
+        await expect(row).toBeVisible();
+        // On home the search docks into the bar on scroll.
+        await page.evaluate(() => scrollTo({ top: 900, behavior: "instant" }));
+        await expect.poll(() => row.evaluate((el, ids) => {
+          const boxes = [...document.querySelectorAll(ids.map((id) => `[data-testid="${id}"]`).join(", "))]
+            .filter((search) => search.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+            .map((search) => (search.closest("[data-mobile-discovery-cluster]") ?? search).getBoundingClientRect())
+            .filter((box) => box.width > 0 && box.top < 73);
+          const links = [...el.querySelectorAll("a")].map((link) => link.getBoundingClientRect()).filter((box) => box.width > 0);
+          const covered = links.some((link) => boxes.some((box) => link.left < box.right && box.left < link.right));
+          return { searches: boxes.length, links: links.length > 1, covered };
+        }, SEARCH), { message: `${route} @${width}: the search box over the page links` }).toEqual({ searches: 1, links: true, covered: false });
+      }
+    });
+  }
+
   for (const width of WIDTHS) {
     for (const signedIn of [false, true]) {
       test(`@${width}, signed ${signedIn ? "in" : "out"}: seen and clear, before and after scrolling`, async ({ page }) => {

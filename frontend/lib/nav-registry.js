@@ -128,7 +128,7 @@ export const NAV_KINDS = Object.freeze(["link", "control"]);
 /**
  * The buttons every visitor has on every width, signed in or not (Sapir
  * 31/12/2026, after «גלו» and «מפה» left the desktop header unnoticed).
- * The header draws its page links from this list, and the checks read it:
+ * The checks read it:
  * NavCrossShellGuard.test.jsx (each id is in the header and in the bottom bar;
  * `only` + a note is no way out) and e2e 99-required-nav-buttons (seen, clear,
  * and leading to the right place in a real browser).
@@ -175,14 +175,14 @@ export const NAV_ITEMS = Object.freeze([
     kind: "link",
     href: "/experiences",
     surfaces: {
+      header: { labelKey: "nav.opportunities", audience: "all", row: true },
       bottomNav: { labelKey: "nav.opportunities", audience: "all" },
     },
     dataGate: "opportunities-tab",
-    only: "mobile",
     note:
       "`href` is the default: the tab opens the first of the four pages that has something " +
-      "(lib/hub-landing.js). Mobile only since MEH-3080 (Sapir 11/12): the desktop header dropped " +
-      "its link row; on desktop, and on a phone until the tab joins, these pages are reached from the Footer and the home page.",
+      "(lib/hub-landing.js). In the desktop header too since 02/01/2027 (Sapir), from xl up; on a " +
+      "narrower one, and until the tab joins, these pages are reached from the Footer and the home page.",
   },
   {
     // MEH-4069 follow-up (Sapir 14/12): «העגלות שלי», the carts saved in this
