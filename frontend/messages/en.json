@@ -10662,7 +10662,7 @@
           "over": "Pickup time has passed",
           "progress": "{done} of {total} ready",
           "mark": "Mark as ready: {name}",
-          "added": "{done} ready, {added} added in a new order",
+          "added": "{done} ready, {added, plural, one {# added} other {# added}} in a new order",
           "added_weight": "More was added in a new order"
         },
         "sold_out": {
