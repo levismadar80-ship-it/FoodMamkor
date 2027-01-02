@@ -369,12 +369,12 @@ REPEAT_NOTED = (
 )
 HOW_MANY_PEOPLE = "Number of people"
 REPEAT_CHANGE = (
-    "To change the number of people, cancel the sign-up and sign up again. "
-    "Note that cancelling frees your spot for others."
+    "To change the number of people, send the sign-up form again "
+    "with the same email and phone."
 )
 REPEAT_WAITING_CHANGE = (
-    "To change the number of people, leave the waitlist and join again. "
-    "You'll then be at the end of the list."
+    "To change the number of people, send the sign-up form again "
+    "with the same email and phone. You keep your place in line."
 )
 
 PLACE_FREED_SUBJECT = "A spot opened up at “{title}”"

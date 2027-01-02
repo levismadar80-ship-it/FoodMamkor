@@ -2302,7 +2302,7 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > (`registration_waitlist.offer_places`): a party too big for what is free is
 > skipped, not spent. The owner's «הרשמה חדשה» email and the
 > visitor's confirmation, waitlist, offer and reminder emails add «כמה אנשים»
-> above 1.
+> above 1, and also at 1 when the number was just changed (MEH-4821).
 >
 > **MEH-3310 — the same two PUTs, for places and the sign-up method.** A
 > `max_participants` below the item's active on-site sign-ups → **422**
