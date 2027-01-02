@@ -44,7 +44,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Centred modal (focus trap: `hooks/useDialogFocus.js`) | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
 | The top of a window (title and X); `centered` for a short one | `ui/WindowHead.jsx` | `HandPlacedClose` |
 | Send row at the bottom of a form Dialog: sticky, static on a low screen or when it is over half the panel | `ui/DialogFooter.jsx` | — |
-| Two or more actions under a panel or form, all one width: stacked at full width on a phone, equal columns (the widest label) from `sm` — the default for action pairs, dialogs included, «ביטול» last and outlined (`ButtonRowGuard.test.js`); not a list row's own tools, nor `SubmitCancelRow` | `ui/ActionRow.jsx` | `ActionRow` |
+| 2+ actions under a panel or form, all one width: stacked at full width on a phone, equal columns (the widest label) from `sm` — the default for action pairs, dialogs included, «ביטול» last and outlined (`ButtonRowGuard.test.js`); not a list row's own tools, nor `SubmitCancelRow` | `ui/ActionRow.jsx` | `ActionRow` |
 | The submit + cancel pair of the event, experience and recipe forms, side by side on a phone too | `SubmitCancelRow.jsx` | — |
 | A row taken off an unsaved list, «ביטול» | `ui/RemovedRow.jsx` | `ButtonPlacement` |
 | A card that is one row until tapped, opened also by a `#hash` link; native `<details>`, the dashboard home's availability and questions | `ui/FoldCard.jsx` | `DashboardHomeOrder` |
@@ -70,7 +70,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Days of the week as chips, Sunday first, on the shared mask (a product's days, a bag routine's days) | `ui/WeekdayChips.jsx` | — |
 | One choice from a list of longer options (a saved place), folded to the picked one and opened by a tap; native radios inside, the fields an option needs stay with the host | `ui/ChoiceDisclosure.jsx` | `EventFormSavedLocations` |
 | A titled part of a long owner form (one page, a few parts, everything on screen) | `ui/FormSection.jsx` | `ExperienceFormSections` |
-| Several picks from a short closed list as toggle chips (aria-pressed); the host field holds the value and any cap | `ui/ToggleChips.jsx` | — |
+| Several picks from a short closed list as toggle chips; the host field holds the value and any cap | `ui/ToggleChips.jsx` | — |
 | A button whose look is all the caller's (a row, a card, a chip, a text link): `type` defaults to "button", `tapArea` adds the 44px hit area; a pill is `ui/Button`, an icon is `ui/IconButton` (codemod `scripts/codemods/button.mjs`) | `ui/Pressable.jsx` | ESLint `design-system/no-html-button` (ratchet) |
 | Checkbox with its label, the whole row is the 44px hit area (32px from md); `radio` for one pick in a group | `ui/Checkbox.jsx` | ESLint `design-system/no-html-checkbox` (ratchet) |
 | Person's photo or initial, the signed-in person, an owner's / host's on public pages (`tone="soft"`); `decorative` inside a control already named for the person | `ui/Avatar.jsx` (`ui/AvatarPhoto.jsx`) | `AvatarGuard` |
@@ -84,7 +84,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Data in rows and columns: `columns` (the names), a `<tbody>` as children, `compact` for long lists on a phone, `framed={false}` inside a box; cells need no spacing, line or hover classes | `ui/DataTable.jsx` | `design-system/no-html-table`, `AdminTablesStackGuard` |
 | Steps in order on one vertical line, a dot each (an order's messages, after approving); `side` dashes a step that happens only sometimes | `ui/Timeline.jsx` | — |
 | Two options compared by topic, a mark on the stronger side | `ui/ComparisonTable.jsx` | — |
-| Two price plans side by side, line by line | `ui/PlanTable.jsx` | — |
+| Two price plans side by side | `ui/PlanTable.jsx` | — |
 | A real step's number (1, 2, 3) in a green circle; form parts in any order get a heading. Steps in plain sentences: `offer-detail/HowSteps.jsx` | `ui/StepNumber.jsx` | ESLint `design-system/no-html-step-number` |
 | Card rating «★ 4.8 (12)»; by a name | `ui/RatingCompact.jsx`, `ui/BusinessRating.jsx` | `RatingCompactGuard` |
 | A price as text: product `formatPrice`, agorot `formatAgorot`, order sum `orderSumText` | `lib/utils.js`, `lib/money.js`, `lib/product-orders.js` | ESLint `design-system/no-hand-price` (ratchet), `market-hardcode-guard.sh` (a typed ₪) |
@@ -104,7 +104,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | An owner's list before its first answer: loading rows, or the message above when the read failed | `ui/ListFirstLoad.jsx` | `FailedListIsNotEmpty` |
 | Rich click-opened bubble · sheet on phone | `ui/Popover.jsx` | — |
 | How much is missing to the minimum order or free delivery, with a bar | `public/MinOrderProgress.jsx` | `CartMinimumUndo` |
-| A progress bar | `ui/ProgressBar.jsx` | `ProgressBar`, `scripts/checks/one-owner-per-job.sh` |
+| A progress bar | `ui/ProgressBar.jsx` | `ProgressBar`, `one-owner-per-job.sh` |
 | A sum in a sentence whose digits roll when it changes; plain text for a screen reader | `ui/RollingAmount.jsx` | `RollingAmount` |
 | A product's mark | `public/MostOrderedMark.jsx`, `public/LeadMark.jsx` | `ProductPhotoGrid` |
 | Short hover/tap/keyboard explainer on a non-focusable pill; the wrapper is the Tab stop (not the older `InfoTooltip.jsx`) | `ui/Tooltip.jsx` | `HandWrittenRatchet` |
@@ -157,10 +157,10 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | One on/off choice inside a filter sheet (never a switch), with an ⓘ that opens its explanation in place when it has one | `FilterOption.jsx` | `SwitchGuard` |
 | Search inside one kind of offer (events, group buys) | `OfferScopedSearch.jsx` | — |
 | Heart on a card | `CardHeart.jsx` | — |
-| Full category list dialog | `CategoryDirectoryDialog.jsx` | — |
+| Category list dialog | `CategoryDirectoryDialog.jsx` | — |
 | Body scroll lock shared by every sheet and modal (counted, so two open sheets release once) | `lib/scroll-lock.js` | — |
 | City / address field; another field with suggestions gets its arrows and screen-reader wiring from `lib/use-combobox.js` | `CitySearch.jsx` · `AddressSearch.jsx` | ESLint `no-restricted-syntax`, `one-owner-per-job` (`combobox`) |
-| The four popular-city buttons in a city picker | `PopularCityChips.jsx` | `PopularCityChips` |
+| Popular-city buttons in a city picker | `PopularCityChips.jsx` | `PopularCityChips` |
 | Up to N photos as 64px tiles with a «+» tile, uploaded one by one (`kind`, `max`, `hint`): a review, the «הכינו לי אתר» request | `ReviewPhotoPicker.jsx` | — |
 | A business's contact channel fields (Instagram, site, WhatsApp updates, email, Facebook, TikTok, order form) (`fields` picks a subset; `after` puts a caller's row under one) | `ContactChannelFields.jsx` | — |
 | Consent to a post about the business on Mehamakor's Instagram and Facebook: box, owner's switch, admin's switch | `SocialConsentCheckbox.jsx` · `SocialConsentToggle.jsx` · `admin/AdminSocialConsentToggle.jsx` | `SocialConsent` |
