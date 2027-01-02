@@ -122,6 +122,10 @@ export function collect() {
     const id = `${name}@inside-sentry-replay`;
     found.set(id, { id, licence: "MIT", text: RRWEB });
   }
+  // Code of two open-source components, rewritten in a file of ours.
+  for (const name of ["beui-swipe-deck", "kibo-ui-deck"]) {
+    found.set(name, { id: name, licence: "MIT", text: readFileSync(path.join(ROOT, "components/ui/SwipeDeck.LICENSE.txt"), "utf8").trim() });
+  }
   return [...found.values()].sort((a, b) => a.id.localeCompare(b.id, "en"));
 }
 

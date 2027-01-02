@@ -233,8 +233,11 @@ class CardProductOut(BaseModel):
     """A product shown on a photo of its business's large card. The price
     fields are the product row's, so the card words a price as the page does."""
 
+    id: UUID
     name: str
     image_url: str
+    # A drink is never offered unasked (the swipe cards leave it out).
+    contains_alcohol: bool = False
     price_min: Decimal | None = None
     price_max: Decimal | None = None
     price_unit: str | None = None
@@ -248,6 +251,9 @@ class CardProductsOut(BaseModel):
     """The products of one business's large card (GET /search/card-products)."""
 
     producer_id: UUID
+    producer_name: str
+    producer_slug: str | None = None
+    producer_city: str | None = None
     products: list[CardProductOut]
 
 

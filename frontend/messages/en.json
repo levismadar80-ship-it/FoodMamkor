@@ -1399,6 +1399,12 @@
       "og_title": "Share Mehamakor",
       "og_description": "Help more people discover local food businesses, and share Mehamakor."
     },
+    "surprise": {
+      "title": "Surprise me",
+      "description": "Cards of local food from the businesses on Mehamakor: swipe right to keep, left to move on.",
+      "og_title": "Surprise me",
+      "og_description": "Swipe through products from local businesses and keep what you like."
+    },
     "favorites": {
       "title": "My favorites",
       "description": "All the food businesses and products you've saved on Mehamakor, in one place. Come back anytime and get alerts on what's new.",
@@ -6759,6 +6765,49 @@
       "cta": "Switch to Hebrew"
     }
   },
+  "surprise": {
+    "title": "Surprise me",
+    "home_line": "Still choosing?",
+    "lead": "Swipe right to keep, left to move on.",
+    "load_failed": "The cards did not load.",
+    "open": {
+      "product": "Go to shop",
+      "event": "Details",
+      "experience": "Details",
+      "groupBuy": "Go to group",
+      "rescue": "Go to bag"
+    },
+    "place": {
+      "in_city": "What you can get in {city}",
+      "everywhere": "From all over Israel",
+      "show_all": "Show all of Israel",
+      "only_city": "Only {city}"
+    },
+    "deck": {
+      "label": "Cards",
+      "pass": "Next",
+      "keep": "Like",
+      "undo": "Undo the last swipe",
+      "place": "{place} of {of}",
+      "said_right": "Kept: {title}",
+      "said_left": "Passed: {title}",
+      "said_back": "Back: {title}"
+    },
+    "over": {
+      "title": "That was the last card of this round",
+      "again": "Another round",
+      "everywhere": "Cards from all over Israel"
+    },
+    "empty": {
+      "title": "No cards to show right now",
+      "all_kept": "You have kept every card"
+    },
+    "liked": {
+      "kept_here": "Kept only in this browser.",
+      "remove": "Remove: {title}",
+      "not_kept": "Your browser did not keep the card."
+    }
+  },
   "favorites": {
     "alerts_aria": "Set up alerts",
     "bell_label": "Updates",
@@ -7732,6 +7781,7 @@
         "storage_3": "Drafts not yet sent: a business registration, an order basket, and an unfinished online-presence check. From a finished check only the score and what was missing are kept.",
         "storage_4": "What you searched for and which businesses you viewed recently, and your «personal match» answers.",
         "storage_12": "Businesses you saved to favorites without signing in.",
+        "storage_14": "What you liked on the «Surprise me» page.",
         "storage_5": "Which businesses you contacted and when, so we can ask a few days later how it went.",
         "storage_6": "Small things you have already seen, such as an explanation you closed, so they are not shown again.",
         "storage_7": "The location or city you chose, to show businesses near you.",

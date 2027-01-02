@@ -44,6 +44,7 @@ export const GOES_ON_SIGN_OUT = [
   "mehamakor_recent_searches",
   "personal_match_v1",
   "guest_favorites", // on sign-in they moved to the account
+  "liked_cards", // «אהבתי» of the swipe cards (lib/liked-cards.js)
   "mehamakor:visit-route:v1",
   "verify-banner-dismissed",
   "mehamakor.otp_sent_at",

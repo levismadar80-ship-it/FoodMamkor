@@ -3895,9 +3895,11 @@ GET  /search            public — q (max 100 chars), limit (1–20, default 8),
 POST /search/miss       public — body {q}: the words a search box found nothing for, sent once when it
                                  closes (30/12/2026). Writes one search_queries row with 0 results; words
                                  with a digit, «@» or «/», and bots, write nothing. 204, 20/minute per IP
-GET  /search/card-products public — no parameters
-                                 returns [CardProductsOut]: producer_id, products (at most 2: the photos
-                                 a visitor swipes to on the large phone card, with name and price)
+GET  /search/card-products public — city (optional, max 100 chars: only businesses in it or that
+                                 deliver to it)
+                                 returns [CardProductsOut]: producer_id, producer_name, producer_slug,
+                                 producer_city, products (at most 2, with photo, name, price and
+                                 contains_alcohol: the large phone card and the cards of /surprise)
                                  rate-limited 60/minute per IP
 GET  /search/products   public — q (max 200 chars), limit (1–8, default 8), as_typed (bool),
                                  sort (best_match | price_asc | price_desc), price_up_to (30 | 50)

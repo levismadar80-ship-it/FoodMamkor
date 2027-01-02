@@ -63,6 +63,7 @@ export const SCANNED: Record<Role, ScanEntry[]> = {
       "/group-buys",
       "/categories",
       "/cart",
+      "/surprise",
       "/recommend",
       "/producers/season",
       "/about",

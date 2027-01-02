@@ -17,7 +17,9 @@ Related:  routers/search.py (GET /search, GET /search/products,
           as the business page).
 History:  14/12/2026 (creation: product results in search, Sapir's buying-gaps
           list; the product sub-query moved here from routers/search.py);
-          28/12/2026 card_photo_products (Sapir: name and price on the photos).
+          28/12/2026 card_photo_products (Sapir: name and price on the photos) ·
+          02/01/2027 its `city`, and who sells each product (the swipe cards of
+          «הפתיעו אותי», Sapir).
 """
 
 from __future__ import annotations
@@ -28,7 +30,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import and_, func, not_, or_, select
+from sqlalchemy import and_, func, not_, or_, select, true
 from sqlalchemy.orm import Query, Session, joinedload, lazyload, selectinload
 
 from app.models import Producer, Product, ProductVariant
@@ -39,6 +41,7 @@ from app.services import (
 )
 from app.services.kashrut_claim_words import public_product_name  # MEH-2572
 from app.models import product_prices
+from app.services.listing_delivery_filters import _near_city_condition
 from app.services.natural_search import (
     TAG_KINDS,
     Group,
@@ -363,8 +366,10 @@ def _has_price_to_show(product: Product) -> bool:
 def _photo_product(product: Product, now: datetime) -> dict[str, Any]:
     """A CardProductOut, with the name a customer may read (MEH-2572)."""
     return {
+        "id": product.id,
         "name": public_product_name(product),
         "image_url": product.image_url,
+        "contains_alcohol": product.contains_alcohol,
         "price_min": product.price_min,  # guard-ok: the sale is beside it
         "price_max": product.price_max,  # guard-ok: the sale is beside it
         "price_unit": product.price_unit,
@@ -373,12 +378,13 @@ def _photo_product(product: Product, now: datetime) -> dict[str, Any]:
     }
 
 
-def card_photo_products(db: Session) -> list[dict[str, Any]]:
+def card_photo_products(db: Session, city: str | None = None) -> list[dict[str, Any]]:
     """Up to CARD_PRODUCTS products of every live business, in the order the
     owner put them: only ones with a photo, a price and stock.
 
     One answer for the whole site, asked for once by a visitor who picked the
-    large card, so the lists themselves carry no products.
+    large card, so the lists themselves carry no products. With `city`, only
+    businesses in that town or delivering to it, as the map's city filter.
     """
     priced_variant = (
         select(ProductVariant.id)
@@ -403,6 +409,7 @@ def card_photo_products(db: Session) -> list[dict[str, Any]]:
         .filter(product_variants.has_stock_clause())
         .filter(Product.image_url.isnot(None), Product.image_url != "")
         .filter(or_(Product.price_min > 0, priced_variant))
+        .filter(_near_city_condition(city) if city else true())
         .subquery()
     )
     rows = (
@@ -426,10 +433,19 @@ def card_photo_products(db: Session) -> list[dict[str, Any]]:
             and _has_price_to_show(row)
         ):
             picked.append(row)
+    sellers = (
+        db.query(Producer.id, Producer.name, Producer.slug, Producer.city)
+        .filter(Producer.id.in_([key for key, products in chosen.items() if products]))
+        .all()
+    )
+    seller = {row.id: row for row in sellers}
     now = utc_now()  # one moment for every sale
     return [
         {
             "producer_id": producer_id,
+            "producer_name": seller[producer_id].name,
+            "producer_slug": seller[producer_id].slug,
+            "producer_city": seller[producer_id].city,
             "products": [_photo_product(p, now) for p in products],
         }
         for producer_id, products in chosen.items()

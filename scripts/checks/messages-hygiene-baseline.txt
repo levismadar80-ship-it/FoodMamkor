@@ -449,6 +449,7 @@ duplicate	3	העלאת התמונה נכשלה. נסו שוב.
 duplicate	3	העתקה
 duplicate	3	העתקת הקישור
 duplicate	3	הפעולה לא הצליחה. נסו שוב.
+duplicate	3	הפתיעו אותי
 duplicate	3	הצגת פחות
 duplicate	3	הציגו סיסמה
 duplicate	3	הקישור

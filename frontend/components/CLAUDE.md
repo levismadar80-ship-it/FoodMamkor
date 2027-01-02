@@ -1,7 +1,7 @@
 # Directory: `frontend/components/`
 
 ## Purpose
-React components of the Next.js 16 App Router frontend.
+Components of the Next.js 16 App Router frontend.
 Hebrew RTL (`dir="rtl"` at the layout root). JavaScript with
 JSDoc, no TypeScript.
 
@@ -11,15 +11,15 @@ top→bottom, scope guarantees, any a11y/contrast deviation and why.
 Mirror it on a non-trivial component. Sticky/scroll-aware: `Header.jsx`.
 
 ## Shared components — look here before writing one
-A button, field, dialog, message, heading, toggle,
-avatar, loading state or "back" link already has ONE owner below. Build from it
-(`className` for layout only); never copy its classes into a new file. Import
+A button, field, dialog, message, heading, toggle, avatar,
+loading state or "back" link has ONE owner below. Use it
+(`className` for layout only); never copy its classes. Import
 by path (`@/components/ui/Dialog`), not from the `ui/index.js` barrel: Knip
 fails an unused export there.
 Last column: the guard for the owner or its look, sometimes partial (read its
 header). Rules: `docs/DESIGN.md`.
-`ComponentCatalogGuard.test.js` fails a `ui/` file missing here.
-Raw HTML controls, headings and links outside `ui/`, raw colours in `style`, and
+`ComponentCatalogGuard.test.js` fails a `ui/` file not here.
+Raw HTML controls, headings, links outside `ui/`, raw colours in `style`,
 `ref=` on a component with no `forwardRef` are ESLint findings whose totals may
 only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md`).
 
@@ -97,6 +97,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Time-limited offer card (group buy, surprise bag): title + where, price + struck price (a bag's worth in words), gold saving, beige status band | `ui/OfferCard.jsx` | `OfferCardOneOwnerGuard` |
 | Progress in the logo's seeds (group-buy joins, bags left today); `label={null}` when the count is written beside it | `ui/SeedProgressMark.jsx` | — |
 | Empty list / no results | `ui/EmptyState.jsx` | — |
+| Swipe cards, keep or pass | `ui/SwipeDeck.jsx` | — |
 | Businesses to go on to from an empty page | `EmptyPageBusinesses.jsx` (`kind`: order, season or visit) | — |
 | A row of cards, one line at any width · small business cards | `ui/CardRail.jsx` · `ProducerStrip.jsx` | — |
 | A list whose request failed: the message and «נסו שוב» where the list would be (never an empty state) | `ui/ListLoadError.jsx` (`inline` inside a card or a form; admin: `admin/AdminLoadError.jsx`) | `ProducersClientLoadError`, `FailedListIsNotEmpty` |

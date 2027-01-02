@@ -75,6 +75,9 @@ producers_filter_results	how many businesses a filter change returned
 producers_sort_change	the business list sort order was changed
 product_price_filter	a visitor used the price filter or the price order: from (shop = one business page, search = the products in the search), and what was chosen (MEH-4467)
 search_as_typed	on the business list, «לחפש בכל זאת» was tapped after a spelling correction (MEH-4562; the surface only, never the query)
+surprise_opened	a card of «הפתיעו אותי» was opened: from (card or liked) and kind (product, event, experience, groupBuy, rescue). Never the business or the item
+surprise_swiped	a card was swiped on «הפתיעו אותי», by finger, button or key: direction (right = kept, left = passed), kind, and its place in the round. Never the business or the item
+surprise_viewed	the page «הפתיעו אותי» showed its first round, once per visit: how many cards, and whether only what one town can get
 update_share_tapped	an owner tapped «send on WhatsApp» for an update: place (published = the button right after publishing, list = the link on a live one); never the text or the group (MEH-4467)
 video_click	a business video was opened (with the provider)
 visit_route_add	a visitor added a business to their route of visits on the map (only how many stops the route has now)

@@ -19,6 +19,7 @@ import HomeFeaturedForPlace from "@/app/[locale]/home/HomeFeaturedForPlace";
 import HomeReviewNudge from "@/app/[locale]/home/HomeReviewNudge";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
+import HomeSurpriseEntry from "@/app/[locale]/home/HomeSurpriseEntry";
 import { seasonRowOf } from "@/app/[locale]/home/HomeSeasonalNow";
 import HomeSeasonalRecipes from "@/app/[locale]/home/HomeSeasonalRecipes";
 import { useHomePage } from "@/lib/use-home-page";
@@ -193,6 +194,9 @@ export default function HomeClient({
         regionFallback={regionFallback}
         inSeason={initialInSeason}
       />
+
+      {/* ADR-046 #4a «הפתיעו אותי»: a round of cards to swipe, on its own page. */}
+      <HomeSurpriseEntry />
 
       {/* ADR-046 #6a Friday strip: Thursday 18:00 to Friday 14:00 only
           (MEH-50), the businesses that still deliver for Shabbat, so it sits
