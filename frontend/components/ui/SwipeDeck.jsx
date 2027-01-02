@@ -65,8 +65,8 @@ const leave = {
 const STAMP = "pointer-events-none absolute top-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-base font-bold";
 
 /** `from`: «undo» brings the card back in from the side it left by.
- * @param {{ depth: number, name?: string, from?: Direction | null, stamps: { keep: string, pass: string }, onRelease: (direction: Direction) => void, children: import("react").ReactNode }} props */
-function PileCard({ depth, name, from, stamps, onRelease, children }) {
+ * @param {{ depth: number, name?: string, from?: Direction | null, onBack: () => void, stamps: { keep: string, pass: string }, onRelease: (direction: Direction) => void, children: import("react").ReactNode }} props */
+function PileCard({ depth, name, from, onBack, stamps, onRelease, children }) {
   const x = useMotionValue(0);
   const calm = useReducedMotion();
   const rotate = useTransform(x, [-TILT_PX, TILT_PX], calm ? [0, 0] : [-TILT_DEG, TILT_DEG]);
@@ -83,7 +83,8 @@ function PileCard({ depth, name, from, stamps, onRelease, children }) {
       data-testid={top ? "swipe-card" : undefined}
       className={`absolute inset-0 select-none ${top ? "cursor-grab active:cursor-grabbing" : ""}`}
       style={{ x, rotate, zIndex: PILE - depth }}
-      initial={from ? { x: from === "right" ? AWAY_PX : -AWAY_PX, opacity: 0 } : false}
+      initial={from ? { x: from === "right" ? AWAY_PX : -AWAY_PX, opacity: 0 } : false} // guard-ok: only after «undo», and onBack clears it, so Back to a kept page replays nothing
+      onAnimationComplete={from ? onBack : undefined}
       // x and opacity too: «undo» can call a card back while it is still leaving.
       animate={{ x: 0, opacity: 1, scale: 1 - depth * STEP_SCALE, y: depth * STEP_PX }}
       variants={leave}
@@ -197,7 +198,7 @@ export default function SwipeDeck({ cards, renderCard, onSwipe, onUndo, done, pi
         )}
         <AnimatePresence initial={false} custom={last}>
           {cards.slice(place, place + PILE).map((card, depth) => (
-            <PileCard key={card.key} depth={depth} onRelease={swipe} stamps={labels} from={depth === 0 ? back : null}
+            <PileCard key={card.key} depth={depth} onRelease={swipe} stamps={labels} from={depth === 0 ? back : null} onBack={() => setBack(null)}
               name={depth === 0 ? `${labels.place(place + 1, cards.length)}: ${card.title}` : undefined}>
               {renderCard(card)}
             </PileCard>
