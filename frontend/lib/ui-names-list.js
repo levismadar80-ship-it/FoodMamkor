@@ -11,8 +11,9 @@
  */
 import NAMES from "./ui-names.json";
 
+const ALL = Object.values(NAMES).flat();
 /** @returns {string[]} */
-export default () => Object.values(NAMES).flat();
+export default () => ALL;
 
 /** The list one page carries. @param {string} locale @returns {string} JSON that is safe inside a script tag */
 export const uiNamesJson = (locale) => JSON.stringify(/** @type {Record<string, string[]>} */ (NAMES)[locale] ?? []).replaceAll("<", "\\u003c");

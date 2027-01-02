@@ -23,12 +23,18 @@ const QUOTED = /("(?!\s)[^"]+(?<!\s)"|“[^”]+”)/;
 /** The label without the mark a sentence or a button adds at its end. @param {string} text */
 export const bareName = (text) => text.trim().replace(/[.:?…]$/, "");
 
-/** @type {Set<string> | undefined} */
+/** @type {string[] | undefined} */
+let list;
+/** @type {Set<string>} */
 let names;
 
 /** @param {string} text */
 export function isUiName(text) {
-  names ??= new Set(readNames());
+  const now = readNames();
+  if (now !== list) {
+    list = now;
+    names = new Set(now);
+  }
   return names.has(bareName(text));
 }
 
