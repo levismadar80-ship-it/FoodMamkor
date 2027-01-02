@@ -157,7 +157,9 @@ def test_a_fourth_repeat_for_one_phone_is_refused(client, db, flag_on, sent):
                 customer_name="דנה לוי",
                 customer_phone=PHONE_STORED,
                 fulfilment="pickup",
-                items=[{"product_id": str(shop.bread.id), "variant_id": None, "qty": 1}],
+                items=[
+                    {"product_id": str(shop.bread.id), "variant_id": None, "qty": 1}
+                ],
                 last_slot_start=_START,
             )
         )
@@ -197,7 +199,9 @@ def test_nothing_is_made_before_it_is_due(client, db, flag_on, sent):
     assert len(_orders(db, shop)) == 1
 
 
-def test_when_due_one_order_is_made_and_a_second_run_makes_none(client, db, flag_on, sent):
+def test_when_due_one_order_is_made_and_a_second_run_makes_none(
+    client, db, flag_on, sent
+):
     shop = Shop(db)
     _order(client, shop, sent)
     [repeat] = _repeats(db, shop)
@@ -238,7 +242,9 @@ def test_a_week_moved_onto_the_next_one_is_that_weeks_order(client, db, flag_on,
     assert (repeat.last_slot_start, repeat.skipped_in_row) == (start, 0)
 
 
-def test_a_moved_week_that_was_cancelled_leaves_room_for_the_next(client, db, flag_on, sent):
+def test_a_moved_week_that_was_cancelled_leaves_room_for_the_next(
+    client, db, flag_on, sent
+):
     shop = Shop(db)
     assert _order(client, shop, sent).status_code == 201
     [repeat] = _repeats(db, shop)
@@ -252,7 +258,9 @@ def test_a_moved_week_that_was_cancelled_leaves_room_for_the_next(client, db, fl
     assert sorted(o.status for o in _orders(db, shop)) == ["cancelled", "pending"]
 
 
-def test_an_open_proposal_onto_next_week_waits_for_the_answer(client, db, flag_on, sent):
+def test_an_open_proposal_onto_next_week_waits_for_the_answer(
+    client, db, flag_on, sent
+):
     """The buyer may still say yes after this week's hour has begun: until she
     answers, next week is not ordered, and nothing is counted as skipped."""
     shop = Shop(db)
@@ -269,7 +277,9 @@ def test_an_open_proposal_onto_next_week_waits_for_the_answer(client, db, flag_o
     assert len(_orders(db, shop)) == 1
 
 
-def test_a_business_that_asks_for_a_weeks_notice_takes_no_repeat(client, db, flag_on, sent):
+def test_a_business_that_asks_for_a_weeks_notice_takes_no_repeat(
+    client, db, flag_on, sent
+):
     """MEH-4467: next week's order is made when this week's slot begins, so it
     was always too late: accepted, refused three weeks running, stopped."""
     shop = Shop(db, lead_time_hours=168)
@@ -314,7 +324,9 @@ def test_repeat_recovers_prior_deploy_order_without_a_duplicate(
     assert _repeats(db, shop)[0].last_slot_start == start
 
 
-def test_a_week_the_business_cannot_take_is_skipped_and_both_are_told(client, db, flag_on, sent):
+def test_a_week_the_business_cannot_take_is_skipped_and_both_are_told(
+    client, db, flag_on, sent
+):
     shop = Shop(db)
     _order(client, shop, sent)
     [repeat] = _repeats(db, shop)
@@ -450,7 +462,10 @@ def test_another_business_cannot_stop_it(client, db, flag_on, sent):
 def test_stopping_needs_a_login_or_the_token(client, db, flag_on, sent):
     shop = Shop(db)
     order_id = _order(client, shop, sent).json()["id"]
-    assert client.post(f"/producers/me/product-orders/{order_id}/repeat/stop").status_code == 401
+    assert (
+        client.post(f"/producers/me/product-orders/{order_id}/repeat/stop").status_code
+        == 401
+    )
     # The buyer route without a token, logged out: one 404, nothing stopped.
     res = client.post("/product-orders/status/repeat/stop", json={"order_id": order_id})
     assert res.status_code == 404
@@ -573,7 +588,9 @@ def test_a_declined_week_counts_as_skipped(client, db, flag_on, sent):
     assert (repeat.skipped_in_row, repeat.state) == (1, "active")
 
 
-def test_the_third_declined_week_stops_it_before_a_fourth_order(client, db, flag_on, sent):
+def test_the_third_declined_week_stops_it_before_a_fourth_order(
+    client, db, flag_on, sent
+):
     shop = Shop(db)
     _order(client, shop, sent)
     for _ in range(rep.SKIP_LIMIT - 1):
@@ -620,7 +637,9 @@ def test_the_repeat_mails_go_to_a_verified_address_only(client, db, flag_on, sen
     assert rep._buyer_email(db, repeat) is None
 
 
-def test_the_order_of_a_stopped_repeat_counts_as_an_open_order(client, db, flag_on, sent):
+def test_the_order_of_a_stopped_repeat_counts_as_an_open_order(
+    client, db, flag_on, sent
+):
     shop = Shop(db)
     limit = create_service.MAX_OPEN_ORDERS_PER_PHONE
     for nth in range(limit):
@@ -634,9 +653,13 @@ def test_the_order_of_a_stopped_repeat_counts_as_an_open_order(client, db, flag_
     assert refused.value.detail == create_service.TOO_MANY_OPEN_DETAIL
 
 
-def test_a_skipped_week_names_the_day_and_a_stop_names_none(client, db, flag_on, sent):
-    """The day in the email is the business's own order, one week on."""
-    shop = Shop(db)
+@pytest.mark.parametrize("time_mode", ["slots", "day"])
+def test_a_skipped_week_names_the_day_and_a_stop_names_none(
+    client, db, flag_on, sent, time_mode
+):
+    """The day in the email is the business's own order, one week on. The hour
+    is there only where the buyer picked one: a day order's is a placeholder."""
+    shop = Shop(db, time_mode=time_mode)
     _order(client, shop, sent)
     listed = client.get("/producers/me/product-orders", headers=shop.headers)
     slot = listed.json()["orders"][0]["slot_start"].replace("Z", "+00:00")
@@ -655,10 +678,24 @@ def test_a_skipped_week_names_the_day_and_a_stop_names_none(client, db, flag_on,
         for day in weeks:
             [text] = [t for t in said if f"{day:%d.%m.%Y}" in t]
             assert set(re.findall(r"\d\d\.\d\d\.\d{4}", text)) == {f"{day:%d.%m.%Y}"}
-            assert f"{day:%H:%M}" in text and "₪" not in text, kind
+            hours = [f"{day:%H:%M}"] if time_mode == "slots" else []
+            assert re.findall(r"\d\d:\d\d", text) == hours and "₪" not in text, kind
     for kind in ("order_repeat_stopped_business", "order_repeat_stopped_buyer"):
         [mail] = _mails(db, kind)
         text = f"{mail.subject}\n{mail.body}"
         assert not re.search(r"\d\d\.\d\d\.\d{4}|\d:\d\d|₪", text), kind
     [stopped] = _mails(db, "order_repeat_stopped_business")
     assert f"{rep.SKIP_LIMIT} שבועות ברצף" in stopped.body
+
+
+def test_a_week_moved_once_still_says_the_day_it_repeats_on(client, db, flag_on, sent):
+    shop = Shop(db)
+    first = _order(client, shop, sent).json()
+    [order] = _orders(db, shop)
+    order.slot_start += timedelta(days=1)
+    order.slot_end += timedelta(days=1)
+    db.commit()
+    listed = client.get("/producers/me/product-orders", headers=shop.headers)
+    [told] = listed.json()["orders"]
+    assert told["slot_start"] != first["slot_start"]
+    assert told["repeat_slot_start"] == first["slot_start"]

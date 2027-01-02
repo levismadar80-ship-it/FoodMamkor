@@ -577,7 +577,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
             business that asks for a week's notice (the server refuses both).
             A practice order is one order, so it has no «every week» either.
             Kept mounted, drawing nothing, so the offer is counted once per form. */}
-        <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={canRepeat} onChange={(repeat) => { if (!repeat) forgetRepeat(); set({ repeat }); }} />
+        <OrderSheetRepeat slot={slot} dayOnly={menu.time_mode === "day"} checked={form.repeat} signedIn={canRepeat} onChange={(repeat) => { if (!repeat) forgetRepeat(); set({ repeat }); }} />
         {!inert && !manual && !practice && <OrderSheetCartReminder carts={[{ producerId: producer.id, picks }]} place="order_sheet" />}
         {hasAlcohol && (
           <Checkbox

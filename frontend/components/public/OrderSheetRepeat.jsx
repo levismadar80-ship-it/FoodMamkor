@@ -23,8 +23,8 @@ import { trackEvent } from "@/lib/analytics";
 import { repeatWhen } from "@/lib/order-repeat";
 import { usePreviewMode } from "@/lib/preview-mode";
 
-/** @param {{ slot: string, checked: boolean, signedIn: boolean, onChange: (checked: boolean) => void }} props */
-export default function OrderSheetRepeat({ slot, checked, signedIn, onChange }) {
+/** @param {{ slot: string, dayOnly?: boolean, checked: boolean, signedIn: boolean, onChange: (checked: boolean) => void }} props */
+export default function OrderSheetRepeat({ slot, dayOnly = false, checked, signedIn, onChange }) {
   const t = useTranslations("order_repeat");
   const tDays = useTranslations("product_weekdays");
   // How many buyers saw the offer, once per open form; the tick is counted below.
@@ -52,7 +52,7 @@ export default function OrderSheetRepeat({ slot, checked, signedIn, onChange }) 
       </Checkbox>
       {checked && (
         <p className="text-sm text-fg-muted ps-7" data-testid="order-sheet-repeat-hint">
-          {slot ? t("sheet_hint", repeatWhen(slot, tDays("days_long"))) : t("sheet_hint_no_slot")}
+          {slot ? t("sheet_hint", repeatWhen(slot, tDays("days_long"), dayOnly)) : t("sheet_hint_no_slot", { hour: dayOnly ? "open" : "set" })}
         </p>
       )}
     </div>

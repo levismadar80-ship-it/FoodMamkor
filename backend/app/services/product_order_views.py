@@ -178,6 +178,9 @@ def _common(order: ProductOrder) -> dict[str, Any]:
         "expires_at": _aware(order.expires_at),  # type: ignore[arg-type]
         # MEH-3933: "active" / "stopped" for an order of a weekly repeat.
         "repeat": order.repeat.state if order.repeat is not None else None,
+        "repeat_slot_start": _aware(order.repeat.last_slot_start)
+        if order.repeat is not None
+        else None,
         # MEH-4390: a custom request, its guests and the buyer's own photo.
         "is_custom": bool(order.is_custom),
         "guests": order.guests,

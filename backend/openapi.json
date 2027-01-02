@@ -6586,6 +6586,18 @@
             ],
             "title": "Repeat"
           },
+          "repeat_slot_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repeat Slot Start"
+          },
           "runs_out": {
             "anyOf": [
               {
@@ -7307,6 +7319,18 @@
               }
             ],
             "title": "Repeat"
+          },
+          "repeat_slot_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repeat Slot Start"
           },
           "review_url": {
             "anyOf": [
@@ -19136,6 +19160,18 @@
             ],
             "title": "Repeat"
           },
+          "repeat_slot_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repeat Slot Start"
+          },
           "review_url": {
             "anyOf": [
               {
@@ -23172,6 +23208,18 @@
               }
             ],
             "title": "Repeat"
+          },
+          "repeat_slot_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repeat Slot Start"
           },
           "runs_out": {
             "anyOf": [
