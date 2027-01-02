@@ -24,6 +24,9 @@ import { normalizePhone } from "@/lib/utils";
 // MEH-2626: DeliveryBlock places the WhatsApp updates pill under its
 // nationwide badge on exactly the pages this returns false for — one rule,
 // read by both, so the pill never has two homes on one page.
+/**
+ * @param {{ offersDelivery?: boolean, nationwide?: boolean, excluded?: string[] | null, areas?: Array<{ city?: string, zone_name?: string | null } | null> | null }} args
+ */
 export function isDeliveryCheckerUsable({ offersDelivery, nationwide, excluded, areas }) {
   const hasExclusions = nationwide && (excluded?.length ?? 0) > 0;
   // MEH-3511: a nationwide business with zones (areas on other terms) — the
@@ -46,7 +49,7 @@ export const CHECKER_FROM_TOWNS = 7;
  * list fold, WhatsApp updates pill) reads this one rule. Under it, the page
  * opens the checker on «העיר שלכם לא ברשימה?», so coverageCtaReachable keeps
  * the checker's own gates.
- * @param {{ offersDelivery?: boolean, nationwide?: boolean, excluded?: string[], areas?: Array<{ city?: string } | null> }} args
+ * @param {{ offersDelivery?: boolean, nationwide?: boolean, excluded?: string[] | null, areas?: Array<{ city?: string, zone_name?: string | null } | null> | null }} args
  */
 export function isDeliveryCheckerOnPage(args) {
   if (!isDeliveryCheckerUsable(args)) return false;
