@@ -224,7 +224,7 @@ def _workshop_subject(db: Session, experience_id: UUID) -> Subject | None:
             "what_to_bring_or_know": _page_text(owner, ex.requirements),
             "allergens_on_page": list(ex.allergens or []),  # guard-ok: a workshop has one list; _allergen_rule says what it does not say
             # No date yet = an expression of interest, not a place.
-            **({} if interest else extras._workshop_places(shown)),
+            **({} if interest else extras._workshop_places(shown, paid_stopped(db, ex))),
             "sign_up": sign_up,
         },
     )
@@ -264,7 +264,7 @@ def _group_buy_subject(db: Session, group_buy_id: UUID) -> Subject | None:
     gb: Any = public_group_buys_query(db).filter(GroupBuy.id == group_buy_id).first()
     if gb is None:
         return None
-    row = _page_row(_group_buy_row(gb))
+    row = _page_row(_group_buy_row(gb, ()))  # a business that stopped orders: the next line
     closed = row.pop("joins_closed") or capabilities.orders_stopped(db, gb.producer_id)
     return _as_subject(
         gb.producer,

@@ -402,8 +402,8 @@ def test_a_group_that_takes_nobody_is_closed_everywhere(site, db, monkeypatch, w
 
 
 def test_the_waiting_list_and_a_second_try_say_the_page_day(site, db):
-    """A full event: she joins the waiting list, and both try again with
-    another number of people. Each email says what is kept."""
+    """A full event: she joins the waiting list, and both send the same form
+    again. Each email says what is kept."""
     item, owner = _site_event(db, price=120, max_participants=3, event_time=AT)
     path = f"/events/{item.id}/registrations"
     second = {**SIGN_UP, "email": "second@gmail.com", "waitlist": True}
@@ -412,8 +412,8 @@ def test_the_waiting_list_and_a_second_try_say_the_page_day(site, db):
     _later(db)
     waiting = site.mail("waitlist_confirmation")
     for body in (
-        {**SIGN_UP, "party_size": 1, "waitlist": True},
-        {**second, "party_size": 1},
+        {**SIGN_UP, "waitlist": True},
+        {**second, "party_size": 2},
     ):
         site.out.clear()
         assert site.client.post(path, json=body).status_code == 201

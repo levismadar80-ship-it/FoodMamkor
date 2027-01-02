@@ -536,6 +536,7 @@ WRITERS: dict[str, str] = {
 # file. Read from the code: a new sender fails. None is composed by the tests
 # here; each has its own tests.
 OUTSIDE: dict[str, str] = {
+    "job_staleness": "the site's team: a job that did not run",
     "alert_reply": "no order in it: a customer who writes back to an update; "
     "reads her open orders to leave that answer to them",
     "whatsapp_webhook": "answers \"הסר\" and unknown writers",

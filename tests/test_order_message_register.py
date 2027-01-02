@@ -318,7 +318,7 @@ def _text(db, monkeypatch, message):
         over["fulfilment"] = "shipping"
     if facts.pop("removed", False):
         over["removed_items"] = [
-            {"name": "חלה", "qty": 1, "price_unit": None, "variant_name": None}
+            {"name": "עוגה", "qty": 1, "price_unit": None, "variant_name": None}
         ]
     if facts.pop("asked", False):
         asked = start + timedelta(days=1)

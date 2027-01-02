@@ -22,6 +22,7 @@ from app.services.product_order_actions import cancel_until
 from app.services.product_order_actions import cutoff_hours
 from app.utils.clock import ISRAEL_TZ, utc_now
 from tests._test_meh3263_order_route__common import flag_on, sent  # noqa: F401
+from tests._test_order_messages__common import order_messages_on  # noqa: F401 — fixture
 from tests.test_one_order_everywhere import _on, everywhere  # noqa: F401
 
 # What had happened when a message of this kind leaves; the rest: confirmed.
@@ -77,6 +78,7 @@ def test_every_message_says_the_order_as_it_is(
     said,
     how,
     monkeypatch,
+    order_messages_on,  # noqa: F811
 ):
     monkeypatch.setattr(pricing, "BUYER_REPORTS_OPEN", True)
     at = everywhere({"qty": 3, **how})
@@ -104,8 +106,8 @@ def test_every_message_says_the_order_as_it_is(
     days = {f"{m.day}.{m.month}" for m in moments}
     seen = {"sum": set(), "window": set(), "day": set()}
     for kind in outbox.KINDS:
-        # Only the email on a delay names the hour it replaces as well.
-        was = {("10:05", "11:35")} if kind == "late_email" else set()
+        # Only what is said on a delay names the hour it replaces as well.
+        was = {("10:05", "11:35")} if kind in {"late", "late_email"} else set()
         order.status = AFTER.get(kind, "confirmed")
         for channel in ("whatsapp", "email"):
             row = ProductOrderNotification(kind=kind, channel=channel)

@@ -125,7 +125,7 @@ def _email(db, mail, order, kind):
         order.handover_end = order.slot_end + timedelta(hours=1)
     if kind == "items_removed":  # none left off: nothing to tell (MEH-4467)
         order.removed_items = [
-            {"name": "Sourdough", "variant_name": None, "qty": 1, "price_unit": "unit"}
+            {"name": "Challah", "variant_name": None, "qty": 1, "price_unit": "unit"}
         ]
     db.commit()
     row = owe_now(db, order, kind, "email")

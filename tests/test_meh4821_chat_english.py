@@ -31,7 +31,7 @@ def ask(db, monkeypatch):
             return SimpleNamespace(content=[SimpleNamespace(type="text", text=model)])
 
         fake = SimpleNamespace(messages=SimpleNamespace(create=create))
-        monkeypatch.setattr(chat, "_get_client", lambda: fake if model else None)
+        monkeypatch.setattr(chat.chat_shared, "_get_client", lambda: fake if model else None)
         monkeypatch.setattr(chat, "_live_data_context", lambda *a, **k: None)
         monkeypatch.setattr(chat, "_global_chat_allowed", lambda: True)
         body = {"messages": [{"role": "user", "content": "How do I order?"}]}

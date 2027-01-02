@@ -59,6 +59,7 @@ from app.services.product_order_buyer_answer import (  # MEH-3180
     contests_no_show,
     standing_answer,
 )
+from app.services.product_order_copy import _no_links  # noqa: PLC2701 — one rule for links
 from app.services.product_order_facts import ran_out
 from app.services.product_order_paid import (
     cancelled_after_paying,
@@ -369,7 +370,8 @@ def private_address(
     ):
         return None
     text: str | None = loc.private_pickup_address  # type: ignore[assignment]
-    if not text or not text.strip():
+    text = _no_links(text or "")
+    if not text:
         return None
     # It stands in place of the town, so it says the town itself.
     city: str | None = loc.city  # type: ignore[assignment]

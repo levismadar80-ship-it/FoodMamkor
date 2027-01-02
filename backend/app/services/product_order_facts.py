@@ -230,7 +230,7 @@ def pickup_facts(db: Session, order: ProductOrder, words: ModuleType = hebrew) -
     # MEH-4467 (Sapir's card 02/01/2027): a home business's own address in
     # place of the town, once she confirmed; emails only, never WhatsApp.
     private = order_private_pickup_address(db, order)
-    place = (_no_links(private) if private else "") or pickup_place(db, order)
+    place = private or pickup_place(db, order)
     note = order_pickup_note(db, order) if place else None
     # MEH-4467: the number she says at the counter, so she need not open the
     # order page there. First: it is what she looks for when she arrives.

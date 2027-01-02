@@ -79,6 +79,7 @@ UPDATE producer_order_settings SET
 
 UPDATE producer_locations SET
     address = NULL,
+    private_pickup_address = NULL,
     phone = CASE WHEN phone IS NULL THEN NULL ELSE '+97250000' || lpad((('x' || substr(md5(id::text), 1, 4))::bit(16)::int % 10000)::text, 4, '0') END;
 
 -- ── Things people sent us ──────────────────────────────────────────────────

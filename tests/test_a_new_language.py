@@ -49,7 +49,7 @@ _TO_GREEK = str.maketrans(LATIN + LATIN.upper(), GREEK + GREEK.upper())
 # its products and the towns (`town` in the texts file picks their names).
 _KEPT = re.compile(
     r"<style.*?</style>|<title>|<[^>]+>|https?://\S+|&\w+;|\{\w*\}|\{\{\d+\}\}"
-    rf"|{NAME}|Sourdough|Tomatoes|Haifa|Tel Aviv-Yafo|1 Herzl St|\S+@\S+",
+    rf"|{NAME}|Sourdough|Challah|Tomatoes|Haifa|Tel Aviv-Yafo|1 Herzl St|\S+@\S+",
     re.DOTALL,
 )
 _WORD = re.compile(r"[A-Za-z]{2,}")
