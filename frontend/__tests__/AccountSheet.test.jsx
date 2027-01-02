@@ -45,16 +45,15 @@ describe("AccountSheet on the two sides (Sapir 02/01/2027)", () => {
     pathRef.current = "/producer/dashboard/orders";
     for (const user of [owner, { name: "נועה", role: "user", staff_of: { id: "p-1" } }]) {
       const view = render(<AccountSheet {...baseProps()} user={user} />);
-      expect(screen.getByTestId("account-sheet-to-site")).toHaveAttribute("href", "/");
+      expect(screen.getByTestId("account-sheet-switch")).toHaveAttribute("href", "/");
       expect(view.baseElement.querySelector('a[href^="/producer/dashboard"]')).toBeNull();
       view.unmount();
     }
     pathRef.current = "/";
   });
   it("on the site there is the dashboard row and no way out", () => {
-    const view = render(<AccountSheet {...baseProps()} user={owner} />);
-    expect(screen.queryByTestId("account-sheet-to-site")).toBeNull();
-    expect(view.baseElement.querySelector('a[href="/producer/dashboard"]')).not.toBeNull();
+    render(<AccountSheet {...baseProps()} user={owner} />);
+    expect(screen.getByTestId("account-sheet-switch")).toHaveAttribute("href", "/producer/dashboard");
   });
 });
 

@@ -43,7 +43,7 @@ import AssistantButton from "@/components/AssistantButton";
 import { FLOATING_ICON, FLOATING_PRESS } from "@/components/ui/FloatingShadow";
 import { openSiteChat } from "@/lib/business-chat";
 import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
-import { HEADER_TABS_SLOT, ONE_BAR } from "@/lib/owner-bar";
+import { HEADER_TABS_SLOT, ONE_BAR, answersOrders } from "@/lib/owner-bar";
 import { hasBottomNav, isAdminRoute, isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
 import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import Avatar from "@/components/ui/Avatar";
@@ -127,20 +127,20 @@ const WaitingOrdersCount = dynamic(() => import("@/components/WaitingOrdersCount
  * The way between the shopper's site and the owner's dashboard, in one place on
  * both (Sapir 02/01/2027, as Airbnb's «Switch to traveling»). On the site only
  * from xl, where it fits; below it the dashboard is in the account menu.
- * @param {{ ownerBar: boolean, isOwner: boolean, takesOrders: boolean }} props
+ * @param {{ ownerBar: boolean, user: any }} props
  */
-function SideSwitch({ ownerBar, isOwner, takesOrders }) {
+function SideSwitch({ ownerBar, user }) {
   const t = useTranslations();
   const intent = useIntentPrefetch();
   // Below xl the switch is not painted on the site, so nothing is asked for.
   const painted = useMediaQuery(ONE_BAR) === true;
-  if (!ownerBar && !isOwner) return null;
+  if (!ownerBar && user?.role !== "producer" && !user?.staff_of) return null;
   const href = ownerBar ? "/" : "/producer/dashboard";
   return (
     <Link prefetch={false} href={href} {...intent(href)} data-testid="header-side-switch"
       className={buttonLook("outlined", "md").replace("inline-flex", `hidden shrink-0 whitespace-nowrap ${ownerBar ? "md:inline-flex" : "xl:inline-flex"}`)}>
       {t(ownerBar ? "nav.to_site" : "nav.to_dashboard")}
-      {!ownerBar && takesOrders && painted && <WaitingOrdersCount />}
+      {!ownerBar && painted && answersOrders(user) && <WaitingOrdersCount staff={user.role !== "producer"} />}
     </Link>
   );
 }
@@ -522,7 +522,9 @@ export default function Header() {
             // The side columns are 1fr each (never narrower than their
             // content), so the centre stays centred; the search column has
             // min 0 and gives way first when text is enlarged (MEH-2522).
-            "md:grid md:grid-cols-[1fr_minmax(0,34rem)_1fr] md:grid-flow-row-dense md:gap-3 lg:gap-6 md:border-b",
+            // In the dashboard the sides differ in width, so the search takes what is left.
+            ownerBar ? "md:grid-cols-[auto_minmax(0,1fr)_auto]" : "md:grid-cols-[1fr_minmax(0,34rem)_1fr]",
+            "md:grid md:grid-flow-row-dense md:gap-3 lg:gap-6 md:border-b",
             // MEH-732 guardrail: animate background + shadow (+ the ink/border
             // cross-fade for AA legibility over the hero) — NOT padding (no
             // layout reflow on scroll) and never backdrop-filter.
@@ -684,7 +686,7 @@ export default function Header() {
                 phone shows the account, not a shopper's cart. On desktop the
                 cart is always here and the account follows it. */}
             {!ownerBar && <HeaderCartLink className={cartLinkClass(pathname)} />}
-            <SideSwitch ownerBar={ownerBar} isOwner={user?.role === "producer"} takesOrders={!!user?.producer_id && user.producer_kind !== "organizer"} />
+            <SideSwitch ownerBar={ownerBar} user={user} />
             {inWorkArea && <WorkAreaAccount user={user} authLoading={authLoading} logout={logout} />}
             {/* Phone admin: the panel's menu button is drawn here
                 (AdminLayoutClient), so there is one bar and not two. */}

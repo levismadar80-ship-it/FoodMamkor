@@ -4,10 +4,11 @@
 // MEH-2578: locale-aware Link — next/link dropped the /en prefix, and with
 // localeDetection off an /en reader landed on the Hebrew page.
 import { Link, usePathname } from "@/i18n/navigation";
+import { answersOrders } from "@/lib/owner-bar";
 import { isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
 import JoinLink from "@/components/join/JoinLink";
 import { useEffect, useRef } from "react";
-import { Storefront, User, ArrowUpLeft } from "@phosphor-icons/react";
+import { House, User, ArrowUpLeft } from "@phosphor-icons/react";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { useTranslations } from "next-intl";
@@ -16,6 +17,7 @@ import ThemePicker, { ThemeIcon } from "@/components/ThemePicker";
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import { loginLinkBackHere } from "@/lib/safe-redirect";
 import Avatar from "@/components/ui/Avatar";
+import { buttonLook } from "@/components/ui/Button";
 import { InstallMenuAction } from "@/components/InstallPrompt";
 import { useHydrated } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
@@ -153,22 +155,24 @@ export default function AccountSheet({ open, onClose, user, logout }) {
   const rowCls = rowBase + " text-text";
   const iconCls = "text-primary";
   const dashboard = row("producerDashboard");
-  // Inside the dashboard the same place leads back out to the site.
+  // The way to the other side is a button and not a row among the rows (Sapir
+  // 02/01/2027, as Airbnb's «Switch to hosting»): always first, both ways.
   const inDashboard = isOwnerDashboardRoute(pathname);
+  const switchCls = buttonLook("outlined", "md") + " w-full";
   const siteRow = (
-    <li className={liCls}>
-      <Link href="/" onClick={onClose} className={rowCls} data-testid="account-sheet-to-site">
-        <Storefront size={20} className={iconCls} aria-hidden="true" />
+    <li className="py-3">
+      <Link href="/" onClick={onClose} className={switchCls} data-testid="account-sheet-switch">
+        <House size={20} aria-hidden="true" />
         {t("nav.to_site")}
       </Link>
     </li>
   );
   const dashboardRow = dashboard && !inDashboard && (
-    <li className={liCls}>
-      <Link href={dashboard.item.href} onClick={onClose} className={rowCls}>
-        <Icon id="producerDashboard" size={20} className={iconCls} aria-hidden="true" />
+    <li className={pendingOwner ? liCls : "py-3"}>
+      <Link href={dashboard.item.href} onClick={onClose} className={pendingOwner ? rowCls : switchCls} data-testid="account-sheet-switch">
+        <Icon id="producerDashboard" size={20} className={pendingOwner ? iconCls : undefined} aria-hidden="true" />
         {t(labelKeyFor(dashboard.surface, user))}
-        {ownerStatus === "approved" && <WaitingOrdersCount />}
+        {answersOrders(user) && <WaitingOrdersCount />}
       </Link>
     </li>
   );

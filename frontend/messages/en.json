@@ -9037,6 +9037,7 @@
       },
       "holiday_catalog_cta": "Update the catalog",
       "holiday_workshop_cta": "Add a workshop",
+      "holiday_group_buy_cta": "Open a group buy for the holiday",
       "availability": {
         "heading": "Current status",
         "intro": "Taking a break? Mark it here and pick a return date, or say there is no date yet. Until then customers see in your shop that you are on a break.",
@@ -14849,6 +14850,7 @@
   "my_orders": {
     "title": "My orders",
     "title_business": "My purchases",
+    "received_elsewhere": "Looking for orders you received? <link>They are in the dashboard</link>",
     "items_more": "{name} and {count} more",
     "empty": "You haven't ordered through Mehamakor yet",
     "empty_cta": "Browse businesses",

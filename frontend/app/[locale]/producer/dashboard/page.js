@@ -940,6 +940,15 @@ export default function ProducerDashboardPage() {
               >
                 <MarkedText mark="next">{t(sellsOnlyWorkshops(profile) ? "holiday_workshop_cta" : "holiday_catalog_cta")}</MarkedText>
               </LocaleLink>
+              {/* Sapir 02/01/2027: also a way to open something for the holiday. */}
+              {!sellsOnlyWorkshops(profile) && (
+                <LocaleLink
+                  href="/producer/dashboard/group-buys"
+                  className="tap-area text-xs mt-1 ms-5 inline-block hover:underline text-gold-deep"
+                >
+                  <MarkedText mark="next">{t("holiday_group_buy_cta")}</MarkedText>
+                </LocaleLink>
+              )}
             </div>
           </div>
         );

@@ -80,12 +80,12 @@ test.describe("producer account menu — desktop (MEH-1226)", () => {
     // MEH-1310: favorites row now sits between profile and settings for every
     // logged-in role → producer order is dashboard → profile → מועדפים → הגדרות.
     const items = menu.getByRole("menuitem");
-    await expect(items.nth(0)).toHaveText("לוח הבקרה שלי");
+    await expect(items.nth(0)).toHaveText("ניהול העסק");
     await expect(items.nth(1)).toHaveText("צפייה בחנות שלכם");
     await expect(items.nth(2)).toHaveText("מועדפים");
     await expect(items.nth(3)).toHaveText("הגדרות");
 
-    await expect(menu.getByRole("menuitem", { name: "לוח הבקרה שלי" })).toHaveAttribute(
+    await expect(menu.getByRole("menuitem", { name: "ניהול העסק" })).toHaveAttribute(
       "href",
       "/producer/dashboard",
     );
@@ -121,7 +121,7 @@ test.describe("consumer account menu — desktop (MEH-1226)", () => {
     await expectPanelOnScreen(page);
 
     await expect(menu.getByText("צפייה בחנות שלכם")).toHaveCount(0);
-    await expect(menu.getByText("לוח הבקרה שלי")).toHaveCount(0);
+    await expect(menu.getByText("ניהול העסק")).toHaveCount(0);
     // MEH-1310: consumers now have a favorites row → /favorites (was orphaned
     // on desktop pre-1310; the mobile AccountSheet always had it).
     await expect(menu.getByRole("menuitem", { name: "מועדפים" })).toHaveAttribute(
