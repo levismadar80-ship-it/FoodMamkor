@@ -457,17 +457,14 @@ class ProducerListOut(BaseModel):
     _DELIVERY_ROWS_RAW: ClassVar[bool] = False
 
     @model_validator(mode="after")
-    def _no_delivery_rows_without_delivery(self) -> Self:
-        # MEH-1848, MEH-4821: rows from when the business delivered are no promise.
-        if not self.offers_delivery and not self._DELIVERY_ROWS_RAW:
-            self.delivery_areas = []
-        return self
-
-    @model_validator(mode="after")
     def _delivery_terms_that_hold(self) -> Self:
-        # MEH-4821: the offer and the site's minimum, in the fields every place reads.
-        if self.offers_delivery and not self._DELIVERY_ROWS_RAW:
-            hold_terms(self)
+        # Rows from when the business delivered are no promise (MEH-1848); else
+        # the offer and the site's minimum, in the fields every place reads.
+        if not self._DELIVERY_ROWS_RAW:
+            if self.offers_delivery:
+                hold_terms(self)
+            else:
+                self.delivery_areas = []
         return self
 
     @model_validator(mode="after")
