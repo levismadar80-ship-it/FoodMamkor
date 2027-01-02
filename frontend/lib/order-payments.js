@@ -17,10 +17,6 @@ import {
   DeleteOrderPaymentProducersMeProductOrdersOrderIdPaymentsPaymentIdDeleteResponse,
 } from "@/lib/generated/api.zod";
 import { toPayAgorot } from "@/lib/product-orders";
-import SHARED from "@/lib/server-constants.json";
-
-/** The same methods a business picks on its page («איך משלמים לעסק?»). */
-export const PAYMENT_METHODS = SHARED.order_payment_methods;
 
 /** What the logged payments came to. */
 export const paidAgorot = (/** @type {any} */ order) => order?.paid_agorot ?? 0;
