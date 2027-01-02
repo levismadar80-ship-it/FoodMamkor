@@ -218,6 +218,18 @@ def test_what_a_business_is_now_in_every_place(client, db, monkeypatch, case):
     outside = mcp_directory.get_business(db, {"slug": producer.slug})
     assert outside["visits_by_arrangement"] is case.get("by_arrangement", False)
     assert bool(outside["opens_on"]) is (case.get("opening_in_days", 0) > 0)
+    # The list of businesses an AI app searches says the same as the page.
+    wanted = {"order_hours_open_now": True}
+    now_open = mcp_directory.search_businesses(db, wanted)["results"]
+    assert bool(now_open) is case["orders_open"]
+    rows = mcp_directory.search_businesses(db, {})["results"]
+    assert len(rows) == len(client.get("/producers").json())
+    page = client.get(f"/producers/{producer.id}").json()
+    soon = case.get("opening_in_days", 0) > 0
+    for listed in rows:
+        assert listed["opens_on"] == (page["opening_date"] if soon else None)
+        assert listed["on_break_until"] == page["vacation_until"]
+        assert listed["temporarily_closed"] is False
 
 
 def test_a_business_that_stopped_delivering_delivers_nowhere(client, db):
