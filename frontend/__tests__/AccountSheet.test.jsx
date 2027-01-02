@@ -83,7 +83,7 @@ describe("AccountSheet", () => {
     Object.defineProperty(navigator, "userAgent", { configurable: true, value: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" });
     try {
       render(<AccountSheet {...baseProps()} />);
-      expect(screen.getByRole("button", { name: "modals.install_prompt.title" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "modals.install_prompt.tile" })).toBeInTheDocument();
     } finally {
       delete navigator.userAgent;
     }
@@ -238,7 +238,7 @@ describe("AccountSheet", () => {
   it("a pending producer opens the existing status dashboard as a secondary action", () => {
     gate.ordersOn = true;
     render(<AccountSheet {...baseProps()} user={{ name: "דנה", role: "producer", producer_id: "p1", producer_status: "pending", producer_kind: "producer" }} />);
-    expect(linkPaths()).toEqual(["/my-orders", "/favorites", "/producer/dashboard", "/settings"]);
+    expect(linkPaths()).toEqual(["/my-orders", "/favorites", "/settings", "/producer/dashboard"]);
     expect(screen.getByRole("link", { name: "account.sheet.join_status" })).toHaveAttribute("href", "/producer/dashboard");
     expect(screen.queryByText("sweep_tail.event_new.crumb_dashboard")).not.toBeInTheDocument();
     expect(screen.queryByText("account.sheet.add_business")).not.toBeInTheDocument();
@@ -248,7 +248,7 @@ describe("AccountSheet", () => {
     gate.ordersOn = true;
     render(<AccountSheet {...baseProps()} user={{ name: "דנה", role: "producer", producer_id: "p1", producer_status: "approved", producer_kind: "producer" }} />);
     expect(linkPaths()).toEqual(["/producer/dashboard", "/my-orders", "/favorites", "/settings"]);
-    expect(screen.getByRole("link", { name: "sweep_tail.event_new.crumb_dashboard" })).toHaveAttribute("href", "/producer/dashboard");
+    expect(screen.getByRole("link", { name: "account.menu.dashboard" })).toHaveAttribute("href", "/producer/dashboard");
     expect(screen.getByRole("link", { name: "my_orders.title_business" })).toBeInTheDocument();
   });
 

@@ -36,8 +36,8 @@ import Pressable from "@/components/ui/Pressable";
  *
  * @param {{ className?: string, toggleClassName?: string, icon?: import("react").ReactNode, tile?: boolean }} props
  *   toggleClassName / icon: the closed line, styled like its neighbours.
- *   tile: a small button among others in a wrapping row (MEH-4821); the choices
- *   open under the whole row, and the current one is said, not shown.
+ *   tile: a small button among others in a grid (MEH-4821); the choices
+ *   open under all of them, and the current one is said, not shown.
  */
 export default function ThemePicker({ className = "", toggleClassName = "", icon = null, tile = false }) {
   const t = useTranslations("appearance");
@@ -114,7 +114,7 @@ export default function ThemePicker({ className = "", toggleClassName = "", icon
         role="radiogroup"
         aria-labelledby={labelId}
         hidden={!open}
-        className={`grid-cols-3 gap-2 pb-2 pt-1 ${tile ? "order-last basis-full" : ""} ${open ? "grid" : "hidden"}`}
+        className={`grid-cols-3 gap-2 pb-2 pt-1 ${tile ? "order-last col-span-full" : ""} ${open ? "grid" : "hidden"}`}
       >
         {options}
       </div>

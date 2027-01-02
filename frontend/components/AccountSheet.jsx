@@ -33,7 +33,7 @@ const WaitingOrdersCount = dynamic(() => import("@/components/WaitingOrdersCount
 
 /** A small button of the sheet: an icon over one or two words. */
 const TILE =
-  "flex min-h-touch min-w-20 flex-1 basis-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-border px-1 py-3 text-center text-sm font-medium text-text hover:bg-background aria-expanded:border-primary [&>svg]:text-primary transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring";
+  "flex min-h-touch min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-border px-1 py-3 text-center text-sm font-medium text-text hover:bg-background aria-expanded:border-primary [&>svg]:text-primary transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring";
 
 /**
  * Module:   AccountSheet
@@ -233,9 +233,9 @@ export default function AccountSheet({ open, onClose, user, logout }) {
         {/* Secondary rows */}
         <ul className="list-none m-0 pt-1">
           {row("login") && (
-            <li className={liCls}>
-              <Link href={loginHref} onClick={onClose} className={rowCls}>
-                <Icon id="login" size={20} weight="regular" className={iconCls} aria-hidden="true" />
+            <li className="py-3">
+              <Link href={loginHref} onClick={onClose} className={switchCls}>
+                <Icon id="login" size={20} aria-hidden="true" />
                 {t(row("login").surface.labelKey)}
               </Link>
             </li>
@@ -264,42 +264,24 @@ export default function AccountSheet({ open, onClose, user, logout }) {
               </Link>
             </li>
           )}
-          {row("myOrders") && (
-            <li className={liCls}>
-              <Link href={row("myOrders").item.href} onClick={onClose} className={rowCls}>
-                <Icon id="myOrders" size={20} weight="regular" className={iconCls} aria-hidden="true" />
-                {t(labelKeyFor(row("myOrders").surface, user))}
-              </Link>
-            </li>
-          )}
-          {/* MEH-4785: guests too. Their saves live in the browser. */}
-          {row("favorites") && (
-            <li className={liCls}>
-              <Link href={row("favorites").item.href} onClick={onClose} className={rowCls}>
-                <Icon id="favorites" size={20} weight="regular" className={iconCls} aria-hidden="true" />
-                {t(row("favorites").surface.labelKey)}
-              </Link>
-            </li>
-          )}
-          {pendingOwner && dashboardRow}
-          {row("settings") && (
-            <li className={isIn ? "mt-1 border-t border-border pt-1" : liCls}>
-              <Link href={row("settings").item.href} onClick={onClose} className={rowCls}>
-                <Icon id="settings" size={20} weight="regular" className={iconCls} aria-hidden="true" />
-                {t(row("settings").surface.labelKey)}
-              </Link>
-            </li>
-          )}
-          {/* Language, appearance and the home screen: small buttons in one row, not a
-              row each (Sapir 02/01/2027). What one of them opens takes the full
-              width under the row; the last is missing once the site is installed. */}
-          <li className={liCls} data-testid="account-sheet-tiles">
-            <div className="flex flex-wrap gap-2 py-3">
+          {/* Everything else is one kind of small button, not a row each (Sapir
+              02/01/2027). What appearance or the home screen opens takes the full
+              width under them; the last is missing once the site is installed. */}
+          <li data-testid="account-sheet-tiles">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-2 pb-3 pt-1">
+              {/* MEH-4785: favourites for guests too. Their saves live in the browser. */}
+              {["myOrders", "favorites", "settings"].map((id) => row(id) && (
+                <Link key={id} href={row(id).item.href} onClick={onClose} className={TILE}>
+                  <Icon id={id} size={20} weight="regular" aria-hidden="true" />
+                  {t(labelKeyFor(row(id).surface, user))}
+                </Link>
+              ))}
               {row("language") && <LanguageToggle variant={row("language").surface.variant} className={TILE} />}
               <ThemePicker tile toggleClassName={TILE} icon={<ThemeIcon />} />
               <InstallMenuAction className={TILE} />
             </div>
           </li>
+          {pendingOwner && dashboardRow}
           {row("registerProducer") && !user?.producer_id && (
             <li className={isIn ? "mt-1 border-t border-border pt-1" : liCls}>
               {/* Keep the guest affordance; for signed-in users this is an internal action. */}

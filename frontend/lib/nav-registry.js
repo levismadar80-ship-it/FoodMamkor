@@ -327,7 +327,6 @@ export const NAV_ITEMS = Object.freeze([
       accountSheet: {
         labelKey: "account.menu.dashboard",
         pendingBusinessLabelKey: "account.sheet.join_status",
-        approvedBusinessLabelKey: "sweep_tail.event_new.crumb_dashboard",
         audience: "producer",
       },
     },
@@ -451,14 +450,13 @@ export function itemsForSurface(surface, state = {}) {
  * MEH-3691 (04/12): the label a surface shows this person. An account that
  * owns a business gets `businessLabelKey` where the item has one.
  *
- * @param {{ labelKey: string, businessLabelKey?: string, signedInLabelKey?: string, pendingBusinessLabelKey?: string, approvedBusinessLabelKey?: string }} surface
+ * @param {{ labelKey: string, businessLabelKey?: string, signedInLabelKey?: string, pendingBusinessLabelKey?: string }} surface
  * @param {{ producer_id?: string|null, producer_status?: string|null, producer_kind?: string|null } | null | undefined} user
  * @returns {string}
  */
 export function labelKeyFor(surface, user) {
   if (user?.producer_id && user.producer_kind !== "organizer") {
     if (user.producer_status === "pending" && surface.pendingBusinessLabelKey) return surface.pendingBusinessLabelKey;
-    if (user.producer_status === "approved" && surface.approvedBusinessLabelKey) return surface.approvedBusinessLabelKey;
   }
   if (user?.producer_id && surface.businessLabelKey) return surface.businessLabelKey;
   if (user && surface.signedInLabelKey) return surface.signedInLabelKey;

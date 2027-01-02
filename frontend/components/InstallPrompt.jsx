@@ -118,7 +118,7 @@ export function InstallMenuAction({ className = "", iconClass = "" }) {
         {t("tile")}
       </Pressable>
       {showInstructions && !deferred && (
-        <p id="install-menu-instructions" className="order-last basis-full px-1 pb-2 text-sm text-fg-muted" role="status">
+        <p id="install-menu-instructions" className="order-last col-span-full px-1 pb-2 text-sm text-fg-muted" role="status">
           {inApp ? t("in_app_instructions") : <IosAddToHomeSteps />}
         </p>
       )}

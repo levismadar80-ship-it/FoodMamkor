@@ -15,7 +15,7 @@ describe("iPhone install instructions", () => {
         <ul><InstallMenuAction /></ul>
       </NextIntlClientProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: he.modals.install_prompt.title }));
+    fireEvent.click(screen.getByRole("button", { name: he.modals.install_prompt.tile }));
     const status = screen.getByRole("status");
     expect(within(status).getByRole("img", { name: "שיתוף" })).toBeTruthy();
     expect(status.textContent).not.toContain("שיתוף");

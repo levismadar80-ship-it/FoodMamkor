@@ -26,7 +26,7 @@ function renderRow() {
     </NextIntlClientProvider>,
   );
 }
-const row = () => screen.queryByRole("button", { name: he.modals.install_prompt.title });
+const row = () => screen.queryByRole("button", { name: he.modals.install_prompt.tile });
 
 
 describe("«מהמקור במסך הבית» in the account menu", () => {

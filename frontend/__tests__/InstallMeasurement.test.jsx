@@ -16,7 +16,7 @@ const ui = () => render(
     <ul><InstallMenuAction /></ul>
   </NextIntlClientProvider>,
 );
-const row = () => screen.getByRole("button", { name: he.modals.install_prompt.title });
+const row = () => screen.getByRole("button", { name: he.modals.install_prompt.tile });
 
 describe("install measurement", () => {
   beforeEach(() => { trackEvent.mockReset(); sessionStorage.clear(); setCookieConsent("all"); });
