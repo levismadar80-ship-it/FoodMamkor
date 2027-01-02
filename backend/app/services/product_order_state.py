@@ -204,8 +204,8 @@ def apply_transition(
     if from_status == "change_proposed" and to_status != "confirmed":
         # MEH-4821: the hour came with the proposal (a day order), and nobody
         # accepted it. Dropped here, before the messages below are written.
-        order.handover_start = None  # type: ignore[assignment]
-        order.handover_end = None  # type: ignore[assignment]
+        order.handover_start = None  # type: ignore[assignment]  # an untyped Column
+        order.handover_end = None  # type: ignore[assignment]  # an untyped Column
     if to_status == "confirmed":
         _keep_payment_terms(db, order)
     # MEH-4467: a request to move it waits only while confirmed.

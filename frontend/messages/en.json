@@ -1932,6 +1932,7 @@
         "auto_after_send": "Your order is confirmed as soon as you send it, and we message you on WhatsApp.",
         "payment_line": "You pay the business directly ({methods}), not on the site.",
         "cancel_line": "You can cancel until {cutoff}.",
+        "cancel_before_line": "You can cancel {hours, plural, =0 {until} =72 {up to 3 days before} =96 {up to 4 days before} =120 {up to 5 days before} =168 {up to a week before} one {up to 1 hour before} other {up to {hours} hours before}} pickup or delivery.",
         "menu_failed": "We couldn't load ordering.",
         "cancel_passed_line": "Once confirmed, it can be cancelled or changed only with the business.",
         "fresh_line": "Fresh food cannot be returned after you get it.",
