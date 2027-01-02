@@ -80,12 +80,12 @@ test.describe("producer account menu — desktop (MEH-1226)", () => {
     // MEH-1310: favorites row now sits between profile and settings for every
     // logged-in role → producer order is dashboard → profile → מועדפים → הגדרות.
     const items = menu.getByRole("menuitem");
-    await expect(items.nth(0)).toHaveText("ניהול העסק");
+    await expect(items.nth(0)).toHaveText("מעבר לניהול העסק");
     await expect(items.nth(1)).toHaveText("צפייה בחנות שלכם");
     await expect(items.nth(2)).toHaveText("מועדפים");
     await expect(items.nth(3)).toHaveText("הגדרות");
 
-    await expect(menu.getByRole("menuitem", { name: "ניהול העסק" })).toHaveAttribute(
+    await expect(menu.getByRole("menuitem", { name: "מעבר לניהול העסק" })).toHaveAttribute(
       "href",
       "/producer/dashboard",
     );
@@ -147,7 +147,7 @@ test.describe("producer AccountSheet — mobile 375px (MEH-1228)", () => {
   test.skip(noLogin.producer !== null, noLogin.producer ?? "");
   test.use({ storageState: producerAuth, viewport: { width: 375, height: 812 } });
 
-  test("first sheet row = ניהול העסק → /producer/dashboard", async ({ page }, testInfo) => {
+  test("first sheet row = מעבר לניהול העסק → /producer/dashboard", async ({ page }, testInfo) => {
     // AccountSheet's trigger is the BottomNav account tab (md:hidden). Run once,
     // on the mobile project (Pixel 5) — the desktop project would force 375px
     // onto a non-touch Desktop Chrome, a semantically-misplaced duplicate.
@@ -160,12 +160,12 @@ test.describe("producer AccountSheet — mobile 375px (MEH-1228)", () => {
     const sheet = page.getByRole("dialog", { name: "חשבון" });
     await expect(sheet).toBeVisible();
 
-    await expect(sheet.getByRole("link", { name: "ניהול העסק" })).toHaveAttribute(
+    await expect(sheet.getByRole("link", { name: "מעבר לניהול העסק" })).toHaveAttribute(
       "href",
       "/producer/dashboard",
     );
     // First row of the sheet (above favorites).
-    await expect(sheet.getByRole("link").first()).toHaveText("ניהול העסק");
+    await expect(sheet.getByRole("link").first()).toHaveText("מעבר לניהול העסק");
     // MEH-1310 regression guard: the mobile sheet's favorites row is UNTOUCHED
     // by the desktop-only Header change — it must still link /favorites.
     await expect(sheet.getByRole("link", { name: "מועדפים" })).toHaveAttribute(
