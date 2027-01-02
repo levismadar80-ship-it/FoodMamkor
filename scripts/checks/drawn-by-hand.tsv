@@ -139,7 +139,6 @@ box	components/dashboard/options/OptionGroupEditor.jsx	1	stood before the check
 box	components/dashboard/options/OptionGroupsPanel.jsx	1	stood before the check
 box	components/dashboard/orders/FreeLines.jsx	1	stood before the check
 box	components/dashboard/orders/OrderCard.jsx	4	stood before the check
-box	components/dashboard/orders/OrderChangeRequest.jsx	1	new with the order changes of 1.5.58, a box of its own until ui/Box
 box	components/dashboard/orders/OrderCustomerMessagesCard.jsx	1	stood before the check
 box	components/dashboard/orders/OrderDayRow.jsx	1	stood before the check
 box	components/dashboard/orders/OrderDaySheet.jsx	1	stood before the check

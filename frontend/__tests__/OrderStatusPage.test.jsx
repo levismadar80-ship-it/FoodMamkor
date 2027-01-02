@@ -967,7 +967,7 @@ describe("when she ordered, and what each product cost", () => {
 
   it("many: a line's price is its quantity after the discount", () => {
     show(order({ ...sums, items: [line(), cake], estimated_total_agorot: 7000 }));
-    expect(prices()).toEqual(["30 ₪", "40 ₪"]);
+    expect(prices()).toEqual(["30\u00a0₪", "40\u00a0₪"]);
   });
 
   it.each([
