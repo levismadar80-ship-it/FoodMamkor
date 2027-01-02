@@ -95,7 +95,9 @@ def test_the_owner_marks_attendance_and_the_list_shows_it(client, db):
     )
     assert res.status_code == 200
     assert res.json()["attendance"] == "no_show"
-    rows = client.get(f"/events/{ev.id}/registrations", headers=auth_header(owner)).json()
+    rows = client.get(
+        f"/events/{ev.id}/registrations", headers=auth_header(owner)
+    ).json()
     assert [(x["party_size"], x["attendance"]) for x in rows] == [(2, "no_show")]
     cleared = client.patch(
         f"/registrations/{reg.id}/attendance",
@@ -199,16 +201,31 @@ def test_the_owner_email_says_how_many_people(monkeypatch):
     from app.services import registration_emails as em
 
     sent = []
-    monkeypatch.setattr(em, "send_email", lambda to, subject, body, **k: sent.append(body))
-    base = dict(title="סדנה", name="דנה", phone="050", email="d@example.com", spots_left=3, manage_url="https://x")
-    em.send_owner_new_registration("o@example.com", em.OwnerNewEmail(**base, party_size=4))
+    monkeypatch.setattr(
+        em, "send_email", lambda to, subject, body, **k: sent.append(body)
+    )
+    base = dict(
+        title="סדנה",
+        name="דנה",
+        phone="050",
+        email="d@example.com",
+        spots_left=3,
+        manage_url="https://x",
+    )
+    em.send_owner_new_registration(
+        "o@example.com", em.OwnerNewEmail(**base, party_size=4)
+    )
     em.send_owner_new_registration("o@example.com", em.OwnerNewEmail(**base))
     assert "כמה אנשים: 4" in sent[0]
     assert "כמה אנשים" not in sent[1]
 
 
-@pytest.mark.parametrize("locale, label", [("he", "כמה אנשים"), ("en", "Number of people")])
-@pytest.mark.parametrize("path, make", [("events", _event), ("experiences", _experience)])
+@pytest.mark.parametrize(
+    "locale, label", [("he", "כמה אנשים"), ("en", "Number of people")]
+)
+@pytest.mark.parametrize(
+    "path, make", [("events", _event), ("experiences", _experience)]
+)
 def test_every_email_to_her_says_how_many_people_she_wrote(
     client, db, monkeypatch, path, make, locale, label
 ):
@@ -221,13 +238,20 @@ def test_every_email_to_her_says_how_many_people_she_wrote(
     for name in ("send_visitor_confirmation", "send_waitlist_confirmation"):
         monkeypatch.setattr(r, name, lambda to, m, *a, **k: told.append(m))
     monkeypatch.setattr(
-        em, "send_email", lambda to, subject, body, html="", **k: told.append(body + html)
+        em,
+        "send_email",
+        lambda to, subject, body, html="", **k: told.append(body + html),
     )
     item = make(db, _owner(db), max_participants=3)
     for who, party, waitlist in (("a", 3, False), ("b", 2, True)):
         sent = _post(
-            client, item, f"{who}@example.com", party, path=path,
-            waitlist=waitlist, locale=locale,
+            client,
+            item,
+            f"{who}@example.com",
+            party,
+            path=path,
+            waitlist=waitlist,
+            locale=locale,
         )
         assert sent.status_code == 201
     confirmed = em.compose_visitor_confirmation(told[0])
@@ -255,22 +279,37 @@ def test_every_button_in_an_event_email_says_what_it_opens(monkeypatch):
     from app.services import registration_emails as em
 
     sent = []
-    monkeypatch.setattr(em, "send_email", lambda to, subject, body, **k: sent.append(k["html"]))
+    monkeypatch.setattr(
+        em, "send_email", lambda to, subject, body, **k: sent.append(k["html"])
+    )
     title = "סדנת לחם"
     em.send_owner_new_registration(
         "o@example.com",
         em.OwnerNewEmail(
-            title=title, name="דנה", phone="050", email="d@example.com", spots_left=3, manage_url="https://x/m"
+            title=title,
+            name="דנה",
+            phone="050",
+            email="d@example.com",
+            spots_left=3,
+            manage_url="https://x/m",
         ),
     )
-    em.send_owner_cancellation("o@example.com", em.OwnerCancelEmail(title=title, name="דנה", manage_url="https://x/m"))
+    em.send_owner_cancellation(
+        "o@example.com",
+        em.OwnerCancelEmail(title=title, name="דנה", manage_url="https://x/m"),
+    )
     for html in sent:
         assert "לרשימת הנרשמים</a>" in html
         assert f"{title}</a>" not in html
 
     mail = interest.compose_owner_new_interest(
         interest.OwnerInterestEmail(
-            title=title, name="דנה", phone="050", email="d@example.com", party_size=1, manage_url="https://x/m"
+            title=title,
+            name="דנה",
+            phone="050",
+            email="d@example.com",
+            party_size=1,
+            manage_url="https://x/m",
         )
     )
     assert "לרשימת המתעניינים</a>" in mail.html
@@ -278,11 +317,18 @@ def test_every_button_in_an_event_email_says_what_it_opens(monkeypatch):
 
     waitlist = em.compose_waitlist_confirmation(
         em.VisitorEmail(
-            title=title, date_text="17.11.2026", time_text="10:00", place="חדרה",
-            host_name="מאפיית הגליל", item_url="https://x/events/1", cancel_url="https://x/registration/t",
+            title=title,
+            date_text="17.11.2026",
+            time_text="10:00",
+            place="חדרה",
+            host_name="מאפיית הגליל",
+            item_url="https://x/events/1",
+            cancel_url="https://x/registration/t",
         )
     ).html
-    assert waitlist.index("https://x/events/1") < waitlist.index("https://x/registration/t")
+    assert waitlist.index("https://x/events/1") < waitlist.index(
+        "https://x/registration/t"
+    )
     assert "לדף האירוע</a>" in waitlist
 
 
@@ -297,11 +343,17 @@ BOTH = pytest.mark.parametrize(
 def told(monkeypatch):
     """[(kind, address, what the email says)] for every sign-up email."""
     out = []
-    for kind in ("visitor_confirmation", "waitlist_confirmation", "owner_new_registration"):
+    for kind in (
+        "visitor_confirmation",
+        "waitlist_confirmation",
+        "owner_new_registration",
+    ):
         monkeypatch.setattr(
             r,
             f"send_{kind}",
-            lambda to, m, kind=kind, **k: out.append((kind, to, _COMPOSERS[kind](m).body)),
+            lambda to, m, kind=kind, **k: out.append(
+                (kind, to, _COMPOSERS[kind](m).body)
+            ),
         )
     return out
 
@@ -317,12 +369,17 @@ def test_the_form_sent_again_changes_how_many_come(
     _post(client, item, "a@example.com", before, path=path)
     told.clear()
     # The same phone in another notation is the same phone.
-    again = _post(client, item, "A@example.com", after, path=path, phone="+972527654321")
+    again = _post(
+        client, item, "A@example.com", after, path=path, phone="+972527654321"
+    )
     assert (again.status_code, again.json()) == (201, {"status": "registered"})
     db.expire_all()
     assert _row(db, "a@example.com").party_size == after
     assert client.get(f"/{path}/{item.id}").json()["spots_left"] == 5 - after
-    assert [kind for kind, _, _ in told] == ["visitor_confirmation", "owner_new_registration"]
+    assert [kind for kind, _, _ in told] == [
+        "visitor_confirmation",
+        "owner_new_registration",
+    ]
     assert all(f"כמה אנשים: {after}\n" in body for _, _, body in told)
     assert told[1][2].startswith("מספר האנשים השתנה בהרשמה ל")
     left = {5: "לא נשארו מקומות", 3: "נשארו 2 מקומות", 1: "נשארו 4 מקומות"}[after]
@@ -381,7 +438,9 @@ def test_another_phone_changes_nothing_and_learns_nothing(client, db, told):
     _post(client, ev, "a@example.com", 2)
     told.clear()
     other = {"phone": "0529999999"}
-    assert _post(client, ev, "a@example.com", 3, **other).json() == {"status": "registered"}
+    assert _post(client, ev, "a@example.com", 3, **other).json() == {
+        "status": "registered"
+    }
     hers = _post(client, ev, "a@example.com", 4, **other)
     stranger = _post(client, ev, "new@example.com", 4, **other)
     assert (hers.status_code, hers.json()) == (stranger.status_code, stranger.json())
@@ -421,7 +480,10 @@ def test_a_paid_place_is_changed_with_both_sides_told_and_counted_once(
     _post(client, item, "a@example.com", 2, path=path)
     told.clear()
     assert _post(client, item, "a@example.com", 4, path=path).status_code == 201
-    assert [kind for kind, _, _ in told] == ["visitor_confirmation", "owner_new_registration"]
+    assert [kind for kind, _, _ in told] == [
+        "visitor_confirmation",
+        "owner_new_registration",
+    ]
     assert "120" in told[0][2]
     assert db.query(BillableEvent).count() == 1
 
@@ -447,6 +509,46 @@ def test_who_waits_changes_her_number_and_keeps_her_turn(client, db, told):
     db.expire_all()
     row = _row(db, "w@example.com")
     assert (row.status, row.party_size, row.created_at) == ("waitlisted", 3, since)
+    assert [(kind, "כמה אנשים: 3" in body) for kind, _, body in told] == [
+        ("waitlist_confirmation", True)
+    ]
+
+
+def test_a_full_waitlist_still_lets_who_waits_change_her_number(
+    client, db, told, monkeypatch
+):
+    from app.services import registration_waitlist as wl
+
+    ev = _event(db, _owner(db), max_participants=1)
+    _post(client, ev, "a@example.com", 1)
+    _post(client, ev, "w@example.com", 3, waitlist=True)
+    monkeypatch.setattr(wl, "WAITLIST_MAX", 1)
+    told.clear()
+    assert _post(client, ev, "w@example.com", 2, waitlist=True).status_code == 201
+    db.expire_all()
+    assert _row(db, "w@example.com").party_size == 2
+    assert [kind for kind, _, _ in told] == ["waitlist_confirmation"]
+    # Another phone is a stranger: the same answer as a new address gets.
+    other = {"waitlist": True, "phone": "0539998877"}
+    known = _post(client, ev, "w@example.com", 4, **other)
+    new = _post(client, ev, "n@example.com", 4, **other)
+    assert (known.status_code, known.json()) == (new.status_code, new.json())
+    assert known.status_code == 409
+
+
+def test_who_missed_an_offer_hears_of_her_new_number(client, db, told):
+    from app.utils.clock import utc_now
+
+    ev = _event(db, _owner(db), max_participants=1)
+    _post(client, ev, "a@example.com", 1)
+    _post(client, ev, "w@example.com", 2, waitlist=True)
+    _row(db, "w@example.com").waitlist_offered_at = utc_now()
+    db.commit()
+    told.clear()
+    _post(client, ev, "w@example.com", 3, waitlist=True)
+    db.expire_all()
+    row = _row(db, "w@example.com")
+    assert (row.party_size, row.waitlist_offered_at) == (3, None)
     assert [(kind, "כמה אנשים: 3" in body) for kind, _, body in told] == [
         ("waitlist_confirmation", True)
     ]
@@ -485,6 +587,8 @@ def test_a_change_and_a_sign_up_at_once_never_overbook(
     db.query(model).filter(model.id == item_id).with_for_update().one()
     first, late = _both_at_once(db, *asks)
     assert first == "registered"
-    assert late == ("registration_full" if change_first else "registration_change_no_room")
+    assert late == (
+        "registration_full" if change_first else "registration_change_no_room"
+    )
     db.expire_all()
     assert sum(x.party_size for x in db.query(Registration)) == 5

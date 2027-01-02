@@ -197,9 +197,14 @@ def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
     # the duplicate check to that date.
     on = on or {}
     scope = sessions_svc.scope(on.get("session_date"), on.get("session_time"))
-    if full:
-        waitlist.refuse_if_waitlist_full(db, column, item_id, *scope)
     existing = waitlist.active_row(db, column, item_id, data.email, *scope)
+    resized = existing is not None and existing.party_size != data.party_size
+    changes = existing is not None and resized and same_phone(existing, data)
+    # MEH-4821: a new number on her own row takes no new place on the list.
+    # Another phone is answered like a stranger, so the cap still says nothing
+    # about an address.
+    if full and not changes:
+        waitlist.refuse_if_waitlist_full(db, column, item_id, *scope)
     item: dict[str, Any] = {column.key: item_id, **on}
     if full and waitlist.missed_offer(existing):
         # MEH-4467: she was offered a place, missed it and joins again. An offer
@@ -209,13 +214,16 @@ def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
         existing.created_at = utc_now()  # type: ignore[assignment]
         _take_details(existing, data)
         existing.buyer_locale = locale  # type: ignore[assignment]
-        db.commit()
-        return None
+        if not resized:
+            db.commit()
+        return (
+            existing if resized else None
+        )  # MEH-4821: the caller mails the new number
     if existing is not None and (full or existing.status == "registered"):
         # MEH-4467: nothing new, but her emails follow the site she used last.
         noted = add_missing_note(existing, data)
         existing.buyer_locale = locale  # type: ignore[assignment]
-        if same_phone(existing, data) and existing.party_size != data.party_size:
+        if changes:
             # MEH-4821: she changed how many come. The caller mails both sides.
             existing.party_size = data.party_size  # type: ignore[assignment]  # a Column() in the types, a number on the row
             return existing
