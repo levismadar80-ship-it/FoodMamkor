@@ -80,6 +80,14 @@ export function stringToExtraHours(text) {
 export const closedToday = (specialHours, now) => closedDates({ special_hours: specialHours }, now).includes(israelToday(now));
 
 /**
+ * The dates with no delivery and no pickup: every closed one, also where the
+ * shop keeps its usual hours (the server's closed_days).
+ * @param {{ special_hours?: any }} producer @param {Date} now @returns {string[]}
+ */
+export const noHandoverDates = (producer, now) =>
+  getUpcomingSpecialDates(producer.special_hours, now).filter((day) => day.closed).map((day) => day.date);
+
+/**
  * The dates marked closed, from today on, in order. A date «שעות רגילות בחג»
  * that takes no orders is not one: the shop keeps the hours of its week.
  * @param {{ special_hours?: any }} producer @param {Date} now @returns {string[]}

@@ -8,9 +8,9 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import AllergenSection from "@/components/offer-detail/AllergenSection"; // MEH-3610
 import HowSteps from "@/components/offer-detail/HowSteps";
-import { israelTime } from "@/lib/rescue";
+import { rescueCancelText } from "@/lib/rescue";
 import { addressLine } from "@/lib/address-line";
-import { useNow } from "@/lib/use-israel-today";
+import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 
 // REUSES: app/[locale]/events/[id]/EventDetailClient.jsx:45 — ssr:false,
 // leaflet touches window at module eval.
@@ -56,7 +56,7 @@ export default function RescueOfferDetails({ offer, showCancel }) {
   const cityLabel = useCityLabel();
   const now = useNow(); // MEH-3987: never the clock in a component body
   const p = offer.producer;
-  const cancelUntil = israelTime(offer.cancel_until);
+  const cancelUntil = rescueCancelText(offer.cancel_until, t, useIsraelToday());
   const cutoffPassed = new Date(offer.cancel_until) <= now;
   const address = addressLine(p.location_address, p.location_address ? p.location_city : cityLabel(p.location_city));
   const hasCoords = offer.lat !== null && offer.lat !== undefined && offer.lng !== null && offer.lng !== undefined;

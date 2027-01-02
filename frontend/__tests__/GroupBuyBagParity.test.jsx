@@ -217,6 +217,13 @@ describe("MEH-3610 — «אפשר לבטל עד…»", () => {
     expect(line.textContent).toMatch(/cancel_until_short:\{"date":"[^"]+"\}/);
   });
 
+  it("a group that reached its goal: the confirmation says the last-day rule too", async () => {
+    fixture.gb = { user_committed: true, user_commit: { quantity: 1 }, status: "funded" };
+    await renderPage();
+    const line = await screen.findByTestId("group-buy-cancel-until");
+    expect(line.textContent).toMatch(/cancel_body_funded:\{"date":"[^"]+"\}/);
+  });
+
   it("past the deadline: no «until» line on her confirmation", async () => {
     fixture.gb = { user_committed: true, user_commit: { quantity: 1 }, deadline: "2000-01-01T00:00:00Z" };
     await renderPage();

@@ -33,6 +33,7 @@ def _closed(spec: dict | None) -> ClosedDays:
         dates=frozenset(date.fromisoformat(d) for d in spec.get("dates", [])),
         until=date.fromisoformat(spec["until"]) if spec.get("until") else None,
         open_ended=bool(spec.get("open_ended")),
+        opens=date.fromisoformat(spec["opens"]) if spec.get("opens") else None,
     )
 
 
@@ -220,3 +221,22 @@ def test_business_page_carries_the_dates_without_the_closed_one(
         "date": "2026-12-03",
         "open_until": "2026-11-30T10:00:00Z",
     }
+
+
+def test_an_ai_app_hears_every_town_a_nationwide_business_skips() -> None:
+    """MEH-4821: a cut list read as "it delivers there" from town 51 on."""
+    from types import SimpleNamespace
+
+    from app.services.mcp_business_out import delivery_extra
+
+    towns = [f"יישוב {n}" for n in range(74)]
+    detail = SimpleNamespace(
+        delivery_fee=None,
+        delivery_min_order=None,
+        free_delivery_above=None,
+        delivery_days_min=None,
+        delivery_days_max=None,
+        delivery_excluded_cities=towns,
+        delivery_areas=[],
+    )
+    assert delivery_extra(detail)["excluded_cities"] == towns
