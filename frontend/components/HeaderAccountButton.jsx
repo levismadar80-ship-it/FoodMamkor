@@ -51,3 +51,14 @@ export default function HeaderAccountButton({ user, logout }) {
     </>
   );
 }
+
+/**
+ * The phone's account button in the owner dashboard and the admin (MEH-4821).
+ * @param {{ user: any, authLoading: boolean, logout: () => void }} props
+ */
+export function WorkAreaAccount({ user, authLoading, logout }) {
+  if (user) return <HeaderAccountButton user={user} logout={logout} />;
+  if (!authLoading) return null;
+  // Its place while /auth/me answers, so the search beside it does not shrink.
+  return <span aria-hidden="true" data-testid="header-account-slot" className="size-touch shrink-0 md:hidden" />;
+}

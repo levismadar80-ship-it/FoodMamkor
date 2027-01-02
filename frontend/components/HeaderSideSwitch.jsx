@@ -16,6 +16,19 @@ import { ONE_BAR, answersOrders } from "@/lib/owner-bar";
 import { useMediaQuery } from "@/lib/use-client-store";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 
+/** The account menu's rows that lead to the owner's side: a button, as on the phone's sheet. */
+export const TO_OWNER_SIDE = new Set(["producerDashboard", "staffOrders"]);
+
+/**
+ * Between a phone and one bar the switch is in the account menu, so the count
+ * is on the avatar; from xl the bar's own switch carries it.
+ * @param {any} user @param {boolean} ownerBar
+ */
+export function useCountOnAvatar(user, ownerBar) {
+  const between = useMediaQuery("(min-width: 768px) and (max-width: 1279.98px)") === true;
+  return between && !ownerBar && answersOrders(user);
+}
+
 /**
  * The way between the shopper's site and the owner's dashboard, in one place on
  * both (Sapir 02/01/2027, as Airbnb's «Switch to traveling»). On the site only

@@ -25,8 +25,8 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
-import { useHydrated, useMediaQuery } from "@/lib/use-client-store";
-import SideSwitch from "@/components/HeaderSideSwitch";
+import { useHydrated } from "@/lib/use-client-store";
+import SideSwitch, { TO_OWNER_SIDE, useCountOnAvatar } from "@/components/HeaderSideSwitch";
 import WaitingOrdersCount from "@/components/WaitingOrdersCountLazy";
 import LogoLockup from "@/components/brand/LogoLockup";
 import SeedMark from "@/components/brand/SeedMark";
@@ -40,12 +40,12 @@ import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-431
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor, orderedForSurface } from "@/lib/nav-registry";
 import HeaderPageLinks from "@/components/HeaderPageLinks";
-import HeaderAccountButton from "@/components/HeaderAccountButton";
+import { WorkAreaAccount } from "@/components/HeaderAccountButton";
 import AssistantButton from "@/components/AssistantButton";
 import { FLOATING_ICON, FLOATING_PRESS } from "@/components/ui/FloatingShadow";
 import { openSiteChat } from "@/lib/business-chat";
 import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
-import { HEADER_TABS_SLOT, ONE_BAR, answersOrders } from "@/lib/owner-bar";
+import { HEADER_TABS_SLOT } from "@/lib/owner-bar";
 import { hasBottomNav, isAdminRoute, isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
 import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import Avatar from "@/components/ui/Avatar";
@@ -112,14 +112,6 @@ let fetchedSearchSheet = null;
 function SearchSheet(props) {
   const [Sheet] = useState(() => fetchedSearchSheet ?? HeaderSearchSheet);
   return <Sheet {...props} />;
-}
-
-/** The phone's account button in the owner dashboard and the admin (MEH-4821). */
-function WorkAreaAccount({ user, authLoading, logout }) {
-  if (user) return <HeaderAccountButton user={user} logout={logout} />;
-  if (!authLoading) return null;
-  // Its place while /auth/me answers, so the search beside it does not shrink.
-  return <span aria-hidden="true" data-testid="header-account-slot" className="size-touch shrink-0 md:hidden" />;
 }
 
 /** The logo's side and the actions' side. @param {boolean} askBusiness @param {boolean} assistantOnDesktop */
@@ -824,14 +816,8 @@ const MENU_ITEM_SELECTOR = '[role="menuitem"], [role="menuitemradio"]';
 const MENU_ROW =
   "flex items-center gap-3 w-full min-h-[40px] px-2 text-start text-sm font-medium rounded-md hover:bg-background transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring";
 
-/** The menu's rows that lead to the owner's side: a button, as on the phone's sheet. */
-const TO_OWNER_SIDE = new Set(["producerDashboard", "staffOrders"]);
-
 function UserMenu({ user, logout, open, setOpen, menuRef, ownerBar }) {
-  // Between a phone and one bar the switch is in this menu, so the count is on
-  // the avatar; from xl the bar's own switch carries it.
-  const between = useMediaQuery("(min-width: 768px) and (max-width: 1279.98px)") === true;
-  const countHere = between && !ownerBar && answersOrders(user);
+  const countHere = useCountOnAvatar(user, ownerBar);
   const nameId = useId();
   const t = useTranslations();
   const ordersOn = useMyOrdersNavGate(user);
