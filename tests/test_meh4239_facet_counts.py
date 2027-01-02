@@ -24,7 +24,12 @@ from app.utils.clock import israel_today
 from tests.conftest import make_producer
 
 HAIFA = "חיפה"
-DAY = israel_today() + timedelta(days=3)
+DAY = "in three days"
+
+
+def _day():
+    """Read when the test runs, not when the file loads."""
+    return israel_today() + timedelta(days=3)
 
 
 def _seed(db):
@@ -72,13 +77,14 @@ def _turned_on(params, key):
         [("q", "גבינה")],
         [("kosher", "false"), ("delivery_days", "שישי")],
         [("lat", "32.79"), ("lng", "34.98"), ("radius_km", "50")],
-        [("available_on", DAY.isoformat()), ("near_city", HAIFA)],
+        [("available_on", DAY), ("near_city", HAIFA)],
         [("q", "dchbv")],  # «גבינה» typed on the English keyboard
     ],
     ids=lambda p: "&".join(f"{k}={v}" for k, v in p) or "no filter",
 )
 def test_every_number_is_what_the_list_returns(client, db, params):
     _seed(db)
+    params = [(k, _day().isoformat() if v == DAY else v) for k, v in params]
     counts = _counts(client, params)
     wrong = {}
     for key, number in counts.items():
@@ -149,7 +155,7 @@ def test_the_numbers_are_asked_together(db, monkeypatch):
     (Sentry MEHAMAKOR-BACKEND-3C). More options must not mean more trips."""
     _seed(db)
     every = search_service._facet_changes
-    all_plain, all_on_a_day = _selects(db), _selects(db, available_on=DAY)
+    all_plain, all_on_a_day = _selects(db), _selects(db, available_on=_day())
     monkeypatch.setattr(
         search_service,
         "_facet_changes",
@@ -160,7 +166,7 @@ def test_the_numbers_are_asked_together(db, monkeypatch):
         },
     )
     assert all_plain == _selects(db) == 1
-    assert all_on_a_day == _selects(db, available_on=DAY)
+    assert all_on_a_day == _selects(db, available_on=_day())
 
 
 def test_a_failed_count_leaves_the_list_standing(client, db, monkeypatch):

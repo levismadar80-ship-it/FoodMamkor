@@ -1183,7 +1183,7 @@ def _geo_of(filters: dict[str, Any]) -> tuple[float, float, float] | None:
     return (lat, lng, radius_km)
 
 
-def _listing_queries(
+def listing_queries(
     db: Session, text: str | None, days: Any, filters: dict[str, Any]
 ) -> tuple["Query[Any]", "Query[Any]"]:
     """The list's page query and its count query, for these filters and words.
@@ -1228,45 +1228,6 @@ def _listing_queries(
     return q, count_q
 
 
-def count_listings(db: Session, asked: dict[str, dict[str, Any]]) -> dict[str, int]:
-    """The total build_producers_query would answer for each set of filters,
-    by the same count query, asked together in one statement.
-
-    The numbers next to the filter options ask for about 65 totals at once;
-    one query each made 66 round trips, and with a date 857, because the day's
-    answers were read again for every option (Sentry MEHAMAKOR-BACKEND-3C).
-
-    # DO NOT write the counts again as FILTER (WHERE ...) over one scan: the
-    # conditions would live in a second place and a number could then
-    # disagree with the list it leads to.
-    """
-    from app.services.available_on import day_filters, day_question
-
-    days: dict[Any, Any] = {}
-
-    def totals(texts: dict[str, str | None]) -> dict[str, int]:
-        columns = []
-        for key, text in texts.items():
-            filters = asked[key]
-            question = day_question(filters)
-            if question not in days:
-                days[question] = day_filters(db, filters)
-            count_q = _listing_queries(db, text, days[question], filters)[1]
-            columns.append(count_q.scalar_subquery())
-        row = db.execute(select(*columns)).one() if columns else ()
-        return {key: number or 0 for key, number in zip(texts, row, strict=True)}
-
-    words = {key: search_text(f.get("search_q")) or None for key, f in asked.items()}
-    found = totals(words)
-    # MEH-3415: a miss is read again on the other keyboard layout, as the list does.
-    retry: dict[str, str | None] = {
-        key: other
-        for key, text in words.items()
-        if text and not found[key] and (other := layout_alternative(text.strip()))
-    }
-    return found | totals(retry)
-
-
 def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], int]:
     """Run the producers list query.
 
@@ -1301,7 +1262,7 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
 
     days = day_filters(db, filters)
 
-    q, count_q = _listing_queries(db, search_q, days, filters)
+    q, count_q = listing_queries(db, search_q, days, filters)
     # MEH-23 — total BEFORE applying limit/offset so the frontend can render
     # "X מתוך Y" and numbered pagination.
     total_count = count_q.scalar() or 0
@@ -1313,7 +1274,7 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
     if total_count == 0 and search_q:
         alternative = layout_alternative(search_q.strip())
         if alternative:
-            alt_q, alt_count_q = _listing_queries(db, alternative, days, filters)
+            alt_q, alt_count_q = listing_queries(db, alternative, days, filters)
             alt_total = alt_count_q.scalar() or 0
             if alt_total:
                 q, count_q, total_count = alt_q, alt_count_q, alt_total

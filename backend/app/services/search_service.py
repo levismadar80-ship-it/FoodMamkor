@@ -46,7 +46,7 @@ from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, or_
+from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.orm import Session
 
 from app.cuisine_styles import CUISINE_STYLES
@@ -54,16 +54,17 @@ from app.kashrut_supervisors import SUPERVISOR_CODES
 from app.models import Producer
 from app.allergens import FILTER_ALLERGENS
 from app.services import llm_query_fallback, semantic_search
+from app.services.available_on import day_filters, day_question
 from app.services.listing_extra_filters import PRICE_LIMITS
 from app.services.natural_search import parse_query, search_condition
 from app.services.offer_supply import OFFER_KEYS
 from app.services.producer_listing import (
     build_producers_query,
-    count_listings,
     is_business,
+    listing_queries,
 )
 from app.services.spelling import correct_query  # MEH-1665, MEH-4562
-from app.utils.hebrew_search import sign_spellings
+from app.utils.hebrew_search import layout_alternative, sign_spellings
 from app.utils.pasted_text import search_text
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
@@ -301,6 +302,43 @@ def _facet_changes(filters: SearchFilters) -> dict[str, dict[str, Any]]:
     return changes
 
 
+def _count_listings(db: Session, asked: dict[str, dict[str, Any]]) -> dict[str, int]:
+    """The total build_producers_query would answer for each set of filters,
+    by the same count query, asked together in one statement.
+
+    The numbers next to the filter options ask for about 65 totals at once;
+    one query each made 66 round trips, and with a date 857, because the day's
+    answers were read again for every option (Sentry MEHAMAKOR-BACKEND-3C).
+
+    # DO NOT write the counts again as FILTER (WHERE ...) over one scan: the
+    # conditions would live in a second place and a number could then
+    # disagree with the list it leads to.
+    """
+    days: dict[Any, Any] = {}
+
+    def totals(texts: dict[str, str | None]) -> dict[str, int]:
+        columns = []
+        for key, text in texts.items():
+            filters = asked[key]
+            question = day_question(filters)
+            if question not in days:
+                days[question] = day_filters(db, filters)
+            count_q = listing_queries(db, text, days[question], filters)[1]
+            columns.append(count_q.scalar_subquery())
+        row = db.execute(select(*columns)).one() if columns else ()
+        return {key: number or 0 for key, number in zip(texts, row, strict=True)}
+
+    words = {key: search_text(f.get("search_q")) or None for key, f in asked.items()}
+    found = totals(words)
+    # MEH-3415: a miss is read again on the other keyboard layout, as the list does.
+    retry: dict[str, str | None] = {
+        key: other
+        for key, text in words.items()
+        if text and not found[key] and (other := layout_alternative(text.strip()))
+    }
+    return found | totals(retry)
+
+
 # The list with nothing more turned on, among the options' keys.
 _AS_ASKED = ""
 
@@ -327,7 +365,7 @@ def facet_counts(
             _AS_ASKED: {},
             **_facet_changes(filters),
         }
-        counts = count_listings(
+        counts = _count_listings(
             db, {key: replace(base, **c).as_kwargs() for key, c in changes.items()}
         )
         if counts.pop(_AS_ASKED) != found.total:
