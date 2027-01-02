@@ -4,7 +4,7 @@ Uber checks that every order reached its end; job_staleness does it here. The
 jobs themselves may run on time and still leave one row behind on every tick.
 """
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -13,10 +13,9 @@ from app.models.product_orders import ProductOrderNotification
 from app.services.admin_digest import HOLD_UNTIL
 from app.services.job_staleness import late_work
 from app.services.product_order_sweeper import expire_due
-from app.utils.clock import utc_now
 from tests.test_meh3263_order_route import Shop, stored_order
 
-NOW = utc_now()
+NOW = datetime(2027, 1, 4, 12, 0, tzinfo=UTC)
 LONG_AGO = NOW - timedelta(days=3)
 
 
