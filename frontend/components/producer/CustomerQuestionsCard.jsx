@@ -26,10 +26,11 @@ import CustomerQuestions, { QUESTION_HREF, questionsProgress } from "@/component
 import GoogleDetailsCheck from "@/components/producer/GoogleDetailsCheck";
 import DismissedHintsFooter from "@/components/DismissedHintsFooter";
 import FoldCard from "@/components/ui/FoldCard";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Heading from "@/components/ui/Heading";
 import useDismissedHints from "@/hooks/useDismissedHints";
 
-const BOX = "bg-surface border border-border rounded-lg p-4 mb-8";
+const BOX = `${surfaceLook("white", "card")} p-4 mb-8`;
 const HASHES = ["customer-questions"];
 
 /** @param {{ producer: any, besideChecklist?: boolean }} props besideChecklist: the setup checklist is on the screen too */

@@ -17,6 +17,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Checkbox from "@/components/ui/Checkbox";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Box from "@/components/ui/Box";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -76,7 +77,7 @@ export default function ExtensionPhotoPicker({ photos, source, upload, busy, hin
           >
             {/* data: URL from the extension; next/image does not take one. */}
             {/* eslint-disable-next-line @next/next/no-img-element -- data URLs the browser extension made, nothing for next/image to fetch */}
-            <img src={src} alt="" className="w-full aspect-square object-cover rounded-sm border border-border" />
+            <img src={src} alt="" className={`${surfaceLook("line", "field")} w-full aspect-square object-cover`} />
           </Checkbox>
         ))}
       </div>

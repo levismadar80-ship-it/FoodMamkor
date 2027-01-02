@@ -9,6 +9,7 @@
  * History:  MEH-4467 (creation, 24/12/2026).
  */
 import { optimizeCloudinary } from "@/lib/cloudinary";
+import { surfaceLook } from "@/components/ui/surface-look";
 
 const MEDIA = "https://res.cloudinary.com/dfzpscjks/image/upload";
 
@@ -34,7 +35,7 @@ export default function StockFoodPhoto({ src, alt = "", priority = false, classN
         alt={alt}
         fetchPriority={priority ? "high" : undefined}
         loading={priority ? undefined : "lazy"}
-        className={`w-full rounded-lg bg-border object-cover ${imgClassName}`}
+        className={`${surfaceLook("sand", "card", "none")} w-full object-cover ${imgClassName}`}
       />
     </figure>
   );

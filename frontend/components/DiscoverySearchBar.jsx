@@ -6,6 +6,7 @@ import { CaretDown, MagnifyingGlass, MapPin } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
 import FloatingShape, { FLOATING_ICON } from "@/components/ui/FloatingShadow";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Pressable from "@/components/ui/Pressable";
 
 // One width for every city, so the magnifier after it stays where it is when the
@@ -108,7 +109,7 @@ export default function DiscoverySearchBar({
   const Box = wide ? "div" : FloatingShape;
   const placeName = place === locationAriaName ? place : `${locationAriaName} · ${place}`;
   return (
-    <Box className={`flex min-w-0 items-center ${wide ? "h-12 rounded-full border border-border bg-surface" : "h-11"} ${className}`}
+    <Box className={`flex min-w-0 items-center ${wide ? `${surfaceLook("white", "round")} h-12` : "h-11"} ${className}`}
       data-mobile-discovery-cluster="">
       {showLocation && (
         <Pressable type="button" data-replay-tap="" aria-haspopup="dialog" data-testid={locationTestId}
@@ -176,7 +177,7 @@ export function SearchPillContent({ label, shortLabel = "", labelClassName = "",
   </>;
   const icon = (
     <span
-      className={`shrink-0 flex items-center justify-center rounded-full bg-action-primary text-white ${iconEnd ? "w-9 h-9" : "w-8 h-8"}`}
+      className={`${surfaceLook("solid", "round")} shrink-0 flex items-center justify-center ${iconEnd ? "w-9 h-9" : "w-8 h-8"}`}
       aria-hidden="true"
     >
       <MagnifyingGlass size={18} weight="bold" />

@@ -29,6 +29,7 @@ import { useTranslations } from "next-intl";
 import useIsraelToday from "@/lib/use-israel-today";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 import { OFFER_THRESHOLD_UNITS, OFFER_TYPES } from "@/lib/server-lists";
+import { surfaceLook } from "@/components/ui/surface-look";
 
 // The typed vocabulary, generated from the backend (schemas/catalog.py). An
 // unknown value renders nothing rather than a raw key. A sixth type passes here
@@ -189,7 +190,7 @@ export default function OfferBadge({ offer, variant = "badge", className = "" })
     return (
       <span
         data-testid="offer-chip"
-        className={`inline-flex min-w-0 items-start gap-1 rounded-lg border border-primary/30 bg-surface-card px-2 py-0.5 text-xs font-semibold text-primary-dark ${className}`}
+        className={`${surfaceLook("white", "card", "green")} inline-flex min-w-0 items-start gap-1 px-2 py-0.5 text-xs font-semibold text-primary-dark ${className}`}
       >
         <Gift size={12} weight="fill" aria-hidden="true" className="mt-0.5 shrink-0" />
         <span className="min-w-0 line-clamp-2 [overflow-wrap:anywhere]" data-photo-lead="">{content}</span>
@@ -205,7 +206,7 @@ export default function OfferBadge({ offer, variant = "badge", className = "" })
     return (
       <span
         data-testid="offer-chip"
-        className={`inline-flex w-fit max-w-full items-start gap-1 rounded-lg bg-primary/10 border border-primary/30 text-primary-dark px-2 py-0.5 text-xs font-semibold ${className}`}
+        className={`${surfaceLook("tint", "card")} inline-flex w-fit max-w-full items-start gap-1 text-primary-dark px-2 py-0.5 text-xs font-semibold ${className}`}
       >
         <Gift size={12} weight="fill" aria-hidden="true" className="mt-0.5 shrink-0" />
         <span className="min-w-0 break-words line-clamp-2">{content}</span>
@@ -239,7 +240,7 @@ export default function OfferBadge({ offer, variant = "badge", className = "" })
   return (
     <div
       data-testid="offer-badge"
-      className={`inline-flex items-start gap-2 rounded-md bg-primary/10 border border-primary/30 px-3 py-2 text-sm text-primary-dark ${className}`}
+      className={`${surfaceLook("tint", "row")} inline-flex items-start gap-2 px-3 py-2 text-sm text-primary-dark ${className}`}
     >
       <Gift size={18} weight="fill" aria-hidden="true" className="shrink-0 mt-0.5" />
       <span>

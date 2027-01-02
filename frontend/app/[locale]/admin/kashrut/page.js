@@ -1,6 +1,8 @@
 // @ts-check
 "use client";
 
+import { buttonLook } from "@/components/ui/button-look";
+import { LABEL, surfaceLook } from "@/components/ui/surface-look";
 import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { ArrowSquareOut } from "@phosphor-icons/react";
@@ -210,7 +212,7 @@ export default function AdminKashrutPage() {
                     <tr key={row.id}>
                       <td className="px-4 py-3 font-medium">{row.producer_name || "—"}</td>
                       <td className="px-4 py-3" data-label={t("kashrut.columns.badge")}>
-                        <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/5 text-primary px-2 py-0.5 text-compact font-medium">
+                        <span className={`${surfaceLook("tint", "round")} ${LABEL.sm} text-primary`}>
                           {labelOf(row.badge_code, row.supervisor_name)}
                         </span>
                         {/* MEH-4159: a certificate badge has its own expiry. */}
@@ -260,7 +262,7 @@ export default function AdminKashrutPage() {
                           <Pressable
                             onClick={() => { setRevokeModal(row.id); setRevokeNotes(""); }}
                             busy={busy}
-                            className="bg-surface border border-danger-300 text-danger-600 text-xs px-3 py-1.5 rounded-full hover:bg-danger-50 transition disabled:opacity-50"
+                            className={buttonLook("dangerOutlined", "sm")}
                           >
                             {t("kashrut.actions.revoke")}
                           </Pressable>
@@ -421,7 +423,7 @@ export default function AdminKashrutPage() {
             type="button"
             onClick={() => runReminders(false)}
             disabled={remindersBusy}
-            className="min-h-touch md:min-h-0 bg-surface border border-border text-text text-sm px-4 py-2 rounded-full hover:border-primary hover:text-primary transition disabled:opacity-50"
+            className={buttonLook("outlined", "sm")}
           >
             {remindersBusy ? t("kashrut.reminders.loading") : t("kashrut.reminders.preview")}
           </Pressable>

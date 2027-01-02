@@ -2,6 +2,7 @@
 "use client";
 
 import { CARD_SURFACE } from "@/components/ui/cardSurface";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Box from "@/components/ui/Box";
 import Card from "@/components/ui/Card";
 import { useTranslations } from "next-intl";
@@ -281,7 +282,7 @@ export function SkeletonTable({ rows = 5, cols = 4, rowsOnly = false, label, cla
   return (
     <SkeletonStatus label={label} className={className} testId={testId}>
       <div
-        className={`hidden lg:block ${rowsOnly ? "divide-y divide-border" : "rounded-md border border-border overflow-hidden bg-surface-card"}`}
+        className={`hidden lg:block ${rowsOnly ? "divide-y divide-border" : `${surfaceLook("white", "row")} overflow-hidden`}`}
         aria-hidden="true"
         data-testid="skeleton-table-wide"
       >

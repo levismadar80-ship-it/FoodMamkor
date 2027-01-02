@@ -27,6 +27,7 @@ import {
   submissionMissingItems,
 } from "@/lib/submission-gate";
 import Pressable from "@/components/ui/Pressable";
+import { surfaceLook } from "@/components/ui/surface-look";
 import StatePill from "@/components/ui/StatePill";
 import Button from "@/components/ui/Button";
 
@@ -192,7 +193,7 @@ export default function DraftSubmitBanner({ producer, onSubmitted, onPhoneVerifi
 
   return (
     <div
-      className={actionsOnly ? "text-sm" : "bg-primary/5 border border-primary/20 rounded-lg p-4 md:p-6 mb-6 text-sm"}
+      className={actionsOnly ? "text-sm" : `${surfaceLook("tint", "card")} p-4 md:p-6 mb-6 text-sm`}
       // In the card footer the card is already the status region; a second,
       // nested one would make a screen reader announce twice (MEH-2883 review).
       role={actionsOnly ? undefined : "status"}

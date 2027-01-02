@@ -16,20 +16,21 @@
  * tone   : line (a frame, no ground) | white | cream | sand, each with a frame,
  *          or `bare` for the ground alone; tint is the one that stands out (a
  *          suggestion, what was filled in for you), gold is the team's word
+ * press  : the whole box is a button or a link (`as={Pressable}`, `as={Link}`)
  * corner : row 12px, default · card 16px · field 8px (DESIGN.md «One radius per surface kind»)
  *
  * @example
  * <Box as="li" tone="white" className="flex items-center gap-3 p-3">…</Box>
  */
 import { forwardRef } from "react";
+import { surfaceLook } from "./surface-look";
 
-const GROUND = { line: "", white: "bg-surface", cream: "bg-background", sand: "bg-background-alt", green: "bg-green-50", tint: "bg-primary/5", gold: "bg-accent/10" };
-const LINE = { tint: "border-primary/30", gold: "border-accent/30" };
-const CORNER = { row: "rounded-md", card: "rounded-lg", field: "rounded-sm" };
+/** A box that is itself a button or a link: one answer to the pointer and to the keyboard. */
+const PRESS = "min-h-touch text-start transition-colors duration-fast ease-quart hover:border-primary focus-ring disabled:opacity-50";
 
-/** @type {import("react").ForwardRefExoticComponent<{ as?: import("react").ElementType, tone?: keyof typeof GROUND, corner?: keyof typeof CORNER, bare?: boolean, className?: string, children?: import("react").ReactNode, [key: string]: unknown }>} */
-const Box = forwardRef(/** @param {any} props @param {any} ref */ function Box({ as: Tag = "div", tone = "line", corner = "row", bare = false, className = "", ...rest }, ref) {
-  const look = [bare ? "" : `border ${LINE[/** @type {keyof typeof LINE} */ (tone)] ?? "border-border"}`, GROUND[/** @type {keyof typeof GROUND} */ (tone)], CORNER[/** @type {keyof typeof CORNER} */ (corner)], className];
+/** @type {import("react").ForwardRefExoticComponent<{ as?: import("react").ElementType, tone?: import("./surface-look").SurfaceTone, corner?: import("./surface-look").SurfaceCorner, line?: import("./surface-look").SurfaceLine, bare?: boolean, press?: boolean, className?: string, children?: import("react").ReactNode, [key: string]: unknown }>} */
+const Box = forwardRef(/** @param {any} props @param {any} ref */ function Box({ as: Tag = "div", tone = "line", corner = "row", line, bare = false, press = false, className = "", ...rest }, ref) {
+  const look = [surfaceLook(tone, corner, bare ? "none" : line), press ? PRESS : "", className];
   return <Tag ref={ref} className={look.filter(Boolean).join(" ")} {...rest} />;
 });
 

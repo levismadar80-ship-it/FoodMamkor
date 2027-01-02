@@ -53,6 +53,7 @@ import GroupBuyJoinsLine from "@/components/producer/GroupBuyJoinsLine";
 import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
 import PeriodChange from "@/components/producer/PeriodChange";
 import DashboardPage from "@/components/ui/DashboardPage";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import ExternalLink from "@/components/ui/ExternalLink";
@@ -508,7 +509,7 @@ const METRIC_CORNERS = [
 // between the cells, so they read as one block with hairline dividers.
 // No overflow-hidden: InfoTooltip's bubble is absolute inside the cell and
 // would be clipped. Each cell rounds its own outer corners instead.
-const METRIC_GROUP = "grid gap-px rounded-lg border border-border bg-border";
+const METRIC_GROUP = `${surfaceLook("lines", "card")} grid gap-px`;
 // Rows shared across the grid (label, number, change, link): a label that takes
 // two lines beside a one-line one no longer pushes its number down alone.
 const METRIC_CELL = "bg-surface p-4 md:p-5 grid grid-rows-subgrid row-span-4 gap-y-0 justify-items-start";

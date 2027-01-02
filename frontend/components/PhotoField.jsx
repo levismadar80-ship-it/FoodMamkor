@@ -16,6 +16,8 @@
  * History:  MEH-4821 (creation: about 20 screens drew this by hand, in five
  *           looks, and four of them showed a keyboard user no focus ring).
  */
+import IconCircle from "@/components/ui/IconCircle";
+import { PHOTO_BADGE, PHOTO_CHIP, PHOTO_REMOVE_WIDE } from "@/components/ui/overlay-icon-button";
 import { useId, useState } from "react";
 import { Camera, ImageSquare, Trash } from "@phosphor-icons/react";
 import ButtonSpinner from "@/components/ui/ButtonSpinner";
@@ -74,9 +76,7 @@ function stateWords(words, busy, url) {
 function EmptyFace({ busy, cover }) {
   if (busy) return <ButtonSpinner size={28} />;
   return (
-    <span className={`grid place-items-center rounded-full bg-primary/10 ${cover ? "h-12 w-12" : "h-10 w-10"}`}>
-      <ImageSquare size={cover ? 24 : 20} aria-hidden="true" />
-    </span>
+    <IconCircle tone="brand" size={cover ? "md" : "sm"}>\1</IconCircle>
   );
 }
 
@@ -123,11 +123,11 @@ export default function PhotoField({ url, alt, onPick, onRemove, busy = false, d
       {!url && <EmptyFace busy={busy} cover={shape === "cover"} />}
       {url && busy && <span className={`absolute inset-0 grid place-items-center bg-background/80 ${round ? "rounded-full" : "rounded-lg"}`}><ButtonSpinner size={28} /></span>}
       {beside && (
-        <span aria-hidden="true" className="absolute -bottom-0.5 -end-0.5 grid h-8 w-8 place-items-center rounded-full bg-primary text-white ring-2 ring-background group-hover:bg-primary-dark">
+        <span aria-hidden="true" className={`h-8 w-8 ${PHOTO_BADGE}`}>
           <Camera size={16} weight="bold" />
         </span>
       )}
-      {!beside && <span aria-live="polite" className={url ? "absolute bottom-3 start-3 rounded-full bg-background px-4 py-2 text-text shadow-sm" : "px-2"}>{text}</span>}
+      {!beside && <span aria-live="polite" className={url ? `absolute bottom-3 start-3 !px-4 !py-2 text-text ${PHOTO_CHIP}` : "px-2"}>{text}</span>}
     </label>
   );
 
@@ -137,7 +137,7 @@ export default function PhotoField({ url, alt, onPick, onRemove, busy = false, d
         {frame}
         {url && onRemove && !busy && (
           <IconButton label={words.remove ?? ""} onClick={onRemove} disabled={disabled} data-testid={removeTestId}
-            className="absolute top-3 end-3 grid h-11 w-11 place-items-center rounded-full bg-background text-text shadow-sm">
+            className={PHOTO_REMOVE_WIDE}>
             <Trash size={18} aria-hidden="true" />
           </IconButton>
         )}

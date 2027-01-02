@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { chipLook } from "@/components/ui/discovery-chip";
 import { useState } from "react";
 import { Bread } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
@@ -129,17 +130,13 @@ export default function AdminRecipesPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 overflow-x-auto">
+      <div className="flex gap-2 overflow-x-auto py-1">
         {TAB_VALUES.map((value) => (
           <Pressable
             key={value}
             data-testid={`admin-recipes-tab-${value}`}
             onClick={() => setTab(value)}
-            className={`min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm whitespace-nowrap transition ${
-              tab === value
-                ? "bg-primary text-white"
-                : "bg-surface border border-border text-text hover:bg-green-50"
-            }`}
+            className={chipLook(tab === value)}
           >
             {t(`recipes.tabs.${value}`)}
           </Pressable>

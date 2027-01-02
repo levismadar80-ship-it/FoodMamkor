@@ -4,6 +4,7 @@
 import { useTranslations } from "next-intl";
 import { useBusyRetry } from "@/lib/use-busy-retry";
 import Button from "@/components/ui/Button";
+import { surfaceLook } from "@/components/ui/surface-look";
 
 /**
  * AdminLoadError — a failed admin fetch, rendered as a failure.
@@ -39,7 +40,7 @@ export default function AdminLoadError({ onRetry, testId = "admin-load-error", m
     <div
       role="alert"
       data-testid={testId}
-      className="border border-border rounded-md p-4 bg-danger-50 text-center"
+      className={`${surfaceLook("danger", "row", "plain")} p-4 text-center`}
     >
       <p className="text-sm text-text mb-2">{message ?? t("admin.common.error_loading")}</p>
       {onRetry && (

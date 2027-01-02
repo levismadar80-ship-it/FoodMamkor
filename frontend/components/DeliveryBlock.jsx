@@ -26,6 +26,7 @@ import PickupGroupLink from "@/components/PickupGroupLink"; // MEH-4195
 import { coordsNavLinks } from "@/lib/nav-links";
 import DeliveryAskTown from "@/components/DeliveryAskTown";
 import ShowMore from "@/components/ui/ShowMore";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { AMOUNT_SENTINEL, splitAroundAmount } from "@/lib/amount-sentinel";
 import { foldLimit } from "@/lib/fold-limit"; // MEH-4467: a fold never hides one row
 import FactLine from "@/components/ui/FactLine";
@@ -120,7 +121,7 @@ function AreaToggle({ expanded, onToggle, hiddenCount, t }) {
 const EXCLUDED_PREVIEW_LIMIT = 6;
 const EXCLUDED_COLLAPSE_FROM = 9;
 const NATIONWIDE_BADGE_CLASS =
-  "inline-flex items-center gap-1.5 bg-green-50 text-text border border-border rounded-md text-sm px-3 py-1.5 font-medium";
+  `${surfaceLook("green", "row")} inline-flex items-center gap-1.5 text-text text-sm px-3 py-1.5 font-medium`;
 
 function NationwideExcept({ excluded, t }) {
   const [expanded, setExpanded] = useState(false);

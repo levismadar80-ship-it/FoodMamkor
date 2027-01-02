@@ -31,6 +31,7 @@ import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useAuth } from "@/lib/auth-context";
 import Button from "@/components/ui/Button";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import { OffersCard } from "../edit/cards/OffersCard";
@@ -100,7 +101,7 @@ export default function ProducerDashboardOfferPage() {
           </Button>
         </Card>
       )}
-      {!error && !profile && <SkeletonRows count={2} lines={4} rowClassName="bg-surface border border-border rounded-lg p-5" className="space-y-4" label={t("loading_data")} />}
+      {!error && !profile && <SkeletonRows count={2} lines={4} rowClassName={`${surfaceLook("white", "card")} p-5`} className="space-y-4" label={t("loading_data")} />}
       {profile && profile.kind !== "organizer" && (
         <Card padding="lg" className="mb-4">
           <PostsCard

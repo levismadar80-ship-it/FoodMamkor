@@ -8,6 +8,7 @@ import { ArrowLeft, ArrowRight, ImageBroken, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import Pressable from "@/components/ui/Pressable";
+import { surfaceLook } from "@/components/ui/surface-look";
 import IconButton from "@/components/ui/IconButton";
 import { OVERLAY_CONTROL_CLS } from "@/components/ui/overlay-icon-button";
 import useBackCloses from "@/lib/use-back-closes";
@@ -202,7 +203,7 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
                 alone only because its "1/5" has no spaces, so UBA rule W4 folds
                 the slash into a single number run. */}
             {/* eslint-disable-next-line no-restricted-syntax -- rtl-ok: horizontal centering idiom */}
-            <div dir="ltr" data-testid="lightbox-counter" className="absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-surface-card px-3 py-1 text-text text-sm tabular-nums numeric select-none">
+            <div dir="ltr" data-testid="lightbox-counter" className={`${surfaceLook("white", "round", "none")} absolute bottom-6 left-1/2 -translate-x-1/2 px-3 py-1 text-text text-sm tabular-nums numeric select-none`}>
               {index + 1} / {images.length}
             </div>
           </>

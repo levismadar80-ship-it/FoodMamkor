@@ -16,6 +16,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { Receipt, CalendarCheck, UsersThree, Basket, WhatsappLogo } from "@phosphor-icons/react/ssr";
 import PageTitle from "@/components/ui/PageTitle";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { uiNames } from "@/components/ui/UiNames";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
@@ -24,7 +25,7 @@ import ContactUsLink from "@/components/ContactUsLink";
 
 const LINK = "text-primary text-link";
 // One card, one title size and one text size for every part of the page.
-const CARD = "rounded-lg border border-border bg-surface-card px-4 sm:px-5";
+const CARD = `${surfaceLook("white", "card")} px-4 sm:px-5`;
 const TITLE = "text-lg";
 const BODY = "mt-1 max-w-read text-text/85 leading-relaxed";
 

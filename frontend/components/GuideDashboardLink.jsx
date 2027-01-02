@@ -18,6 +18,7 @@ import { Link } from "@/i18n/navigation";
 // Server-rendered inside GuideArticle: the /ssr build has no React context.
 import { CaretLeft } from "@phosphor-icons/react/ssr";
 import { isDefaultLocale } from "@/i18n/languages";
+import { surfaceLook } from "@/components/ui/surface-look";
 
 /** Shown at phone width even on desktop: the screenshot is a 390px screen. */
 const SHOT_WIDTH = 360;
@@ -43,7 +44,7 @@ export default function GuideDashboardLink({ place, label, testId }) {
             width={SHOT_WIDTH}
             height={Math.round((SHOT_WIDTH * place.height) / place.width)}
             sizes="360px"
-            className="w-full h-auto rounded-lg border border-border bg-surface-card"
+            className={`${surfaceLook("white", "card")} w-full h-auto`}
           />
         )}
         <span className={`${showShot ? "mt-2" : "min-h-touch md:min-h-8"} inline-flex items-center gap-1.5 text-base font-semibold text-primary group-hover:text-primary-dark`}>

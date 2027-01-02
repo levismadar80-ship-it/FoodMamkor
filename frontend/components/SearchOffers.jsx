@@ -98,12 +98,12 @@ export default function SearchOfferRow({ offers }) {
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {offers.map((offer) => (
           <li key={`${offer.kind}-${offer.id}`} className="min-w-0">
-            <Link
+            <Box as={Link} press tone="white"
               href={offerPath(offer)}
-              className="flex min-h-touch rounded-md border border-border bg-surface px-3 py-2.5 text-sm text-text transition hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="flex px-3 py-2.5 text-sm text-text"
             >
               <OfferLine offer={offer} />
-            </Link>
+            </Box>
           </li>
         ))}
       </ul>

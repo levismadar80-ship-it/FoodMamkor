@@ -22,6 +22,7 @@ import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { formatDate } from "@/lib/format-date";
 import ListLoadError from "@/components/ui/ListLoadError";
+import { surfaceLook } from "@/components/ui/surface-look";
 import CountBadge from "@/components/ui/CountBadge";
 import Heading from "@/components/ui/Heading";
 import { LicenseExpiryRemindersAdminLicenseExpiryRemindersGetResponse as RemindersSchema } from "@/lib/generated/api.zod";
@@ -55,7 +56,7 @@ export default function AdminLicenceExpiry() {
   if (!rows || rows.length === 0) return null;
 
   return (
-    <section data-testid="admin-home-licences" className="bg-surface border border-warning-300 rounded-lg p-5">
+    <section data-testid="admin-home-licences" className={`${surfaceLook("white", "card", "warning")} p-5`}>
       <Heading level={2} size={4} className="mb-1 flex items-center gap-2">
         <IdentificationCard size={20} aria-hidden="true" className="text-warning-700" />
         {t("heading")}

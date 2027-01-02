@@ -12,6 +12,7 @@
  * History:  MEH-3320 (creation — a live business showed its text logo as the
  *           card photo and the form had no way to change the order).
  */
+import { PHOTO_FRAME, PHOTO_REMOVE } from "@/components/ui/overlay-icon-button";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 import { optimizeCloudinary } from "@/lib/cloudinary";
@@ -56,11 +57,11 @@ export default function AdminPhotoGrid({ images, onChange, onRemove }) {
             <img
               src={optimizeCloudinary(url)}
               alt=""
-              className={`w-full h-24 object-cover rounded-sm border ${i === 0 ? "border-2 border-action-primary" : "border-border"}`}
+              className={`w-full h-24 ${PHOTO_FRAME} ${i === 0 ? "ring-2 ring-primary" : ""}`}
             />
             <IconButton
               onClick={() => onRemove(url)}
-              className="absolute top-1 start-1 bg-danger-500 text-white rounded-full w-6 h-6 inline-flex items-center justify-center opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition"
+              className={`[@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 ${PHOTO_REMOVE}`}
               label={t("common.delete")}
             >
               <X size={14} weight="bold" aria-hidden="true" />

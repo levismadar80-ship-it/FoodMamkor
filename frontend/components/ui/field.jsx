@@ -88,3 +88,18 @@ export function FieldShell({ id, label, required = false, message, describedById
     </div>
   );
 }
+
+/**
+ * The frame of a field that holds more than its input (an icon, a clear
+ * button, picked towns): the frame takes the focus ring, the input inside has
+ * none. Six search fields each drew it, with two grounds and two rings.
+ * @param {{ pill?: boolean, invalid?: boolean }} [options]
+ */
+export function fieldFrame({ pill = false, invalid = false } = {}) {
+  return [
+    "flex min-h-touch min-w-0 items-center gap-2 border bg-surface-card text-text transition",
+    "focus-within:border-primary focus-within:ring-2 focus-within:ring-primary",
+    pill ? "rounded-full px-4" : "rounded-sm px-3",
+    invalid ? "border-error" : "border-control",
+  ].join(" ");
+}

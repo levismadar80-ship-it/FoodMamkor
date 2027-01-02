@@ -2,6 +2,7 @@
 "use client";
 
 import ActionButton from "@/components/ui/ActionButton";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Box from "@/components/ui/Box";
 import { distinctFrom } from "@/lib/distinct-text";
 import CollectionNotice from "@/components/CollectionNotice";
@@ -698,7 +699,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
 
         {/* MEH-3592: the business stopped joins — said plainly, no waitlist. */}
         {joinable && joinsClosed && !gb.user_committed && (
-          <div className="rounded-md bg-border px-4 py-3 text-fg-muted text-sm text-center" data-testid="group-buy-joins-closed">
+          <div className={`${surfaceLook("sand", "row", "none")} px-4 py-3 text-fg-muted text-sm text-center`} data-testid="group-buy-joins-closed">
             {t("joins_closed")}
           </div>
         )}
@@ -767,7 +768,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
         />
 
         {funded && (
-          <div className="mb-5 rounded-md bg-primary text-white px-5 py-4 text-center" data-testid="group-buy-funded">
+          <div className={`${surfaceLook("solid", "row")} mb-5 px-5 py-4 text-center`} data-testid="group-buy-funded">
             {/* MEH-2833 (seed layer, board 5 v2): the funded moment is the logo
                 opening into seeds (on-dark set), above the headline — replacing
                 the full-screen canvas confetti, whose colours were not ours. */}

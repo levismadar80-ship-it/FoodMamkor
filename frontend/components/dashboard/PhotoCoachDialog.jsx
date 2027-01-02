@@ -17,6 +17,7 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Heading from "@/components/ui/Heading";
 import Dialog from "@/components/ui/Dialog";
 import DialogFooter from "@/components/ui/DialogFooter";
@@ -40,7 +41,7 @@ function Photo({ file, alt, chosen = false }) {
   const url = useFileUrl(file);
   return (
     <span
-      className={`block aspect-[4/3] overflow-hidden rounded-md bg-background ${chosen ? "ring-2 ring-primary" : ""}`}
+      className={`${surfaceLook("cream", "row", "none")} block aspect-[4/3] overflow-hidden ${chosen ? "ring-2 ring-primary" : ""}`}
     >
       {/* A local blob: next/image has nothing to optimise. object-contain:
           the whole photo shows, so a cut bar is seen to be gone. */}

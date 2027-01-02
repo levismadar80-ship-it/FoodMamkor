@@ -2,6 +2,7 @@
 "use client";
 
 import Dialog from "@/components/ui/Dialog";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import AdminReviewPhotos from "@/components/admin/AdminReviewPhotos"; // MEH-3034
@@ -303,7 +304,7 @@ export default function AdminReviewsPage() {
       <AdminPaged
         paging={paging}
         showRange={false}
-        className="bg-surface border border-border rounded-md overflow-hidden"
+        className={`${surfaceLook("white", "row")} overflow-hidden`}
       >
         <DataTable
           compact

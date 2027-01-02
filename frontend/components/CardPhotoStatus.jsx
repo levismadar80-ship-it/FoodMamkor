@@ -17,6 +17,7 @@ import { orderStatusLabel, israelTime } from "@/lib/header-status";
 import { getVacationReturnDate } from "@/lib/producer-format";
 import { openExtraService } from "@/lib/extra-hours";
 import { humanTime } from "@/lib/time-format";
+import { surfaceLook } from "@/components/ui/surface-look";
 
 /** @typedef {{ testId: string, tone: string, text: string, long?: string }} PhotoStatus */
 
@@ -86,7 +87,7 @@ export default function CardPhotoStatus({ producer, now, status, underControl = 
     >
       <span
         data-testid={shown.testId}
-        className={`max-w-full rounded-lg border border-border bg-surface-card px-1.5 py-0.5 text-2xs sm:px-2 sm:text-xs font-semibold leading-snug ${shown.tone}`}
+        className={`${surfaceLook("white", "card")} max-w-full px-1.5 py-0.5 text-2xs sm:px-2 sm:text-xs font-semibold leading-snug ${shown.tone}`}
       >
         {shown.long ? (
           <>

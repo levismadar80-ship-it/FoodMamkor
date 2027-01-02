@@ -22,6 +22,7 @@ import { SITE_URL } from "@/lib/env";
 import { loadSettings } from "@/lib/product-orders";
 import { producerPath } from "@/lib/producer-path";
 import Button from "@/components/ui/Button";
+import { surfaceLook } from "@/components/ui/surface-look";
 import InlineMessage from "@/components/ui/InlineMessage";
 import GoogleProfileGuide from "./GoogleProfileGuide";
 import GoogleProfileLink from "./GoogleProfileLink";
@@ -80,7 +81,7 @@ export default function GoogleProfileTool() {
       </div>
     );
   }
-  if (!status) return <SkeletonRows count={2} lines={3} rowClassName="bg-surface border border-border rounded-lg p-5" className="space-y-6" label={t("loading")} />;
+  if (!status) return <SkeletonRows count={2} lines={3} rowClassName={`${surfaceLook("white", "card")} p-5`} className="space-y-6" label={t("loading")} />;
 
   const linked = Boolean(status.google_place_id);
   return (

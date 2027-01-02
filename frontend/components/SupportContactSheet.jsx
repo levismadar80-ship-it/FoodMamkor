@@ -20,6 +20,7 @@ import { supportChatHref } from "@/lib/support-chat";
 import { openOwnerAssistant } from "@/lib/owner-page-updated";
 import { GUIDES_INDEX_PATH } from "@/lib/owner-guides";
 import ExternalLink from "@/components/ui/ExternalLink";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Heading from "@/components/ui/Heading";
 import HoursText from "@/components/HoursText";
 import EmailAddress from "@/components/ui/EmailAddress";
@@ -27,7 +28,7 @@ import Dialog from "@/components/ui/Dialog";
 import Pressable from "@/components/ui/Pressable";
 
 const ROW =
-  "flex min-h-16 items-center gap-3 rounded-lg border border-border px-4 py-3 hover:bg-green-50 transition";
+  `${surfaceLook("line", "card")} flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-green-50 transition`;
 
 /** `canAsk`: the dashboard assistant is on this page (an owner with a business).
  * @param {{ onClose: () => void, canAsk?: boolean }} props */

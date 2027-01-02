@@ -1,3 +1,4 @@
+import { surfaceLook } from "@/components/ui/surface-look";
 // @ts-check
 /**
  * MEH-4467: the two looks in the order page's business card (Sapir 25/12, 30/12).
@@ -7,6 +8,6 @@
  * as ui/DisclosureRow's `row` look. The card draws the lines between rows.
  */
 export const QUIET_ROW_CTA =
-  "flex w-full items-center justify-center gap-2 text-center min-h-12 px-4 py-2 rounded-xl border font-semibold transition focus-visible:ring-2 focus-visible:ring-primary bg-surface text-text border-border hover:bg-green-50";
+  `${surfaceLook("white", "picture")} flex w-full items-center justify-center gap-2 text-center min-h-12 px-4 py-2 font-semibold transition focus-visible:ring-2 focus-visible:ring-primary text-text hover:bg-green-50`;
 export const LIST_ROW =
   "flex w-full items-center gap-3 min-h-12 py-2 text-start text-base font-medium text-text transition hover:text-primary disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";

@@ -10,6 +10,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
+import { surfaceLook } from "@/components/ui/surface-look";
 import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
@@ -55,7 +56,7 @@ export default function GroupBuyWaitlistPanel({ gb, user, waiting = false, onCha
 
   return (
     <div className="space-y-3" data-testid="group-buy-waitlist">
-      <div className="rounded-md bg-border px-4 py-3 text-fg-muted text-sm text-center" data-testid="group-buy-full">
+      <div className={`${surfaceLook("sand", "row", "none")} px-4 py-3 text-fg-muted text-sm text-center`} data-testid="group-buy-full">
         {t("full")}
       </div>
       {gb.user_waitlisted ? (

@@ -25,6 +25,7 @@ import { computeUnitPrice, parseCostInput } from "@/lib/pricing-calculator"; // 
 import { shekelsPlain } from "@/lib/product-orders"; // REUSES: how the cost fields write an amount
 import { shekelsToAgorot } from "@/lib/money";
 import ActionRow from "@/components/ui/ActionRow";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { MARKET } from "@/lib/site-region";
@@ -148,7 +149,7 @@ export default function CostCalculator({ priceUnit, max, set, tForm }) {
         {tForm("cost_calc_open")}
       </Button>
       {open && (
-        <div id={`${id}-panel`} data-testid="cost-calc" className="space-y-4 rounded-lg border border-border bg-surface-muted p-3">
+        <div id={`${id}-panel`} data-testid="cost-calc" className={`${surfaceLook("sand", "card")} space-y-4 p-3`}>
           {FIELDS.map((item) => {
             const { name, money, helper, weighed } = item;
             const copy = `${byWeight && weighed ? "cost_calc_fields_kg" : "cost_calc_fields"}.${name}`;

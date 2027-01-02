@@ -37,6 +37,7 @@ import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { badgeIcon } from "@/lib/chip-icons";
 import { deriveAvailability } from "@/lib/availability";
 import Popover from "@/components/ui/Popover";
+import { LABEL, surfaceLook } from "@/components/ui/surface-look";
 import Avatar from "@/components/ui/Avatar";
 import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
@@ -582,7 +583,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                   dir="ltr"
                   className="group inline-flex shrink-0 items-center justify-center min-h-[24px] min-w-[24px] focus:outline-none"
                 >
-                  <span className="inline-flex items-center rounded-full bg-surface-card/95 border border-border text-fg-muted px-1.5 py-0.5 text-2xs font-medium group-focus-visible:ring-2 group-focus-visible:ring-primary">
+                  <span className={`${surfaceLook("white", "round")} ${LABEL.xs} text-fg-muted group-focus-visible:ring-2 group-focus-visible:ring-primary`}>
                     +{hiddenBadges}
                   </span>
                 </Pressable>

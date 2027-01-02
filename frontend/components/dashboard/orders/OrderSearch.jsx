@@ -16,6 +16,7 @@
 import { useTranslations } from "next-intl";
 
 import Input from "@/components/ui/Input";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { SEARCH_MAX } from "@/lib/order-search";
 import { withAnswers } from "@/lib/product-orders";
 import OrderCard from "./OrderCard";
@@ -87,7 +88,7 @@ export function OrderSearchResults({ search, onChanged, board = [], payLink = nu
     // Hidden from screen readers: OrderSearchField's status line says «loading».
     body = (
       <div aria-hidden="true">
-        <SkeletonRows count={2} lines={3} rowClassName="rounded-lg border border-border bg-surface p-4" className="space-y-3" label={t("loading")} testId="orders-search-loading" />
+        <SkeletonRows count={2} lines={3} rowClassName={`${surfaceLook("white", "card")} p-4`} className="space-y-3" label={t("loading")} testId="orders-search-loading" />
       </div>
     );
   } else if (search.failed) body = <ListLoadError message={t("failed")} onRetry={search.retry} testId="orders-search-failed" className="py-6" />;

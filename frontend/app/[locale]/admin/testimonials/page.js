@@ -26,6 +26,7 @@ import { AdminTestimonialQueueSchema } from "@/lib/api-responses-admin";
 import { SkeletonList } from "@/components/Skeleton";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import ActionRow from "@/components/ui/ActionRow";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
@@ -48,7 +49,7 @@ function ShotTile({ shot, busy, live, onDecide }) {
       {/* The admin must read the screenshot at full size to see a name or a face. */}
       <Link href={shot.url} variant="muted" target="_blank" rel="noopener noreferrer" aria-label={t("open_full")} className="block rounded-md">
         {/* eslint-disable-next-line @next/next/no-img-element -- an admin preview Cloudinary already sized; next/image would resize it a second time */}
-        <img src={optimizeCloudinary(shot.url, { width: 320 })} alt="" className="w-40 h-56 object-contain rounded-md border border-border bg-surface" />
+        <img src={optimizeCloudinary(shot.url, { width: 320 })} alt="" className={`${surfaceLook("white", "row")} w-40 h-56 object-contain`} />
       </Link>
       {live ? (
         <Button type="button" variant="outlined" size="sm" busy={busy} onClick={() => onDecide("rejected")} data-testid="testimonial-take-down">

@@ -32,6 +32,7 @@ import useImageUpload from "@/lib/image-upload";
 import { formatDate } from "@/lib/format-date";
 import { parseNaiveUtc } from "@/lib/dates";
 import Button from "@/components/ui/Button";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import revealOnMount from "@/lib/reveal-on-mount";
@@ -330,7 +331,7 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
               <li key={post.id} className="py-3 flex flex-wrap gap-3" data-testid="posts-item">
                 {post.image_url && (
                   /* eslint-disable-next-line @next/next/no-img-element -- a 48 px thumbnail Cloudinary already sized; next/image would resize it a second time */
-                  <img src={optimizeCloudinary(post.image_url, { width: 320 })} alt="" className="w-12 h-12 rounded-md object-cover border border-border shrink-0" />
+                  <img src={optimizeCloudinary(post.image_url, { width: 320 })} alt="" className={`${surfaceLook("line", "row")} w-12 h-12 object-cover shrink-0`} />
                 )}
                 <div className="min-w-0 flex-1 basis-32">
                   <p id={`${bodyId}-${post.id}`} className="text-sm whitespace-pre-line break-words">{post.body}</p>

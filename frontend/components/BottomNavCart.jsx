@@ -27,6 +27,7 @@ import { ShoppingCartSimple } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import FloatingShape from "@/components/ui/FloatingShadow";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { Link } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";
 import { CART_BADGE_MAX } from "@/lib/cart-badge";
@@ -73,7 +74,7 @@ export default function BottomNavCart({ current, open = current, onNavigate }) {
         <span
           aria-hidden="true"
           data-testid="bottom-nav-cart-count"
-          className="pointer-events-none absolute -top-1 -start-1 min-w-[18px] min-h-[18px] rounded-full bg-surface px-[4px] text-center text-2xs font-semibold leading-tight text-primary ring-1 ring-primary"
+          className={`${surfaceLook("white", "round", "none")} pointer-events-none absolute -top-1 -start-1 min-w-[18px] min-h-[18px] px-[4px] text-center text-2xs font-semibold leading-tight text-primary ring-1 ring-primary`}
         >
           {count > CART_BADGE_MAX ? `${CART_BADGE_MAX}+` : count}
         </span>

@@ -65,6 +65,7 @@ import EditAccordionCard, {
 } from "@/components/EditAccordionCard";
 import EditHubCard from "@/components/EditHubCard";
 import PageTitle from "@/components/ui/PageTitle";
+import { surfaceLook } from "@/components/ui/surface-look";
 import StatePill from "@/components/ui/StatePill";
 import Dot from "@/components/ui/Dot";
 import Box from "@/components/ui/Box";
@@ -723,7 +724,7 @@ function EditPageInner() {
           // now sticks the tabs at --chrome-top; ~53px stacked below sm, ~45px
           // inline from sm). top-12 sat under the header, out of sight.
           data-top-bar="always"
-          className="sticky top-[calc(var(--chrome-top,82px)+3.5rem)] sm:top-[calc(var(--chrome-top,82px)+3rem)] z-10 bg-surface border border-primary rounded-md px-4 py-2 text-sm text-text flex flex-wrap items-center gap-x-2 gap-y-1 shadow-sm"
+          className={`${surfaceLook("white", "row", "strong")} sticky top-[calc(var(--chrome-top,82px)+3.5rem)] sm:top-[calc(var(--chrome-top,82px)+3rem)] z-10 px-4 py-2 text-sm text-text flex flex-wrap items-center gap-x-2 gap-y-1`}
           role="status"
           data-testid="unsaved-banner"
         >

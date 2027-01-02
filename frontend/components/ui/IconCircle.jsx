@@ -11,10 +11,18 @@
  *
  * @example <IconCircle size="lg" className="mb-4"><Heart size={28} aria-hidden="true" /></IconCircle>
  */
-const TONE = { green: "bg-green-50 text-primary", brand: "bg-primary/10 text-primary-dark", solid: "bg-primary text-white", cream: "bg-background text-primary", sand: "bg-background-alt text-text" };
+import { surfaceLook } from "./surface-look";
+
+const TONE = {
+  green: `${surfaceLook("green", "round", "none")} text-primary`,
+  brand: `${surfaceLook("green", "round", "none")} text-primary-dark`,
+  solid: surfaceLook("solid", "round"),
+  cream: `${surfaceLook("cream", "round", "none")} text-primary`,
+  sand: `${surfaceLook("sand", "round", "none")} text-text`,
+};
 const SIZE = { xs: "h-8 w-8", sm: "h-9 w-9", md: "h-11 w-11", lg: "h-16 w-16" };
 
 /** @param {{ as?: import("react").ElementType, tone?: keyof typeof TONE, size?: keyof typeof SIZE, className?: string, children?: import("react").ReactNode, [key: string]: unknown }} props */
 export default function IconCircle({ as: Tag = "span", tone = "green", size = "md", className = "", children, ...rest }) {
-  return <Tag className={`inline-grid shrink-0 place-items-center rounded-full ${SIZE[size]} ${TONE[tone]}${className ? ` ${className}` : ""}`} {...rest}>{children}</Tag>;
+  return <Tag className={`inline-grid shrink-0 place-items-center ${SIZE[size]} ${TONE[tone]}${className ? ` ${className}` : ""}`} {...rest}>{children}</Tag>;
 }

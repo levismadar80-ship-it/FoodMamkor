@@ -23,6 +23,7 @@ import { createOnce } from "@/lib/create-once";
 import { detailToMessage } from "@/lib/errors";
 import { announceOwnerPageUpdated } from "@/lib/owner-page-updated";
 import Button from "@/components/ui/Button";
+import { surfaceLook } from "@/components/ui/surface-look";
 import ProductThumb from "@/components/ui/ProductThumb";
 import InlineMessage from "@/components/ui/InlineMessage";
 import MenuReviewRow, { rowProblem } from "@/components/MenuReviewRow";
@@ -90,7 +91,7 @@ export default function OwnerAssistantPhotoCard({ rows, added, onRows, onAdded }
         {rows.map((r) => (
           <div key={r.key} className="space-y-2" data-testid="owner-photo-row">
             <ProductThumb src={r.image_url} name={r.name || t("alt")} px={THUMB_PX}
-              className="w-20 h-20 rounded-md border border-border" />
+              className={`${surfaceLook("line", "row")} w-20 h-20`} />
             <ul>
               <MenuReviewRow row={r}
                 onChange={(key, patch) => update(rows.map((x) => (x.key === key ? { ...x, ...patch } : x)))}

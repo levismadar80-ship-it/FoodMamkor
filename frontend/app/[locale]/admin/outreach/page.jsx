@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { chipLook } from "@/components/ui/discovery-chip";
 import { useMemo, useState } from "react";
 import Dialog from "@/components/ui/Dialog";
 import StatePill from "@/components/ui/StatePill";
@@ -545,11 +546,7 @@ function StatusChip({ id, label, count, active, onClick }) {
       onClick={onClick}
       aria-pressed={active}
       data-testid={`outreach-chip-${id}`}
-      className={`inline-flex items-center gap-2 min-h-touch px-4 rounded-full border text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-        active
-          ? "bg-primary text-white border-primary"
-          : "bg-surface text-text border-border hover:border-primary/40"
-      }`}
+      className={chipLook(active)}
     >
       {label}
       <span className={`numeric text-xs font-bold ${active ? "text-white" : "text-fg-muted"}`}>

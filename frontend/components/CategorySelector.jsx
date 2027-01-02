@@ -11,6 +11,7 @@ import { resolveCategoryGlyph } from "@/lib/category-registry";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
 import ShowMore from "@/components/ui/ShowMore";
+import { surfaceLook } from "@/components/ui/surface-look";
 import StatePill from "@/components/ui/StatePill";
 import Input from "@/components/ui/Input";
 import SHARED from "@/lib/server-constants.json";
@@ -328,7 +329,7 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
                     )}
                   </span>
                   <span
-                    className={`absolute top-3.5 end-3.5 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-white transition-opacity ${
+                    className={`${surfaceLook("solid", "round")} absolute top-3.5 end-3.5 flex h-6 w-6 items-center justify-center transition-opacity ${
                       selected ? "opacity-100" : "opacity-0"
                     }`}
                     aria-hidden="true"

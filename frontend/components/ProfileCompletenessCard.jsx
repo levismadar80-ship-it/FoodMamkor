@@ -9,6 +9,7 @@ import StepMark from "@/components/dashboard/StepMark";
 import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import { useResendVerification } from "@/lib/use-resend-verification";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { surfaceLook } from "@/components/ui/surface-look";
 import MarkedText from "@/components/ui/MarkedText";
 import Heading from "@/components/ui/Heading";
 import DismissHintMenu from "@/components/DismissHintMenu";
@@ -315,8 +316,7 @@ function EmailResend({ t }) {
 
 const ROW_LINK =
   "flex flex-1 items-center gap-2 text-sm rounded-sm -mx-2 px-2 py-1.5 min-h-touch md:min-h-0 hover:bg-primary/5 transition-colors focus-ring";
-const PRIMARY_BTN =
-  "inline-flex items-center justify-center gap-2 min-h-touch px-5 rounded-full font-medium bg-action-primary hover:bg-action-primary-hover text-white transition-colors focus-ring";
+const PRIMARY_BTN = buttonLook("primary");
 
 /** Draft rows whose label lives under dashboard.producer.draft.missing. */
 const SHARED_GATE_LABELS = new Set(["phone_verified", "email_verified"]);
@@ -490,7 +490,7 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
       <div
         data-testid="profile-completeness-card"
         data-mode="draft"
-        className={shell("bg-background border border-border rounded-lg p-6 md:p-8 mb-8")}
+        className={shell(`${surfaceLook("cream", "card")} p-6 md:p-8 mb-8`)}
       >
         <CardHead
           title={ready ? t("draft_ready") : t("draft_headline", { count: remaining })}
@@ -559,7 +559,7 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
     return (
       <div
         data-testid="profile-completeness-card"
-        className={shell("bg-background border border-border rounded-lg px-6 py-4 mb-8")}
+        className={shell(`${surfaceLook("cream", "card")} px-6 py-4 mb-8`)}
         role="status"
       >
         <div className="flex items-center gap-3">
@@ -580,7 +580,7 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
     <div
       data-testid="profile-completeness-card"
       data-mode="improve"
-      className={shell("bg-background border border-border rounded-lg p-6 md:p-8 mb-8")}
+      className={shell(`${surfaceLook("cream", "card")} p-6 md:p-8 mb-8`)}
     >
       <CardHead title={t("improve_headline")} done={doneCount} total={steps.length} t={t} embedded={embedded} />
       <Checklist

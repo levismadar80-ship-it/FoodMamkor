@@ -10,6 +10,7 @@ import { THEME_CHOICES, applyThemeChoice } from "@/lib/theme-choice";
 import { useThemeChoice } from "@/lib/use-theme-choice";
 import SeedMark from "@/components/brand/SeedMark";
 import Pressable from "@/components/ui/Pressable";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Box from "@/components/ui/Box";
 
 /**
@@ -177,14 +178,14 @@ export function ThemePreview({ mode }) {
 function PreviewPage({ scope, className = "" }) {
   return (
     <span data-theme-preview={scope} className={`absolute inset-0 flex flex-col gap-1 bg-background p-1.5 ${className}`.trim()}>
-      <span className="flex h-2.5 items-center gap-px rounded-full bg-surface px-1">
+      <span className={`${surfaceLook("white", "round", "none")} flex h-2.5 items-center gap-px px-1`}>
         <SeedMark size={7} />
         <span className="ms-0.5 block h-0.5 w-3 rounded-full bg-current text-text" />
         <span className="ms-auto block size-1 rounded-full border border-fg-muted" />
       </span>
       <span className="mt-0.5 block h-1 w-4/5 rounded-full bg-current text-text" />
       <span className="block h-0.5 w-3/5 rounded-full bg-current text-fg-muted/60" />
-      <span className="block h-1.5 w-2/5 rounded-full bg-primary" />
+      <span className={`${surfaceLook("solid", "round")} block h-1.5 w-2/5`} />
       <span className="mt-auto grid grid-cols-2 gap-1">
         <PreviewCard />
         <PreviewCard />

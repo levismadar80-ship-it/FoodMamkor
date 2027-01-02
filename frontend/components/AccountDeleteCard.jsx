@@ -19,6 +19,8 @@
  *           screen with the public /account-deleted page.
  */
 
+import { buttonLook } from "@/components/ui/button-look";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -63,7 +65,7 @@ function useOwnBusinessName(/** @type {boolean} */ isOwner) {
 function AdminNotice({ isSuper }) {
   const t = useTranslations("settings.security.danger_zone");
   return (
-    <section className="bg-surface border border-danger-200 rounded-lg p-6" data-testid="delete-admin-notice">
+    <section className={`${surfaceLook("white", "card", "danger")} p-6`} data-testid="delete-admin-notice">
       <SectionHeading size="tool" className="text-danger-700 mb-1">{t("heading")}</SectionHeading>
       <p className="text-sm text-fg-muted">{t(isSuper ? "super_admin_blocked" : "admin_blocked")}</p>
     </section>
@@ -130,7 +132,7 @@ export default function AccountDeleteCard() {
   };
 
   return (
-    <section className="bg-surface border border-danger-200 rounded-lg p-6">
+    <section className={`${surfaceLook("white", "card", "danger")} p-6`}>
       {/* From md the button sits at the end of the text's row, as in the
           other security cards; on a phone it stays under the text. */}
       <div className="md:flex md:items-center md:justify-between md:gap-8">
@@ -142,7 +144,7 @@ export default function AccountDeleteCard() {
           <Pressable
             type="button"
             onClick={() => setOpen(true)}
-            className="mt-4 md:mt-0 shrink-0 min-h-touch border border-danger-400 text-danger-600 px-5 py-2 rounded-full text-sm font-medium hover:bg-danger-50 transition"
+            className={`mt-4 md:mt-0 shrink-0 ${buttonLook("dangerOutlined", "sm")}`}
           >
             {t("delete_cta")}
           </Pressable>

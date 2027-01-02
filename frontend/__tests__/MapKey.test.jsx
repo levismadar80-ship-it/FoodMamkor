@@ -15,7 +15,7 @@ import { render, screen, fireEvent, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import MapKey from "@/app/[locale]/map/components/MapKey";
-import { styleForProducer } from "@/lib/category-registry";
+import { businessMarkHtml, countMarkHtml, pickupMarkHtml, sameBusinessMarkHtml } from "@/lib/map-marks";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -36,11 +36,6 @@ function markerCallSites(source) {
   }
   return out;
 }
-
-const hexToRgb = (hex) => {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
-};
 
 const K = he.map.pane.key;
 
@@ -80,17 +75,27 @@ describe("map key (MEH-2424)", () => {
     ]);
   });
 
-  // MEH-3119: the pickup sample used a green leaf while the map draws a pickup
-  // point in its business's category colour + glyph. The sample now comes from
-  // the same registry call as the map (styleForProducer), bakery as example.
-  it("draws the pickup sample in a category colour, not the primary green", () => {
+  // MEH-4821: the key drew eight marks of its own, and the pins changed
+  // without it (the white ring of MEH-953). A sample is the map's own HTML.
+  it("draws every sample with the map's own marks", async () => {
     renderKey();
     fireEvent.click(toggle());
-    const row = screen.getAllByTestId("map-key-row").find((r) => r.textContent === K.pickup);
-    const ring = row.closest("li").querySelector("[style]");
-    const bakery = styleForProducer({ categories: [{ name: "לחמים ואפייה", slug: "bread" }] });
-    expect(ring).not.toBeNull();
-    expect(ring.style.borderColor).toBe(hexToRgb(bakery.color));
+    const bakery = { categories: [{ slug: "bread" }], images: [] };
+    const drawn = {
+      photo: [businessMarkHtml(bakery)],
+      verified: [businessMarkHtml({ ...bakery, verification_tier: "verified" })],
+      cluster: [countMarkHtml(5)],
+      same_business: [sameBusinessMarkHtml(bakery, 3)],
+      pickup: [pickupMarkHtml(bakery)],
+      approximate: [businessMarkHtml(bakery, { approximate: true }), pickupMarkHtml(bakery, { approximate: true })],
+    };
+    for (const [mark, marks] of Object.entries(drawn)) {
+      const sample = await screen.findByTestId(`map-key-sample-${mark}`);
+      const own = document.createElement("div");
+      own.innerHTML = marks.join("");
+      expect([...sample.children].map((el) => el.innerHTML).join(""), mark).toBe(own.innerHTML);
+    }
+    expect(await screen.findByTestId("map-key-sample-my_location")).toBeInTheDocument();
   });
 
   // MEH-3119: the key went stale once the map grew marks it did not explain.

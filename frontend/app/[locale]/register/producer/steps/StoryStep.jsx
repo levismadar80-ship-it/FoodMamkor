@@ -6,6 +6,7 @@
  * RegisterProducerClient.jsx — this file holds no hooks.
  */
 import Input from "@/components/ui/Input";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Heading from "@/components/ui/Heading";
 import ConsentSubmit from "./ConsentSubmit";
 import ReferralSourceField from "./ReferralSourceField";
@@ -46,7 +47,7 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
 
       {/* MEH-860: copy-only reassurance card — frames the magazine thesis
           (the story becomes the producer's page). No logic, no preview. */}
-      <div className="bg-background border border-primary/20 rounded-md px-4 py-3 text-sm">
+      <div className={`${surfaceLook("cream", "row", "green")} px-4 py-3 text-sm`}>
         <p className="font-medium text-text mb-1 text-start">{t("auth.register.producer.story_card.title")}</p>
         <p className="text-fg-muted text-start leading-relaxed">{t("auth.register.producer.story_card.body")}</p>
       </div>

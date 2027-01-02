@@ -27,6 +27,7 @@ import { SEEDS_LIGHT } from "@/lib/brand-seeds";
 import { catInk } from "@/lib/category-ink";
 import { CATEGORY_STYLES, resolveCategoryGlyph } from "@/lib/category-registry";
 import SectionHeading from "@/components/ui/SectionHeading";
+import { LABEL, surfaceLook } from "@/components/ui/surface-look";
 import Box from "@/components/ui/Box";
 import Heading from "@/components/ui/Heading";
 import PageTitle from "@/components/ui/PageTitle";
@@ -98,7 +99,7 @@ export default function AboutProcessClient() {
   // solid bg-surface-card gets text-accent to 5.19:1, independent of the page
   // background since the chip is now fully opaque.
   const verifiedTag = (
-    <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-compact font-semibold bg-surface-card text-accent border border-accent/30 whitespace-nowrap">
+    <span className={`${surfaceLook("white", "round", "gold")} ${LABEL.md} gap-1 text-accent whitespace-nowrap`}>
       <SealCheck size={14} aria-hidden />
       <span className="ms-[0.14em]">{t("tier.verified")}</span>
     </span>
@@ -167,7 +168,7 @@ export default function AboutProcessClient() {
             ))}
           </ol>
           {/* badge aside — the optional מאומת step is explicitly separate from the last step (step 3 since MEH-4321 dropped the visit step) */}
-          <div data-testid="process-badge-aside" className="mt-8 grid w-fit grid-cols-[auto_1fr] gap-3 items-start rounded-lg border border-dashed border-accent/50 bg-accent/5 p-4">
+          <div data-testid="process-badge-aside" className={`${surfaceLook("gold", "card")} mt-8 grid w-fit grid-cols-[auto_1fr] gap-3 items-start border-dashed p-4`}>
             <SealCheck size={20} className="text-accent mt-0.5 shrink-0" aria-hidden />
             <div>
               <div className="font-body-md font-semibold text-sm text-text mb-1">
@@ -208,7 +209,7 @@ export default function AboutProcessClient() {
       {/* ======== 04 — The badge: what it adds ======== */}
       <section data-testid="process-badge" className="bg-background py-12 md:py-20 scroll-mt-24">
         <div className="max-w-5xl mx-auto px-4 md:px-12">
-          <div className="rounded-lg border border-border bg-surface/40 p-8 md:p-12 grid grid-cols-1 md:grid-cols-[1.05fr_0.95fr] gap-10 md:gap-12 md:items-center">
+          <div className={`${surfaceLook("white", "card")} p-8 md:p-12 grid grid-cols-1 md:grid-cols-[1.05fr_0.95fr] gap-10 md:gap-12 md:items-center`}>
             <div>
               <p className="font-headline-md font-bold text-text text-[clamp(23px,5vw,28px)] leading-snug max-w-[24ch] tracking-tight">
                 {t.rich("badge.oneliner", {
@@ -216,7 +217,7 @@ export default function AboutProcessClient() {
                 })}
               </p>
               <div className="flex flex-wrap items-center gap-4 mt-6">
-                <span className="inline-flex items-center gap-2 bg-background border border-accent text-accent rounded-full ps-3.5 pe-4 py-2 font-body-md font-semibold text-sm">
+                <span className={`${surfaceLook("cream", "round", "gold")} inline-flex items-center gap-2 text-accent ps-3.5 pe-4 py-2 font-body-md font-semibold text-sm`}>
                   <SealCheck size={18} aria-hidden />
                   <span className="ms-[0.14em]">{t("tier.verified")}</span>
                 </span>

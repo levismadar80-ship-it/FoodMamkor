@@ -20,6 +20,7 @@ import BusinessLink from "@/components/BusinessLink";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import { RECENT_MIN, fetchStrip } from "@/lib/join-recent";
 import { producerPath } from "@/lib/producer-path";
+import { surfaceLook } from "@/components/ui/surface-look";
 
 const LOGO_PX = 112;
 
@@ -52,7 +53,7 @@ export function BusinessStrip({ businesses, heading, testId }) {
                 width={56}
                 height={56}
                 loading="lazy"
-                className="h-14 w-14 rounded-full border border-border bg-surface object-cover"
+                className={`${surfaceLook("white", "round")} h-14 w-14 object-cover`}
               />
               <span className="line-clamp-3 w-full break-words text-xs text-text">{biz.name}</span>
             </BusinessLink>

@@ -21,6 +21,7 @@ import { useTranslations } from "next-intl";
 import { EnvelopeSimple, WhatsappLogo } from "@phosphor-icons/react";
 
 import ListLoadError from "@/components/ui/ListLoadError";
+import { LABEL, surfaceLook } from "@/components/ui/surface-look";
 import Box from "@/components/ui/Box";
 import Card from "@/components/ui/Card";
 import ShowMore from "@/components/ui/ShowMore";
@@ -41,7 +42,7 @@ function ChannelChip({ channel }) {
   const wa = channel === "whatsapp";
   const Icon = wa ? WhatsappLogo : EnvelopeSimple;
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-background px-2 py-0.5 text-compact font-medium text-text" data-testid="customer-messages-chip">
+    <span className={`${surfaceLook("cream", "round", "none")} ${LABEL.sm} gap-1 whitespace-nowrap text-text`} data-testid="customer-messages-chip">
       <Icon size={12} weight="fill" className={wa ? "text-whatsapp" : "text-primary"} aria-hidden="true" />
       {t(wa ? "whatsapp" : "email")}
     </span>

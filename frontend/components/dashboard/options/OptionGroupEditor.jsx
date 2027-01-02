@@ -17,6 +17,7 @@
  */
 
 import { AddButton, RowAction } from "@/components/ui/ActionButton";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { useId, useState } from "react";
 import { ArrowDown, ArrowUp } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
@@ -257,7 +258,7 @@ function OptionRowFields({ row, index, last, sizes, edit, move, remove }) {
   const [bySize, setBySize] = useState(Object.keys(row.sizes).length > 0);
   const label = row.name || String(index + 1);
   return (
-    <div className="space-y-2 rounded-md border border-border-subtle bg-surface p-3" data-testid="option-row">
+    <div className={`${surfaceLook("white", "row")} space-y-2 p-3`} data-testid="option-row">
       {/* Order and remove sit above the fields, so name and price keep one row at 390px.
           The bin is at the far end: the arrows are pressed again and again (29/12). */}
       <div className="flex -mt-2 -mx-2">

@@ -14,6 +14,7 @@
  *           frontend/components/rescue/BagRow.jsx (the list row: same price and
  *           worth reading).
  */
+import Box from "@/components/ui/Box";
 import { useTranslations } from "next-intl";
 import { ShoppingBagOpen, CaretRight } from "@phosphor-icons/react";
 
@@ -33,10 +34,10 @@ export default function MapRescueRow({ producer }) {
   if (!href) return null;
 
   return (
-    <Link
+    <Box as={Link} press tone="green"
       href={href}
       data-testid="map-rescue-row"
-      className="mt-1.5 flex min-h-11 items-center gap-2 rounded-md bg-green-50 px-3 py-2 text-text hover:bg-green-100 focus-ring"
+      className="mt-1.5 flex items-center gap-2 px-3 py-2 text-text"
     >
       <ShoppingBagOpen size={18} weight="regular" aria-hidden="true" className="shrink-0 text-primary" />
       <span className="flex min-w-0 flex-1 flex-col">
@@ -50,6 +51,6 @@ export default function MapRescueRow({ producer }) {
       </span>
       <RescueRowPrice offer={bag} testId="map-rescue-row" className="shrink-0" priceClass="font-semibold text-text numeric" />
       <CaretRight size={16} weight="regular" aria-hidden="true" className="shrink-0 text-fg-muted rtl:rotate-180" />
-    </Link>
+    </Box>
   );
 }

@@ -20,6 +20,7 @@ import { useUserLocation } from "@/lib/user-location";
 import { haversineKm, approxKm } from "@/lib/distance";
 import { producerPoints } from "@/lib/producer-points";
 import RatingCompact from "@/components/ui/RatingCompact";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Heading from "@/components/ui/Heading";
 import { hasCardRating } from "@/lib/rating-gate";
 import {
@@ -134,7 +135,7 @@ export default function MapProducerCard({ producer, active, framed = true, onCli
       data-testid="map-card"
       className={[
         // min-h + fixed rows = the uniform-template equal-height guarantee.
-        "flex gap-3 bg-surface border border-border rounded-md overflow-hidden transition-colors min-h-[112px] p-2",
+        `${surfaceLook("white", "row")} flex gap-3 overflow-hidden transition-colors min-h-[112px] p-2`,
         onClick || active ? "cursor-pointer" : "",
       ].join(" ")}
       // MEH-1243 (🔒 Pin-Echo): selected = 2px category-color border + 6% tint +

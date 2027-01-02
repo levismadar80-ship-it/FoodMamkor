@@ -26,6 +26,7 @@ import SHARED from "@/lib/server-constants.json";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
 import Button from "@/components/ui/Button";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Card from "@/components/ui/Card";
 import DashboardPage from "@/components/ui/DashboardPage";
 import Heading from "@/components/ui/Heading";
@@ -212,7 +213,7 @@ export default function ProducerDashboardPunchCardPage() {
           </Button>
         </Card>
       )}
-      {!error && !data && <SkeletonRows count={1} lines={4} rowClassName="bg-surface border border-border rounded-lg p-5" label={tDash("loading_data")} />}
+      {!error && !data && <SkeletonRows count={1} lines={4} rowClassName={`${surfaceLook("white", "card")} p-5`} label={tDash("loading_data")} />}
       {!error && data && (
         <>
           {!data.takesOrders && (

@@ -18,6 +18,7 @@
  * them carries the page's h2s.
  */
 
+import Box from "@/components/ui/Box";
 import { useTranslations } from "next-intl";
 import { ArrowLeft } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
@@ -43,10 +44,10 @@ export default function JoinFreeTools() {
       <ul className="grid grid-cols-2 gap-3">
         {TOOLS.map(({ key, href }) => (
           <li key={key}>
-            <Link
+            <Box as={Link} press tone="white" corner="card"
               href={href}
               data-testid={`join-free-tool-${key}`}
-              className="group flex h-full flex-col rounded-lg border border-border bg-surface-card p-4 sm:p-5 transition-colors duration-fast ease-quart hover:border-primary focus-ring"
+              className="group flex h-full flex-col p-4 sm:p-5"
             >
               <span className="font-semibold text-text mb-1">{t(`${key}_title`)}</span>
               {/* On a phone the two cards sit side by side; the tool page a tap opens explains itself. */}
@@ -55,7 +56,7 @@ export default function JoinFreeTools() {
                 {t(`${key}_link`)}
                 <ArrowLeft size={16} aria-hidden="true" className="ltr:rotate-180" />
               </span>
-            </Link>
+            </Box>
           </li>
         ))}
       </ul>

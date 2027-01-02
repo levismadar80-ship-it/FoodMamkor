@@ -18,6 +18,7 @@
  */
 
 import ActionButton from "@/components/ui/ActionButton";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { useTranslations } from "next-intl";
 import { MapPin } from "@phosphor-icons/react";
 import { formatPrice, formatPriceRange } from "@/lib/utils";
@@ -45,7 +46,7 @@ export default function ImportPreview({ scan, rows, onBack, onContinue }) {
   return (
     <section data-testid="import-preview" className="space-y-4">
       <p className="text-sm font-semibold text-primary text-center">{t("preview_title")}</p>
-      <article className="rounded-lg border border-primary/20 bg-surface p-4 space-y-3 shadow-sm">
+      <article className={`${surfaceLook("white", "card", "green")} p-4 space-y-3`}>
         <Heading level={2} variant="editorial" data-testid="import-preview-name" className="text-pretty break-words">
           {scan?.name || t("preview_name_placeholder")}
         </Heading>

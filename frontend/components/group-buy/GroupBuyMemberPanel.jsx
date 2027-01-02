@@ -10,6 +10,7 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import GroupBuyLineTotal from "@/components/group-buy/GroupBuyLineTotal";
@@ -116,7 +117,7 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
   return (
     <div className="space-y-3" data-testid="group-buy-member">
       {off ? (
-        <p className="rounded-md bg-border px-4 py-3 text-text text-sm text-center" data-testid="group-buy-member-off">
+        <p className={`${surfaceLook("sand", "row", "none")} px-4 py-3 text-text text-sm text-center`} data-testid="group-buy-member-off">
           {t("member_off")}
           {gb.refund_note && <RefundNote name={gb.producer_name} className="mt-1" testId="group-buy-refund-note" />}
         </p>

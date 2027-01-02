@@ -42,6 +42,7 @@ import { showToast } from "@/lib/toast";
 import { Leaf } from "@phosphor-icons/react";
 import AiNotice from "@/components/AiNotice";
 import Input from "@/components/ui/Input";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Box from "@/components/ui/Box";
 import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
@@ -330,7 +331,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         <FieldHelpLabel label={t("related_products_label")} help={help("product_ids")} testId="recipe-help-product_ids" />
         <p className="mb-1 text-xs text-fg-muted">{t("related_products_hint")}</p>
         {productsLoading ? (
-          <SkeletonRows rowClassName="py-1" className="border border-border rounded-sm p-2 bg-green-50" label={t("products_loading")} />
+          <SkeletonRows rowClassName="py-1" className={`${surfaceLook("green", "field")} p-2`} label={t("products_loading")} />
         ) : productsFailed ? (
           <ListLoadError
             message={tProducts("load_failed")}

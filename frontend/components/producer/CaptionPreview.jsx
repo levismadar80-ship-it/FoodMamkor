@@ -11,11 +11,12 @@
  */
 import { Fragment } from "react";
 import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
+import { surfaceLook } from "@/components/ui/surface-look";
 
 /** @param {{ text: string, className?: string, dir?: "rtl" | "ltr", "data-testid"?: string }} props */
 export default function CaptionPreview({ text, className = "", dir, "data-testid": testId }) {
   return (
-    <pre dir={dir} data-testid={testId} className={`text-xs bg-green-50 rounded-sm p-3 whitespace-pre-wrap [overflow-wrap:anywhere] text-text font-body-md text-start ${className}`}>
+    <pre dir={dir} data-testid={testId} className={`${surfaceLook("green", "field", "none")} text-xs p-3 whitespace-pre-wrap [overflow-wrap:anywhere] text-text font-body-md text-start ${className}`}>
       {text.split(INSTAGRAM_HANDLE).map((part, i) => (
         <Fragment key={i}>
           {i > 0 && <bdi dir="ltr">{INSTAGRAM_HANDLE}</bdi>}

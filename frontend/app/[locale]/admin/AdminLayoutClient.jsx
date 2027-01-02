@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { buttonLook } from "@/components/ui/button-look";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 // MEH-731: locale-stripping usePathname so isActive() matches the
@@ -378,7 +379,7 @@ function AdminShell({ children }) {
           aria-haspopup="dialog"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpenOn(pathname)}
-          className="shrink-0 flex items-center min-h-touch gap-2 px-3 rounded-full border border-border text-sm text-text focus-ring"
+          className={`shrink-0 ${buttonLook("outlined", "sm")}`}
         >
           <List size={18} aria-hidden="true" />
           {t("layout.menu")}

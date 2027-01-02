@@ -23,6 +23,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import { surfaceLook } from "@/components/ui/surface-look";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PillChoice from "@/components/ui/PillChoice";
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -37,7 +38,7 @@ import PeriodStepper from "./PeriodStepper";
 /** @param {{ label: string, value: string, tone?: string, testId: string }} props */
 function Stat({ label, value, tone = "bg-surface-card", testId }) {
   return (
-    <div className={`mb-2 rounded-lg border border-border p-3 grid grid-rows-subgrid row-span-2 gap-y-0 ${tone}`} data-testid={testId}>
+    <div className={`${surfaceLook("line", "card")} mb-2 p-3 grid grid-rows-subgrid row-span-2 gap-y-0 ${tone}`} data-testid={testId}>
       <div className="text-xs text-fg-muted">{label}</div>
       <div className="text-lg font-bold tabular-nums text-text">{value}</div>
     </div>

@@ -14,6 +14,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import { producerPath } from "@/lib/producer-path";
 import { useCityLabel } from "@/lib/place-names-context";
 import Heading from "@/components/ui/Heading";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Box from "@/components/ui/Box";
 
 function ProducerMiniCard({ producer }) {
@@ -39,9 +40,9 @@ function ProducerMiniCard({ producer }) {
   // No aria-label: it hid "today" and the town from a screen reader, and a name
   // must hold the words on the card (WCAG 2.5.3). The photo adds nothing to it.
   return (
-    <BusinessLink
+    <Box as={BusinessLink} press tone="white"
       href={producerPath(producer)}
-      className="flex-shrink-0 w-36 rounded-md overflow-hidden border border-border bg-surface transition group"
+      className="flex-shrink-0 w-36 overflow-hidden group"
     >
       <div className="relative h-24 bg-green-50">
         {img && !imgError ? (
@@ -51,7 +52,7 @@ function ProducerMiniCard({ producer }) {
             {(producer.name || "?")[0]}
           </div>
         )}
-        <span className="absolute top-1.5 end-1.5 inline-flex items-center gap-0.5 bg-primary text-white text-2xs font-bold px-1.5 py-0.5 rounded-full leading-none">
+        <span className={`${surfaceLook("solid", "round")} absolute top-1.5 end-1.5 inline-flex items-center gap-0.5 text-2xs font-bold px-1.5 py-0.5 leading-none`}>
           <Truck size={12} weight="fill" aria-hidden="true" />{t("today")}
         </span>
       </div>
@@ -62,7 +63,7 @@ function ProducerMiniCard({ producer }) {
         {/* MEH-3001: always one line, so every card matches the skeleton's height */}
         <p className="text-xs text-fg-muted truncate">{cityLabel(producer.city) || "\u00a0"}</p>
       </div>
-    </BusinessLink>
+    </Box>
   );
 }
 

@@ -60,6 +60,7 @@ import { showToast } from "@/lib/toast";
 import { shareOrCopyText } from "@/lib/share-link";
 import { useNow } from "@/lib/use-israel-today";
 import Notice, { NoticeLine } from "@/components/ui/Notice";
+import { surfaceLook } from "@/components/ui/surface-look";
 import PageTitle from "@/components/ui/PageTitle";
 import StatusPage from "@/components/StatusPage";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
@@ -1097,7 +1098,7 @@ function RegisterProducerPageBody({ routeKind }) {
           <div
             role="alert"
             data-testid="register-submit-gate-notice"
-            className="border border-error/30 rounded-md px-4 py-3 mb-4 text-sm text-error text-start"
+            className={`${surfaceLook("line", "row", "danger")} px-4 py-3 mb-4 text-sm text-error text-start`}
           >
             {crossStepErrors.length === 1 ? (
               <p>{t("auth.register.producer.validation.cross_step_notice")}</p>

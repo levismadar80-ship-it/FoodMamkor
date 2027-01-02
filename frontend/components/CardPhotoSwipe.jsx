@@ -22,6 +22,7 @@ import { CardProductsSchema } from "@/lib/api-responses";
 import { CARD_PHOTOS } from "@/lib/delivery-fee";
 import { IMAGE_RATIOS, optimizeCloudinary } from "@/lib/cloudinary";
 import { useApi } from "@/lib/use-api";
+import { surfaceLook } from "@/components/ui/surface-look";
 
 /** @typedef {Parameters<typeof ProductPrice>[0]["product"] & { name: string, image_url: string }} CardProduct */
 /** @typedef {{ url: string, product?: CardProduct }} Slide */
@@ -94,7 +95,7 @@ export default function CardPhotoSwipe({ producerId, images, name }) {
             {product && (
               <span data-testid="card-photo-product"
                 // One line in a pill: the lines under a price (a deal, a sale's last day) are on the business page.
-                className="absolute bottom-[calc(0.75rem+1px)] start-3 flex max-w-[calc(100%-5.5rem)] items-baseline gap-2 rounded-full bg-surface px-3 py-1 text-sm text-text [&_.block]:hidden">
+                className={`${surfaceLook("white", "round", "none")} absolute bottom-[calc(0.75rem+1px)] start-3 flex max-w-[calc(100%-5.5rem)] items-baseline gap-2 px-3 py-1 text-sm text-text [&_.block]:hidden`}>
                 <span className="own-direction min-w-0 truncate">{product.name}</span>
                 <span className="shrink-0 font-semibold"><ProductPrice product={product} /></span>
               </span>

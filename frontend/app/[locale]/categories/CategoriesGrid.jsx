@@ -21,6 +21,7 @@
  * one tile · many → only the last row can be partly empty. No reveal: every
  * tile is always shown.
  */
+import Box from "@/components/ui/Box";
 import { Link } from "@/i18n/navigation";
 import { CATEGORY_STYLES, resolveCategoryGlyph } from "@/lib/category-registry";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
@@ -46,13 +47,13 @@ export default function CategoriesGrid({ tiles }) {
           <li key={tile.key}>
             {/* Tighter under 360px, so «Vegetables» stays in one piece at 320. */}
             {/* MEH-4088: no prefetch on sight; loaded on intent (MEH-2850). */}
-            <Link
+            <Box as={Link} press tone="white" corner="card"
               prefetch={false}
               {...intent(tile.href)}
               href={tile.href}
               data-testid="categories-tile"
               data-href={tile.href}
-              className="group flex h-full flex-col items-center gap-1 rounded-lg border border-border bg-surface px-2 py-3 text-center max-[359px]:px-1 transition-colors hover:border-primary focus-ring md:py-5"
+              className="group flex h-full flex-col items-center gap-1 px-2 py-3 !text-center max-[359px]:px-1 md:py-5"
             >
               <IconCircle tone="cream" className="mb-1 cat-ink" style={catInk(tint ?? COLOR.primary)}>
                 {/* The fallback Leaf too at the default weight: only the
@@ -66,7 +67,7 @@ export default function CategoriesGrid({ tiles }) {
               <span className="text-sm text-fg-muted" data-testid="categories-tile-count">
                 {tile.count}
               </span>
-            </Link>
+            </Box>
           </li>
         );
       })}

@@ -1,6 +1,8 @@
 // @ts-check
 "use client";
 
+import { PHOTO_BADGE } from "@/components/ui/overlay-icon-button";
+import { buttonLook } from "@/components/ui/button-look";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -317,7 +319,7 @@ export function ProfileTab() {
               camera over the whole circle covered the initial (MEH-4467). */}
           <span
             data-testid="avatar-camera"
-            className="absolute -bottom-0.5 -end-0.5 grid h-6 w-6 place-items-center rounded-full bg-primary text-white ring-2 ring-background group-hover:bg-primary-dark"
+            className={`h-6 w-6 ${PHOTO_BADGE}`}
           >
             <Camera size={14} weight="bold" aria-hidden="true" />
           </span>
@@ -715,7 +717,7 @@ function LogoutAllDevicesCard() {
               setDone(false);
               setConfirming(true);
             }}
-            className="mt-4 md:mt-0 shrink-0 min-h-touch border border-warning-700 text-warning-700 px-5 py-2 rounded-full text-sm font-medium hover:bg-warning-50 transition"
+            className={`mt-4 md:mt-0 shrink-0 ${buttonLook("outlined", "sm")}`}
           >
             {t("heading")}
           </Pressable>

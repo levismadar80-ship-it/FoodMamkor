@@ -24,6 +24,7 @@ import { OrganicHint, PriceVatHint } from "@/components/dashboard/ListingHints";
 import { useEffect, useMemo, useRef, useState } from "react";
 // MEH-2491: focus trap + return for the two confirm dialogs below.
 import Dialog from "@/components/ui/Dialog";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Box from "@/components/ui/Box";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
@@ -622,7 +623,7 @@ export default function ProductsSection({
     <div
       ref={sectionRef}
       tabIndex={-1}
-      className={`focus:outline-none ${embedded ? "" : "bg-surface border border-border rounded-lg p-6"}`}
+      className={`focus:outline-none ${embedded ? "" : `${surfaceLook("white", "card")} p-6`}`}
     >
       {products && !loadError && (
         <>

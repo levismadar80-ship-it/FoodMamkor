@@ -35,6 +35,7 @@
  *           sticky phone bar keeps the action in reach — RegistrationOverlays.
  */
 
+import { buttonLook } from "@/components/ui/button-look";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Phone, WhatsappLogo, X } from "@phosphor-icons/react";
@@ -76,8 +77,7 @@ import { serverTextLimit } from "@/lib/server-text-limit";
 import MarkedText from "@/components/ui/MarkedText";
 import { TicketAction, TicketStub } from "@/components/business/EntityTicket";
 
-const BTN =
-  "flex items-center justify-center min-h-[48px] w-full bg-primary text-white px-6 rounded-full font-semibold hover:bg-primary-dark transition focus-ring disabled:opacity-50";
+const BTN = `w-full disabled:opacity-50 ${buttonLook("primary", "lg")}`;
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */

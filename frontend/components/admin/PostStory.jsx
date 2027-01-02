@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import ExternalLink from "@/components/ui/ExternalLink";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 
 const JPEG_QUALITY = 0.92;
@@ -91,7 +92,7 @@ export function usePostStory(row) {
 /** @param {{ src: string, alt: string }} props */
 function StoryImage({ src, alt }) {
   // eslint-disable-next-line @next/next/no-img-element -- admin preview of a picture drawn in this browser, or its saved copy
-  return <img src={src} alt={alt} {...PREVIEW} loading="lazy" className="rounded border border-border" data-testid="post-story-image" />;
+  return <img src={src} alt={alt} {...PREVIEW} loading="lazy" className={surfaceLook("line", "field")} data-testid="post-story-image" />;
 }
 
 /** The story of a queued post: the preview, or why there is none.
@@ -120,7 +121,7 @@ export default function PostStory({ row, story }) {
         <div
           role="status"
           style={PREVIEW}
-          className="flex items-center justify-center rounded border border-border bg-background text-xs text-fg-muted"
+          className={`${surfaceLook("cream", "field")} flex items-center justify-center text-xs text-fg-muted`}
         >
           {t("drawing")}
         </div>

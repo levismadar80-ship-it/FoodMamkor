@@ -37,6 +37,7 @@
  */
 
 import PageTitle from "@/components/ui/PageTitle";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { useRouter } from "@/i18n/navigation";
 import { useEffect, useState } from "react";
@@ -56,7 +57,7 @@ import { SkeletonDashboardPage } from "@/components/Skeleton";
 const H2 = "font-headline-md text-lg font-bold text-text mb-4";
 // MEH-4467: a group is one card with a row per tool (Shopify / Airbnb
 // settings lists), not a tile per tool: at 390 the tab was 3,463px.
-const GROUP = "max-w-xl bg-surface border border-border rounded-lg divide-y divide-border overflow-hidden";
+const GROUP = `${surfaceLook("white", "card")} max-w-xl divide-y divide-border overflow-hidden`;
 
 // MEH-3753: the line on the «הזדמנויות» card, per producer status. Approved
 // has none; an unknown status has none rather than a guess.

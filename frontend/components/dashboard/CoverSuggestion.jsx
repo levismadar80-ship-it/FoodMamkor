@@ -23,6 +23,7 @@ import { rankGallery } from "@/lib/photo-rank-browser";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { useStoredValue, notifyClientStore } from "@/lib/use-client-store";
 import ActionRow from "@/components/ui/ActionRow";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Box from "@/components/ui/Box";
 import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
@@ -112,7 +113,7 @@ export default function CoverSuggestion({ images, onMove, paused = false, rank =
       <img
         src={optimizeCloudinary(images[result.suggest], { aspectRatio: IMAGE_RATIOS.card, width: 320 })}
         alt={tPhoto("photo_n", { number: result.suggest + 1 })}
-        className="h-20 w-[6.5rem] shrink-0 rounded-sm border border-border object-cover"
+        className={`${surfaceLook("line", "field")} h-20 w-[6.5rem] shrink-0 object-cover`}
       />
       <div className="min-w-0">
         <Heading level={3} size={5} id="cover-suggestion-title" className="text-fg">

@@ -19,6 +19,7 @@
 import { useTranslations } from "next-intl";
 
 import Badge from "@/components/ui/Badge";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Pressable from "@/components/ui/Pressable";
 import { ORDER_STYLES, ORDER_STYLE_IDS } from "@/lib/order-style";
 import { uiNames } from "@/components/ui/UiNames";
@@ -55,7 +56,7 @@ export default function OrderStyleQuestion({ picked, suggested = null, onPick, f
                 aria-hidden="true"
                 className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-primary" : "border-fg-muted"}`}
               >
-                {on ? <span className="h-2.5 w-2.5 rounded-full bg-primary" /> : null}
+                {on ? <span className={`${surfaceLook("solid", "round")} h-2.5 w-2.5`} /> : null}
               </span>
               <span className="flex flex-col gap-0.5">
                 <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-text">

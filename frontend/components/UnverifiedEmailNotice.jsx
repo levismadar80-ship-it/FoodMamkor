@@ -20,6 +20,7 @@ import { EnvelopeSimple } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useResendVerification } from "@/lib/use-resend-verification";
 import Pressable from "@/components/ui/Pressable";
+import { surfaceLook } from "@/components/ui/surface-look";
 import InlineMessage from "@/components/ui/InlineMessage";
 import MarkedText from "@/components/ui/MarkedText";
 
@@ -49,7 +50,7 @@ export default function UnverifiedEmailNotice({ className = "", live = true, foc
       role={live ? "alert" : undefined}
       tabIndex={focusOnMount ? -1 : undefined}
       data-testid="unverified-email-notice"
-      className={`bg-background-alt border border-border rounded-sm p-3 text-sm flex items-start gap-2 ${className}`}
+      className={`${surfaceLook("sand", "field")} p-3 text-sm flex items-start gap-2 ${className}`}
     >
       <EnvelopeSimple size={18} className="text-accent mt-0.5 shrink-0" aria-hidden="true" />
       <div className="flex flex-col gap-1">

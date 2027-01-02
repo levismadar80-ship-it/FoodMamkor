@@ -17,6 +17,8 @@
  * History:  MEH-4467 (creation; mockup approved by Sapir 24/12/2026).
  */
 
+import Badge from "@/components/ui/Badge";
+import { PROVIDER_BUTTON } from "@/components/ui/provider-button";
 import { useState } from "react";
 import { Fingerprint } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
@@ -66,7 +68,7 @@ export default function PasskeyLoginButton({ onSuccess, onStart }) {
           aria-busy={busy || undefined}
           aria-describedby={remembered === "last" ? "passkey-last" : undefined}
           data-testid="passkey-login"
-          className="w-full min-h-touch px-3 bg-surface text-text border border-primary rounded-sm font-medium flex items-center justify-center gap-2.5 hover:bg-background-alt transition disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary"
+          className={PROVIDER_BUTTON}
         >
           {busy ? <ButtonSpinner /> : <Fingerprint size={20} className="text-primary" aria-hidden="true" />}
           <span>{t("passkey_cta")}</span>
@@ -75,9 +77,9 @@ export default function PasskeyLoginButton({ onSuccess, onStart }) {
           <span
             id="passkey-last"
             data-passkey-last={hydrated ? undefined : ""}
-            className="pointer-events-none absolute -top-3 start-4 rounded-full border border-primary bg-green-50 px-2.5 py-0.5 text-xs font-medium text-primary"
+            className="pointer-events-none absolute -top-3 start-4"
           >
-            {t("passkey_last")}
+            <Badge variant="soft" size="text">{t("passkey_last")}</Badge>
           </span>
         )}
       </div>

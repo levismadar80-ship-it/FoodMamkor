@@ -17,6 +17,7 @@ import { useSearchExamples } from "@/lib/use-search-examples";
 import HeroSearch from "@/components/HeroSearch";
 import EnSearchNotice from "@/components/EnSearchNotice";
 import Pressable from "@/components/ui/Pressable";
+import { surfaceLook } from "@/components/ui/surface-look";
 import useBackCloses from "@/lib/use-back-closes";
 import { useCityLabel } from "@/lib/place-names-context";
 import { useRouter } from "@/i18n/navigation";
@@ -147,7 +148,7 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
                 srLabel={t("home.search.sr_label")}
                 // One outline, on the whole field: a ring on the input alone drew
                 // a second frame inside this one (MEH-4821).
-                className="w-full bg-surface border border-border shadow-sm rounded-full px-1.5 py-1.5 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary"
+                className={`${surfaceLook("white", "round")} w-full px-1.5 py-1.5 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary`}
                 takeFocus
                 showEmptyGuide
                 fillScreen

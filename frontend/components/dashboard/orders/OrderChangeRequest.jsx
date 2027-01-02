@@ -17,6 +17,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import ActionRow from "@/components/ui/ActionRow";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { showToast } from "@/lib/toast";
@@ -50,7 +51,7 @@ export default function OrderChangeRequest({ order, onChanged }) {
   };
   const time = requestedTime(order, asked, locale);
   return (
-    <div className="space-y-3 rounded-md bg-warning-50 p-3 text-sm text-text" data-testid="order-change-request">
+    <div className={`${surfaceLook("warning", "row", "none")} space-y-3 p-3 text-sm text-text`} data-testid="order-change-request">
       <div className="space-y-1">
         <p className="font-semibold text-warning-800">{t("title")}</p>
         {time && <p>{t("time", { when: time })}</p>}

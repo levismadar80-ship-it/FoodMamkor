@@ -12,6 +12,7 @@ import ClosingCtaBand from "@/components/ClosingCtaBand";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import BusinessLink from "@/components/BusinessLink";
 import ExternalLink from "@/components/ui/ExternalLink";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { buttonLook } from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ProducerStrip from "@/components/ProducerStrip";
@@ -246,7 +247,7 @@ export function HomeFeaturedProducer({ featured }) {
                   alt=""
                   width={72}
                   height={72}
-                  className="shrink-0 w-[60px] h-[60px] lg:w-[72px] lg:h-[72px] rounded-full object-cover bg-background border border-border"
+                  className={`${surfaceLook("cream", "round")} shrink-0 w-[60px] h-[60px] lg:w-[72px] lg:h-[72px] object-cover`}
                   data-testid="home-featured-logo"
                   // A logo that fails to load leaves no broken glyph in the panel.
                   onError={() => setFailedLogo(logo)}

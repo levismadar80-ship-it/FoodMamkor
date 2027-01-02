@@ -43,6 +43,7 @@ import HeaderPageLinks from "@/components/HeaderPageLinks";
 import HeaderAccountButton from "@/components/HeaderAccountButton";
 import AssistantButton from "@/components/AssistantButton";
 import { FLOATING_PANEL } from "@/components/ui/floating-panel";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { FLOATING_ICON, FLOATING_PRESS } from "@/components/ui/FloatingShadow";
 import { openSiteChat } from "@/lib/business-chat";
 import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
@@ -1015,7 +1016,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef, ownerBar }) {
           style={{ minWidth: 240, insetInlineEnd: 0 }}
         >
           <div className="flex items-center gap-3 px-2 pt-1 pb-3 mb-1 border-b border-border">
-            <span className="w-10 h-10 rounded-full overflow-hidden inline-flex items-center justify-center bg-green-50 border border-border text-primary shrink-0">
+            <span className={`${surfaceLook("green", "round")} w-10 h-10 overflow-hidden inline-flex items-center justify-center text-primary shrink-0`}>
               <Avatar src={user.avatar_url} name={user.name} size={38} tone="none" decorative />
             </span>
             <div className="min-w-0">
@@ -1120,5 +1121,5 @@ const BAR_ROW_IF_BIG_TEXT = "[@container_(max-width:47.9rem)]:col-span-full";
 // MEH-3080 (Sapir 11/12): the desktop field in the middle of the bar — wider
 // and a touch taller than the phone pill, label start, magnifier end.
 const DESKTOP_SEARCH_CLASS =
-  "w-full min-w-0 items-center justify-between gap-3 h-12 rounded-full border border-border bg-surface shadow-sm " +
+  `${surfaceLook("white", "round")} w-full min-w-0 items-center justify-between gap-3 h-12` +
   "ps-5 pe-1.5 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart";

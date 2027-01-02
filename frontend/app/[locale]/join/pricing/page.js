@@ -8,6 +8,7 @@ import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import FaqRow, { FaqList } from "@/components/FaqRow";
 import Heading from "@/components/ui/Heading";
+import { surfaceLook } from "@/components/ui/surface-look";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH, UNMARKED_ORDERS_COUNT, comparisonRows, pricingCopyKey } from "@/lib/pricing";
@@ -50,7 +51,7 @@ export async function generateMetadata({ params }) {
   return buildSeoPageMetadata(locale, { namespace: "seo.pricing", path: PRICING_PATH });
 }
 
-const CARD = "rounded-lg border border-border bg-surface-card p-5 sm:p-6";
+const CARD = `${surfaceLook("white", "card")} p-5 sm:p-6`;
 const FREE_ITEMS = ["free_item_page", "free_item_found", "free_item_verified"];
 
 /** @param {{ items: string[] }} props */
@@ -108,7 +109,7 @@ export default async function PricingPage({ params }) {
             {t("steps_label")}
           </h2>
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
-            <li className="rounded-lg bg-primary p-5 text-background" data-testid="pricing-launch">
+            <li className={`${surfaceLook("solid", "card")} p-5`} data-testid="pricing-launch">
               <Heading level={3} size={3} className="text-background">{t("launch_title", v)}</Heading>
               <p className="mt-1 leading-relaxed text-background">{t("launch_body", v)}</p>
               {launchEnds && (

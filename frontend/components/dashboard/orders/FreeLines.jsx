@@ -17,6 +17,7 @@
  */
 
 import { RowAction, AddButton } from "@/components/ui/ActionButton";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -102,7 +103,7 @@ export function FreeLineForm({ onDone, onAdd = addFreeLine, menu = [], onMenu })
   /** @param {keyof typeof BLANK} field @param {string} value */
   const type = (field, value) => setTyped((old) => ({ ...old, [field]: value }));
   return (
-    <div ref={box} className="space-y-3 rounded-lg border border-border-subtle p-3" data-testid="free-line-form">
+    <div ref={box} className={`${surfaceLook("line", "card")} space-y-3 p-3`} data-testid="free-line-form">
       <Input label={t("name")} placeholder={t("name_example")} maxLength={FREE_NAME_MAX} value={typed.name} onChange={(e) => type("name", e.target.value)} error={error === "name" ? t("error_name") : undefined} onKeyDown={enterAdds} data-testid="free-line-name" />
       {found.length > 0 && (
           <InlineMessage as="div" tone="success" variant="box" className="space-y-1 rounded-md p-3" data-testid="free-line-on-menu">

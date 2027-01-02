@@ -22,6 +22,7 @@
  */
 import { useLayoutEffect, useState } from "react";
 import PillTabs, { pillPanelId, pillTabId } from "@/components/ui/PillTabs";
+import { surfaceLook } from "@/components/ui/surface-look";
 import PillChoice from "@/components/ui/PillChoice";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { OpenAssistant } from "@/components/mcp/InstallLinks";
@@ -31,7 +32,7 @@ import { GOAL_OF_HASH, MCP_GOAL_ATTR, MCP_GOAL_CSS } from "@/lib/mcp-goal-inline
 /** @type {Goal[]} */
 const GOALS = ["search", "order", "manage"];
 const OTHER = "other";
-const CARD = "relative bg-surface rounded-lg border border-border shadow-sm p-5 md:p-7";
+const CARD = `${surfaceLook("white", "card")} relative p-5 md:p-7`;
 // The number is a CSS counter: a hidden step is not counted, so what shows is
 // always 1, 2, 3.
 const STEP =

@@ -11,6 +11,7 @@ import FaqRow, { FaqList } from "@/components/FaqRow";
 import { GUIDE_CARD as CARD, GUIDE_LINK as LINK, Shot as GuideShot, Step } from "@/components/join/ToolGuide";
 import SampleScreen from "@/components/join/SampleScreen";
 import SectionHeading from "@/components/ui/SectionHeading";
+import { LABEL, surfaceLook } from "@/components/ui/surface-look";
 import Box from "@/components/ui/Box";
 import SectionAnchorNav from "@/components/SectionAnchorNav";
 import Timeline, { TimelineStep } from "@/components/ui/Timeline";
@@ -156,7 +157,7 @@ export default async function OrdersGuidePage({ params }) {
           <p className="sm:mx-auto max-w-read leading-relaxed text-text/85">{t("lead")}</p>
           <ul className="mt-5 flex flex-wrap gap-2 sm:justify-center" data-testid="orders-guide-chips">
             {["chip_pay", "chip_approve", "chip_off"].map((key) => (
-              <li key={key} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-card px-3 py-1 text-sm">
+              <li key={key} className={`${surfaceLook("white", "round")} ${LABEL.md} gap-1.5`}>
                 <Check size={14} weight="bold" className="text-primary" aria-hidden="true" />
                 {t(key)}
               </li>

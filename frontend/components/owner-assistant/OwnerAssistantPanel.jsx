@@ -19,6 +19,7 @@
  *           from the camera button (MEH-4013, lib/owner-photos.js).
  */
 
+import { roundLook } from "@/components/ui/button-look";
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Sparkle, X, PaperPlaneTilt, ArrowCounterClockwise, Camera } from "@phosphor-icons/react";
@@ -342,7 +343,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
           type="submit"
           label={t("send")}
           busy={sending} disabled={!input.trim()}
-          className="bg-primary text-white p-2 rounded-full hover:bg-primary-dark disabled:opacity-50 focus-ring"
+          className={roundLook("primary")}
         >
           <PaperPlaneTilt size={16} weight="fill" aria-hidden="true" className="-scale-x-100" />
         </IconButton>

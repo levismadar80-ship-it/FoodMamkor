@@ -22,6 +22,7 @@
  * History:  MEH-2264 (MEH-1889 chunk B) — creation.
  */
 
+import { PILL, PILL_OFF, PILL_ON } from "@/components/ui/PillChoice";
 import { AddButton } from "@/components/ui/ActionButton";
 import Box from "@/components/ui/Box";
 import { useState, useEffect, useMemo } from "react";
@@ -243,7 +244,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
               busy={saving} disabled={chip.added}
               aria-pressed={chip.added}
               data-testid={`special-hours-chip-${chip.key}`}
-              className="inline-flex min-h-touch items-center rounded-full border border-border px-3 py-1 text-xs text-text transition hover:border-primary md:min-h-8 disabled:cursor-default disabled:border-primary/40 disabled:bg-primary/10 disabled:text-primary-dark"
+              className={`${PILL} ${chip.added ? PILL_ON : PILL_OFF}`}
             >
               {chip.name}
             </Pressable>

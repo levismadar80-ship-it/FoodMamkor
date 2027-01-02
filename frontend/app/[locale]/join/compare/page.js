@@ -8,6 +8,7 @@ import { JOIN_COMPARE_PATH } from "@/components/join/JoinCompare";
 import JoinComparePicker from "@/components/join/JoinComparePicker";
 import { ChatScene, HandoffScene, MenuScene, SearchScene } from "@/components/join/JoinCompareScene";
 import ComparisonTable from "@/components/ui/ComparisonTable";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Box from "@/components/ui/Box";
 import Card from "@/components/ui/Card";
 import { JOIN_CTA } from "@/components/join/join-cta";
@@ -116,7 +117,7 @@ function Gains({ t, tag, children }) {
       </section>
       <section className={pair}>
         {words("found")}
-        <div className="relative aspect-[460/320] overflow-hidden rounded-xl border border-border">
+        <div className={`${surfaceLook("line", "picture")} relative aspect-[460/320] overflow-hidden`}>
           <Image src={MAP_SHOT} alt="" fill sizes="(min-width: 1024px) 460px, 92vw" className="object-cover" />
         </div>
       </section>

@@ -7,6 +7,7 @@
 import { X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
+import { surfaceLook } from "@/components/ui/surface-look";
 
 /** One visible, independently removable applied refinement across discovery.
  * One look everywhere (15/12, Sapir): a filled tint pill inside a 44px tap
@@ -22,7 +23,7 @@ export default function AppliedFilterPill({ label, onRemove, testId, className =
   return (
     <Pressable type="button" onClick={onRemove} aria-label={accessibleLabel ?? t("remove", { label })} data-testid={testId} data-filter-key={filterKey} data-applied-filter=""
       className={`group inline-flex min-h-11 min-w-0 max-w-full items-center rounded-full text-xs font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${className}`}>
-      <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 group-hover:bg-primary/15" data-testid={testId ? `${testId}-visual` : undefined}>
+      <span className={`${surfaceLook("tint", "round", "none")} inline-flex min-w-0 items-center gap-1.5 px-2.5 py-1 group-hover:bg-primary/15`} data-testid={testId ? `${testId}-visual` : undefined}>
         {leading}
         <span className="truncate" title={label} data-testid={labelTestId}>{label}</span>
         <X size={12} weight="bold" aria-hidden="true" className="shrink-0" />

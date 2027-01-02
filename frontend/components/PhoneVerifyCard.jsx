@@ -9,6 +9,7 @@ import { useOptionalAuth } from "@/lib/auth-context";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import Button from "@/components/ui/Button";
+import { surfaceLook } from "@/components/ui/surface-look";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-constants.json";
 import OneTimeCodeInput, { CODE_DIGITS } from "@/components/ui/OneTimeCodeInput";
@@ -420,7 +421,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
   return (
     <div
       data-testid={CARD_TEST_ID[variant]}
-      className={inline || bare ? "" : "mt-3 bg-surface border border-primary/20 rounded-md p-4"}
+      className={inline || bare ? "" : `${surfaceLook("white", "row", "green")} mt-3 p-4`}
     >
       <CardHeading variant={variant} title={title} description={description} bare={bare} codeSent={codeSent} />
       {codeSent && !userFlow && !phone && (

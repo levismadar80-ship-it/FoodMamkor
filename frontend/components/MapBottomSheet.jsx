@@ -11,6 +11,7 @@ import { Link } from "@/i18n/navigation";
 
 import { SkeletonBlock } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
+import { surfaceLook } from "@/components/ui/surface-look";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Notice from "@/components/ui/Notice";
 import { useCityLabel } from "@/lib/place-names-context";
@@ -327,7 +328,7 @@ export default function MapBottomSheet({
         data-testid="map-sheet-handle"
         onClick={() => onSnapChange(snap === PEEK ? HALF : PEEK)}
       >
-        <div className="w-11 h-[5px] rounded-full bg-border" />
+        <div className={`${surfaceLook("sand", "round", "none")} w-11 h-[5px]`} />
       </div>
 
       {/* Peek header */}

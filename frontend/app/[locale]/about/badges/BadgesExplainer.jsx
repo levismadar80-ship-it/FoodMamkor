@@ -20,6 +20,7 @@ import { badgeIcon } from "@/lib/chip-icons";
 import { COLOR_CLASSES, VerifiedChip } from "@/components/BadgeRow";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import SectionHeading from "@/components/ui/SectionHeading";
+import { surfaceLook } from "@/components/ui/surface-look";
 import StatePill from "@/components/ui/StatePill";
 import Dot from "@/components/ui/Dot";
 import PageTitle from "@/components/ui/PageTitle";
@@ -38,7 +39,7 @@ const GROUP_LINKS = {
 // Each group is one card (screen review 1/1/2027, "cleaner"): the rows inside
 // it with a line between them, the badge at the start and what it says beside
 // it, under it on a phone.
-const LIST_CLASS = "divide-y divide-border rounded-lg border border-border bg-surface-card px-4 sm:px-6";
+const LIST_CLASS = `${surfaceLook("white", "card")} divide-y divide-border px-4 sm:px-6`;
 const ITEM_CLASS = "grid gap-x-6 gap-y-1.5 py-4 sm:grid-cols-[11rem_minmax(0,1fr)] sm:items-start sm:[&>*:not(:first-child)]:col-start-2";
 const ITEM_TEXT_CLASS = "text-base leading-[1.7] text-text/85";
 

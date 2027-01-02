@@ -12,6 +12,7 @@
 import Image from "next/image";
 import PRODUCT_SHOTS from "@/lib/product-shots.json";
 import { uiNames } from "@/components/ui/UiNames";
+import { surfaceLook } from "@/components/ui/surface-look";
 
 /** The top of a demo shop's own page. */
 export const SHOP_SCREENS = {
@@ -22,7 +23,7 @@ export const SHOP_SCREENS = {
 /** «עסק לדוגמה», on the 20px the figure keeps free above its frame, so it hides nothing inside. @param {{ text: string }} props */
 function SampleTag({ text }) {
   return (
-    <figcaption className="absolute top-0 start-3 rounded-full border border-border bg-background px-3 py-0.5 text-compact font-medium text-text">
+    <figcaption className={`${surfaceLook("cream", "round")} absolute top-0 start-3 px-3 py-0.5 text-compact font-medium text-text`}>
       {uiNames(text)}
     </figcaption>
   );
@@ -43,7 +44,7 @@ export default function SampleScreen({ screen, alt, label, note, priority = fals
     // The screens are taken at this width (320px), so their text keeps its size.
     <div className={`mx-auto w-full max-w-[20rem] md:mx-0 md:max-w-none ${className}`} data-testid={testId}>
       <figure className="relative pt-5">
-        <div className={`overflow-hidden rounded-lg border border-border bg-surface-card ${frameClassName}`}>
+        <div className={`${surfaceLook("white", "card")} overflow-hidden ${frameClassName}`}>
           <Image src={screen.src} width={screen.width} height={screen.height} alt={alt} priority={priority} sizes="(max-width: 768px) 320px, 390px" className="block h-auto w-full" />
         </div>
         <SampleTag text={label} />

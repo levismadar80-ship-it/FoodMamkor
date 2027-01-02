@@ -24,6 +24,7 @@ import { highlightMatch } from "@/lib/highlight-match";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { useCombobox } from "@/lib/use-combobox";
 import { avatarInitial } from "@/components/ui/Avatar";
+import { surfaceLook } from "@/components/ui/surface-look";
 import api from "@/lib/api";
 import { categoriesForLetter, EMPTY_RESULT, isQuestion, letterRank, listState, MAX_PER_SECTION, resultRows, searchKeyAction, visibleResults } from "@/lib/hero-search-model";
 import { OfferLine, offerPath, offersOf } from "@/components/SearchOffers";
@@ -136,7 +137,7 @@ const LOOK_SCREEN = {
 };
 const LOOK_CARD = {
   field: "relative",
-  panel: `${PANEL} bg-surface border border-border rounded-md shadow-xl`,
+  panel: `${surfaceLook("white", "row")} ${PANEL} shadow-xl`,
   scroll: "max-h-[70vh] overflow-auto",
   guide: "",
 };
@@ -820,7 +821,7 @@ function ProducerThumb({ name, image }) {
       : null;
   return (
     <span
-      className="shrink-0 w-10 h-10 rounded-full overflow-hidden bg-green-50 flex items-center justify-center"
+      className={`${surfaceLook("green", "round", "none")} shrink-0 w-10 h-10 overflow-hidden flex items-center justify-center`}
       aria-hidden="true"
     >
       {src ? (

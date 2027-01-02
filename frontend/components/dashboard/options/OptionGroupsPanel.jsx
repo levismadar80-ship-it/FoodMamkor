@@ -17,6 +17,7 @@
  */
 
 import { AddButton } from "@/components/ui/ActionButton";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -210,7 +211,7 @@ function GroupRow({ group, onEdit, onChange }) {
           every add-on is the same size and the switches line up in a column. */}
       <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2" data-testid="option-stock-grid">
         {group.options.map((o) => (
-          <li key={o.id} className="flex items-center justify-between gap-2 min-w-0 min-h-touch rounded-md border border-border-subtle ps-3 pe-1 py-1 text-sm text-text"
+          <li key={o.id} className={`${surfaceLook("line", "row")} flex items-center justify-between gap-2 min-w-0 min-h-touch ps-3 pe-1 py-1 text-sm text-text`}
             data-testid="option-stock-tile">
             <span className={`min-w-0 break-words ${o.in_stock ? "" : "text-fg-muted line-through"}`}>{o.name}</span>
             <Switch checked={o.in_stock} disabled={busy === o.id} aria-label={t("stock_aria", { name: o.name })}

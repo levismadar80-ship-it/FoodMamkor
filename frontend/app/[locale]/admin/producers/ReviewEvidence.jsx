@@ -44,6 +44,7 @@ import { HEALTH_MINISTRY_FOOD_REGISTRY_URL } from "@/lib/official-registries";
 import { instagramUrl } from "@/lib/social-links";
 import useCopied from "@/lib/use-copied";
 import ExternalLink from "@/components/ui/ExternalLink";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Pressable from "@/components/ui/Pressable";
 import CopyLabel from "@/components/ui/CopyLabel";
 
@@ -204,7 +205,7 @@ export default function ReviewEvidence({ producer }) {
             <img
               src={url}
               alt={t("reverse_search_alt")}
-              className="h-10 w-10 rounded object-cover border border-border"
+              className={`${surfaceLook("line", "field")} h-10 w-10 object-cover`}
             />
           </ExternalLink>
         ))}

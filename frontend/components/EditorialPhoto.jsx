@@ -1,6 +1,7 @@
 // @ts-check
 import Image from "next/image";
 import { optimizeCloudinary } from "@/lib/cloudinary";
+import { surfaceLook } from "@/components/ui/surface-look";
 
 /**
  * Module:   EditorialPhoto
@@ -23,7 +24,7 @@ const PHOTO_WIDTH = 1200;
 export default function EditorialPhoto({ src, testId, priority = false, className = "" }) {
   return (
     <div
-      className={`relative w-full aspect-video overflow-hidden rounded-md bg-border ${className}`}
+      className={`${surfaceLook("sand", "row", "none")} relative w-full aspect-video overflow-hidden ${className}`}
       data-testid={testId}
     >
       <Image

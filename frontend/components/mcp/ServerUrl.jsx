@@ -17,6 +17,7 @@
  */
 import { Fragment } from "react";
 import CopyButton from "@/components/ui/CopyButton";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { urlParts } from "@/lib/url-parts";
 
 /**
@@ -30,7 +31,7 @@ import { urlParts } from "@/lib/url-parts";
 export default function ServerUrl({ url, testId, copyLabels, className = "" }) {
   const parts = urlParts(url);
   return (
-    <div className={`flex flex-wrap items-center bg-background-alt border border-border rounded-md ${className}`}>
+    <div className={`${surfaceLook("sand", "row")} flex flex-wrap items-center ${className}`}>
       <p
         id={testId}
         dir="ltr"

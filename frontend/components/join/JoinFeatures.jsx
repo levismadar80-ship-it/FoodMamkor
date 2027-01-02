@@ -26,6 +26,7 @@ import { Link } from "@/i18n/navigation";
 import FeatureTip from "./FeatureTip";
 import MoreDetails from "./MoreDetails";
 import PageTitle from "@/components/ui/PageTitle";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Box from "@/components/ui/Box";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { useMediaQuery } from "@/lib/use-client-store";
@@ -101,7 +102,7 @@ function SampleLabel({ text }) {
   return (
     <span
       data-testid="join-sample-label"
-      className="pointer-events-none absolute top-2 start-2 rounded-sm bg-background/90 px-2 py-0.5 text-xs font-medium text-fg-muted"
+      className={`${surfaceLook("cream", "field", "none")} pointer-events-none absolute top-2 start-2 px-2 py-0.5 text-xs font-medium text-fg-muted`}
     >
       {uiNames(text)}
     </span>

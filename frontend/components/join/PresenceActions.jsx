@@ -24,6 +24,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowCounterClockwise, WhatsappLogo } from "@phosphor-icons/react";
 import Button, { buttonLook } from "@/components/ui/Button";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Heading from "@/components/ui/Heading";
 import { trackEvent } from "@/lib/analytics";
 import { getWhatsAppHref } from "@/lib/utils";
@@ -49,7 +50,7 @@ export function PresenceSignup({ score, band, gaps }) {
   const tj = useTranslations("join.draft");
   const tf = useTranslations("nav.footer");
   return (
-    <section className="mt-12 overflow-hidden rounded-lg border border-primary text-center" data-testid="presence-cta-band">
+    <section className={`${surfaceLook("line", "card", "strong")} mt-12 overflow-hidden text-center`} data-testid="presence-cta-band">
       <div className="bg-primary px-5 py-8 text-white">
         <Heading level={2} className="mb-3 !text-white">{t(gaps.length === 0 ? "cta_heading_full" : "cta_heading")}</Heading>
         <p className="mx-auto mb-6 max-w-md leading-relaxed text-white/90">{t("cta_body")}</p>

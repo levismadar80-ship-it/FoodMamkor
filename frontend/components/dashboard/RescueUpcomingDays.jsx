@@ -10,6 +10,7 @@
  * History:  MEH-3703 (inside RescueScheduleForm.jsx) · MEH-4480 (one list for
  *           all the points, closed until asked for).
  */
+import { PILL, PILL_OFF, PILL_ON } from "@/components/ui/PillChoice";
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -81,7 +82,7 @@ function PointDays({ row, name, today, busy, onToggle }) {
                 aria-pressed={skipped}
                 onClick={() => onToggle(row, day, skipped)}
                 data-testid="rescue-schedule-upcoming-day"
-                className={`min-h-touch rounded-md border px-3 py-1 text-sm text-start focus-ring ${skipped ? "border-border bg-surface text-fg-muted" : "border-primary bg-green-50 text-text"}`}
+                className={`${PILL} ${skipped ? PILL_OFF : PILL_ON}`}
               >
                 <span className={skipped ? "line-through" : undefined}>{longDays[weekday]} {dayMonth(day)}</span>
                 {skipped && <span className="ms-1">· {t("day_skipped")}</span>}

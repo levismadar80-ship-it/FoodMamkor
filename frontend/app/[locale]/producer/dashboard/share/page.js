@@ -25,6 +25,7 @@ import { useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import Button from "@/components/ui/Button";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Card from "@/components/ui/Card";
 import BusinessQrCard from "@/components/producer/BusinessQrCard";
 import ShareKitSection from "@/components/producer/ShareKitSection";
@@ -167,7 +168,7 @@ export default function ProducerDashboardSharePage() {
           </Button>
         </Card>
       )}
-      {!error && !profile && <SkeletonRows count={2} lines={4} rowClassName="bg-surface border border-border rounded-lg p-5" className="space-y-4" label={t("loading_data")} />}
+      {!error && !profile && <SkeletonRows count={2} lines={4} rowClassName={`${surfaceLook("white", "card")} p-5`} className="space-y-4" label={t("loading_data")} />}
       {/* Nothing to share before the page is public (an unapproved page 404s). */}
       {profile && status !== "approved" && profile.kind !== "organizer" && (
         <p data-testid="share-page-locked" className="text-sm font-medium text-warning-800">
@@ -205,7 +206,7 @@ export default function ProducerDashboardSharePage() {
             <ShareKitSection profile={profile} />
           </SharePanel>
           <SharePanel value="reviews" current={tab}>
-            <div className="bg-surface border border-border rounded-lg px-5 pb-5 [&>*:first-child]:mt-0 [&>*:first-child]:border-t-0">
+            <div className={`${surfaceLook("white", "card")} px-5 pb-5 [&>*:first-child]:mt-0 [&>*:first-child]:border-t-0`}>
               <ReviewCardCanvas producer={profile} />
             </div>
           </SharePanel>

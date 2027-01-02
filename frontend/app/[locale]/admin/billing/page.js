@@ -9,6 +9,7 @@ import { AdminBillingOverviewAdminBillingOverviewGetResponse as OverviewOut } fr
 import { monthName } from "@/lib/format-date";
 import { SkeletonTiles } from "@/components/Skeleton";
 import BackLink from "@/components/ui/BackLink";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Box from "@/components/ui/Box";
 import Heading from "@/components/ui/Heading";
 import BillingYearCard from "@/components/admin/BillingYearCard";
@@ -50,7 +51,7 @@ import ProgressBar from "@/components/ui/ProgressBar";
  * a card, not a table, so the list reads the same on a phone.
  */
 
-const CARD = "rounded-lg border border-border bg-surface p-4";
+const CARD = `${surfaceLook("white", "card")} p-4`;
 
 /**
  * The one answer of the screen, as a headline with no box: is charging on, and

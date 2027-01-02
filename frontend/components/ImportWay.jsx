@@ -15,9 +15,10 @@
  */
 import { Link } from "@/i18n/navigation";
 import Pressable from "@/components/ui/Pressable";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { uiNames } from "@/components/ui/UiNames";
 
-const LOOK = "block w-full rounded-md border border-primary/30 bg-surface px-4 py-3 hover:border-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50";
+const LOOK = `${surfaceLook("white", "row", "green")} block w-full px-4 py-3 hover:border-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50`;
 
 /**
  * @param {{ icon: import("react").ReactNode, title: string, body?: string, testId: string,
@@ -27,7 +28,7 @@ const LOOK = "block w-full rounded-md border border-primary/30 bg-surface px-4 p
 export default function ImportWay({ icon, title, body, testId, onClick, href, disabled = false, expanded, controls }) {
   const inner = (
     <span className="flex items-center gap-3 text-start">
-      <span className="shrink-0 w-11 h-11 rounded-full bg-primary/10 text-primary-dark flex items-center justify-center" aria-hidden="true">{icon}</span>
+      <span className={`${surfaceLook("tint", "round", "none")} shrink-0 w-11 h-11 text-primary-dark flex items-center justify-center`} aria-hidden="true">{icon}</span>
       <span className="flex flex-col">
         <span className="font-semibold text-text">{title}</span>
         {body && <span className="text-sm text-fg-muted">{uiNames(body)}</span>}

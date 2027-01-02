@@ -12,6 +12,7 @@
  * History:  MEH-4467 (15/12/2026): the list and the buttons were built twice,
  *           with two looks; the /map copy was a 36px-tall pill.
  */
+import { EQUAL_TILE, EQUAL_TILE_OFF } from "@/components/ui/PillChoice";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
 import { useCityLabel } from "@/lib/place-names-context";
@@ -51,7 +52,7 @@ export default function PopularCityChips({ onPick, className = "mb-5", grid = fa
           onClick={() => onPick(canonical)}
           // 15/12 (Sapir: one look across the site): drawn like every other
           // choice chip in the sheets (PillChoice off), not in the gold accent.
-          className="min-h-touch min-w-0 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-text hover:border-primary/40 focus-ring [overflow-wrap:anywhere]"
+          className={`[overflow-wrap:anywhere] ${EQUAL_TILE} ${EQUAL_TILE_OFF}`}
         >
           {/* MEH-1430: label wrapped so a future «· N» count can append inside. */}
           <span className="inline-flex items-center gap-1">

@@ -15,6 +15,7 @@
  */
 import { CaretDown } from "@phosphor-icons/react/ssr";
 import { uiNames } from "@/components/ui/UiNames";
+import { surfaceLook } from "@/components/ui/surface-look";
 
 /** The shape of a question's row. Exported for a row of the same list that
  * is not a question: a link, «עוד שאלות» (WhatsAppQuestionChips). */
@@ -26,7 +27,7 @@ export const FAQ_ROW =
  * @param {{ children: import("react").ReactNode, as?: "div" | "ul" }} props
  *   `as="ul"`: the caller wraps each question in an <li>. */
 export function FaqList({ children, as: Box = "div" }) {
-  return <Box className="divide-y divide-border rounded-lg border border-border bg-surface">{children}</Box>;
+  return <Box className={`${surfaceLook("white", "card")} divide-y divide-border`}>{children}</Box>;
 }
 
 /** @param {{ question: import("react").ReactNode, open?: boolean, children: import("react").ReactNode, extra?: import("react").ReactNode, asHeading?: boolean, testId?: string }} props

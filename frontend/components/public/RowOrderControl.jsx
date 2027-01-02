@@ -17,6 +17,7 @@ import { Plus } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import { surfaceLook } from "@/components/ui/surface-look";
 import IconButton from "@/components/ui/IconButton";
 import { PHOTO_ADD, PHOTO_CHIP } from "@/components/ui/overlay-icon-button";
 import OrderStepper from "@/components/public/OrderStepper";
@@ -43,7 +44,7 @@ export default function RowOrderControl({ orderable, picks, onChange, onChoose, 
   const manual = useManualOrder();
   const variants = variantsOf(orderable);
   const restock = <RestockControl producerId={producerId} productId={orderable.id} productName={orderable.name} />;
-  const soldOut = onPhoto ? <span className="block rounded-lg bg-surface px-2 py-1.5 shadow-sm">{restock}</span> : restock;
+  const soldOut = onPhoto ? <span className={`${surfaceLook("white", "card", "none")} block px-2 py-1.5`}>{restock}</span> : restock;
   // MEH-4572: a dish with add-ons is chosen in the sheet, like a size.
   if (!addedInSheet(orderable)) {
     // 0 variants: the product itself. 1 variant: that variant, with no choice.

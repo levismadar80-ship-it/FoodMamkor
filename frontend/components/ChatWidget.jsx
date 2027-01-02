@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { roundLook } from "@/components/ui/button-look";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X, PaperPlaneTilt } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -424,7 +425,7 @@ export default function ChatWidget() {
         </div>
         <IconButton
           type="submit" busy={sending} disabled={!input.trim()}
-          className="flex h-11 w-11 shrink-0 items-center justify-center bg-primary text-white rounded-full hover:bg-primary-dark transition disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          className={roundLook("primary")}
           label={t("send_label")}
         >
           <PaperPlaneTilt size={16} weight="fill" style={{ transform: "scaleX(-1)" }} />

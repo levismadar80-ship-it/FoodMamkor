@@ -14,6 +14,7 @@
  * History:  Refs MEH-3962 (creation, 9/12/2026 — Cake it's «יומן הזמנות»)
  */
 
+import Box from "@/components/ui/Box";
 import { Fragment, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -63,10 +64,10 @@ function CalendarOrderRow({ order, open, onToggle }) {
   const t = useTranslations("dashboard.producer.orders");
   const weighed = useWeighedLine();
   return (
-    <Pressable
+    <Box as={Pressable} press tone="white" corner="card"
       onClick={onToggle}
       aria-expanded={open}
-      className="w-full text-start flex flex-wrap items-start gap-x-3 rounded-lg border border-border bg-surface-card p-3 min-h-touch hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-primary"
+      className="w-full flex flex-wrap items-start gap-x-3 p-3"
       data-testid="calendar-order-row"
     >
       <span className="font-semibold tabular-nums text-text shrink-0">{hasNoHour(order) ? "—" : hhmm(order.handover_start ?? order.slot_start)}</span>
@@ -82,7 +83,7 @@ function CalendarOrderRow({ order, open, onToggle }) {
         <span className="font-semibold tabular-nums text-text">{orderSumText(toPayAgorot(order))}</span>
         <PaidLine order={order} />
       </span>
-    </Pressable>
+    </Box>
   );
 }
 

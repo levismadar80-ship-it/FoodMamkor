@@ -17,6 +17,7 @@ import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import { errorMessage } from "@/lib/errors";
 import { validateIsraeliPhone } from "@/lib/validators";
 import Button from "@/components/ui/Button";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Box from "@/components/ui/Box";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
@@ -214,7 +215,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose, inW
 
   if (loading) {
     return (
-      <SkeletonRows count={4} rowClassName="py-2" className={inWindow ? "" : "rounded-md border border-border bg-surface p-4 shadow-sm"} label={t("loading")} />
+      <SkeletonRows count={4} rowClassName="py-2" className={inWindow ? "" : `${surfaceLook("white", "row")} p-4`} label={t("loading")} />
     );
   }
 

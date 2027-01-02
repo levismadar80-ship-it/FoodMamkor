@@ -1,4 +1,5 @@
 import Box from "@/components/ui/Box";
+import { surfaceLook } from "@/components/ui/surface-look";
 // @ts-check
 /**
  * Module:   DateTile
@@ -23,7 +24,7 @@ export default function DateTile({ month, day, soft = false, className = "", tes
     );
   }
   return (
-    <div data-testid={testId} className={`w-12 overflow-hidden rounded-sm border border-border bg-surface-card text-center ${className}`}>
+    <div data-testid={testId} className={`${surfaceLook("white", "field")} w-12 overflow-hidden text-center ${className}`}>
       <span className="block bg-primary py-0.5 text-2xs font-bold text-white">{month}</span>
       <span className="block font-headline-display text-xl font-bold leading-tight text-text numeric">{day}</span>
     </div>

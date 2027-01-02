@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { buttonLook } from "@/components/ui/button-look";
 import { useEffect, useRef, useState } from "react";
 import { BellRinging, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
@@ -165,7 +166,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
           onClick={() => setPhase("open")}
           data-testid="delivery-waitlist-cta"
           aria-describedby={describedBy}
-          className="inline-flex w-full items-center justify-center gap-1.5 min-h-touch sm:w-auto rounded-full border border-transparent quiet-fill px-3 text-sm font-medium text-text transition focus-visible:ring-2 focus-visible:ring-primary"
+          className={`w-full sm:w-auto ${buttonLook("outlined", "sm")}`}
         >
           <BellRinging
             size={16}

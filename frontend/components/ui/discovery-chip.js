@@ -17,6 +17,10 @@ export const DISCOVERY_CHIP_IDLE =
  * (FilterOption), whatever the category. */
 export const DISCOVERY_CHIP_SELECTED = "bg-primary text-white border-primary";
 
+/** One chip, picked or not: a filter, a tab over a list, a link to another list.
+ * @param {boolean} [on] */
+export const chipLook = (on = false) => `${DISCOVERY_CHIP} ${on ? DISCOVERY_CHIP_SELECTED : DISCOVERY_CHIP_IDLE}`;
+
 /** The picture on a chip that has no tint of its own (kinds of event, kinds of
  * bag): green, and white on a picked chip, like the words beside it. */
 export const DISCOVERY_CHIP_ICON = "[[aria-pressed=false]_&]:text-primary";

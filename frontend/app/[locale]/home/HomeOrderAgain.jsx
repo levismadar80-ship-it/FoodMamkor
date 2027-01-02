@@ -20,6 +20,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import Button from "@/components/ui/Button";
+import { surfaceLook } from "@/components/ui/surface-look";
 import ProductThumb from "@/components/ui/ProductThumb";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -30,7 +31,7 @@ import { stashOrderAgain } from "@/lib/order-again";
 import { producerPath } from "@/lib/producer-path";
 import { dayLabel, handoverOf, rangeEnds } from "@/lib/product-orders";
 
-const CARD = "shrink-0 w-[160px] bg-background border border-border rounded-md overflow-hidden flex flex-col";
+const CARD = `${surfaceLook("cream", "row")} shrink-0 w-[160px] overflow-hidden flex flex-col`;
 const THUMB_PX = 160;
 const PLACEHOLDER_CARDS = 3;
 // Key + value must match ORDER_AGAIN_HINT_KEY in lib/use-home-orders.js (tested).

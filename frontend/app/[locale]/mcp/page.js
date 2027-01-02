@@ -23,6 +23,7 @@ import { brandNameFor } from "@/lib/constants";
 import { MARKET } from "@/lib/site-region"; // MEH-4443
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import Link from "@/components/ui/Link";
+import { surfaceLook } from "@/components/ui/surface-look";
 import PageTitle from "@/components/ui/PageTitle";
 import DisclosureRow from "@/components/ui/DisclosureRow";
 import { AI_ASSISTANTS, CONNECTORS_SCREEN, PREFILL_LINK } from "@/lib/ai-assistants";
@@ -80,7 +81,7 @@ const BUSINESS_ITEMS = [
 
 /** @param {import("react").ReactNode} chunks */
 const ltrCode = (chunks) => (
-  <code dir="ltr" className="font-mono text-sm bg-background-alt rounded px-1 whitespace-nowrap">
+  <code dir="ltr" className={`${surfaceLook("sand", "field", "none")} font-mono text-sm px-1 whitespace-nowrap`}>
     {chunks}
   </code>
 );
@@ -209,7 +210,7 @@ const OtherApp = ({ tr, newWindow }) => (
 
 /** @param {{ tr: T }} props */
 const DetailRows = ({ tr }) => (
-  <div className="rounded-lg border border-border bg-surface px-5 shadow-sm md:px-7">
+  <div className={`${surfaceLook("white", "card")} px-5 md:px-7`}>
     <DisclosureRow className="border-t-0" testId="mcp-tools-row" label={tr("sections.tools.title")}>
       <ToolList tr={tr} />
     </DisclosureRow>

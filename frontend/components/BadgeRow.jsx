@@ -9,6 +9,7 @@ import { CODE_TO_KEY, allBadges, topBadges, badgeExplainerHref } from "@/lib/bad
 import { useNow } from "@/lib/use-israel-today";
 import { useBadgeCopy, hasKey } from "@/lib/use-badge-copy";
 import Popover from "@/components/ui/Popover";
+import { LABEL, surfaceLook } from "@/components/ui/surface-look";
 import SourceLink from "@/components/ui/SourceLink";
 import { KASHRUT_BUSINESS_PORTAL_URL } from "@/lib/outside-sources";
 import { badgeIcon } from "@/lib/chip-icons";
@@ -177,7 +178,7 @@ export const COLOR_CLASSES = {
 // the badge as it looks — /about trust cards, /about/badges (MEH-2827) — use
 // VerifiedChip, the same face with no button and no popover.
 const VERIFIED_CHIP_CLASS =
-  "inline-flex items-center gap-1 rounded-full border border-accent/40 bg-surface-card text-accent text-compact px-2.5 py-0.5 font-medium";
+  `${surfaceLook("white", "round", "gold")} ${LABEL.sm} gap-1 text-accent`;
 
 export function VerifiedChip({ label, className = "" }) {
   return (
@@ -293,7 +294,7 @@ function VerifiedTierBadge({ producer, surface, t, avoidRef = null }) {
           iconOnly
             ? // Card seal sits over the photo (shipped Assembly-v2 slot) —
               // surface-card backing keeps the gold glyph legible there.
-              "inline-flex items-center rounded-full bg-surface-card border border-accent/40 text-accent p-1 group-focus-visible:ring-2 group-focus-visible:ring-primary"
+              `${surfaceLook("white", "round", "gold")} inline-flex items-center text-accent p-1 group-focus-visible:ring-2 group-focus-visible:ring-primary`
             : // MEH-2032: bg-accent/10 on the cream page background computed 4.07:1
               // (AA fail for 12px text) — same usage-level fix as the iconOnly
               // branch above (MEH-2025/#2825): solid bg-surface-card gets accent

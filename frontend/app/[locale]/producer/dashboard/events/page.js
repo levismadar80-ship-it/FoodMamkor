@@ -22,6 +22,7 @@ import { detailToMessage } from "@/lib/errors";
 // MEH-999: the empty list was a bare <p> — now the shared EmptyState, same as
 // the recipes manage list (recipes/page.js:25).
 import EmptyState from "@/components/ui/EmptyState";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Heading from "@/components/ui/Heading";
 import ListLoadError from "@/components/ui/ListLoadError";
 // MEH-999: shared back link — one owner for target + arrow direction.
@@ -147,7 +148,7 @@ export default function ManageEventsPage() {
       data-owner-row={ev.id}
       tabIndex={-1}
       data-testid="manage-event-row"
-      className={ended ? ENDED_ROW : "bg-surface border border-border rounded-md p-4 focus-ring scroll-mt-40"}
+      className={ended ? ENDED_ROW : `${surfaceLook("white", "row")} p-4 focus-ring scroll-mt-40`}
     >
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">

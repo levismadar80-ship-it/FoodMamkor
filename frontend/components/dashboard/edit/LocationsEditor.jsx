@@ -32,6 +32,7 @@
 "use client";
 
 import { AddButton, RowAction } from "@/components/ui/ActionButton";
+import { surfaceLook } from "@/components/ui/surface-look";
 import StatePill from "@/components/ui/StatePill";
 import Box from "@/components/ui/Box";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -995,7 +996,7 @@ function LocationForm({
             ref={errorRef}
             role="alert"
             data-testid="location-form-error"
-            className="flex items-start gap-2 rounded-md border border-error bg-error/5 px-3 py-2 text-xs leading-relaxed text-error sm:col-span-2"
+            className={`${surfaceLook("danger", "row")} flex items-start gap-2 px-3 py-2 text-xs leading-relaxed text-error sm:col-span-2`}
           >
             <WarningCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0">{error}</span>

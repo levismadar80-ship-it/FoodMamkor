@@ -21,6 +21,7 @@
  */
 
 import ActionButton from "@/components/ui/ActionButton";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -104,7 +105,7 @@ function consentPage() {
 function CodesOnce({ codes, onDone }) {
   const t = useTranslations("admin.passkeys");
   return (
-    <div className="grid gap-3 rounded-md border border-accent p-4" data-testid="passkey-codes">
+    <div className={`${surfaceLook("line", "row", "gold")} grid gap-3 p-4`} data-testid="passkey-codes">
       <p className="font-semibold">{t("codes_title")}</p>
       <p className="text-sm text-fg-muted">{t("codes_body")}</p>
       <ul dir="ltr" className="grid grid-cols-2 gap-2 font-mono text-sm">

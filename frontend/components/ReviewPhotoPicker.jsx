@@ -19,6 +19,7 @@
  *           MEH-4821 (kind "order": the custom request had a copy of its own).
  */
 
+import { PHOTO_REMOVE } from "@/components/ui/overlay-icon-button";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus, X } from "@phosphor-icons/react";
@@ -123,7 +124,7 @@ export default function ReviewPhotoPicker({
             <IconButton
               label={tImg("image_remove_aria")}
               onClick={() => onChange(value.filter((u) => u !== url))}
-              className="absolute top-1 start-1 flex items-center justify-center h-6 w-6 min-h-0 min-w-0 rounded-full bg-background text-text ring-1 ring-border shadow-sm"
+              className={PHOTO_REMOVE}
               data-testid="review-photo-remove"
             >
               <X size={12} weight="bold" aria-hidden="true" />

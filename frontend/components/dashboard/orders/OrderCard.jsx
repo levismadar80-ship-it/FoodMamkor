@@ -27,6 +27,7 @@
  */
 
 import { RowAction } from "@/components/ui/ActionButton";
+import { LABEL, surfaceLook } from "@/components/ui/surface-look";
 import Box from "@/components/ui/Box";
 import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -148,7 +149,7 @@ function ItemLines({ order, onEdit }) {
       <ul className="min-w-0 flex-1 basis-24 text-sm text-text space-y-0.5" data-testid="order-lines">
         {order.items.map((line, index) => (
           <li key={`${line.name}-${index}`} className={photos ? "flex items-center gap-3 py-1" : ""}>
-            {photos && <ProductThumb src={HTTPS.test(line.image_url ?? "") ? line.image_url : null} name={line.name} px={LINE_THUMB_PX} className="h-10 w-10 rounded-md border border-border" initialClassName="text-base" decorative />}
+            {photos && <ProductThumb src={HTTPS.test(line.image_url ?? "") ? line.image_url : null} name={line.name} px={LINE_THUMB_PX} className={`${surfaceLook("line", "row")} h-10 w-10`} initialClassName="text-base" decorative />}
             <span className="min-w-0">{lineText(line)}
             {line.note && <span className="block text-xs text-fg-muted" data-testid="order-line-note">{tStatus("line_note", { note: isolate(line.note) })}</span>}{/* MEH-4073 */}
             </span>
@@ -190,7 +191,7 @@ function OrderFacts({ order }) {
     <div className="text-sm text-fg-muted space-y-1 empty:hidden">
       {/* MEH-4389: the one thing she has to do, in a warm strip of its own. */}
       {isUnpriced(order) && (
-        <p className="inline-flex rounded-md bg-warning-50 px-2.5 py-1 font-semibold text-warning-800" data-testid="order-total">
+        <p className={`${surfaceLook("warning", "row", "none")} inline-flex px-2.5 py-1 font-semibold text-warning-800`} data-testid="order-total">
           {t("custom_no_price")}
         </p>
       )}
@@ -223,9 +224,9 @@ const STATUS_TONE = {
   handed: "usual",
 };
 const TONE_CLASSES = {
-  warm: { pill: "rounded-full px-2.5 py-0.5 font-semibold bg-warning-50 text-warning-800", dot: "bg-warning-500" },
-  green: { pill: "rounded-full px-2.5 py-0.5 font-semibold bg-green-50 text-green-700", dot: "bg-primary" },
-  quiet: { pill: "rounded-full px-2.5 py-0.5 font-semibold bg-background-alt text-fg-muted", dot: "bg-fg-muted" },
+  warm: { pill: `${surfaceLook("warning", "round", "none")} ${LABEL.sm} text-warning-800`, dot: "bg-warning-500" },
+  green: { pill: `${surfaceLook("green", "round", "none")} ${LABEL.sm} text-green-700`, dot: "bg-primary" },
+  quiet: { pill: `${surfaceLook("sand", "round", "none")} ${LABEL.sm} text-fg-muted`, dot: "bg-fg-muted" },
   usual: { pill: "font-medium text-fg-muted", dot: "bg-primary" },
 };
 
@@ -367,7 +368,7 @@ function OrderHead({ order, hideStatus, onChanged }) {
 }
 
 const ROUND_ICON =
-  "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-primary focus-ring";
+  `${surfaceLook("white", "round")} inline-flex h-11 w-11 shrink-0 items-center justify-center text-primary focus-ring`;
 
 /** Phone and WhatsApp as two round icons, beside the next step. @param {{ order: any }} props */
 function ContactIcons({ order }) {

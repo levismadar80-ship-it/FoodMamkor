@@ -19,6 +19,7 @@ import { useTranslations } from "next-intl";
 import { MapPin, X } from "@phosphor-icons/react";
 
 import Pressable from "@/components/ui/Pressable";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { pointNameParts } from "@/lib/pickup-point-name";
 import { useCityLabel } from "@/lib/place-names-context";
 import { useAssistantSubject } from "@/lib/assistant-subject";
@@ -110,7 +111,7 @@ export default function MapPickedCardPanel({ producer, location = null, onClose 
           data-testid="map-selected-card-close"
           className="absolute top-0 end-0 w-11 h-11 rounded-full flex items-center justify-center text-text hover:text-primary focus-ring"
         >
-          <span className="w-7 h-7 rounded-full bg-background border border-border shadow-sm flex items-center justify-center" aria-hidden="true">
+          <span className={`${surfaceLook("cream", "round")} w-7 h-7 flex items-center justify-center`} aria-hidden="true">
             <X size={14} weight="bold" />
           </span>
         </Pressable>

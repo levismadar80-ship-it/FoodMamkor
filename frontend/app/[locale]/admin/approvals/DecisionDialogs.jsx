@@ -11,6 +11,7 @@
  *           no ready reasons there), ui/Dialog.jsx.
  * History:  MEH-2359 (creation).
  */
+import Box from "@/components/ui/Box";
 import { useState } from "react";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
@@ -70,13 +71,13 @@ export function ReasonDialog({ item, value, onChange, onClose, onReason }) {
       <p className="text-sm text-fg-muted mt-1">{t("reason_emailed")}</p>
       <div className="grid gap-2 mt-4">
         {(item.reasons ?? []).map((r) => (
-          <Pressable
+          <Box as={Pressable} press tone="white"
             key={r.key}
             onClick={() => onReason({ presetKey: r.key, text: r.label })}
-            className="press focus-ring min-h-touch rounded-md border border-border px-4 py-2 text-start hover:border-primary hover:bg-green-50"
+            className="px-4 py-2"
           >
             {r.label}
-          </Pressable>
+          </Box>
         ))}
       </div>
       <WordsForm

@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { buttonLook } from "@/components/ui/button-look";
 import { WhatsappLogo } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
@@ -67,7 +68,7 @@ export default function CoverageRequestCta({ producer = null, city = "", describ
         }}
         data-testid="coverage-request-link"
         aria-describedby={describedBy}
-        className="inline-flex w-full items-center justify-center gap-1.5 min-h-touch sm:w-auto rounded-full border border-transparent quiet-fill px-3 text-sm font-medium text-text transition focus-visible:ring-2 focus-visible:ring-primary"
+        className={`w-full sm:w-auto ${buttonLook("outlined", "sm")}`}
       >
         <WhatsappLogo size={16} className="flex-shrink-0" aria-hidden="true" />
         {t("coverage_cta.known_city")}

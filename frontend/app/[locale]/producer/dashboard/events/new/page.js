@@ -1,6 +1,8 @@
 // @ts-check
 "use client";
 
+import { buttonLook } from "@/components/ui/button-look";
+import { surfaceLook } from "@/components/ui/surface-look";
 import MarkedText from "@/components/ui/MarkedText";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -75,7 +77,7 @@ export default function NewEventPage() {
     return (
       <div className="max-w-2xl mx-auto px-4 py-10">
         <div
-          className="bg-green-50 border border-primary rounded-md p-6 text-center"
+          className={`${surfaceLook("green", "row", "strong")} p-6 text-center`}
           role="status"
         >
           <PageTitle kind="tool" className="mb-2">
@@ -84,7 +86,7 @@ export default function NewEventPage() {
           <p className="text-fg-muted mb-6">{t("pending_success_hint")}</p>
           <Link
             href="/producer/dashboard"
-            className="inline-block bg-primary text-white px-6 py-3 rounded-full hover:bg-primary-dark transition font-medium"
+            className={buttonLook("primary", "lg")}
           >
             <MarkedText mark="back">{tOwner("back_to_dashboard")}</MarkedText>
           </Link>

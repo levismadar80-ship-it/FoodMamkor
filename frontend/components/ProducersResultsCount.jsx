@@ -1,3 +1,4 @@
+import { surfaceLook } from "@/components/ui/surface-look";
 // @ts-check
 
 /**
@@ -35,7 +36,7 @@ export default function ProducersResultsCount({ text, loading, withDot }) {
       {slot && (
         <span
           aria-hidden="true"
-          className="inline-block h-4 w-24 rounded bg-border/60"
+          className={`${surfaceLook("sand", "field", "none")} inline-block h-4 w-24`}
           data-testid="producers-results-counter-slot"
         />
       )}

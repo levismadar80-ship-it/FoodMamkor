@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { fieldFrame } from "@/components/ui/field";
 import { createContext, useContext, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { PaperPlaneTilt, Sparkle } from "@phosphor-icons/react";
@@ -123,7 +124,7 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
           setDraft("");
           open(question || undefined);
         }}
-        className="mt-3 flex min-h-touch items-center gap-1 rounded-full border border-control bg-surface-card ps-4 transition focus-within:border-primary focus-within:ring-1 focus-within:ring-primary"
+        className={`mt-3 !pe-0 ${fieldFrame({ pill: true })}`}
       >
         <input
           type="text"

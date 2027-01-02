@@ -24,6 +24,7 @@ import { Check } from "@phosphor-icons/react";
 
 import SeedMark from "@/components/brand/SeedMark";
 import Card from "@/components/ui/Card";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { canAnimate } from "@/lib/motion-layer";
 import { groupOrders, israelDay } from "@/lib/product-orders";
 import { ORDER_ACCEPTED_STATUSES } from "@/lib/server-lists";
@@ -176,7 +177,7 @@ export function HandedLine({ order, height }) {
   return (
     <Card as="li" ref={line} className="overflow-hidden" data-testid="order-handed-line">
       <div className="flex items-center gap-3">
-        <span ref={mark} aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-white">
+        <span ref={mark} aria-hidden="true" className={`${surfaceLook("solid", "round")} grid size-7 shrink-0 place-items-center`}>
           <Check size={16} weight="bold" />
         </span>
         <span className="min-w-0 flex-1 truncate own-direction font-bold text-text">{order.customer_name}</span>

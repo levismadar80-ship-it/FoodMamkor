@@ -43,6 +43,8 @@ const SIZE_CLASSES = {
   sm: "min-h-touch px-3 text-sm gap-1.5",
   md: "min-h-touch px-5 text-base gap-2",
   lg: "min-h-[48px] px-6 text-base gap-2",
+  // The one call of a page that asks a business to join (components/join/join-cta.js).
+  xl: "min-h-[52px] px-10 text-lg gap-2",
 };
 
 /**
@@ -59,6 +61,19 @@ export function buttonLook(variant = "primary", size = "md") {
     SIZE_CLASSES[size] || SIZE_CLASSES.md,
   ].join(" ");
 }
+
+const ROUND = {
+  primary: "bg-primary text-white hover:bg-primary-dark",
+  outlined: "border border-border bg-surface text-primary hover:bg-green-50",
+};
+
+/**
+ * A round button that holds an icon alone: send, call, a control over a map.
+ * 44px everywhere; the name is the caller's (ui/IconButton `label`).
+ * @param {keyof typeof ROUND} [variant]
+ */
+export const roundLook = (variant = "outlined") =>
+  `grid size-touch shrink-0 place-items-center rounded-full transition disabled:opacity-50 aria-disabled:opacity-50 focus-ring ${ROUND[variant]}`;
 
 // The stories draw every key, so a new look shows up there by itself.
 export { VARIANT_CLASSES as BUTTON_VARIANTS, SIZE_CLASSES as BUTTON_SIZES };

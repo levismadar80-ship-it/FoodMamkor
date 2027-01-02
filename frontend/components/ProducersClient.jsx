@@ -1,6 +1,8 @@
 // @ts-check
 "use client";
 
+import { fieldFrame } from "@/components/ui/field";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { Fragment, useState, useCallback, useEffect, useEffectEvent, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
@@ -1135,7 +1137,7 @@ export default function ProducersClient({
         <label htmlFor="producers-search-input" className="sr-only">
           {t("search_input.label")}
         </label>
-        <div className="flex-1 min-w-0 flex items-center gap-2 border border-control rounded-full px-4 min-h-touch bg-surface focus-within:ring-2 focus-within:ring-primary">
+        <div className={`flex-1 ${fieldFrame({ pill: true })}`}>
           <MagnifyingGlass size={18} weight="regular" aria-hidden="true" className="text-fg-muted" />
           <input
             id="producers-search-input"
@@ -1414,7 +1416,7 @@ export default function ProducersClient({
                 />
                 {/* MEH-4360: after the card in the DOM, so it paints above it with no z-index. */}
                 {match.matchIds.has(p.id) && (
-                  <span className="absolute -top-2 start-2 rounded-full bg-primary px-2 py-0.5 text-compact font-medium text-background" data-testid="personal-match-label">
+                  <span className={`${surfaceLook("solid", "round")} absolute -top-2 start-2 px-2 py-0.5 text-compact font-medium`} data-testid="personal-match-label">
                     {t("personal_match.label")}
                   </span>
                 )}

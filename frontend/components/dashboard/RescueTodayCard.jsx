@@ -18,11 +18,12 @@ import RescueNotice from "@/components/dashboard/RescueNotice";
 import RescueOfferCancel from "@/components/dashboard/RescueOfferCancel";
 import RescueOrderRow from "@/components/dashboard/RescueOrderRow";
 import Heading from "@/components/ui/Heading";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { formatDate } from "@/lib/format-date";
 import { pickupWindow } from "@/lib/rescue";
 
 /** The box every block of this screen sits in. */
-export const RESCUE_CARD = "bg-surface-card border border-border rounded-md p-4";
+export const RESCUE_CARD = `${surfaceLook("white", "row")} p-4`;
 
 /**
  * «איסוף 18:00–20:00 · שוריינו 3 מתוך 4», after what names the bag, if anything.

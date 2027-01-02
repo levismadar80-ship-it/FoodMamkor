@@ -15,6 +15,7 @@
  * History:  MEH-4821 (Sapir 1/1/2027: one card, like a business card).
  */
 import ExternalLink from "@/components/ui/ExternalLink";
+import { LABEL, surfaceLook } from "@/components/ui/surface-look";
 import Pressable from "@/components/ui/Pressable";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 import WindowButton from "@/components/WindowButton";
@@ -65,7 +66,7 @@ export const TICKET_DATE_OPTIONS = { weekday: "long", day: "numeric", month: "lo
 
 /** «היום» / «מחר» beside the date. */
 export function TicketWhen({ testId, children }) {
-  return <span data-testid={testId} className="ms-2 inline-block rounded-full bg-surface-card px-2.5 py-0.5 text-xs font-bold text-accent">{children}</span>;
+  return <span data-testid={testId} className={`${surfaceLook("white", "round", "none")} ${LABEL.sm} ms-2 text-accent`}>{children}</span>;
 }
 
 // The half circle cut from each side: the page's own colour, over the card's edge.

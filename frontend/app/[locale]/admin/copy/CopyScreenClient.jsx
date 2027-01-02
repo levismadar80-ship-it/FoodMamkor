@@ -21,6 +21,7 @@ import { CaretDown } from "@phosphor-icons/react";
 import AdminPaged, { AdminPagedList, PagedRange } from "@/components/admin/AdminPaged";
 import { usePaged } from "@/lib/use-paged";
 import Input from "@/components/ui/Input";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Select from "@/components/ui/Select";
 import EmptyState from "@/components/ui/EmptyState";
 import { filterCopy } from "./copy-filter";
@@ -177,7 +178,7 @@ export default function CopyScreenClient({ messages, index }) {
         <AdminPaged
           paging={paging}
           showRange={false}
-          className="divide-y divide-border overflow-hidden rounded-md border border-border bg-surface"
+          className={`${surfaceLook("white", "row")} divide-y divide-border overflow-hidden`}
         >
           {filtering ? (
             <CopyRows rows={/** @type {any[]} */ (paging.rows)} />

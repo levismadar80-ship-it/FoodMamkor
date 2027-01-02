@@ -17,17 +17,16 @@
  * with a neutral outline, the full-colour «G» at 18px, the label beside it.
  * The «G» colours are Google's and never follow our theme.
  *
- * `size="lg"` (48px) matches the Apple button beside it on /register/producer;
- * the default (44px) is a full tap target (MEH-3690 review).
  *
  * `loading` spins (its own sign-in runs); `busy` only greys it, for a sign-in
  * that another button started.
  *
- * @param {{ onClick: () => void, busy?: boolean, loading?: boolean, label: string, testId?: string, size?: "md" | "lg" }} props
+ * @param {{ onClick: () => void, busy?: boolean, loading?: boolean, label: string, testId?: string }} props
  */
 import Pressable from "./Pressable";
+import { PROVIDER_BUTTON } from "./provider-button";
 
-export default function GoogleButton({ onClick, busy = false, loading = false, label, testId = "google-auth-button", size = "md" }) {
+export default function GoogleButton({ onClick, busy = false, loading = false, label, testId = "google-auth-button" }) {
   return (
     <Pressable
       onClick={onClick}
@@ -35,7 +34,7 @@ export default function GoogleButton({ onClick, busy = false, loading = false, l
       disabled={busy}
       spinnerSize={22}
       data-testid={testId}
-      className={`w-full ${size === "lg" ? "h-12" : "h-11"} px-3 bg-surface text-text border border-border rounded-sm font-medium flex items-center justify-center gap-2.5 hover:bg-background-alt transition disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary`}
+      className={PROVIDER_BUTTON}
     >
       <GoogleG />
       <span>{label}</span>

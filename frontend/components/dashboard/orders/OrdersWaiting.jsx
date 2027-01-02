@@ -18,6 +18,7 @@
  * History:  23/12/2026 (creation, Refs MEH-4467)
  */
 
+import Box from "@/components/ui/Box";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { CaretDown } from "@phosphor-icons/react";
@@ -44,10 +45,10 @@ function WaitingRow({ order, onOpen }) {
   const what = order.is_custom ? t("card.custom_guests", { guests: order.guests ?? 0 }) : order.items.map(lineText).join(", ");
   return (
     <li ref={row}>
-      <Pressable
+      <Box as={Pressable} press tone="white" corner="card"
         onClick={onOpen}
         aria-expanded={false}
-        className="flex w-full items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3 text-start focus-ring hover:bg-background-alt"
+        className="flex w-full items-center gap-3 px-4 py-3"
         data-testid="orders-waiting-row"
       >
         <span className="min-w-0 flex-1 space-y-0.5">
@@ -65,7 +66,7 @@ function WaitingRow({ order, onOpen }) {
           )}
         </span>
         <CaretDown size={18} className="shrink-0 text-fg-muted" aria-hidden="true" />
-      </Pressable>
+      </Box>
     </li>
   );
 }

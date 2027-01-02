@@ -26,6 +26,7 @@
  * place_id, which is saved directly — the same paste ProducerForm accepts.
  */
 
+import Box from "@/components/ui/Box";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
@@ -173,11 +174,11 @@ export default function GooglePlaceLink({ producerId, placeId, onLinked }) {
             <ul className="mt-2 space-y-1.5">
               {candidates.map((c) => (
                 <li key={c.place_id}>
-                  <Pressable
+                  <Box as={Pressable} press tone="white"
                     type="button"
                     onClick={() => pick(c.place_id)}
                     busy={saving}
-                    className="w-full rounded-lg border border-border p-2.5 text-start hover:bg-background-alt disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="w-full p-2.5"
                   >
                     <span className="block font-medium text-text">{c.display_name}</span>
                     {c.formatted_address && (
@@ -189,7 +190,7 @@ export default function GooglePlaceLink({ producerId, placeId, onLinked }) {
                         {t("too_few_reviews")}
                       </span>
                     )}
-                  </Pressable>
+                  </Box>
                 </li>
               ))}
             </ul>

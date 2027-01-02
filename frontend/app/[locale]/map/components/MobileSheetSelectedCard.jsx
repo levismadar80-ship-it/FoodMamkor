@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef } from "react";
 import MapProducerCard from "@/components/MapProducerCard";
 import { pickedFrameStyle } from "@/lib/picked-frame";
 import MapPickedCardPanel from "./MapPickedCardPanel";
+import { surfaceLook } from "@/components/ui/surface-look";
 
 // The gap between the card and the sheet's top edge, and what it adds to the
 // edge the map controls ride (card height + this gap, on both sides).
@@ -92,7 +93,7 @@ export default function MobileSheetSelectedCard({
     >
       {/* The card and the X's `end-0` both follow the page's direction, so the
           X never lands on the photo (Hebrew or /en). */}
-      <div className="relative rounded-md bg-background shadow-lg" style={pickedFrameStyle(selectedProducer)}>
+      <div className={`${surfaceLook("cream", "row", "none")} relative shadow-lg`} style={pickedFrameStyle(selectedProducer)}>
         <MapProducerCard producer={selectedProducer} active framed={false} />
         {/* The same panel opens under the active row on a computer. */}
         <MapPickedCardPanel producer={selectedProducer} location={selectedLocation} onClose={onClose} />

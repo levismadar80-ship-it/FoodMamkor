@@ -24,6 +24,7 @@ import { useTranslations } from "next-intl";
 
 import WasPrice from "@/components/WasPrice";
 import Button from "@/components/ui/Button";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Checkbox from "@/components/ui/Checkbox";
 import QuantityStepper from "@/components/public/QuantityStepper";
 import { variantCap } from "@/lib/daily-stock";
@@ -232,7 +233,7 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
             value={qty}
             label={t("qty")}
             testId="dish-qty"
-            className="flex items-center gap-1 rounded-full border border-border"
+            className={`${surfaceLook("line", "round")} flex items-center gap-1`}
             buttonClassName={`${ROUND} text-text`}
             valueClassName="w-6 text-center tabular-nums"
             less={{ label: t("qty_less"), disabled: qty <= 1, onPress: () => setQty(qty - 1) }}

@@ -22,6 +22,7 @@ import { Sparkle } from "@phosphor-icons/react";
 import { numberFormat } from "@/lib/intl-cache";
 import InsightCardFrame from "./InsightCardFrame";
 import Box from "@/components/ui/Box";
+import { surfaceLook } from "@/components/ui/surface-look";
 
 // The backend's family for everything it could not name.
 const OTHER = "Other";
@@ -93,9 +94,9 @@ export default function AiAppearancesCard({ appearances, period }) {
               <span dir="auto">{a.name === OTHER ? t("other") : a.name}</span>
               <span className="tabular-nums font-semibold">{fmt.format(a.shown)}</span>
             </div>
-            <div className="mt-1 h-1.5 rounded-full bg-background-alt" aria-hidden="true">
+            <div className={`${surfaceLook("sand", "round", "none")} mt-1 h-1.5`} aria-hidden="true">
               <div
-                className="h-1.5 rounded-full bg-primary"
+                className={`${surfaceLook("solid", "round")} h-1.5`}
                 style={{ width: `${Math.max(4, Math.round((a.shown / max) * 100))}%` }}
               />
             </div>

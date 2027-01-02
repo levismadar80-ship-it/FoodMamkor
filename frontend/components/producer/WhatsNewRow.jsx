@@ -18,6 +18,7 @@ import { useUnseenRelease } from "@/hooks/useWhatsNew";
 import { visibleReleases } from "@/lib/whats-new";
 import { WHATS_NEW_HREF } from "./WhatsNewCard";
 import SeedMark from "@/components/brand/SeedMark";
+import { surfaceLook } from "@/components/ui/surface-look";
 
 // UI scale 16 = inline with body text (DESIGN.md Icons).
 const ROW_MARK_PX = 16;
@@ -38,7 +39,7 @@ export default function WhatsNewRow() {
           <SeedMark size={ROW_MARK_PX} className="shrink-0" />
           {t("row_title")}
           {release && (
-            <span data-testid="whats-new-dot" className="w-2 h-2 rounded-full bg-primary inline-block shrink-0">
+            <span data-testid="whats-new-dot" className={`${surfaceLook("solid", "round")} w-2 h-2 inline-block shrink-0`}>
               <span className="sr-only">{" "}{t("row_unread")}</span>
             </span>
           )}

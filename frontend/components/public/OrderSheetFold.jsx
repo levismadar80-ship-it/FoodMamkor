@@ -11,6 +11,7 @@
  * History:  MEH-4467 (creation).
  */
 
+import Box from "@/components/ui/Box";
 import { useId, useState } from "react";
 import { CaretDown } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
@@ -28,17 +29,17 @@ export default function OrderSheetFold({ count, names, fold, show = false, child
   return (
     <>
       {folds && (
-        <Pressable
+        <Box as={Pressable} press tone="white"
           type="button"
           aria-expanded={open}
           aria-controls={id}
           onClick={() => setOpen((o) => !o)}
           data-testid="order-sheet-fold"
-          className="flex w-full min-h-touch items-center justify-between gap-3 rounded-lg border border-border px-3 text-sm font-medium text-text focus-ring"
+          className="flex w-full items-center justify-between gap-3 px-3 text-sm font-medium text-text"
         >
           <span className="min-w-0 truncate">{t(open ? "lines_fold_open" : "lines_fold", { count: names.length, names: names.join(", ") })}</span>
           <CaretDown size={16} aria-hidden="true" className={`shrink-0 ${open ? "rotate-180" : ""}`} />
-        </Pressable>
+        </Box>
       )}
       <div id={id} hidden={folds && !open}>{children}</div>
     </>

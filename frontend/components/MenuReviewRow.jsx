@@ -18,6 +18,7 @@
  */
 
 import { RowAction } from "@/components/ui/ActionButton";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Box from "@/components/ui/Box";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import SHARED from "@/lib/server-constants.json";
@@ -160,7 +161,7 @@ function MenuRowSizes({ sizes, onRemove }) {
       <p className="text-xs font-medium text-fg-muted mb-1">{t("list_title")}</p>
       <ul className="flex flex-wrap gap-1.5">
         {sizes.map((s, i) => (
-          <li key={`${i}-${s.name}`} className="inline-flex items-center gap-1 rounded-full border border-border ps-3 text-sm">
+          <li key={`${i}-${s.name}`} className={`${surfaceLook("line", "round")} inline-flex items-center gap-1 ps-3 text-sm`}>
             <span>{s.name}{s.price != null && <span className="text-fg-muted"> · {formatPrice(s.price)}</span>}</span>
             <RowAction action="delete" onClick={() => onRemove(i)} label={t("remove", { name: s.name })} />
           </li>

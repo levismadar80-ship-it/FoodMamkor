@@ -35,6 +35,7 @@ import { takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-3961
 import { useNow } from "@/lib/use-israel-today";
 import SERVER from "@/lib/server-constants.json";
 import FactLine from "@/components/ui/FactLine";
+import { surfaceLook } from "@/components/ui/surface-look";
 import PageTitle from "@/components/ui/PageTitle";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
@@ -52,7 +53,7 @@ const GOOGLE_MIN_REVIEWS = SERVER.google_min_reviews;
 // it reads as a fact tag next to the tinted status tag, never as a second
 // status (no tint, no dot, no colour of its own).
 const KOSHER_CHIP =
-  "inline-flex min-h-[24px] items-center rounded-full border border-border bg-surface-card px-2.5 py-0.5 text-compact text-text";
+  `${surfaceLook("white", "round")} inline-flex min-h-[24px] items-center px-2.5 py-0.5 text-compact text-text`;
 
 // The category's own glyph + colour from lib/category-registry (the same pair
 // as its map pin), 16px, before the category name. An unknown or renamed

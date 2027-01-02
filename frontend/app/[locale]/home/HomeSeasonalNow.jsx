@@ -26,6 +26,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import ProducerCard from "@/components/ProducerCard";
 import CardRail from "@/components/ui/CardRail";
+import { surfaceLook } from "@/components/ui/surface-look";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SEASON_BADGES } from "@/lib/badges";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-4088
@@ -98,7 +99,7 @@ export default function HomeSeasonalNow({ producers, shownIds = [] }) {
         </SectionHeading>
         {/* No pointer events: in English the arrow is rotated, a rotated box
             sits above the link's area, and a tap on it went nowhere. */}
-        <span aria-hidden="true" className="pointer-events-none flex size-9 shrink-0 items-center justify-center rounded-full bg-background-alt text-text transition-colors group-hover:bg-border">
+        <span aria-hidden="true" className={`${surfaceLook("sand", "round", "none")} pointer-events-none flex size-9 shrink-0 items-center justify-center text-text transition-colors group-hover:bg-border`}>
           <ArrowLeft size={18} weight="bold" className="ltr:rotate-180" />
         </span>
       </div>

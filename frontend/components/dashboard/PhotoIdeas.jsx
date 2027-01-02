@@ -13,6 +13,7 @@
 import { useTranslations } from "next-intl";
 import { PHOTO_IDEAS_UNTIL, photoIdeasGroup } from "@/lib/photo-ideas";
 import Heading from "@/components/ui/Heading";
+import { surfaceLook } from "@/components/ui/surface-look";
 
 const IDEAS = ["first", "second", "third"];
 // MEH-1099: photography tips — wording from Brand Hub 05-photography-style
@@ -42,7 +43,7 @@ export default function PhotoIdeas({ profile, count }) {
       <ul aria-labelledby={thin ? "photo-ideas-title" : undefined} className="space-y-1 text-xs text-fg-muted">
         {lines.map((line) => (
           <li key={line} className="flex items-start gap-1.5">
-            <span aria-hidden="true" className="mt-[5px] w-1 h-1 rounded-full bg-primary shrink-0" />
+            <span aria-hidden="true" className={`${surfaceLook("solid", "round")} mt-[5px] w-1 h-1 shrink-0`} />
             {line}
           </li>
         ))}

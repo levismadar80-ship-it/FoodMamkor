@@ -41,6 +41,7 @@ import ChangesRequestedBanner from "./ChangesRequestedBanner";
 import RejectedBanner from "./RejectedBanner";
 import OwnerStatusCard from "@/components/producer/OwnerStatusCard";
 import Button from "@/components/ui/Button";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Box from "@/components/ui/Box";
 import Card from "@/components/ui/Card";
 import EmailBouncedBanner from "@/components/producer/EmailBouncedBanner"; // Refs MEH-4259
@@ -647,7 +648,7 @@ export default function ProducerDashboardPage() {
             testid="dashboard-analytics-error"
           />
         ) : (
-          <SkeletonRows count={1} lines={3} rowClassName="p-3" className="bg-surface border border-border rounded-lg" label={t("loading_analytics")} />
+          <SkeletonRows count={1} lines={3} rowClassName="p-3" className={surfaceLook("white", "card")} label={t("loading_analytics")} />
         )
       ) : hasActivity ? (
         <OverviewStatsHero analytics={analytics} isOrganizer={isOrganizer} />
@@ -927,7 +928,7 @@ export default function ProducerDashboardPage() {
         if (!h) return null;
         return (
           <div
-            className="rounded-lg p-4 text-sm flex items-start gap-3 bg-gold-on-dark/20 border border-gold-on-dark"
+            className={`${surfaceLook("gold", "card")} p-4 text-sm flex items-start gap-3`}
           >
             {/* MEH-1687 D: Phosphor icon, not a colour emoji. */}
             <span className="text-xl shrink-0 flex" aria-hidden="true"><HolidayIcon name={h.icon} /></span>

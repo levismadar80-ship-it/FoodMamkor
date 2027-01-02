@@ -83,3 +83,18 @@ export const OVERLAY_CONTROL_CLS =
   "rounded-full bg-white/40 hover:bg-white/60 ring-1 ring-white/70 " +
   "flex items-center justify-center text-white transition " +
   "focus-visible:ring-2 focus-visible:ring-white/70";
+
+/** The X that takes a small picture out of a form: a 24px face on the corner
+ * (ui/IconButton gives it 44px to tap). Four forms drew it in three colours. */
+export const PHOTO_REMOVE =
+  "absolute top-1 start-1 grid h-6 w-6 place-items-center rounded-full bg-background text-text shadow-sm ring-1 ring-border hover:text-danger-600 disabled:opacity-50";
+/** The same on a wide picture, where there is room for the whole 44px. */
+export const PHOTO_REMOVE_WIDE =
+  "absolute top-3 end-3 grid size-touch place-items-center rounded-full bg-background text-text shadow-sm ring-1 ring-border hover:text-danger-600 disabled:opacity-50";
+/** «This picture can be changed»: the camera on its corner. */
+export const PHOTO_BADGE =
+  "absolute -bottom-0.5 -end-0.5 grid place-items-center rounded-full bg-primary text-white ring-2 ring-background group-hover:bg-primary-dark";
+/** Words on a photo, over a dark see-through ground: a video, a count, the dots. */
+export const PHOTO_TAG = "rounded-full bg-black/60 text-white";
+/** A picture as a small frame in a form, a list or a table. */
+export const PHOTO_FRAME = "rounded-sm border border-border bg-background object-cover";

@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import Dialog from "@/components/ui/Dialog";
+import { LABEL, surfaceLook } from "@/components/ui/surface-look";
 import StatePill from "@/components/ui/StatePill";
 import DotFacts from "@/components/ui/DotFacts";
 import { useTranslations, useFormatter } from "next-intl";
@@ -239,7 +240,7 @@ export default function KashrutBadgeStrip({
         const tooltipBase = t(`badges.${key}.tooltip`);
         const tooltip = [tooltipBase, expiryText].filter(Boolean).join(" · ");
         const pill =
-          "inline-flex items-center rounded-full border border-primary/30 bg-primary/5 text-primary px-2 py-0.5 text-xs font-medium";
+          `${surfaceLook("tint", "round")} ${LABEL.sm} text-primary`;
 
         if (certCodes.has(code)) {
           return (

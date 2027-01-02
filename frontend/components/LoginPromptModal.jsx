@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { buttonLook } from "@/components/ui/button-look";
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { trackEvent } from "@/lib/analytics";
@@ -104,7 +105,7 @@ export default function LoginPromptModal({
           data-autofocus
           href={loginHref}
           onClick={() => trackEvent("login_prompt_action", { reason, action: "login" })}
-          className="block w-full bg-primary text-white py-3 rounded-full hover:bg-primary-dark transition font-medium focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          className={`w-full ${buttonLook("primary", "lg")}`}
         >
           {t("login_cta")}
         </a>

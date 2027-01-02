@@ -1,6 +1,8 @@
 // @ts-check
 "use client";
 
+import Box from "@/components/ui/Box";
+import { PILL, PILL_OFF, PILL_ON } from "@/components/ui/PillChoice";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
@@ -703,10 +705,10 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                       const lowReviews = c.user_rating_count < GOOGLE_MIN_REVIEWS;
                       return (
                         <li key={c.place_id}>
-                          <Pressable
+                          <Box as={Pressable} press tone="white"
                             type="button"
                             onClick={() => pickPlaceCandidate(c.place_id)}
-                            className="w-full rounded-lg border border-border p-2.5 text-start text-sm hover:bg-background-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            className="w-full p-2.5 text-sm"
                           >
                             <span className="block font-medium text-text">
                               {c.display_name}
@@ -726,7 +728,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                                 {t("producers.form.fields.google_place_low_reviews")}
                               </span>
                             )}
-                          </Pressable>
+                          </Box>
                         </li>
                       );
                     })}
@@ -1247,11 +1249,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               key={value}
               type="button"
               onClick={() => update("availability_state", value)}
-              className={`min-h-touch md:min-h-0 px-4 py-1.5 rounded-full text-sm border transition ${
-                form.availability_state === value
-                  ? "bg-primary text-white border-primary"
-                  : "border-border text-text hover:border-primary"
-              }`}
+              className={`${PILL} ${form.availability_state === value ? PILL_ON : PILL_OFF}`}
             >
               {t(labelKey)}
             </Pressable>

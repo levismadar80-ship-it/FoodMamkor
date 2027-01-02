@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import LoginPromptModal from "@/components/LoginPromptModal";
 import { showToast } from "@/lib/toast";
 import Pressable from "@/components/ui/Pressable";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { scrollBehavior } from "@/lib/reduced-motion";
 
 /**
@@ -185,7 +186,7 @@ export default function ReviewInviteCard(p) {
     >
       <div className="flex flex-wrap items-center gap-3.5">
         <span
-          className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-background-alt text-fg-muted"
+          className={`${surfaceLook("sand", "round", "none")} flex h-12 w-12 flex-none items-center justify-center text-fg-muted`}
           aria-hidden="true"
         >
           <User size={24} />

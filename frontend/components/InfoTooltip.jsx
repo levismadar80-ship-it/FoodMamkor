@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { HELP_MARK } from "@/components/ui/help-mark";
 import { useId, useRef } from "react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
@@ -40,7 +41,7 @@ export default function InfoTooltip({
         aria-expanded={open}
         aria-describedby={open ? tooltipId : undefined}
         {...triggerProps}
-        className="tap-area inline-flex items-center justify-center w-4 h-4 mx-1 rounded-full border border-fg-muted/40 text-fg-muted text-2xs leading-none hover:bg-fg-muted/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition"
+        className={`tap-area mx-1 focus-ring ${HELP_MARK}`}
       >
         <span aria-hidden="true">i</span>
       </Pressable>

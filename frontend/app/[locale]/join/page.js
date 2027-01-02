@@ -14,6 +14,7 @@ import JoinCompare, { SHORT_ROWS } from "@/components/join/JoinCompare";
 import MoreDetails from "@/components/join/MoreDetails";
 import RecentBusinesses from "@/components/join/RecentBusinesses";
 import SectionHeading from "@/components/ui/SectionHeading";
+import { surfaceLook } from "@/components/ui/surface-look";
 import IconCircle from "@/components/ui/IconCircle";
 import Heading from "@/components/ui/Heading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
@@ -101,7 +102,7 @@ function JoinVideo({ ariaLabel, sampleLabel, testId }) {
       <figcaption data-testid="join-sample-label" className="mb-2 text-sm text-fg-muted">
         {sampleLabel}
       </figcaption>
-      <div className="aspect-[4/5] overflow-hidden rounded-md border border-border bg-border">
+      <div className={`${surfaceLook("sand", "row")} aspect-[4/5] overflow-hidden`}>
         <ClickToPlayVideo
           src={PRODUCT_SHOTS["clip-video-shop"].src}
           poster={PRODUCT_SHOTS["clip-video-shop"].poster}

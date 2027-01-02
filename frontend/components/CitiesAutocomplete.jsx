@@ -1,6 +1,9 @@
 // @ts-check
 "use client";
 
+import { fieldFrame } from "@/components/ui/field";
+import { surfaceLook } from "@/components/ui/surface-look";
+import { PILL, PILL_OFF, PILL_ON } from "@/components/ui/PillChoice";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
@@ -329,11 +332,7 @@ export default function CitiesAutocomplete({
                 onClick={() => (done ? removeRegion(region) : addRegion(region))}
                 // MEH-4778: 44px on a phone, 32px from md (was 22px; DESIGN.md
                 // «Interactive sizing minimums», which also sets the 14px text).
-                className={`inline-flex items-center whitespace-pre min-h-touch md:min-h-8 rounded-full border text-sm px-3 transition ${
-                  done
-                    ? "bg-green-50 border-primary/40 text-text hover:bg-danger-50 hover:border-danger-300"
-                    : "bg-surface border-border text-text hover:bg-background"
-                }`}
+                className={`whitespace-pre ${PILL} ${done ? PILL_ON : PILL_OFF}`}
               >
                 {cityLabel(region.name)}
                 {done && <>{" · "}<MarkedText mark="done">{t("region_added")}</MarkedText></>}
@@ -346,13 +345,13 @@ export default function CitiesAutocomplete({
       {/* Selected chips + input */}
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- mouse convenience: a click on the box focuses the input, which is itself in the tab order */}
       <div
-        className="min-h-[42px] flex flex-wrap gap-1.5 items-center border border-control rounded-sm px-3 py-1 bg-surface focus-within:border-primary focus-within:ring-2 focus-within:ring-primary cursor-text"
+        className={`flex-wrap py-1 cursor-text ${fieldFrame()}`}
         onClick={() => inputRef.current?.focus()}
       >
         {value.map((city) => (
           <span
             key={city}
-            className="inline-flex items-center bg-green-50 text-text border border-border rounded-full text-sm ps-3"
+            className={`${surfaceLook("green", "round")} inline-flex items-center text-text text-sm ps-3`}
           >
             {cityLabel(city)}
             <Pressable

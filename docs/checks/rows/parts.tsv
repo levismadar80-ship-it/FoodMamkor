@@ -108,3 +108,7 @@ part	ui/UiNames	look	2	unchecked
 part	ui/MenuRow	look	2	unchecked					
 part	ui/phone-sheet	look	2	unchecked					
 part	ui/Box	look	2	unchecked					
+part	ui/AppleButton	look	2	unchecked					
+part	ui/CountBadge	look	2	unchecked					
+part	ui/Dot	look	2	unchecked					
+part	ui/IconCircle	look	2	unchecked					

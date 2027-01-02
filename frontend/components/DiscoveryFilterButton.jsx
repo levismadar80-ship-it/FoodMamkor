@@ -6,6 +6,7 @@
  */
 import { Faders } from "@phosphor-icons/react";
 import { FLOATING_ICON } from "@/components/ui/FloatingShadow";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Pressable from "@/components/ui/Pressable";
 
 const LABELLED = "flex min-w-touch items-center justify-center gap-1.5 lg:px-4";
@@ -32,7 +33,7 @@ export default function DiscoveryFilterButton({ toolbar, testId = "header-discov
       <Faders size={20} aria-hidden="true" className={`max-md:size-[24px] ${FLOATING_ICON}`} />
       {label && <span className="hidden text-sm font-medium lg:inline">{label}</span>}
       {Boolean(toolbar.count) && (
-        <span aria-hidden="true" className="absolute -end-0.5 -top-0.5 max-md:end-0.5 max-md:top-0.5 rounded-full bg-action-primary px-1 text-compact text-white numeric">
+        <span aria-hidden="true" className={`${surfaceLook("solid", "round")} absolute -end-0.5 -top-0.5 max-md:end-0.5 max-md:top-0.5 px-1 text-compact numeric`}>
           {toolbar.count}
         </span>
       )}

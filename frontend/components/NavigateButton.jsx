@@ -13,6 +13,7 @@
  * History:  MEH-1233 / MEH-2588 / MEH-4452 (two buttons, in five looks) ·
  *           MEH-4821 (Sapir 1/1/2027: one button, one component).
  */
+import { buttonLook } from "@/components/ui/button-look";
 import { NavigationArrow } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { TicketAction } from "@/components/business/EntityTicket";
@@ -23,8 +24,7 @@ import { ACTION_TILE, ACTION_TILE_FACE, ACTION_TILE_LABEL } from "@/components/u
 import Pressable from "@/components/ui/Pressable";
 import WindowButton from "@/components/WindowButton";
 
-const APP =
-  "flex-1 inline-flex items-center justify-center gap-2 min-h-touch rounded-full bg-green-50 text-sm font-semibold text-primary-dark hover:bg-green-100 transition focus-ring";
+const APP = `flex-1 ${buttonLook("outlined", "sm")}`;
 
 /** How the button is drawn: a button, a small action of the ticket card, or a round tile on the map's card. */
 const LOOKS = {

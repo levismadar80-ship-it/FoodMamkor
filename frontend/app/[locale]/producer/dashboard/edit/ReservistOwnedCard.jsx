@@ -9,6 +9,7 @@ import { BADGE_CONFIG } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { badgeIcon } from "@/lib/chip-icons";
 import InstantSaveStatus from "@/components/ui/InstantSaveStatus";
+import { LABEL, surfaceLook } from "@/components/ui/surface-look";
 import Switch from "@/components/ui/Switch";
 
 /**
@@ -79,7 +80,7 @@ export default function ReservistOwnedCard({ profile, onSave }) {
       {checked && (
         <span
           data-testid="reservist-owned-preview"
-          className="inline-flex items-center gap-1 px-2.5 text-xs py-0.5 rounded-full font-medium bg-surface-card text-green-700 border border-border"
+          className={`${surfaceLook("white", "round")} ${LABEL.sm} gap-1 text-green-700`}
         >
           {icon && <span aria-hidden="true" className="inline-flex">{icon}</span>}
           {badge.label}

@@ -49,6 +49,7 @@ import { useOrdersTab } from "@/lib/use-orders-tab";
 import { useAuth } from "@/lib/auth-context";
 import { loginLinkFor } from "@/lib/safe-redirect";
 import EmptyState from "@/components/ui/EmptyState";
+import { surfaceLook } from "@/components/ui/surface-look";
 import CountBadge from "@/components/ui/CountBadge";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { SkeletonBlock, SkeletonDashboardShape } from "@/components/Skeleton";
@@ -331,7 +332,7 @@ export default function ProducerDashboardLayout({ children }) {
       <span className="inline-flex items-center gap-1">
         {t(tab.key)}
         {newToolTabs.has(tab.key) && (
-          <span data-testid="new-tool-dot" className="w-2 h-2 rounded-full bg-primary inline-block shrink-0">
+          <span data-testid="new-tool-dot" className={`${surfaceLook("solid", "round")} w-2 h-2 inline-block shrink-0`}>
             <span className="sr-only">{" "}{tNewTool("dot")}</span>
           </span>
         )}

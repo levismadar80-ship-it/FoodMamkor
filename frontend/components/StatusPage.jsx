@@ -35,12 +35,10 @@ import { uiNames } from "@/components/ui/UiNames";
  *           `danger` on primary: it cancels or stops something, so it is red (button-row rule).
  *           `children` renders between the body and the actions.
  */
-const PRIMARY =
-  "min-h-touch w-full inline-flex items-center justify-center border border-transparent bg-primary text-white px-6 py-3 rounded-full hover:bg-primary-dark transition font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-50";
+const PRIMARY = `w-full disabled:opacity-50 ${buttonLook("primary", "lg")}`;
 /** Same box as PRIMARY, in the red of ui/Button «danger». */
 const DANGER = `${buttonLook("danger", "lg")} w-full`;
-const SECONDARY =
-  "min-h-touch w-full inline-flex items-center justify-center border border-transparent quiet-fill text-text px-6 py-3 rounded-full transition font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-50";
+const SECONDARY = `w-full disabled:opacity-50 ${buttonLook("outlined", "lg")}`;
 
 /** A way out, not a second choice: quiet, so one button leads the page. */
 const LINK = "min-h-touch inline-flex items-center justify-center px-4 text-primary font-medium text-link rounded-sm";

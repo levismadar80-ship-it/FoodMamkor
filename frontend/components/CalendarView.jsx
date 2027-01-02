@@ -11,6 +11,7 @@ import { formatEventDate } from "@/lib/format-date";
 import { itemsByDay } from "@/lib/items-by-day";
 import { useNow } from "@/lib/use-israel-today";
 import Pressable from "@/components/ui/Pressable";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Heading from "@/components/ui/Heading";
 import { DAY_KEYS } from "@/lib/weekday-keys";
 
@@ -150,7 +151,7 @@ export default function CalendarView({ items, renderItem, kind = "events" }) {
 
   return (
     <div className="md:grid md:grid-cols-[18.75rem_minmax(0,1fr)] md:gap-6 md:items-start">
-      <div className="bg-background rounded-lg border border-border p-3 md:sticky md:top-24">
+      <div className={`${surfaceLook("cream", "card")} p-3 md:sticky md:top-24`}>
         <div className="flex items-center justify-between mb-2">
           <Pressable
             type="button"
@@ -235,7 +236,7 @@ export default function CalendarView({ items, renderItem, kind = "events" }) {
                 {active && (
                   <span className="flex gap-0.5 mt-1" aria-hidden="true" data-testid="calendar-day-dots">
                     {Array.from({ length: Math.min(count, MAX_DOTS) }, (_, i) => (
-                      <span key={i} className="w-1 h-1 rounded-full bg-primary" />
+                      <span key={i} className={`${surfaceLook("solid", "round")} w-1 h-1`} />
                     ))}
                   </span>
                 )}

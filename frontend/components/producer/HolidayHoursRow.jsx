@@ -24,6 +24,7 @@ import { warnClosedDayOrders } from "@/lib/closed-day-orders"; // MEH-4467
 import { HolidayHoursQuestion } from "@/lib/schemas";
 import { showToast } from "@/lib/toast";
 import Button from "@/components/ui/Button";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Link from "@/components/ui/Link";
 
 const ICON_PX = 20;
@@ -100,7 +101,7 @@ export default function HolidayHoursRow() {
   return (
     <div
       data-testid="holiday-hours-row"
-      className="rounded-lg p-4 mb-6 text-sm flex items-start gap-3 bg-gold-on-dark/20 border border-gold-on-dark"
+      className={`${surfaceLook("gold", "card")} p-4 mb-6 text-sm flex items-start gap-3`}
     >
       <CalendarCheck size={ICON_PX} className="shrink-0 mt-0.5 text-gold-deep" aria-hidden="true" />
       <div className="min-w-0 flex-1">

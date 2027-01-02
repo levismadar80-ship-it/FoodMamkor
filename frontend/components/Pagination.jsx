@@ -1,6 +1,8 @@
 // @ts-check
 "use client";
 
+import { buttonLook } from "@/components/ui/button-look";
+import { PILL, PILL_OFF, PILL_ON } from "@/components/ui/PillChoice";
 import { useTranslations } from "next-intl";
 import { buildPageRange, clampPage } from "@/lib/pagination";
 import { useMediaQuery } from "@/lib/use-client-store";
@@ -82,7 +84,7 @@ export default function Pagination({
           type="button"
           onClick={() => go(safePage - 1)}
           disabled={safePage <= 1}
-          className="min-h-touch md:min-h-8 px-1.5 md:px-3 py-1.5 rounded-sm text-sm border border-border bg-surface hover:bg-green-50 disabled:opacity-50 disabled:cursor-not-allowed"
+          className={`!px-2 md:!px-3 ${buttonLook("outlined", "sm")}`}
         >
           <MarkedText mark="back">{t("prev")}</MarkedText>
         </Pressable>
@@ -107,11 +109,7 @@ export default function Pagination({
               onClick={() => go(entry)}
               aria-current={active ? "page" : undefined}
               aria-label={t("page_aria", { page: entry })}
-              className={`min-h-touch md:min-h-8 min-w-touch md:min-w-[36px] px-2 py-1.5 rounded-sm text-sm tabular-nums border transition-colors ${
-                active
-                  ? "bg-primary text-white border-primary"
-                  : "bg-surface text-text border-border hover:bg-green-50"
-              }`}
+              className={`min-w-touch !px-2 tabular-nums ${PILL} ${active ? PILL_ON : PILL_OFF}`}
             >
               {entry}
             </Pressable>
@@ -122,7 +120,7 @@ export default function Pagination({
           type="button"
           onClick={() => go(safePage + 1)}
           disabled={safePage >= totalPages}
-          className="min-h-touch md:min-h-8 px-1.5 md:px-3 py-1.5 rounded-sm text-sm border border-border bg-surface hover:bg-green-50 disabled:opacity-50 disabled:cursor-not-allowed"
+          className={`!px-2 md:!px-3 ${buttonLook("outlined", "sm")}`}
         >
           <MarkedText mark="next">{t("next")}</MarkedText>
         </Pressable>

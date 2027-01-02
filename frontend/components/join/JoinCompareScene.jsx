@@ -15,11 +15,12 @@
 import Image from "next/image";
 import { ArrowLeft, LockSimple, MagnifyingGlass, MapPin, ShoppingCartSimple, Truck } from "@phosphor-icons/react/ssr";
 import Box from "@/components/ui/Box";
+import { LABEL, surfaceLook } from "@/components/ui/surface-look";
 
 const SHOP_PHOTO = "/images/join/shop-cover.webp";
 const CHALLAH = "/images/join/sample-challah.webp";
 const BREAD = "/images/join/sample-bread.webp";
-const BOX = "flex flex-col rounded-lg border border-border bg-surface-card p-4 sm:p-5";
+const BOX = `${surfaceLook("white", "card")} flex flex-col p-4 sm:p-5`;
 const FAKE_BUTTON = "mt-auto rounded-full px-4 py-2 text-center text-sm font-semibold";
 const BUBBLE = "w-fit max-w-[85%] rounded-lg px-3 py-2 text-sm leading-relaxed text-text";
 
@@ -29,7 +30,7 @@ function Side({ title, tag, children }) {
     <div className="flex flex-col">
       <p className="mb-2 flex flex-wrap items-center justify-between gap-2 font-semibold text-text">
         {title}
-        {tag && <span data-testid="join-sample-label" className="shrink-0 rounded-full border border-border bg-surface-card px-2.5 py-0.5 text-compact font-medium">{tag}</span>}
+        {tag && <span data-testid="join-sample-label" className={`${surfaceLook("white", "round")} ${LABEL.sm} shrink-0`}>{tag}</span>}
       </p>
       <div className={`${BOX} grow`}>{children}</div>
     </div>
@@ -107,7 +108,7 @@ export function HandoffScene({ t, tag }) {
         </span>
       </Side>
       <Side title={t("scene_other")}>
-        <p className="mb-4 flex items-center gap-2 rounded-full bg-background-alt px-4 py-1.5 text-sm text-text">
+        <p className={`${surfaceLook("sand", "round", "none")} ${LABEL.md} mb-4 flex gap-2 text-text`}>
           <LockSimple size={16} aria-hidden="true" />{t("address")}
         </p>
         <p className="mb-4 flex items-center gap-2 text-text"><ShoppingCartSimple size={20} aria-hidden="true" />{t("cart")}</p>
@@ -125,13 +126,13 @@ export function SearchScene({ name, t, tag }) {
   return (
     <Box tone="sand" corner="card" bare className="mx-auto w-full max-w-md p-4 sm:p-6 lg:max-w-none" data-testid="join-compare-page-picture">
       <p className="mb-2 text-sm font-semibold text-text">{t("hero.search_label")}</p>
-      <p className="flex items-center gap-3 rounded-full border border-border bg-surface-card px-5 py-3 text-lg text-text">
+      <p className={`${surfaceLook("white", "round")} ${LABEL.sm} flex gap-3 text-text`}>
         <MagnifyingGlass size={20} className="shrink-0 text-primary" aria-hidden="true" />
         {t("hero.query")}
       </p>
       <p className="mb-2 mt-4 flex flex-wrap items-center justify-between gap-2 text-sm font-semibold text-text">
         {t("hero.result_label")}
-        <span data-testid="join-sample-label" className="rounded-full border border-border bg-surface-card px-2.5 py-0.5 text-compact font-medium">{tag}</span>
+        <span data-testid="join-sample-label" className={`${surfaceLook("white", "round")} ${LABEL.sm}`}>{tag}</span>
       </p>
       {/* A row on a phone, so the shop's name and price stand on the first screen. */}
       <Box tone="white" corner="card" className="flex flex-wrap overflow-hidden sm:block">

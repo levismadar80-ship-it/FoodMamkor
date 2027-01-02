@@ -23,6 +23,7 @@ import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
 import { detailToMessage } from "@/lib/errors";
 import { MyTestimonialSchema, MyTestimonialsSchema } from "@/lib/api-responses";
 import Button from "@/components/ui/Button";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -44,7 +45,7 @@ function PraiseShot({ item, onDelete, busy }) {
     <li className="w-28 shrink-0" data-testid="testimonial-item" data-status={item.status}>
       {/* raw img: an uploaded preview that may be the local placeholder fallback (as AdminLogoField). */}
       {/* eslint-disable-next-line @next/next/no-img-element -- an owner's screenshot preview Cloudinary already sized; next/image would resize it a second time */}
-      <img src={optimizeCloudinary(item.url, { width: 320 })} alt={t("image_alt")} className="w-28 h-40 object-cover rounded-md border border-border bg-surface" />
+      <img src={optimizeCloudinary(item.url, { width: 320 })} alt={t("image_alt")} className={`${surfaceLook("white", "row")} w-28 h-40 object-cover`} />
       <p className={`text-xs mt-1 leading-snug ${tone}`}>{t(item.status)}</p>
       <Button variant="text" size="sm" type="button" busy={busy} onClick={() => onDelete(item.id)} data-testid="testimonial-delete">
         {tProducer("manage_events.action_delete")}

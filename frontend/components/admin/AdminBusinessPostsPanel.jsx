@@ -27,6 +27,7 @@ import { formatDate } from "@/lib/format-date";
 import { parseNaiveUtc } from "@/lib/dates";
 import { showToast } from "@/lib/toast";
 import ListLoadError from "@/components/ui/ListLoadError";
+import { surfaceLook } from "@/components/ui/surface-look";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -84,7 +85,7 @@ export default function AdminBusinessPostsPanel({ producerId }) {
             <li key={p.id} className="py-3 flex flex-wrap items-start gap-3" data-testid="admin-business-post">
               {p.image_url && (
                 /* eslint-disable-next-line @next/next/no-img-element -- admin chrome, 48px */
-                <img src={optimizeCloudinary(p.image_url, { width: 320 })} alt="" className="w-12 h-12 rounded-md object-cover border border-border shrink-0" />
+                <img src={optimizeCloudinary(p.image_url, { width: 320 })} alt="" className={`${surfaceLook("line", "row")} w-12 h-12 object-cover shrink-0`} />
               )}
               <div className="min-w-0 flex-1 basis-60">
                 <p className="text-sm whitespace-pre-line break-words">{p.body}</p>

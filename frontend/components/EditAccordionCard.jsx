@@ -28,6 +28,7 @@ import { useTranslations } from "next-intl";
 import { createContext, useContext } from "react";
 import { chipKeyFor } from "@/lib/edit-accordion-chips";
 import Pressable from "@/components/ui/Pressable";
+import { LABEL, surfaceLook } from "@/components/ui/surface-look";
 import StatePill from "@/components/ui/StatePill";
 import Box from "@/components/ui/Box";
 import Heading from "@/components/ui/Heading";
@@ -81,7 +82,7 @@ export function PreviewThumbs({ urls = [], max = 3 }) {
           src={optimizeCloudinary(url, { aspectRatio: IMAGE_RATIOS.square, width: 80 })}
           alt=""
           aria-hidden="true"
-          className="w-10 h-10 object-cover rounded-sm border border-border shrink-0"
+          className={`${surfaceLook("line", "field")} w-10 h-10 object-cover shrink-0`}
         />
       ))}
       {extra > 0 && <PreviewOverflowChip count={extra} />}
@@ -99,7 +100,7 @@ export function PreviewChips({ items = [], max = 3 }) {
       {shown.map((label, i) => (
         <span
           key={`${label}-${i}`}
-          className="inline-block max-w-[7rem] truncate px-2 py-0.5 rounded-full border border-border text-compact font-normal text-fg-muted"
+          className={`${surfaceLook("line", "round")} ${LABEL.sm} max-w-[7rem] truncate text-fg-muted`}
         >
           {label}
         </span>

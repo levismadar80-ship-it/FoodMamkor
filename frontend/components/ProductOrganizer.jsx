@@ -22,6 +22,7 @@
  *           an icon per group (28/12, ProductGroupIconPicker.jsx)
  */
 import { RowAction } from "@/components/ui/ActionButton";
+import { surfaceLook } from "@/components/ui/surface-look";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useId, useRef, useState } from "react";
 import { Reorder, useDragControls } from "framer-motion";
@@ -56,7 +57,7 @@ import { GroupIconButton, GroupIconSet } from "@/components/ProductGroupIconPick
 /** @typedef {{ id: string, name: string, position?: number|null, group_id?: string|null, image_url?: string|null }} Product */
 /** @typedef {{ id: string, name: string, hours?: { start: string, end: string } | null, icon?: string | null }} Group */
 
-const PANEL = "mb-4 max-w-2xl border border-border rounded-md p-4 space-y-6 bg-surface-card";
+const PANEL = `${surfaceLook("white", "row")} mb-4 max-w-2xl p-4 space-y-6`;
 const ICON_BTN =
   "inline-flex items-center justify-center w-11 h-11 rounded-sm text-fg-muted hover:text-text hover:bg-black/5 disabled:opacity-50 disabled:pointer-events-none focus-visible:ring-2 focus-visible:ring-primary";
 
@@ -710,7 +711,7 @@ const THUMB_PX = 80; // delivered at 2× the 40px box
 /** @param {{ url?: string|null }} props */
 function Thumb({ url }) {
   if (!url) {
-    return <span data-testid="product-thumb-empty" aria-hidden="true" className="shrink-0 w-10 h-10 rounded-sm bg-border/60" />;
+    return <span data-testid="product-thumb-empty" aria-hidden="true" className={`${surfaceLook("sand", "field", "none")} shrink-0 w-10 h-10`} />;
   }
   return (
     // eslint-disable-next-line @next/next/no-img-element -- a 40px thumbnail; Cloudinary already sizes it
@@ -735,7 +736,7 @@ function SelectionBar({ count, groups, onMove, onEdge, onClear, t }) {
   return (
     <div
       data-testid="product-selection-bar"
-      className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-primary/30 bg-surface-card p-2"
+      className={`${surfaceLook("white", "row", "green")} mb-3 flex flex-wrap items-center gap-2 p-2`}
     >
       <span className="text-sm font-medium text-text">{t("selected_count", { count })}</span>
       {groups.length > 0 && (

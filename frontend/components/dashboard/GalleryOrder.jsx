@@ -19,6 +19,7 @@ import { Reorder, useDragControls } from "framer-motion";
 import { ArrowDown, ArrowUp, DotsSixVertical } from "@phosphor-icons/react";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import ActionRow from "@/components/ui/ActionRow";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 
@@ -138,7 +139,7 @@ function GalleryOrderRow({ id, index, last, onMove, busy }) {
         src={optimizeCloudinary(urlOf(id), { aspectRatio: IMAGE_RATIOS.card, width: 320 })}
         alt=""
         draggable={false}
-        className="h-16 w-[5.25rem] shrink-0 rounded-sm border border-border object-cover"
+        className={`${surfaceLook("line", "field")} h-16 w-[5.25rem] shrink-0 object-cover`}
       />
       <span className={`min-w-0 flex-1 text-sm ${index === 0 ? "font-semibold text-primary" : "text-fg"}`}>
         {index === 0 ? t("cover.main_label") : t("coach.photo_n", { number })}

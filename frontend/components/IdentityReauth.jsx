@@ -13,6 +13,7 @@
  * History:  MEH-3248 (inside AccountDeleteCard); MEH-4467 (moved here).
  */
 
+import AppleButton from "@/components/ui/AppleButton";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { leftAppleWindow } from "@/lib/apple-sign-in-error";
@@ -103,14 +104,7 @@ export function AppleReauth({ onToken, onError, testId }) {
     return token ? whileOpen(onToken)(token) : failed();
   };
   return (
-    <Pressable
-      type="button"
-      onClick={signIn}
-      data-testid={testId}
-      className="w-full bg-black text-white py-3 rounded-sm font-medium"
-    >
-      {t("apple_continue")}
-    </Pressable>
+    <AppleButton label={t("apple_continue")} onClick={signIn} data-testid={testId} />
   );
 }
 

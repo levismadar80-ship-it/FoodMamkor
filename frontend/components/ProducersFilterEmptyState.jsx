@@ -4,6 +4,7 @@
  * Purpose: Render the escape paths for a search or filter with no producers.
  * Related: ProducersClient owns filter selection and result fetching.
  */
+import { chipLook } from "@/components/ui/discovery-chip";
 import { ArrowLeft, MagnifyingGlass, Plant, Sparkle } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -80,7 +81,7 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
               type="button"
               onClick={() => onPickCategory(c.id)}
               data-testid="producers-empty-category"
-              className="bg-surface border border-border text-text rounded-full inline-flex items-center min-h-11 px-4 py-1.5 text-sm hover:border-primary hover:text-primary transition"
+              className={chipLook()}
             >
               {categoryLabel(tRoot, c)}
             </Pressable>

@@ -4,6 +4,8 @@
 /**
  * Purpose: Search inside one business page: finds its products and sections, and offers the business chat or a site-wide search.
  */
+import { FLOATING_PANEL } from "@/components/ui/floating-panel";
+import { fieldFrame } from "@/components/ui/field";
 import { useState } from "react";
 import { MagnifyingGlass, Sparkle, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
@@ -65,7 +67,7 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
           {scopedLabel}
         </p>
       )}
-      <div className="flex min-h-touch items-center gap-2 rounded-sm border border-control bg-surface-card px-3 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
+      <div className={fieldFrame()}>
         <MagnifyingGlass size={18} className="shrink-0 text-primary" aria-hidden="true" />
         <input type="search" aria-label={searchSite ? scopedLabel : label} placeholder={searchSite ? tRoot("nav.search_label") : label} data-autofocus={searchSite ? "" : undefined}
           data-testid="business-find-input" value={query} maxLength={500} autoComplete="off" enterKeyHint="search"
@@ -77,7 +79,7 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
         </IconButton>}
       </div>
       {engaged && (
-        <div data-testid="business-find-results" className="mt-1 rounded-lg border border-border bg-surface-card px-3 shadow-sm">
+        <div data-testid="business-find-results" className={`mt-1 px-3 ${FLOATING_PANEL}`}>
           {typed && multiple === 0 && (
             <p role="status" className="py-2 text-sm text-fg-muted">{t("find_no_results")}</p>
           )}

@@ -18,6 +18,7 @@ import { useEffect, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import { surfaceLook } from "@/components/ui/surface-look";
 import ShareMessageActions from "@/components/ShareMessageActions";
 import { replyName } from "@/lib/order-reminder";
 import { dayLabel, shekelsText, toPayAgorot } from "@/lib/product-orders";
@@ -33,7 +34,7 @@ export function OrderResultBox({ testId, onClose, className = "", closeClassName
   const box = useRef(/** @type {HTMLDivElement | null} */ (null));
   useEffect(() => box.current?.focus(), []);
   return (
-    <div ref={box} tabIndex={-1} className={`space-y-2 rounded-md border border-border p-3 text-sm focus-ring ${className}`} data-testid={testId}>
+    <div ref={box} tabIndex={-1} className={`${surfaceLook("line", "row")} space-y-2 p-3 text-sm focus-ring ${className}`} data-testid={testId}>
       {children}
       <Button type="button" variant="text" size="sm" className={closeClassName} onClick={onClose} data-testid={`${testId}-close`}>{tDash("whats_new.card_close")}</Button>
     </div>

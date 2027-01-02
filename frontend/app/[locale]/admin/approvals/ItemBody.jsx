@@ -16,6 +16,7 @@ import { useLocale, useTranslations } from "next-intl";
 import KashrutCertReading from "@/components/admin/KashrutCertReading";
 import NameTakenBy from "@/components/admin/NameTakenBy";
 import Card from "@/components/ui/Card";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Box from "@/components/ui/Box";
 import Checkbox from "@/components/ui/Checkbox";
 import DateField from "@/components/ui/DateField";
@@ -66,7 +67,7 @@ function Pictures({ images }) {
   const picture = (url, width, look, n) => (
     <ExternalLink key={url} href={url} newTab className="block rounded-md focus-ring" aria-label={t("open_picture", { n })}>
       {/* eslint-disable-next-line @next/next/no-img-element -- shown whole, at whatever shape it was sent */}
-      <img src={optimizeCloudinary(url, { width })} alt="" className={`rounded-md bg-background-alt object-contain ${look}`} />
+      <img src={optimizeCloudinary(url, { width })} alt="" className={`${surfaceLook("sand", "row", "none")} object-contain ${look}`} />
     </ExternalLink>
   );
   return (

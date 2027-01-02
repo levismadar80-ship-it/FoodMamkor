@@ -33,6 +33,7 @@ import { Link } from "@/i18n/navigation";
 import DismissHintMenu from "@/components/DismissHintMenu";
 import DismissHintNotice from "@/components/DismissHintNotice";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Heading from "@/components/ui/Heading";
 import ShowMore from "@/components/ui/ShowMore";
 import useDismissedHints from "@/hooks/useDismissedHints";
@@ -295,7 +296,7 @@ export default function OwnerAttentionCard({ attention, producer = null, isOrgan
     <section
       data-testid="owner-attention"
       aria-labelledby="owner-attention-heading"
-      className="bg-surface border border-primary rounded-lg px-4 pt-4 pb-2 mb-6"
+      className={`${surfaceLook("white", "card", "strong")} px-4 pt-4 pb-2 mb-6`}
     >
       <Heading level={2} size={4} id="owner-attention-heading" className="mb-2">
         {t("title")}

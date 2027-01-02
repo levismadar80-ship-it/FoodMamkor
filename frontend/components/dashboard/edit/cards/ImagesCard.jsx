@@ -16,6 +16,7 @@
  *           MEH-4826 — what to photograph, by business type (PhotoIdeas.jsx).
  */
 
+import { PHOTO_FRAME, PHOTO_REMOVE } from "@/components/ui/overlay-icon-button";
 import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Warning, X } from "@phosphor-icons/react";
@@ -524,12 +525,12 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
               <img
                 src={optimizeCloudinary(url, { aspectRatio: IMAGE_RATIOS.card, width: 320 })}
                 alt={`${t("heading")} ${i + 1}`}
-                className="w-full h-24 object-cover rounded-sm border border-border"
+                className={`w-full h-24 ${PHOTO_FRAME}`}
               />
               <IconButton
                 onClick={() => removeImage(i)}
                 busy={uploading}
-                className="absolute top-1 start-1 bg-error text-white rounded-full w-6 h-6 inline-flex items-center justify-center opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition"
+                className={`[@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 ${PHOTO_REMOVE}`}
                 label={`${t("remove_aria")} ${i + 1}`}
               >
                 <X size={14} weight="bold" aria-hidden="true" />

@@ -27,6 +27,7 @@ import { watchInReach } from "@/lib/watch-in-reach";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import WindowHead from "@/components/ui/WindowHead";
+import { surfaceLook } from "@/components/ui/surface-look";
 import useBackCloses from "@/lib/use-back-closes";
 import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
 
@@ -126,7 +127,7 @@ export function StickyRegistrationBar({ note, children }) {
       data-chat-hide=""
     >
       <div
-        className="pointer-events-auto w-full flex items-center gap-3 rounded-full bg-surface border border-border shadow-lg p-1.5"
+        className={`${surfaceLook("white", "round")} pointer-events-auto w-full flex items-center gap-3 shadow-lg p-1.5`}
         data-testid="registration-bar-pill"
       >
         {note && <p className="flex-1 min-w-0 ps-3.5 text-sm font-semibold text-text truncate">{note}</p>}

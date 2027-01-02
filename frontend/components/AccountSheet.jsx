@@ -15,6 +15,7 @@ import ThemePicker, { ThemeIcon } from "@/components/ThemePicker";
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import { loginLinkBackHere } from "@/lib/safe-redirect";
 import Avatar from "@/components/ui/Avatar";
+import { surfaceLook } from "@/components/ui/surface-look";
 import Dialog from "@/components/ui/Dialog";
 import MenuRow, { MenuList, menuRowLook } from "@/components/ui/MenuRow";
 import { InstallMenuAction } from "@/components/InstallPrompt";
@@ -135,7 +136,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
         {/* Head: avatar, name, state, and the X of every window. The name alone is
             the title, so the X stands on its line and the state is not read as a heading. */}
         <div className="flex items-center gap-3 border-b border-border pb-4">
-          <span className="w-10 h-10 shrink-0 rounded-full overflow-hidden inline-flex items-center justify-center bg-green-50 border border-border text-primary">
+          <span className={`${surfaceLook("green", "round")} w-10 h-10 shrink-0 overflow-hidden inline-flex items-center justify-center text-primary`}>
             {isIn ? (
               // MEH-3069: the shared circle; the ring around it is this sheet's own
               // (40px box with a 1px border → a 38px circle inside).
