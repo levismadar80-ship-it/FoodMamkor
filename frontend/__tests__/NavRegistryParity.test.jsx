@@ -480,7 +480,7 @@ describe("MEH-1703 — Header avatar dropdown matches the registry", () => {
       openUserMenu();
 
       const expected = [
-        ...expectedLinks("header", state),
+        ...expectedLinks("header", state, { "staff-of": Boolean(state.staffOf) }),
         ...expectedLinks("headerMenu", state, {
           "producer-id-present": Boolean(state.producerId),
           "orders-on": ordersOn,

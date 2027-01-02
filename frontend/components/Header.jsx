@@ -135,7 +135,8 @@ function SideSwitch({ ownerBar, user }) {
   // Below xl the switch is not painted on the site, so nothing is asked for.
   const painted = useMediaQuery(ONE_BAR) === true;
   if (!ownerBar && user?.role !== "producer" && !user?.staff_of) return null;
-  const href = ownerBar ? "/" : "/producer/dashboard";
+  const side = user?.role === "producer" ? "/producer/dashboard" : "/producer/dashboard/orders"; // staff have one screen
+  const href = ownerBar ? "/" : side;
   return (
     <Link prefetch={false} href={href} {...intent(href)} data-testid="header-side-switch"
       className={buttonLook("outlined", "md").replace("inline-flex", `hidden shrink-0 whitespace-nowrap ${ownerBar ? "md:inline-flex" : "xl:inline-flex"}`)}>
@@ -621,7 +622,7 @@ export default function Header() {
               HeaderSearchSheet. */}
           {/* With enlarged text the box takes a row of its own under the logo and
               the account: squeezed between them its buttons lay over each other. */}
-          <div className={`relative hidden min-w-0 items-center gap-2 md:flex ${barInBox ? BAR_ROW_IF_BIG_TEXT : ""} ${ownerBar ? "xl:ms-auto xl:min-w-48 xl:max-w-64 xl:flex-1" : ""}`}>
+          <div className={`relative hidden min-w-0 items-center gap-2 md:flex ${barInBox ? BAR_ROW_IF_BIG_TEXT : ""} ${ownerBar ? "w-full max-w-[34rem] justify-self-center xl:ms-auto xl:min-w-48 xl:max-w-64 xl:flex-1" : ""}`}>
           {/* On a list page and the map it is home's own bar, city · search ·
               «סינון» in one box (Sapir 26/12: one component on every page), so
               the page under it keeps only its categories. */}
@@ -698,6 +699,7 @@ export default function Header() {
                 open={userMenuOpen}
                 setOpen={setUserMenuOpen}
                 menuRef={userMenuRef}
+                ownerBar={ownerBar}
               />
             ) : (
               // One guest entry, «כניסה», hidden on /login (MEH-732). /login
@@ -846,7 +848,14 @@ const MENU_ITEM_SELECTOR = '[role="menuitem"], [role="menuitemradio"]';
 const MENU_ROW =
   "flex items-center gap-3 w-full min-h-[40px] px-2 text-start text-sm font-medium rounded-md hover:bg-background transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring";
 
-function UserMenu({ user, logout, open, setOpen, menuRef }) {
+/** The menu's rows that lead to the owner's side: a button, as on the phone's sheet. */
+const TO_OWNER_SIDE = new Set(["producerDashboard", "staffOrders"]);
+
+function UserMenu({ user, logout, open, setOpen, menuRef, ownerBar }) {
+  // Between a phone and one bar the switch is in this menu, so the count is on
+  // the avatar; from xl the bar's own switch carries it.
+  const between = useMediaQuery("(min-width: 768px) and (max-width: 1279.98px)") === true;
+  const countHere = between && !ownerBar && answersOrders(user);
   const nameId = useId();
   const t = useTranslations();
   const ordersOn = useMyOrdersNavGate(user);
@@ -1026,6 +1035,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
         {/* MEH-3069: the shared circle (photo or one initial). */}
         <Avatar src={user.avatar_url} name={user.name} size={34} decorative />
       </Pressable>
+      {countHere && <span className="pointer-events-none absolute -top-2 -end-2"><WaitingOrdersCount staff={user.role !== "producer"} /></span>}
 
       {open && (
         // MEH-4315 (Sapir 04/12): the same look as the phone AccountSheet —
@@ -1063,10 +1073,11 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
                   tabIndex={i === activeItem ? 0 : -1}
                   href={item.href}
                   onClick={() => setOpen(false)}
-                  className={MENU_ROW + " text-text"}
+                  className={TO_OWNER_SIDE.has(item.id) && !ownerBar ? buttonLook("outlined", "md") + " mt-1 mb-2 w-full" : MENU_ROW + " text-text"}
                 >
                   <Icon size={20} weight="regular" className="text-primary shrink-0" aria-hidden="true" data-icon={item.id} />
                   {item.label}
+                  {TO_OWNER_SIDE.has(item.id) && countHere && <WaitingOrdersCount staff={user.role !== "producer"} />}
                 </Link>
               );
             })}

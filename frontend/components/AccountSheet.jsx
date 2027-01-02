@@ -252,10 +252,11 @@ export default function AccountSheet({ open, onClose, user, logout }) {
           {inDashboard && siteRow}
           {!pendingOwner && dashboardRow}
           {row("staffOrders") && !inDashboard && (
-            <li className={liCls}>
-              <Link href={row("staffOrders").item.href} onClick={onClose} className={rowCls}>
-                <Icon id="staffOrders" size={20} weight="regular" className={iconCls} aria-hidden="true" />
+            <li className="py-3">
+              <Link href={row("staffOrders").item.href} onClick={onClose} className={switchCls} data-testid="account-sheet-switch">
+                <Icon id="staffOrders" size={20} aria-hidden="true" />
                 {t(row("staffOrders").surface.labelKey)}
+                <WaitingOrdersCount staff />
               </Link>
             </li>
           )}

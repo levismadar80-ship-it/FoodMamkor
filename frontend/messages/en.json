@@ -528,7 +528,7 @@
     },
     "menu": {
       "settings": "Settings",
-      "dashboard": "My dashboard",
+      "dashboard": "Go to dashboard",
       "admin": "Admin panel",
       "aria": "Menu for {name}",
       "logout": "Sign out",

@@ -305,6 +305,7 @@ export const NAV_ITEMS = Object.freeze([
     kind: "link",
     href: "/producer/dashboard/orders",
     surfaces: {
+      header: { labelKey: "nav.to_dashboard", audience: "auth" },
       headerMenu: { labelKey: "account.menu.staff_orders", audience: "auth" },
       accountSheet: { labelKey: "account.menu.staff_orders", audience: "auth" },
     },

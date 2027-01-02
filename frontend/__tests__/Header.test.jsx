@@ -884,6 +884,19 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
     }
   });
 
+  it("between a phone and one bar the switch is the menu's first button; in the dashboard it is a plain row", () => {
+    userRef.current = { id: "u-1", name: "דנה כהן", role: "producer", producer_id: "p-1", producer_status: "approved" };
+    for (const [path, button] of [["/producers", true], ["/producer/dashboard", false]]) {
+      pathnameRef.current = path;
+      const view = render(<Header />);
+      fireEvent.click(screen.getAllByRole("button", { name: /דנה כהן/ }).find((el) => el.getAttribute("aria-haspopup") === "menu"));
+      const first = screen.getAllByRole("menuitem")[0];
+      expect(first, path).toHaveAttribute("href", "/producer/dashboard");
+      expect(first.className.includes("quiet-fill"), path).toBe(button);
+      view.unmount();
+    }
+  });
+
   it("the map and the favourites, with no corner button, keep the assistant's button on a computer", () => {
     for (const path of ["/map", "/favorites"]) {
       pathnameRef.current = path;
