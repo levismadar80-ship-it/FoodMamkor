@@ -400,7 +400,8 @@ function AdminShell({ children }) {
       {menuOpen && (
         <Dialog onClose={() => setMenuOpenOn(null)} mobileSheet label={t("layout.menu")} testId="admin-menu">
           <WindowHead title={t("layout.menu")} onClose={() => setMenuOpenOn(null)} closeLabel={t("common.close")} closeTestId="admin-menu-close" className="pb-2" />
-          <nav aria-label={t("layout.menu")}>
+          {/* The rows' own 12px inside is pulled out, so their words start under the title. */}
+          <nav aria-label={t("layout.menu")} className="-mx-3">
             {NAV_SECTIONS.map((section) => (
               <div key={section.key} className="space-y-1 pt-4 first:pt-0">
                 <p className="text-xs text-fg-muted px-3 pb-1">{t(`layout.nav_sections.${section.key}`)}</p>
