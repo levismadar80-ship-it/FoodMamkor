@@ -1213,6 +1213,11 @@ and `ui/Button.jsx` are the action-radius rule._
 Components are composed from the tokens above; see the `components` block in the
 front matter for the normative token bindings.
 
+To see the most used shared parts in every state (error, disabled, loading, dark,
+phone, English): `npm run storybook` in `frontend/`. The states are in
+`frontend/stories/`; a new state of a part gets a line there, and
+`StoriesRender.test.jsx` draws them all on every PR.
+
 A page builds from the shared owner in `frontend/components/ui/`, never from a
 raw basic element. ESLint marks a raw `<button>`, `<select>`, `<textarea>`,
 checkbox, radio, `<h1>`–`<h3>` or `<a>` outside `ui/`, a field whose only name
@@ -1595,6 +1600,7 @@ read by the contact card, the sticky bar and the product sheet, so they cannot
 drift: light green, dark green words, the icon in the colour of the words, for
 WhatsApp too. The full green is kept for one thing, «להזמנה» on the site. The
 fill is opaque, because on a phone the button floats over photos.
+At night the tint follows the dark surface and the text uses `.contact-look`.
 
 On the order page (`/order/[id]`) the business card's contact button is quiet
 (`<PrimaryContactButton quiet>`): white, neutral border, full width, only the

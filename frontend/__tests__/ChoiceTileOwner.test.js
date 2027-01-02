@@ -103,7 +103,6 @@ const WORDS_ONLY = {
 /** @type {Record<string, [number, string]>} */
 const DROPDOWNS = {
   "app/[locale]/contact/ContactClient.jsx": [1, "what the message is about, a long list"],
-  "app/[locale]/dev/components/page.jsx": [3, "the page that shows the parts themselves"],
   "components/dashboard/edit/ExtraHoursEditor.jsx": [1, "the kind of extra hours, repeated on each row"],
   "components/dashboard/edit/OrderCutoffPicker.jsx": [1, "a day of the week, beside its hour"],
   "app/[locale]/producer/dashboard/edit/cards/BadgeRequestForm.jsx": [1, "the certificates left to ask for, by their long names"],
