@@ -187,7 +187,7 @@ look	כתבו (text)	3	stood before the check
 look	לא (text)	6	stood before the check
 look	לדלג (outlined)	2	stood before the check
 look	להגדרת (text)	2	stood before the check
-look	להוסיף (text)	2	
+look	להוסיף (text)	2	one shared button (AddButton): a discount on a product, a tracking number on an order
 look	להוספת (text)	2	stood before the check
 look	להחזיר (text)	2	stood before the check
 look	להסיר (danger)	2	stood before the check
@@ -203,7 +203,7 @@ look	לשעות (text)	2	stood before the check
 look	מה (text)	2	stood before the check
 look	מחיקה (text)	5	stood before the check
 look	מחיקת (text)	2	stood before the check
-look	מעבר (text)	4	
+look	מעבר (text)	4	three stood before the check; the fourth is the switch between the two sides, a link like them
 look	ניקוי (text)	5	four stood before the check; the one of the search list is 14px since the small-text fix, the home one still 12px
 look	נסו (default)	2	stood before the check
 look	נסו (outlined)	2	stood before the check

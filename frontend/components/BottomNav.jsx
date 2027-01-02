@@ -383,6 +383,7 @@ export default function BottomNav() {
               aria-expanded={sheetOpen}
               aria-label={user ? undefined : t(accountTab.surface.labelKey)}
               aria-labelledby={user ? nameId : undefined}
+              aria-describedby={ordersCount ? `${nameId}-orders` : undefined}
               className={tabCls(sheetOpen)}
             >
               {user ? (
@@ -394,14 +395,15 @@ export default function BottomNav() {
               ) : (
                 <NavGlyph Icon={User} selected={sheetOpen} />
               )}
-              {/* An owner browsing the site still sees that an order waits. */}
-              {ordersCount && (
-                <span className="pointer-events-none absolute top-0.5 start-1/2 z-10 ms-1.5 inline-flex"><WaitingOrdersCount staff={user.role !== "producer"} /></span>
-              )}
               <span data-clarity-mask={user ? "true" : undefined} className={TAB_LABEL_CLS}>
                 {user?.name ? user.name.split(" ")[0] : t("nav.account")}
               </span>
             </Pressable>
+            {/* An owner browsing the site still sees that an order waits. Beside
+                the button, whose name is the hidden text above, and read with it. */}
+            {ordersCount && (
+              <span id={`${nameId}-orders`} className="pointer-events-none absolute top-0.5 start-1/2 z-10 ms-1.5 inline-flex"><WaitingOrdersCount staff={user.role !== "producer"} /></span>
+            )}
           </div>
           </div>
           </FloatingShape>

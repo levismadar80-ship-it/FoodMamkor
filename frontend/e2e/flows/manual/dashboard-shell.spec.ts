@@ -405,7 +405,7 @@ test.describe("dashboard shell — tab nav", () => {
     const tabs = tabNav(page).getByRole("link");
     // A COUNT, not a set of presence checks: a fifth tab, or a resurrected
     // "coming soon" placeholder, has to fail this.
-    await expect(tabs).toHaveCount(5); // 4 tabs + the "צפייה בחנות" link
+    await expect(tabs).toHaveCount(4); // from xl the "צפייה בחנות" link is beside the home's title
     await expect(
       tabNav(page).getByRole("link", { name: /סקירה|עריכה|תובנות|כלים/ }),
     ).toHaveCount(4);
@@ -449,7 +449,7 @@ test.describe("dashboard shell — tab nav", () => {
     // so gating on the Hebrew one would fail for the right reason and gating
     // on a guessed English one fails for the wrong one — which is what the
     // first version of this test did.
-    const nav = page.locator('nav:has(a[href$="/producer/dashboard/tools"])');
+    const nav = page.getByRole("navigation", { name: "Dashboard navigation" });
     await expect(
       nav,
       "control: the shell never rendered on /en — the assertions below are void",
@@ -482,7 +482,7 @@ test.describe("dashboard shell — tab nav", () => {
     // נמצא» about her own page. The exception still exists at the API — it is
     // the PAGE that stopped using it. Pending now goes to the dashboard
     // preview, asserted in the cell below.
-    await expect(tabNav(page).getByRole("link", { name: "צפייה בחנות" })).toHaveAttribute(
+    await expect(page.getByRole("main").getByRole("link", { name: "צפייה בחנות" })).toHaveAttribute(
       "href",
       new RegExp(`/producer/${PRODUCER_ID}$`),
     );
@@ -492,7 +492,7 @@ test.describe("dashboard shell — tab nav", () => {
     // its 401 ended the fake session at random (same cause as #6232).
     await stubSession(page, { producerId: null });
     await openOverview(page);
-    await expect(tabNav(page).getByRole("link", { name: "צפייה בחנות" })).toHaveCount(0);
+    await expect(page.getByRole("main").getByRole("link", { name: "צפייה בחנות" })).toHaveCount(0);
   });
 
   // MEH-2916 (pilot A4): the other half of the same link. Without this cell
@@ -503,7 +503,7 @@ test.describe("dashboard shell — tab nav", () => {
   }) => {
     await stubSession(page, { status: "pending" });
     await openOverview(page);
-    await expect(tabNav(page).getByRole("link", { name: "צפייה בחנות" })).toHaveAttribute(
+    await expect(page.getByRole("main").getByRole("link", { name: "צפייה בחנות" })).toHaveAttribute(
       "href",
       /\/producer\/dashboard\/preview$/,
     );

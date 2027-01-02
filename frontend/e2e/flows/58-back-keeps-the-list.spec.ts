@@ -1337,6 +1337,7 @@ test("desktop: «מפה» in the top bar stays in view while the list scrolls, a
   await expect(mapLink).toHaveAttribute("href", /^\/(he\/)?map\?.*has_delivery=1/);
   // The whole list, which is long enough to scroll.
   await page.goto("/producers");
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight), { message: "the list is on the page" }).toBeGreaterThan(2400);
   for (const y of [0, 1200]) {
     await page.evaluate(top => scrollTo({ top, behavior: "instant" }), y);
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThanOrEqual(y - 1);
