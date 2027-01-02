@@ -13,6 +13,7 @@ Related:  routers/registrations.py `_signup_row` · registration_emails.py
 History:  2026-12-27 (creation)
 """
 
+from dataclasses import replace
 from datetime import timedelta
 from html import escape
 from typing import Any
@@ -54,7 +55,9 @@ def compose_already_signed_up(
     ).format(title=_one_line(m.title))
     label = words.WAITLIST_LEAVE if waiting else words.SIGNUP_CANCEL
     change = words.REPEAT_WAITING_CHANGE if waiting else words.REPEAT_CHANGE
-    rows = [*_rows(m, words), (words.HOW_MANY_PEOPLE, str(party))]
+    # This email names the number also when it is 1, so it writes the line itself.
+    facts = _rows(replace(m, party_size=1), words)
+    rows = [*facts, (words.HOW_MANY_PEOPLE, str(party))]
     body = (
         f"{subject}\n\n{words.GREETING}\n{kept}\n\n{_rows_text(rows)}"
         f"\n\n{change}\n\n{_page_label(m.item_url, words)}: {m.item_url}\n"

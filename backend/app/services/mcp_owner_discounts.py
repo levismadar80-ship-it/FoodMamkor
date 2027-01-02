@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Product
 from app.schemas.product_sale import MultiBuyIn, ProductSaleIn, QtyDiscountIn
-from app.services import product_multi_buy, product_sale
+from app.services import price_jump, product_multi_buy, product_sale
 from app.models import product_prices
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_page import _product_view, discount_view
@@ -180,17 +180,23 @@ def _run_discount_write(  # noqa: PLR0913 — one write's whole shape
         # The token binds the whole product, its discount included: a price
         # or a discount changed since the preview makes it stale.
         view = _product_view(product)
+        after = _discount_after(db, product, change)
         preview = _page_preview(
             ctx,
             tool,
             action,
             bound,
             {"discount": view["discount"]},
-            {"discount": _discount_after(db, product, change)},
+            {"discount": after},
             bound=view,
         )
-        if note:
-            preview["note"] = note
+        far = None
+        if after:  # MEH-4821
+            far = price_jump.note_for(
+                price_jump.discount_changes(view["price_min_ils"], after)
+            )
+        if notes := [text for text in (note, far) if text]:
+            preview["note"] = " ".join(notes)
         return preview
     # The lock of the dashboard's routes, so two saves cannot both open a sale.
     db.refresh(product, with_for_update=True)

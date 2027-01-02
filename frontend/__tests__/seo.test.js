@@ -775,26 +775,30 @@ describe("MEH-2789 — hasOfferCatalog", () => {
 
 // MEH-3329 — the branded link-preview card (typographic template, no photo).
 describe("MEH-3329 producer og:image is the branded card when there is no photo", () => {
-  const UPDATED = "2026-11-15T10:00:00.149264Z";
-  const V = Math.floor(Date.parse(UPDATED) / 1000);
-  it("no photo → the card URL, versioned by updated_at, not the site image", () => {
-    const meta = buildProducerMetadata({ ...fullProducer, images: [], updated_at: UPDATED });
-    expect(meta.openGraph.images[0]).toEqual({ url: `/og/business/havat-hashikma.png?v=${V}`, width: 1200, height: 630 });
-    expect(meta.twitter.images).toEqual([`/og/business/havat-hashikma.png?v=${V}`]);
+  const CARD = /^\/og\/business\/havat-hashikma\.png\?v=\d+$/;
+  it("no photo → the card URL with a version, not the site image", () => {
+    const meta = buildProducerMetadata({ ...fullProducer, images: [] });
+    expect(meta.openGraph.images[0]).toEqual({ url: expect.stringMatching(CARD), width: 1200, height: 630 });
+    expect(meta.twitter.images).toEqual([meta.openGraph.images[0].url]);
   });
   it("with a photo → the photo, as before (the photo template is parked)", () => {
-    const meta = buildProducerMetadata({ ...fullProducer, updated_at: UPDATED });
+    const meta = buildProducerMetadata(fullProducer);
     expect(meta.openGraph.images[0].url).toContain("res.cloudinary.com");
   });
-  it("a Hebrew slug is percent-encoded; no updated_at → no version", () => {
-    expect(producerOgCardUrl({ slug: "משק-הר", updated_at: null })).toBe(`/og/business/${encodeURIComponent("משק-הר")}.png`);
+  it("a Hebrew slug is percent-encoded", () => {
+    expect(producerOgCardUrl({ slug: "משק-הר" })).toContain(`/og/business/${encodeURIComponent("משק-הר")}.png?v=`);
   });
   it("no slug → null (the page keeps the site image)", () => {
     expect(producerOgCardUrl({ slug: null })).toBeNull();
   });
-  it("an edit changes the URL (cache busting)", () => {
-    const a = producerOgCardUrl({ slug: "x", updated_at: "2026-11-15T10:00:00Z" });
-    const b = producerOgCardUrl({ slug: "x", updated_at: "2026-11-16T10:00:00Z" });
-    expect(a).not.toBe(b);
+  // MEH-4821: a new category does not move updated_at, and the old card stayed.
+  it.each([
+    ["the name", { name: "משק אחר" }],
+    ["the category", { categories: [{ name: "גבינות" }] }],
+    ["the town", { city: "חיפה" }],
+  ])("a change of %s changes the URL", (_what, change) => {
+    const shop = { slug: "x", name: "משק", categories: [{ name: "ירקות" }], city: "אומץ", updated_at: "2026-11-15T10:00:00Z" };
+    expect(producerOgCardUrl({ ...shop, ...change })).not.toBe(producerOgCardUrl(shop));
+    expect(producerOgCardUrl({ ...shop, phone: "1" })).toBe(producerOgCardUrl(shop));
   });
 });

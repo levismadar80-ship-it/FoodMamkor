@@ -70,9 +70,10 @@ describe("ProducerCard — the business's own free-from total", () => {
     expect(screen.getByTestId("card-free-above")).toHaveTextContent(/^חינם מעל 250 ₪$/);
   });
 
-  it("an offer's threshold wins over the business's own", () => {
-    render(<ProducerCard producer={{ ...base, delivers: true, delivery_nationwide: true, delivery_fee: 35, free_delivery_above: 500, active_offer: freeOffer }} />);
-    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent(/^משלוח לכל הארץ חינם מעל 150 ₪$/);
+  // The server sends the lower of the two, the one an order is charged by.
+  it("an offer with a higher total never replaces the lower one the business states", () => {
+    render(<ProducerCard producer={{ ...base, delivers: true, delivery_nationwide: true, delivery_fee: 35, free_delivery_above: 100, active_offer: { ...freeOffer, threshold_value: 200 } }} />);
+    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent(/^משלוח לכל הארץ חינם מעל 100 ₪$/);
   });
 });
 

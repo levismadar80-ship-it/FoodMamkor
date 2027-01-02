@@ -39,6 +39,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import check_tracker_changes as changes
+import check_tracker_derived as derived
 import check_tracker_skills as skills
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -241,6 +242,7 @@ def validate(base: Path, today: str) -> tuple[list[str], list[str]]:
             faults.append(f"{where}: «{key[0]}» {key[1]} is already at {seen[key]}")
         seen[key] = where
     faults += skills.faults(base)
+    faults += derived.faults(base)
     disk = pages_on_disk(base)
     listed = {r["item"] for r in rows if r["kind"] == "page"}
     if not disk or not listed:
@@ -1123,6 +1125,7 @@ def main(argv: list[str]) -> int:
     runs = last_runs(a.base, a.repo, a.today) if a.runs else None
     known = {r["name"] for r in read_tsv(a.base / "docs/checks/not-checks.tsv")[1]}
     changed, unread = changes.changed_since(a.base, rows)
+    print("\n".join(derived.report(a.base)))
     print(f"עמודים שהשתנו מאז שנבדקו: {len(changed)}.")
     stale = stale_part(changed, len(unread), changes.unrecorded(rows, known))
     stale += skills.part(a.base, rows)

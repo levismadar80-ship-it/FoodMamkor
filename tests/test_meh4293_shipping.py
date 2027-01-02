@@ -176,7 +176,10 @@ def test_the_free_shipping_line_needs_a_fee_to_waive(fee, free_above, expected):
     row = SimpleNamespace(
         shipping_fee_agorot=fee, shipping_free_above_agorot=free_above
     )
-    assert shipping.free_shipping_from_agorot(row) == expected
+    assert (
+        shipping.free_shipping_from_agorot(row, SimpleNamespace(active_offer=None))
+        == expected
+    )
 
 
 def test_a_product_not_marked_to_ship_is_refused(client, db, flag_on, sent):

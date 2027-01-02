@@ -187,7 +187,7 @@ _PRODUCT: Docs = {
     "products[].sold_out": "True: out of stock now. Known only for a business that takes orders on the site; else false.",
     "products[].variants": "Sizes or flavours.",
     "products[].variants[].name": "The size or flavour.",
-    "products[].variants[].price_ils": "Its price in shekels; null when not set.",
+    "products[].variants[].price_ils": "Its price in shekels; null when not set, or when the product has a range.",
     "products[].variants[].in_stock": "False: not available now.",
     "products[].variants[].instead_of_ils": "Only during a percent sale: the size's regular price; price_ils is charged now.",
     "products[].made_by": (
@@ -816,6 +816,9 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "results[].lng": "Longitude of that point; null with lat.",
         "results[].typical_items": "What is usually inside, as written.",
         "results[].allergens": "Allergens the business declared; null: not declared, []: none.",
+        "results[].may_contain": "Allergens a single item may contain (traces); null when not stated.",
+        "results[].gluten_detail": "The business's note on gluten (Hebrew); null when none.",
+        "results[].nuts_detail": "The business's note on nuts (Hebrew); null when none.",
         "results[].item": "A single named item instead of a surprise bag; null for a surprise bag.",
         "results[].item.name": "The item's name.",
         "results[].item.description": "Its description, shortened; null when none.",

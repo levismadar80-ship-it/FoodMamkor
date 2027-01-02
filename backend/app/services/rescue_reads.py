@@ -35,6 +35,7 @@ from app.schemas.payment_link import prepay_link, shown_timing
 from app.services import capabilities  # MEH-3180
 from app.services.order_scope import ALL_ORDERS, OrderScope
 from app.services.prepay_refunds import bag_may_have_paid
+from app.allergens import declaration_of
 from app.data.cities import canonical_city
 from app.models.utc_datetime import as_utc
 from app.models.rescue import RESCUE_CONTENT_TAGS
@@ -369,7 +370,7 @@ def _public_row(
             else None,
         },
         "typical_items": [] if offer.item_name else list(typical[0] or []),
-        "allergens": _allergens(offer, typical),
+        **_allergens(offer, typical),
         "distance_km": distance,
         # MEH-4421: the single-item fields; all None for a bag. A product's own
         # photo and description stand in when the business added none.
@@ -396,14 +397,13 @@ def _item_product(offer: RescueOffer) -> Any:
     return product
 
 
-def _allergens(offer: RescueOffer, typical: tuple[Any, Any]) -> Any:
+def _allergens(offer: RescueOffer, typical: tuple[Any, Any]) -> dict[str, Any]:
     """MEH-4421: a bag shows the business's usual-contents allergens; an item
-    from the list shows the product's own; a free-typed item declares none
-    (None = «לא צוין», never «none»)."""
+    from the list shows all the product's own (MEH-4821); a free-typed item
+    declares none (None = «לא צוין», never «none»)."""
     if not offer.item_name:
-        return typical[1]
-    product = _item_product(offer)
-    return product.allergens if product is not None else None
+        return declaration_of(None) | {"allergens": typical[1]}
+    return declaration_of(_item_product(offer))
 
 
 def offer_detail(

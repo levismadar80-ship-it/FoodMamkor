@@ -18,7 +18,7 @@
  */
 import DisclosureRow from "@/components/ui/DisclosureRow";
 import { useTranslations } from "next-intl";
-import { ALLERGEN_CODES, highlightAllergens } from "@/lib/allergens";
+import { ALLERGEN_CODES, allergenNames, highlightAllergens } from "@/lib/allergens";
 import { hebrewLang } from "@/lib/hebrew-lang";
 
 const FACTS = "producer.detail.sections.products.facts";
@@ -52,13 +52,7 @@ export default function ProductFacts({ product }) {
   const detailByCode = { gluten: product.gluten_detail, tree_nuts: product.nuts_detail };
   /** @param {string[]} codes */
   const allergenList = (codes) =>
-    codes
-      .map((code) => {
-        const label = t(`settings.products.form.allergen_${code}`);
-        const detail = detailByCode[code];
-        return hasText(detail) ? `${label} (${String(detail).trim()})` : label;
-      })
-      .join(", ");
+    allergenNames(codes, product, (code) => t(`settings.products.form.allergen_${code}`));
   const hasIngredients = hasText(product.ingredients);
   // MEH-3444: «אחסון ותוקף» — shown only when the owner wrote something.
   const hasStorage = hasText(product.storage_info);
@@ -76,12 +70,12 @@ export default function ProductFacts({ product }) {
       )}
       {hasMayContain && (
         <span className="block text-sm text-text" data-testid="product-sheet-may-contain">
-          {t(`${FACTS}.may_contain`, { list: allergenList(mayContainCodes) })}
+          {t("settings.products.form.may_contain_line", { list: allergenList(mayContainCodes) })}
         </span>
       )}
       {declaredNone && (
         <span className="block text-sm text-text" data-testid="product-sheet-allergens-none">
-          {t(`${FACTS}.no_allergens`)}
+          {t("settings.products.form.no_allergens_line")}
         </span>
       )}
     </>

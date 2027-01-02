@@ -424,7 +424,8 @@ def cancel_commit(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3311 
             may_have_paid=paid,
             test_cause=bool(gb.producer and gb.producer.is_test),
         )
-    return {"detail": "ההצטרפות בוטלה"}
+    # MEH-4821: the page says it too, not only her email.
+    return {"detail": "ההצטרפות בוטלה", "refund_note": paid}
 
 
 @router.post("", status_code=201, response_model=None)

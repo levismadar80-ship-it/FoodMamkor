@@ -388,6 +388,12 @@ class RescueOfferPublicOut(BaseModel):
     # rather than defaulting to [], so the card can tell "not declared" from
     # "declared none" — the second is a food-safety claim and nobody made it.
     allergens: list[str] | None = None
+    # MEH-4821: the rest of what the product declares, for a single item made
+    # from the list (allergens.declaration_of); nothing for a bag.
+    may_contain: list[str] | None = None
+    gluten_detail: str | None = None
+    nuts_detail: str | None = None
+    no_allergens: bool = False
     distance_km: float | None = None
     # MEH-4421: set only for a single item; all None for a bag.
     item_name: str | None = None

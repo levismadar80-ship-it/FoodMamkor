@@ -38,6 +38,7 @@ import AlertReachLine from "@/components/producer/AlertReachLine"; // MEH-4281
 import { ownPrice } from "@/components/dashboard/ProductDiscountField";
 import ProductVariantsField from "@/components/dashboard/ProductVariantsField";  // MEH-3617
 import { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField"; // MEH-3618
+import PriceJumpAsk, { usePriceJumpAsk } from "@/components/dashboard/PriceJumpAsk"; // MEH-4821
 import ProductPhotosPanel from "@/components/dashboard/ProductPhotosPanel";
 import ProductDietPanel from "@/components/dashboard/ProductDietPanel"; // MEH-4237
 import ProductMoreFields, { detailPayload } from "@/components/dashboard/ProductMoreFields"; // MEH-4007
@@ -240,6 +241,7 @@ export default function ProductsSection({
   const [editForm, setEditForm] = useState(/** @type {Partial<ProductForm>} */ ({}));
   const [editFormErrors, setEditFormErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const [savingEdit, setSavingEdit] = useState(false);
+  const priceJump = usePriceJumpAsk();
   const undoDelete = useUndoDelete();
   const [confirmDelete, setConfirmDelete] = useState(null); // MEH-1447: { id, name } | null
   // MEH-2137 chunk 3: the duplicate-name confirm, as a state flag rather than
@@ -533,6 +535,11 @@ export default function ProductsSection({
       editForm.price_min === "" || editForm.price_min === null || editForm.price_min === undefined ? null : Number(editForm.price_min);
     const maxNum = editForm.price_max === "" ? null : Number(editForm.price_max);
     if (weekdaysMissing(editForm.available_weekdays) || seasonBackwards(editForm)) return; // MEH-3618: the field already says why, beside the chips
+    const was = products.find((x) => x.id === productId);
+    // MEH-4821: another unit is another price, not a slip of a digit.
+    const sameUnit = (was?.price_unit || "unit") === (editForm.price_unit || "unit");
+    const sure = sameUnit ? priceJump.sure([{ before: was?.price_min, after: minNum }, { before: was?.price_max, after: maxNum }]) : null; // guard-ok: what she is saving
+    if (sure && !(await sure)) return;
     setSavingEdit(true);
     clearError();
     try {
@@ -1099,6 +1106,8 @@ export default function ProductsSection({
           </ActionRow>
         </Dialog>
       )}
+
+      <PriceJumpAsk ask={priceJump.ask} />
 
       {/* MEH-2137 chunk 3: SOFT duplicate-name confirm. Confirming adds the
           product as-is; declining (Escape and the phone's Back too) sends

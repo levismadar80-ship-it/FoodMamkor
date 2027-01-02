@@ -33,7 +33,7 @@ import HomeLocationControl from "./HomeLocationControl";
 import { FollowsCardView } from "@/lib/card-view";
 import HomeSeasonalNow, { seasonRowOf } from "./HomeSeasonalNow";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
-import { cityMatchKey } from "@/lib/city-key";
+import { findByTown, townKey } from "@/lib/town-key";
 // MEH-2767: visibleAxisChips is the one chip gate home, /producers and /map
 // share (it replaced MEH-1934's visibleGatedDietKeys + MEH-2131's open-now
 // call here). CHIPS_CONFIG is shared with /producers, so a chip added there
@@ -79,14 +79,16 @@ const SEASON_ROW_AFTER = 8;
  * An empty array means the opposite: rows exist, but every `delivery_day` is
  * null, which is a real "by arrangement" answer.
  *
- * The town is compared as the server's filter compares it (cityMatchKey): a
- * row saved as «בנימינה» is the town of «בנימינה-גבעת עדה».
+ * The town is compared as the server's filter compares it (findByTown): a
+ * row saved as «בנימינה» is the town of «בנימינה-גבעת עדה», and «יפו» is
+ * reached by the row of «תל אביב-יפו».
  */
 function deliveryDaysForCity(producer, city) {
   if (!city) return null;
-  const target = cityMatchKey(city);
-  const rows = (producer?.delivery_areas || []).filter((row) => cityMatchKey(row?.city) === target);
-  if (rows.length === 0) return null;
+  const areas = producer?.delivery_areas || [];
+  const reaching = findByTown(areas, (row) => row?.city, city);
+  if (!reaching) return null;
+  const rows = areas.filter((row) => townKey(row?.city) === townKey(reaching.city));
   // MEH-3484: a city delivered on several days carries them all.
   const days = [
     ...new Set(

@@ -103,7 +103,18 @@ def test_an_event_is_previewed_then_booked_once(client, db, mails):
 
     again = _ok(_call(client, token, "sign_up_for_event", confirmed))
     assert again["already_signed_up"] is True
-    for answer in (preview, done, again):
+    assert "party size 2" in again["next_step"]
+    assert "not saved" not in again["next_step"]
+    # MEH-4821: another number changes nothing, and the answer says so.
+    more = _ok(_call(client, token, "sign_up_for_event", args | {"party_size": 3}))
+    assert "party size 2" in more["next_step"]
+    assert "new number (3) was not saved" in more["next_step"]
+    # An app that gives no number asked for nothing new.
+    no_number = {key: value for key, value in args.items() if key != "party_size"}
+    plain = _ok(_call(client, token, "sign_up_for_event", no_number))
+    assert "party size 2" in plain["next_step"]
+    assert "not saved" not in plain["next_step"]
+    for answer in (preview, done, again, more):
         assert undocumented("sign_up_for_event", answer) == []
     assert len(_rows(db, user)) == 1
 
@@ -266,6 +277,10 @@ def test_a_workshop_by_arrangement_records_her_interest(client, db, mails):
     assert preview["outcome"] == "interested" and preview["date"] is None
     done = _ok(_call(client, token, "sign_up_for_experience", confirmed))
     assert done["outcome"] == "interested"
+    more = {"experience_id": str(ex.id), "party_size": 3}
+    again = _ok(_call(client, token, "sign_up_for_experience", more))
+    assert "party size 1" in again["next_step"]
+    assert "new number (3) was not saved" in again["next_step"]
     assert "No email" in done["next_step"]
     again = _ok(_call(client, token, "sign_up_for_experience", confirmed))
     assert again["already_signed_up"] is True
