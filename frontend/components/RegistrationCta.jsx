@@ -110,18 +110,21 @@ const onlySessionKey = (sessions) => (sessions.length === 1 ? sessionKey(session
 
 /** MEH-4821: the token of the personal link in a waitlist email. It can also
  * cancel her sign-up, so it leaves the address bar at once: an address she
- * copies for a friend does not carry it. */
+ * copies for a friend does not carry it. A ref, not state: nothing on screen
+ * shows it, it only goes with the form. */
 function useLinkToken(itemId) {
-  const [token, setToken] = useState(/** @type {string | null} */ (null));
+  const token = useRef(/** @type {string | null} */ (null));
   useEffect(() => {
     const key = `mehamakor.signupLink.${itemId}`;
     const found = tokenFromHash(window.location.hash);
+    token.current = found; // storage is blocked: it holds until a reload
     try {
       // Kept for this tab: a reload or a language switch must not lose it.
       if (found) sessionStorage.setItem(key, found);
-      setToken(found || sessionStorage.getItem(key));
+      // eslint-disable-next-line no-restricted-syntax -- never drawn: it only goes with the sign-up she sends
+      else token.current = sessionStorage.getItem(key);
     } catch {
-      setToken(found); // storage is blocked: it holds until a reload
+      // nothing kept, and the link she came from still counts
     }
     // null, not history.state: Next then updates its own address too.
     if (found) window.history.replaceState(null, "", window.location.pathname + window.location.search);
@@ -246,7 +249,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
         // MEH-4467: only the business reads it.
         note: typedOrNothing(form.note),
         // MEH-4821: she came from her own waitlist email, so the sign-up is hers.
-        ...(linkToken ? { link_token: linkToken } : {}),
+        ...(linkToken?.current ? { link_token: linkToken.current } : {}),
         ...(chosen ? { session_date: chosen.date, session_time: chosen.time } : {}),
         // MEH-3314: a full item takes the same fields onto its waitlist.
         ...(asWaitlist ? { waitlist: true } : {}),

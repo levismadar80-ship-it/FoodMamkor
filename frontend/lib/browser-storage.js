@@ -33,6 +33,7 @@ export const GOES_ON_SIGN_OUT = [
   "meh_cart_*",
   "meh_send_*", // the key of an order whose answer has not come (MEH-4467)
   "meh_order_again",
+  "mehamakor.signupLink.*", // the personal link of a waitlist email: it can cancel her sign-up (MEH-4821)
   "group_buy_draft_qty_*",
   "group_buy_draft_note_*",
   "review_draft_stars_*",

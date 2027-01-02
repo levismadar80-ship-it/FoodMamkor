@@ -3,6 +3,7 @@ import { signInAs } from "../_real-session";
 import { layoutSettled } from "../_layout-settled";
 import { openRowMenu } from "../_row-menu";
 import type { Route } from "@playwright/test";
+import { asShown } from "../_as-shown";
 
 // MEH-3446: the dashboard layout reads order-settings (lib/use-orders-tab.js).
 // Unstubbed, it reaches Railway staging on a staging push, where ordering is on,
@@ -261,7 +262,7 @@ test.describe("products card — add form validation", () => {
       if (c.min !== "") await addForm(page).getByLabel(/^מחיר מ-/).fill(c.min);
       if (c.max !== "") await addForm(page).getByLabel(/^מחיר עד/).fill(c.max);
       await addForm(page).getByRole("button", { name: "הוספת מוצר" }).click();
-      await expect(addForm(page).getByText(c.msg)).toBeVisible();
+      await expect(addForm(page).getByText(asShown(c.msg))).toBeVisible();
       const posted = await expect.poll(() => writes.length, { timeout: 1_500 }).toBeGreaterThan(0).then(() => true).catch(() => false);
       expect(posted, "a client-side validation failure must not POST").toBe(false);
     });
@@ -410,7 +411,7 @@ test.describe("products card — edit flow", () => {
       await form.getByLabel(/^מחיר מ-/).fill(c.min);
       await form.getByLabel(/^מחיר עד/).fill(c.max);
       await form.getByRole("button", { name: "שמירת השינויים" }).click();
-      await expect(form.getByText(c.msg)).toBeVisible();
+      await expect(form.getByText(asShown(c.msg))).toBeVisible();
       const put = await expect.poll(() => writes.length, { timeout: 1_500 }).toBeGreaterThan(0).then(() => true).catch(() => false);
       expect(put, "a client-side validation failure must not PUT").toBe(false);
     });

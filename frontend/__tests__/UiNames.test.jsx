@@ -16,10 +16,68 @@ const LEGAL = new Set(["terms", "terms_business", "privacy"]);
 // On a screen somewhere, but quoted as a word or as what somebody says.
 // What customers ask, as the assistant's prompts quote it.
 const SAID = [he, en].flatMap((messages) => Object.values(messages.owner_assistant.prompts)).flatMap((text) => [...text.matchAll(/(?:שואלים|ask) "([^"]+)"/g)].map((found) => bareName(found[1])));
-const NOT_NAMES = new Set([...SAID, "מהמקור", "צוות מהמקור", "כשר", "הגעתי דרך מהמקור", "הכול מוכן. לקוחות יכולים להזמין מהחנות שלכם", "Shop", "Business", "description", "מאשרים", "בית העסק ראה את הבקשה", "לא מקבלים הזמנות", "שעות רגילות בחג", "סגור זמנית", "כן", "לא", "The business has seen it", "Not accepting orders", "Regular hours on the holiday", "Temporarily closed", "No", "All set. Customers can order from your shop"]);
+const NOT_NAMES = new Set([
+  ...SAID,
+  "All set. Customers can order from your shop",
+  "Business",
+  "No",
+  "Not accepting orders",
+  "Regular hours on the holiday",
+  "Shop",
+  "Temporarily closed",
+  "The business has seen it",
+  "description",
+  "בית העסק ראה את הבקשה",
+  "הגעתי דרך מהמקור",
+  "הכול מוכן. לקוחות יכולים להזמין מהחנות שלכם",
+  "כן",
+  "כשר",
+  "לא מקבלים הזמנות",
+  "לא",
+  "מאשרים",
+  "מהמקור",
+  "סגור זמנית",
+  "צוות מהמקור",
+  "שעות רגילות בחג",
+]);
 // Buttons and fields that no message of ours holds as a label: in our emails, joined from parts, or in Google, Excel and WhatsApp.
-const OTHER_NAMES = ["ביטול ההרשמה", "הקבוצות שלי", "להציג רק", "נרשמו באתר", "עליי", "דיוק: מדויק", "שאלו על המוצר", "צור עסק", "כל מי שיש לו את הקישור", "שמירה בשם", "CSV UTF-8", "הוספת יומן", "מכתובת URL", "הודעת פתיחה", "הודעת היעדרות", "הזמנת אוכל", "נגמר", "כתובת לפרטי המוכר", "קישור לתשלום מראש", "זמן משלוח", "איסוף או ביקור אצלכם, בתיאום מראש", "משלוח לאזור שלי", "מק״ט",
-  "Save As", "Save as", "Anyone with the link", "Signed up on the site", "Add calendar", "From URL", "Greeting message", "Away message", "Precision: exact", "Ask about this product", "Food ordering", "SKU"];
+const OTHER_NAMES = [
+  "Add calendar",
+  "Anyone with the link",
+  "Ask about this product",
+  "Away message",
+  "CSV UTF-8",
+  "Food ordering",
+  "From URL",
+  "Greeting message",
+  "Precision: exact",
+  "SKU",
+  "Save As",
+  "Save as",
+  "Signed up on the site",
+  "איסוף או ביקור אצלכם, בתיאום מראש",
+  "ביטול ההרשמה",
+  "דיוק: מדויק",
+  "הודעת היעדרות",
+  "הודעת פתיחה",
+  "הוספת יומן",
+  "הזמנת אוכל",
+  "הקבוצות שלי",
+  "זמן משלוח",
+  "כל מי שיש לו את הקישור",
+  "כתובת לפרטי המוכר",
+  "להציג רק",
+  "מכתובת URL",
+  "מק״ט",
+  "משלוח לאזור שלי",
+  "נגמר",
+  "נרשמו באתר",
+  "עליי",
+  "צור עסק",
+  "קישור לתשלום מראש",
+  "שאלו על המוצר",
+  "שמירה בשם",
+];
 
 const texts = (node) => (typeof node === "string" ? [node] : Object.values(node).flatMap(texts));
 function build(messages) {
@@ -32,7 +90,8 @@ const html = (node) => render(<p>{node}</p>).container.innerHTML;
 
 describe("names of buttons, tabs and fields", () => {
   it("the list is what the messages quote and also show as a label, and the names from elsewhere", () => {
-    const expected = `${JSON.stringify([...new Set([...build(he), ...build(en), ...OTHER_NAMES])].sort(), null, 1)}\n`;
+    const list = (messages) => [...new Set([...build(messages), ...OTHER_NAMES])].sort();
+    const expected = `${JSON.stringify({ he: list(he), en: list(en) }, null, 1)}\n`;
     if (process.env.WRITE_UI_NAMES) fs.writeFileSync(FILE, expected);
     expect(fs.readFileSync(FILE, "utf8"), "run: WRITE_UI_NAMES=1 npx vitest run __tests__/UiNames.test.jsx").toBe(expected);
   });
