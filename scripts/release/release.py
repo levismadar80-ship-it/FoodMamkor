@@ -252,7 +252,7 @@ def ready(no_phones: str | None = None) -> None:
     since = sh("git", "log", "-1", "--format=%cd", "--date=format-local:%Y-%m-%dT%H:%M:%SZ", "origin/main", env={"TZ": "UTC"})
     actions = f"repos/{REPO}/actions"
     full = [r for event in ("workflow_dispatch", "schedule")
-            for r in gh(f"{actions}/workflows/e2e.yml/runs?head_sha={sha}&event={event}&per_page=20")["workflow_runs"]]
+            for r in gh(f"{actions}/workflows/e2e.yml/runs?branch=staging&head_sha={sha}&event={event}&per_page=20")["workflow_runs"]]
     full.sort(key=lambda r: r["created_at"], reverse=True)
     jobs = gh(f"{actions}/runs/{full[0]['id']}/jobs?per_page=100")["jobs"] if full else []
     phones = gh(f"{actions}/workflows/iphone-real-device.yml/runs?branch=staging&per_page=30")["workflow_runs"]

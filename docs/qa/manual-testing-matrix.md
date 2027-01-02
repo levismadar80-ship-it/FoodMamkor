@@ -44,7 +44,7 @@
 
 1. **Backend tests live at repo-root `tests/`, not `backend/tests/`** (`pytest.ini`/CI run `pytest tests/`). New pytest files will be `tests/test_manual_*.py` — same naming, corrected directory.
 2. **`testMatch` verified ✓** — `frontend/playwright.config.ts` uses `e2e/flows/**/*.spec.ts`, which matches the planned `e2e/flows/manual/*.spec.ts` with no config change (as the ticket predicted).
-3. **E2E backend target:** the suite runs a local `next start` but proxies `/api/*` to the **real Railway staging backend** (MEH-1044 note in `e2e.yml`; since 30/12/2026 only the nightly and manual runs do). Destructive CONVERT verdicts therefore need the local-backend path (`scripts/local-backend.sh`, to be written in the conversion stage) — never staging, per Sapir's 13/07 decision.
+3. **E2E backend target:** the suite runs a local `next start` but proxies `/api/*` to the **real Railway staging backend** (MEH-1044 note in `e2e.yml`; since 01/01/2027 only the nightly and manual runs on `staging` do). Destructive CONVERT verdicts therefore need the local-backend path (`scripts/local-backend.sh`, to be written in the conversion stage) — never staging, per Sapir's 13/07 decision.
 4. **Two verdicts beyond the ticket's five** were needed and are proposed for approval here: `KEEP-RUNBOOK` (operational runbooks/process docs that are neither tests nor stale — DR drill, Cloudinary cleanup, Tier protocol, etc.) and `UNCLEAR` (explicitly allowed by the ticket's confidence-calibration clause).
 
 ## Verdict summary
