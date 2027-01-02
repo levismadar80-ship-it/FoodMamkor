@@ -343,6 +343,19 @@ def _owe_offers(db: Session, offers: list[Offer]) -> None:
     db.flush()
 
 
+def offer_freed(
+    db: Session, item: Event | Experience, d: date | None, t: time | None
+) -> list[Offer]:
+    """What a cancel opened on its own date. MEH-4821: less the places already
+    on offer, as in offer_open_places; two changes in a row offered one place
+    twice. The caller commits, then `queue_offers`."""
+    scope = sessions_svc.scope(d, t)
+    places = places_to_offer(db, item, d, t)
+    if places is not None:
+        places -= _on_offer(db, item, scope)
+    return offer_places(db, item, places, *scope)
+
+
 def pass_on_freed_places(db: Session, item: Event | Experience) -> None:
     """MEH-4821: a sign-up changed to fewer people. Offer what it freed, as a
     cancel does; the caller commits."""

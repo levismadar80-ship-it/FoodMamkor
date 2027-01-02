@@ -17,6 +17,9 @@ const SECRET_PATH = /\/(claim|owner-invite|staff-invite|registration|draft-previ
 // `?rt=` (review invite), `?prefill=` (a lead's name and phone).
 const SECRET_QUERY = /[?&](token|rt|prefill)=/i;
 
+// `#t=` in a waitlist email: an event or a workshop, with the token of her sign-up.
+const SECRET_HASH = /[#&]t=[\w-]{20,}/;
+
 /** @param {string} address  path with its query and hash */
 export function isSecretLink(address) {
   let plain = address || "";
@@ -26,5 +29,5 @@ export function isSecretLink(address) {
   } catch {
     // A broken escape: test the address as it is.
   }
-  return SECRET_PATH.test(plain) || SECRET_QUERY.test(plain);
+  return SECRET_PATH.test(plain) || SECRET_QUERY.test(plain) || SECRET_HASH.test(plain);
 }

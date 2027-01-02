@@ -213,3 +213,29 @@ def test_the_offer_email_carries_her_link(client, db):
     ((to, _message, url, _test),) = offer_open_places(db, item)
     assert to == ME
     assert url.endswith(f"/events/{item.id}#t={_hers(db).cancel_token}")
+
+
+@BOTH
+def test_the_address_alone_does_not_change_the_language_of_her_emails(client, db, path, make):
+    item = make(db, _owner(db, email="o58@example.com"), max_participants=10)
+    _sign_up(client, item, path=path)
+    url = f"/{path}/{item.id}/registrations?locale=en"
+    for phone, language in ((OTHER, None), (_signup()["phone"], "en")):
+        body = _signup(email=ME, phone=phone)
+        assert client.post(url, json=body).status_code == 201
+        assert _hers(db).buyer_locale == language
+
+
+@pytest.mark.parametrize("cap, goes", [(1, False), (2, True)], ids=["full", "one place"])
+def test_the_link_email_goes_only_while_there_is_a_place(client, db, cap, goes):
+    from app.services.booking_still_true import CHECKS
+    from app.utils.clock import utc_now
+
+    item = _waiting(client, db, "events", _event)
+    db.query(Registration).filter_by(email=ME).update({"party_size": 4})
+    _sign_up(client, item, 1, phone=OTHER)
+    (mail,) = db.query(EmailOutbox).filter_by(kind="waitlist_personal_link").all()
+    taken = db.query(Registration).filter_by(status="registered").count()
+    item.max_participants = taken + cap - 1
+    db.commit()
+    assert CHECKS[mail.kind](db, mail, utc_now()) is goes

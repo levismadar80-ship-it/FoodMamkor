@@ -47,7 +47,7 @@ from app.services.email_layout import frame
 from app.services.email_outbox import enqueue_email
 from app.services.experience_notifications import host_test_cause
 from app.services.registration_emails import Mail, _button, customer_shell
-from app.services.registrations import add_missing_note
+from app.services.registrations import add_missing_note, is_hers
 from app.services.sanitization import unlinked
 from app.utils.clock import utc_now
 
@@ -147,7 +147,8 @@ def sign_up(
     if waiting is not None:
         # MEH-4467: nothing new, but her email follows the site she used last.
         add_missing_note(waiting, data)
-        waiting.buyer_locale = locale  # type: ignore[assignment]
+        if is_hers(waiting, data):  # MEH-4821
+            waiting.buyer_locale = locale  # type: ignore[assignment]
         db.commit()
         return INTERESTED
     reg = Registration(

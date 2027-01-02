@@ -111,14 +111,21 @@ const onlySessionKey = (sessions) => (sessions.length === 1 ? sessionKey(session
 /** MEH-4821: the token of the personal link in a waitlist email. It can also
  * cancel her sign-up, so it leaves the address bar at once: an address she
  * copies for a friend does not carry it. */
-function useLinkToken() {
+function useLinkToken(itemId) {
   const [token, setToken] = useState(/** @type {string | null} */ (null));
   useEffect(() => {
+    const key = `mehamakor.signupLink.${itemId}`;
     const found = tokenFromHash(window.location.hash);
-    if (!found) return;
-    setToken(found);
-    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-  }, []);
+    try {
+      // Kept for this tab: a reload or a language switch must not lose it.
+      if (found) sessionStorage.setItem(key, found);
+      setToken(found || sessionStorage.getItem(key));
+    } catch {
+      setToken(found); // storage is blocked: it holds until a reload
+    }
+    // null, not history.state: Next then updates its own address too.
+    if (found) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  }, [itemId]);
   return token;
 }
 
@@ -490,7 +497,7 @@ export default function RegistrationCta(props) {
   // false = not sent · "registered" | "waitlisted" | "interested" = what the server answered
   const [done, setDone] = useState(/** @type {false | string} */ (false));
   const inlineRef = useRef(null);
-  const linkToken = useLinkToken();
+  const linkToken = useLinkToken(itemId);
   const action = actionFor({ ...props, t });
   const inlineVisible = useInView(inlineRef, action && `${action.kind} ${open === "inline"} ${done}`);
   const onWaitlist = Boolean(action?.waitlist);

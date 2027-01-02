@@ -512,7 +512,10 @@ describe("RegistrationCta — the on-site form", () => {
  */
 describe("MEH-4821 — the personal link of a waitlist email", () => {
   const LINK = "a".repeat(43);
-  afterEach(() => window.history.replaceState(null, "", "/"));
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+    sessionStorage.clear();
+  });
 
   async function signUp() {
     api.post.mockResolvedValueOnce({ data: { status: "registered" } });
@@ -531,6 +534,13 @@ describe("MEH-4821 — the personal link of a waitlist email", () => {
     const sent = await signUp();
     expect(sent.link_token).toBe(LINK);
     expect(window.location.pathname + window.location.search + window.location.hash).toBe("/he/events/e1?from=x");
+  });
+
+  it("survives a reload of the page", async () => {
+    window.history.replaceState(null, "", `/he/events/e1#t=${LINK}`);
+    cta({ method: "site_form" }).unmount();
+    expect(window.location.hash).toBe("");
+    expect((await signUp()).link_token).toBe(LINK);
   });
 
   it("without one nothing is sent, and another hash stays", async () => {

@@ -233,9 +233,11 @@ def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
             # and the link goes to the address.
             send_personal_link(db, existing)
         else:
-            # MEH-4467: nothing new, but her emails follow the site she used last.
+            # MEH-4467: nothing new, but her emails follow the site she used last
+            # (MEH-4821: hers, not whoever wrote her address).
             noted = add_missing_note(existing, data)
-            existing.buyer_locale = locale  # type: ignore[assignment]
+            if own is not None:
+                existing.buyer_locale = locale  # type: ignore[assignment]
             if changes:
                 # MEH-4821: she changed how many come. The caller mails both sides.
                 existing.party_size = data.party_size  # type: ignore[assignment]  # a Column() in the types, a number on the row
