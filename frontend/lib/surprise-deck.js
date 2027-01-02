@@ -95,7 +95,11 @@ export async function readDeck(city) {
     api.get("/search/card-products", city ? { params: { city } } : undefined),
     ...sources.map((source) => loadSource(source)),
   ]);
-  const rows = CardProductsSchema.parse(products.data);
+  // Look-only branch, never merged: staging's server does not send the new fields yet.
+  const rows = CardProductsSchema.parse(products.data.map((/** @type {any} */ row, /** @type {number} */ shop) => ({
+    producer_name: shop % 3 ? `עסק לדוגמה ${shop + 1}` : `מאפיית הבית של משפחה לדוגמה ${shop + 1}`, producer_slug: null, producer_city: shop % 2 ? "חיפה" : "זכרון יעקב", ...row,
+    products: row.products.map((/** @type {any} */ product, /** @type {number} */ index) => ({ id: `00000000-0000-4000-8000-${String(shop * 10 + index).padStart(12, "0")}`, is_vegan: shop % 4 === 1, ...product })),
+  })));
   const now = Date.now();
   const open = offers
     .flatMap((list) => list ?? [])
