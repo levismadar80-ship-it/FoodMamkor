@@ -62,20 +62,24 @@ jobs:
         run: |
           nohup npm run start > /tmp/next-start.log 2>&1 &
           timeout 90 bash -c 'until curl -sf -o /dev/null http://localhost:3000/he; do sleep 2; done'
-      - name: How it is called
-        working-directory: frontend
-        run: npx --no-install bombadil browser test --help || npx --no-install bombadil --help
       - name: Wander
         working-directory: frontend
         run: |
-          for page in he he/ruach-hasadeh he/producers he/cart; do
-            out="/tmp/out/${page//\//-}"
-            mkdir -p "$out"
-            echo "::group::$page"
-            timeout 660 npx --no-install bombadil browser test "http://localhost:3000/$page" bombadil/site.spec.ts --headless --time-limit 8m --output-path "$out" > "$out.txt" 2>&1 || echo "ended with $?"
-            grep -iE "violat|error|property" "$out.txt" | cut -c1-600 | sort | uniq -c | sort -rn | head -40 || true
-            tail -n 15 "$out.txt" | cut -c1-600
+          mkdir -p /tmp/out
+          wander() {
+            npx --no-install bombadil browser test "http://localhost:3000/$1" bombadil/site.spec.ts \
+              --headless --no-sandbox --no-screenshots --width "$2" --height 844 --time-limit 9m \
+              --output-path "/tmp/out/$3.trace" > "/tmp/out/$3.txt" 2>&1 || echo "$3 ended with $?"
+          }
+          wander he 390 home-phone & wander he/ruach-hasadeh 390 business-phone & wait
+          wander he/producers 390 list-phone & wander he/ruach-hasadeh 1280 business-computer & wait
+          for run in /tmp/out/*.txt; do
+            echo "::group::$run"
+            wc -l "$run"
+            grep -iE "violat|error" "$run" | cut -c1-900 | sort | uniq -c | sort -rn | head -40 || true
+            tail -n 25 "$run" | cut -c1-900
             echo "::endgroup::"
           done
+          ls -la /tmp/out
           grep -E " 500 |Traceback|Error" /tmp/backend.log | cut -c1-300 | sort | uniq -c | sort -rn | head -20 || true
           tail -n 30 /tmp/next-start.log | cut -c1-300
