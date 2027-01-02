@@ -6,11 +6,13 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { formErrorMessage } from "@/lib/errors";
-import { clearOwnerInviteToken } from "@/lib/claim-token";
+import { formErrorMessage, isUnverifiedEmailError } from "@/lib/errors";
+import { readOwnerInviteCodeSent, stashOwnerInviteCodeSent } from "@/lib/claim-token";
 import Button from "@/components/ui/Button";
 import OneTimeCodeInput from "@/components/ui/OneTimeCodeInput";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
+import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import OwnerInviteConsents from "./OwnerInviteConsents";
 import Pressable from "@/components/ui/Pressable";
 import ContactUsLink from "@/components/ContactUsLink";
@@ -35,14 +37,17 @@ import ContactUsLink from "@/components/ContactUsLink";
  * History:  MEH-3256 (creation); MEH-3675 (a fresh Google sign-in on this page
  *           stands in for the code — the server checks it is fresh and is
  *           this account's Google identity; a refusal falls back to the code).
+ *           MEH-4821 (drafts too; a code already sent survives a reload).
  */
 
 /**
  * @param {{
  *   token: string,
- *   invite: { requires_farmer_declaration?: boolean, will_publish?: boolean },
+ *   invite: { requires_farmer_declaration?: boolean },
+ *   submitLabel: string,
  *   accountEmail: string,
  *   onInvalid: () => void,
+ *   onAccepted: () => void,
  *   googleCredential?: string|null,
  *   onGoogleExpired?: () => void,
  * }} props
@@ -50,25 +55,33 @@ import ContactUsLink from "@/components/ContactUsLink";
 export default function OwnerInviteExistingAccount({
   token,
   invite,
+  submitLabel,
   accountEmail,
   onInvalid,
+  onAccepted,
   googleCredential = null,
   onGoogleExpired,
 }) {
   const t = useTranslations("owner_invite");
+  const tClaim = useTranslations("claim");
   const tReg = useTranslations("auth.register.producer");
   const tErr = useTranslations("error");
   const router = useRouter();
   const { refreshUser, logout } = useAuth();
 
-  const [codeSent, setCodeSent] = useState(false);
+  // A reload (back from the mail app) keeps the code she was sent, as the
+  // new-account form does (MEH-3025).
+  const [codeSent, setCodeSent] = useState(() => readOwnerInviteCodeSent(token, "signed-in") === accountEmail);
   const [sendingCode, setSendingCode] = useState(false);
   const [code, setCode] = useState("");
   // MEH-3662: one box carries both the terms and the declaration.
   const [consented, setConsented] = useState(false);
   const [farmer, setFarmer] = useState(false);
+  const [socialConsent, setSocialConsent] = useState(false);
   const [message, setMessage] = useState(/** @type {string|null} */ (null));
   const [submitting, setSubmitting] = useState(false);
+  // Counts the refusals: each one re-mounts the notice, so the press answers.
+  const [unverifiedHits, setUnverifiedHits] = useState(0);
 
   const farmerRequired = Boolean(invite?.requires_farmer_declaration);
   // MEH-3675: she signed in with Google on this page a moment ago, so that
@@ -80,14 +93,16 @@ export default function OwnerInviteExistingAccount({
   // plain-text twin of <bdi>) keeps it from trading places with the words
   // around it.
   const isolated = `\u2068${accountEmail}\u2069`;
-  const submitLabel = t(invite?.will_publish ? "submit_publish" : "submit");
 
   /** @param {any} error @param {string} fallback */
   const fail = (error, fallback) => {
     // One 404 for every dead link, as on the new-account form.
     if (error?.response?.status === 404) {
-      clearOwnerInviteToken();
       onInvalid();
+      return;
+    }
+    if (isUnverifiedEmailError(error)) {
+      setUnverifiedHits((hits) => hits + 1);
       return;
     }
     setMessage(formErrorMessage(error, tErr, fallback));
@@ -99,6 +114,8 @@ export default function OwnerInviteExistingAccount({
     try {
       await api.post("/auth/owner-invite/email-code-existing", { token });
       setCodeSent(true);
+      setUnverifiedHits(0);
+      stashOwnerInviteCodeSent(token, accountEmail, "signed-in");
       setCode("");
     } catch (error) {
       fail(error, tErr("generic"));
@@ -128,8 +145,9 @@ export default function OwnerInviteExistingAccount({
         terms_accepted: consented,
         declaration_accepted: consented && (!farmerRequired || farmer),
         ...(farmerRequired && { farmer_declaration_accepted: farmer }),
+        social_consent: socialConsent,
       });
-      clearOwnerInviteToken();
+      onAccepted();
       // The accept retires every older session of this account (its
       // token_version is bumped), so the session it answers with is the only
       // one that still works. Store it before the refresh, as the new-account
@@ -203,6 +221,10 @@ export default function OwnerInviteExistingAccount({
         </div>
       )}
 
+      {unverifiedHits > 0 && (
+        <UnverifiedEmailNotice key={unverifiedHits} focusOnMount text={tClaim("verify_gate")} />
+      )}
+
       {!viaGoogle && (
         <OneTimeCodeInput
           label={t("code_label")}
@@ -220,6 +242,11 @@ export default function OwnerInviteExistingAccount({
         farmerRequired={farmerRequired}
         farmer={farmer}
         onFarmer={setFarmer}
+      />
+      <SocialConsentCheckbox
+        checked={socialConsent}
+        onChange={setSocialConsent}
+        testId="owner-invite-existing-social-consent"
       />
 
       {message && (

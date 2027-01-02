@@ -73,7 +73,7 @@ def _draft(db, **kw):
 
 def _consent_published(db):
     """MEH-3947: the state publish-with-consent leaves while a /c/ link is out
-    (`producer_claim._claim_link_usable`, MEH-3945)."""
+    (`owner_link.claim_link_usable`, MEH-3945)."""
     p = make_producer(db, status="approved")
     p.owner_invite_consent_note = "אישרה בוואטסאפ"
     p.claim_link_sent_at = datetime.now(timezone.utc)

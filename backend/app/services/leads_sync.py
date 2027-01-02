@@ -78,7 +78,7 @@ def _claim_expiries(db: Session, ids: list[Any]) -> dict[Any, datetime]:
 
 def _link_can_work(p: Any) -> bool:
     """The page states in which /c/<code> still hands the page over —
-    routers/producer_claim.py:141 `_claim_link_usable`, minus its owner check
+    services/owner_link.py `claim_link_usable`, minus its owner check
     (has_owner is answered first). Hide and reject clear claim_link_sent_at
     but leave the share_links row, so its expiry alone would say «active»."""
     if p.status == "draft":
