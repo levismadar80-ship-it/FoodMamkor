@@ -24,6 +24,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
 import { PRACTICE_ACTIONS, useInPractice, useOrderAct } from "@/lib/practice-order";  // MEH-4882
 import { handoverOf, offeredSlots } from "@/lib/product-orders";
+import { useHandedLine } from "./HandedMoment";
 import {
   CancelDialog,
   NoShowDialog,
@@ -139,15 +140,18 @@ export default function OrderActions({ order, onChanged, inWaiting = false, part
   const [slots, setSlots] = useState(/** @type {any[] | null} */ ([]));
   const act = useOrderAct();
   const practice = useInPractice();
+  const line = useHandedLine();
   const buttons = buttonsIn(order, part).filter((b) => !practice || PRACTICE_ACTIONS.includes(b.key));
   if (buttons.length === 0 && !children) return null;
 
   // The order moves to another list, so a line says where it is now. The
-  // waiting list has its own line for an approval (OrdersWaiting).
+  // waiting list has its own line for an approval (OrdersWaiting), the board's
+  // lists one for an order handed over (HandedMoment).
   const changed = (/** @type {any} */ updated) => {
     // MEH-4882: a practice order stays where it is, its status on the card, and
     // three quick steps piled three toasts over the closing buttons.
-    if (!practice && !(inWaiting && updated.status === "confirmed")) showToast.success(`${updated.customer_name}: ${tStatus(updated.status)}`);
+    const said = (inWaiting && updated.status === "confirmed") || (line && updated.status === "handed");
+    if (!practice && !said) showToast.success(`${updated.customer_name}: ${tStatus(updated.status)}`);
     onChanged(updated);
   };
   const done = (/** @type {any} */ updated) => {
