@@ -60,6 +60,7 @@ export const STAYS_ON_THE_DEVICE = [
   // A choice about this device, or this browser's own position on a page
   "theme",
   "meh_card_view", // two businesses in a row or one large card, on a phone (lib/card-view.js)
+  "meh_language_offer", // she closed the line that offers the page in her language (components/LanguageOffer.jsx)
   "cookieConsent",
   "mehamakor.orderRing",
   "mehamakor.orderPushOff",

@@ -1007,6 +1007,16 @@ html:not([data-old-browser]) [data-old-browser-notice],
 html[data-old-browser] .cookie-banner {
   display: none;
 }
+/* The line that offers the page in the reader's language
+   (components/LanguageOffer.jsx): shown from the first paint, only when the
+   page is not in the language the device asks for. */
+[data-language-offer] {
+  display: none;
+}
+html[data-offer-language="en"] [data-language-offer="en"],
+html[data-offer-language="he"] [data-language-offer="he"] {
+  display: flex;
+}
 /* MEH-3820: /map's phone shell reserves the banner's strip from the first
    paint while the visitor has not answered (the banner is in the server HTML,
    and lib/cookie-banner-height-inline.js publishes --cookie-banner-h before
