@@ -165,6 +165,7 @@ POST /producers/me/product-orders/{order_id}/cancel	product_orders
 POST /producers/me/product-orders/{order_id}/confirm	product_orders
 POST /producers/me/product-orders/{order_id}/decline	product_orders
 POST /producers/me/product-orders/{order_id}/handed	product_orders
+GET /producers/me/product-orders/{order_id}/free-delivery	product_orders
 GET /producers/me/product-orders/{order_id}/history	product_orders
 POST /producers/me/product-orders/{order_id}/late	product_orders
 PUT /producers/me/product-orders/{order_id}/lines	product_orders

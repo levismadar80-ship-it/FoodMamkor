@@ -29,7 +29,7 @@ import FilterOption from "@/components/FilterOption";
 // eslint-disable-next-line structural/saved-city-render -- the city dialog is closed until she taps
 import { useUserCityInRender } from "@/lib/use-user-city";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
-import { cityMatchKey } from "@/lib/city-key";
+import { isInTown } from "@/lib/town-key";
 import { WHEN_CHIP_PREFIX, WHEN_KEYS, rowsWhen } from "@/lib/event-date-filter";
 import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
 import useIsraelToday from "@/lib/use-israel-today";
@@ -284,7 +284,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // when the answer lands. No row found (or a server list that never came) =
   // unknown, and the sheet waits for the answer.
   const serverTownRows = useMemo(() => {
-    const inTown = (serverRows ?? []).filter((row) => !city || cityMatchKey(row.city) === cityMatchKey(city));
+    const inTown = (serverRows ?? []).filter((row) => !city || isInTown(row.city, city));
     return inTown.length > 0 ? inTown : null;
   }, [serverRows, city]);
   const townRows = busy ? serverTownRows : null;

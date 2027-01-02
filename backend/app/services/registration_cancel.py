@@ -30,8 +30,13 @@ from app.services.booking_cancellations import is_test_item, registrant_message
 from app.services.business_owner import owner_email
 from app.services.date_rules import has_started, is_over
 from app.services.experience_notifications import host_test_cause
-from app.services.registration_emails import OwnerCancelEmail, RegistrantEmail
+from app.services.registration_emails import (
+    SIGNUP_CANCELLED_BY_HER,
+    OwnerCancelEmail,
+    RegistrantEmail,
+)
 from app.services.registrations import lock_item
+from app.services.signup_price import costs_money
 from app.utils.clock import utc_now
 
 
@@ -48,6 +53,14 @@ def _occasion(reg: Registration, item: Any) -> tuple[date, time | None]:
     """The day and start time she booked."""
     at = reg.session_time if reg.session_date else item.event_time
     return signup_day(reg, item), at  # type: ignore[return-value]
+
+
+def booked_when(reg: Registration, item: Any) -> str:
+    """The day and hour she booked, for the business: one title can be many
+    dates. A regular workshop with no date has only its own words (MEH-3250)."""
+    if reg.session_date is None and getattr(item, "is_recurring", False):
+        return str(item.recurring_schedule or "")
+    return sessions_svc.text(*_occasion(reg, item))
 
 
 def signup_upcoming(reg: Registration, item: Any) -> bool:
@@ -72,6 +85,7 @@ class CancelMails:
 def _owner_mail(
     db: Session, reg: Registration, item: Any
 ) -> tuple[str, OwnerCancelEmail, bool] | None:
+    """Only for a place she held, so a paid one may have been paid for."""
     if reg.event_id:
         to = owner_email(db, item.producer_id)
         owner = db.get(Producer, item.producer_id)
@@ -87,7 +101,9 @@ def _owner_mail(
     message = OwnerCancelEmail(
         title=item.title,
         name=str(reg.name),
+        session_text=booked_when(reg, item),
         manage_url=f"{settings.frontend_url}/producer/dashboard/{tab}",
+        refund=SIGNUP_CANCELLED_BY_HER if costs_money(item) else "",
     )
     return to, message, test_cause
 

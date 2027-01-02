@@ -43,6 +43,7 @@ from app.services.email_outbox import enqueue_email
 from app.services.experience_notifications import host_test_cause
 from app.services.offer_supply import visible_experiences_query
 from app.services.producer_listing import is_live_owner_row
+from app.services.registration_cancel import booked_when
 from app.services.registration_repeat import tell_already_signed_up
 from app.services.registration_emails import (
     Mail,
@@ -335,6 +336,7 @@ def sign_up_for_event(
             price=price_each(event, language),
             locale=language,
             about=cause_ref("registration", reg.id),
+            party_size=int(reg.party_size or 1),
         ),
         # MEH-2952: caused by the business that runs the event.
         test_cause=bool(producer and producer.is_test),
@@ -361,6 +363,7 @@ def sign_up_for_event(
                 spots_left=spots,
                 party_size=int(reg.party_size or 1),  # MEH-3315
                 note=str(reg.note or ""),  # MEH-4467
+                session_text=booked_when(reg, event),  # MEH-4821
                 # MEH-2884 (placement audit item 10): straight to the tool that lists
                 # the registrations, not the dashboard home (one tap saved).
                 manage_url=f"{settings.frontend_url}/producer/dashboard/events",
@@ -434,6 +437,7 @@ def _queue_experience_visitor_mail(  # noqa: PLR0913 — the sign-up and who it 
             price=price_each(ex, locale),
             locale=locale,
             about=cause_ref("registration", reg.id),
+            party_size=int(reg.party_size or 1),
         ),
         # MEH-2952: caused by the host (or her business).
         test_cause=host_test_cause(host),
@@ -446,7 +450,6 @@ def _queue_host_mail(  # noqa: PLR0913 — the sign-up and who it is with
     reg: Registration,
     host: User,
     *,
-    on: dict[str, Any],
     occupied: int,
 ) -> None:
     spots = (
@@ -466,9 +469,7 @@ def _queue_host_mail(  # noqa: PLR0913 — the sign-up and who it is with
             spots_left=spots,  # type: ignore[arg-type]
             party_size=int(reg.party_size or 1),  # MEH-3315
             note=str(reg.note or ""),  # MEH-4467
-            session_text=(  # MEH-3441
-                sessions_svc.text(on["session_date"], on["session_time"]) if on else ""
-            ),
+            session_text=booked_when(reg, ex),  # MEH-3441, MEH-4821
             # MEH-2884: experiences tab, where the host sees this registration.
             manage_url=f"{settings.frontend_url}/producer/dashboard/experiences",
             about=cause_ref("registration", reg.id),
@@ -518,6 +519,6 @@ def sign_up_for_experience(
         db.commit()
         return waitlist.WAITLISTED
     if host and host.email:
-        _queue_host_mail(db, ex, reg, host, on=on, occupied=occupied)
+        _queue_host_mail(db, ex, reg, host, occupied=occupied)
     db.commit()
     return RegistrationCreatedOut()

@@ -276,7 +276,7 @@ def test_public_activities_reach_the_chat_and_hidden_ones_do_not(db):
     assert got["events"][0]["price"] == "חינם"
     workshops = {w["title"]: w for w in got["workshops_and_experiences"]}
     assert set(workshops) == {"סדנת מחמצת", "סדנה כל שישי"}
-    assert workshops["סדנת מחמצת"]["price_per_person"] == "150.00 ₪"
+    assert workshops["סדנת מחמצת"]["price_per_person"] == "150 ₪"
     assert workshops["סדנה כל שישי"]["recurring"] == "כל שישי 9:00-12:00"
     assert workshops["סדנה כל שישי"]["date"] is None
     assert [g["title"] for g in got["open_group_buys"]] == ["רכש קמח"]

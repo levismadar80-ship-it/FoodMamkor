@@ -87,6 +87,7 @@ GET /producers/me/product-orders/customer-messages	owner	no: sample texts of the
 GET /producers/me/product-orders/customers	owner	partial: get_customer_numbers, list_my_customers — phones, sums and her notes on people stay in the dashboard; names only behind the switch of the connection (Sapir 27/12)
 GET /producers/me/product-orders/export	owner	todo: orders and payments of one month or year (list_orders has neither payments nor a period)
 GET /producers/me/product-orders/month	owner	tool: get_month_summary — who paid each payment stays in the dashboard
+GET /producers/me/product-orders/{order_id}/free-delivery	owner	no: only tells the edit form from what sum the delivery is free; edit_order_items shows the new total, delivery included, before it saves
 GET /producers/me/product-orders/{order_id}/history	owner	todo: the history of one order
 GET /producers/me/products	owner	tool: list_my_products
 GET /producers/me/products/ordering	owner	tool: get_product_settings

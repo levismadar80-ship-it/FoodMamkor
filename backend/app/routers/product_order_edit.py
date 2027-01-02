@@ -5,6 +5,8 @@ Purpose:  PUT /producers/me/product-orders/{order_id}/lines — the business
           edit). Owner or staff, the same access as every other order move.
           POST …/{order_id}/late — «מתעכבים?»: a confirmed order runs late and
           gets a later hour the same day (MEH-4035).
+          GET …/{order_id}/free-delivery — the sum that frees its delivery, so
+          the form shows the total the server will reach (MEH-4821).
 Does NOT: hold the rules: app/services/product_order_edit.py and
           app/services/product_order_late.py do.
 Related:  app/routers/product_order_business.py (the list and the moves, the
@@ -19,12 +21,17 @@ from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.models.product_orders import ProductOrder
 from app.rate_limit import limiter
 from app.services.order_business_reads import _own_order_id
 from app.schemas.product_order_buy import BusinessOrderOut
-from app.schemas.product_order_edit import OrderEditIn, OrderLateIn
+from app.schemas.product_order_edit import (
+    OrderEditIn,
+    OrderFreeDeliveryOut,
+    OrderLateIn,
+)
 from app.services.order_access import OrderAccess, require_order_access
-from app.services.product_order_edit import edit_order
+from app.services.product_order_edit import edit_order, free_delivery_from
 from app.services.product_order_guards import require_product_orders_enabled
 from app.services.product_order_late import mark_late
 from app.services.product_order_state import Actor
@@ -35,6 +42,23 @@ router = APIRouter(
     tags=["product-orders"],
     dependencies=[Depends(require_product_orders_enabled)],
 )
+
+
+@router.get("/{order_id}/free-delivery", response_model=OrderFreeDeliveryOut)
+@limiter.limit("120/hour")
+def order_free_delivery(  # noqa: PLR0913 — FastAPI's request, response and deps
+    request: Request,
+    response: Response,
+    order_id: UUID,
+    access: OrderAccess = Depends(require_order_access),
+    db: Session = Depends(get_db),
+) -> OrderFreeDeliveryOut:
+    """The sum the edit form needs to show what the order will come to."""
+    order = db.get(ProductOrder, _own_order_id(db, order_id, access))
+    response.headers["Cache-Control"] = "no-store"
+    return OrderFreeDeliveryOut(
+        free_above_agorot=free_delivery_from(db, order) if order else None
+    )
 
 
 @router.put("/{order_id}/lines", response_model=BusinessOrderOut)

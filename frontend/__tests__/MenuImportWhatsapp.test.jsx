@@ -99,13 +99,25 @@ describe("a product the page already has", () => {
 
   it("the owner updates it: her page's name, the new price and update_id go out", async () => {
     mount();
-    await read([row("מארז אלי", "350.00", { existing: existing("מארז אלי", { same_name: true }), section: "מארזים", diet: ["vegan"] })]);
+    await read([row("מארז אלי", "350.00", { existing: existing("מארז אלי", { same_name: true, price_min: "320.00" }), section: "מארזים", diet: ["vegan"] })]);
     fireEvent.click(screen.getByRole("radio", { name: M.match_update }));
     expect(screen.queryByTestId("menu-already")).toBeNull();
     expect(screen.queryByTestId("menu-row-diet")).toBeNull(); // an update never sends labels, so none is offered
     const sent = await publish(t("publish_updates", { count: 1 }), { created: 0, updated: 1 });
     expect(sent).toEqual([{ name: "מארז אלי", description: null, price_min: 350, price_max: null, price_unit: "unit", update_id: ID }]);
     expect(screen.getByTestId("menu-done")).toHaveTextContent(t("done_updated", { count: 1 }));
+  });
+
+  it("a price far from today's is asked about, and «no» keeps the review open (MEH-4821)", async () => {
+    mount();
+    await read([row("מארז אלי", "35.00", { existing: existing("מארז אלי", { same_name: true, price_min: "350.00" }) })]);
+    fireEvent.click(screen.getByRole("radio", { name: M.match_update }));
+    fireEvent.click(button(t("publish_updates", { count: 1 })));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("מארז אלי");
+    fireEvent.click(screen.getByTestId("price-jump-no"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(api.post.mock.calls.filter(([url]) => url.endsWith("/publish"))).toEqual([]);
+    expect(screen.getByTestId("menu-row-match")).toBeInTheDocument();
   });
 
   it("a close name is added unless she says it is the same product", async () => {

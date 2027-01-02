@@ -40,6 +40,7 @@ from app.services.buyer_language import (
 from app.services.email_branding import BRAND, MUTED
 from app.services.email import send_email
 from app.services.email_layout import button_table, frame, greeting_html
+from app.services.prepay_copy import BY_YOUR_TERMS
 
 
 class Mail(NamedTuple):
@@ -148,6 +149,7 @@ class VisitorEmail:
     # MEH-4467: the language she reads. Every text above is already in it.
     locale: str = DEFAULT_LANGUAGE
     about: str | None = None  # MEH-4467: the sign-up, for a late send
+    party_size: int = 1  # MEH-3315: the places she asked for
 
 
 def compose_visitor_confirmation(m: VisitorEmail) -> Mail:
@@ -199,7 +201,9 @@ class OwnerNewEmail:
     spots_left: int | None  # None = no cap → the line is left out
     manage_url: str
     party_size: int = 1  # MEH-3315: a «כמה אנשים» line when above 1
-    session_text: str = ""  # MEH-3441: «המועד: 04.12.2026, 10:00», when booked by date
+    # «המועד: 04.12.2026, 10:00». Every sign-up (MEH-4821): the same event may
+    # run each week under one title.
+    session_text: str = ""
     about: str | None = None  # MEH-4467: the sign-up, for a late send
     note: str = ""  # MEH-4467: a «הערה» line, when she wrote one
 
@@ -259,14 +263,19 @@ class OwnerCancelEmail:
     title: str
     name: str
     manage_url: str
-    # MEH-4467: we cancelled it (the account was blocked), so nobody told the
-    # business yet to return what the customer paid it.
-    refund_note: bool = False
+    # MEH-4821: a place that costs money says whose the refund is, as a
+    # cancelled order, bag and group buy do. "" for a free one.
+    refund: str = ""
+    session_text: str = ""  # MEH-4821: «המועד», as in the sign-up's email
 
 
+# MEH-4467: we cancelled it (the account was blocked), so nobody told the
+# business yet to return what the customer paid it.
 OWNER_CANCEL_REFUND = (
     "אם כבר קיבלתם תשלום על ההרשמה, צריך להחזיר אותו באותה דרך שבה שולם."
 )
+# She cancelled: the business's own cancellation terms decide.
+SIGNUP_CANCELLED_BY_HER = f"אם כבר קיבלתם תשלום על ההרשמה, {BY_YOUR_TERMS}"
 
 
 def send_owner_cancellation(
@@ -274,10 +283,15 @@ def send_owner_cancellation(
 ) -> None:
     title = _one_line(m.title)
     subject = f"ביטול הרשמה ל«{title}»"
-    note = f"\n{OWNER_CANCEL_REFUND}" if m.refund_note else ""
-    body = f"{subject}\n\nשם: {m.name}{note}\n\n{OWNER_LIST_LABEL}: {m.manage_url}\n\nצוות מהמקור"
+    when = f"\nהמועד: {m.session_text}" if m.session_text else ""
+    note = f"\n{m.refund}" if m.refund else ""
+    body = f"{subject}\n\nשם: {m.name}{when}{note}\n\n{OWNER_LIST_LABEL}: {m.manage_url}\n\nצוות מהמקור"
     e = html_escape
-    rows = f"<b>שם:</b> {e(m.name)}" + (f"<br>\n{e(note.strip())}" if note else "")
+    rows = f"<b>שם:</b> {e(m.name)}"
+    if when:
+        rows += f"<br>\n<b>המועד:</b> {e(m.session_text)}"
+    if note:
+        rows += f"<br>\n{e(note.strip())}"
     html = _shell(e(subject), rows, _button(m.manage_url, OWNER_LIST_LABEL))
     send_email(
         to,
@@ -361,6 +375,7 @@ class RegistrantEmail:
     about: str | None = None  # MEH-4467: the sign-up, for a late send
     price: str = ""  # MEH-4467: per person, on a paid sign-up only
     may_have_paid: bool = False  # MEH-4467: a paid place, now cancelled
+    party_size: int = 1  # MEH-3315: the places she asked for
 
 
 def _paid_line(m: RegistrantEmail) -> str:
@@ -764,6 +779,8 @@ def _rows(
     rows = [(words.WHEN, _event_when(m)), (words.PLACE, m.place)]
     if host:
         rows.append((words.HOST, _one_line(m.host_name)))
+    if m.party_size > 1:  # MEH-3315: as in the business's email
+        rows.append((words.HOW_MANY_PEOPLE, str(m.party_size)))
     return [(k, v) for k, v in rows if v]
 
 

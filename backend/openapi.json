@@ -19643,6 +19643,27 @@
         "title": "OrderFeedStateOut",
         "type": "object"
       },
+      "OrderFreeDeliveryOut": {
+        "description": "The products' sum from which this order's delivery becomes free; None\nwhen it pays no fee, or nothing makes it free.",
+        "properties": {
+          "free_above_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Above Agorot"
+          }
+        },
+        "required": [
+          "free_above_agorot"
+        ],
+        "title": "OrderFreeDeliveryOut",
+        "type": "object"
+      },
       "OrderHistoryEventOut": {
         "description": "«היסטוריית ההזמנה»: one status change of one order.",
         "properties": {
@@ -39296,6 +39317,17 @@
             "title": "Kind",
             "type": "string"
           },
+          "refund_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund From"
+          },
           "status": {
             "title": "Status",
             "type": "string"
@@ -40332,6 +40364,17 @@
             ],
             "title": "Distance Km"
           },
+          "gluten_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gluten Detail"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -40391,6 +40434,36 @@
               }
             ],
             "title": "Lng"
+          },
+          "may_contain": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "May Contain"
+          },
+          "no_allergens": {
+            "default": false,
+            "title": "No Allergens",
+            "type": "boolean"
+          },
+          "nuts_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nuts Detail"
           },
           "pickup_end": {
             "format": "date-time",
@@ -40695,6 +40768,17 @@
             ],
             "title": "Distance Km"
           },
+          "gluten_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gluten Detail"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -40732,6 +40816,36 @@
               }
             ],
             "title": "Item Name"
+          },
+          "may_contain": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "May Contain"
+          },
+          "no_allergens": {
+            "default": false,
+            "title": "No Allergens",
+            "type": "boolean"
+          },
+          "nuts_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nuts Detail"
           },
           "pickup_end": {
             "format": "date-time",
@@ -65121,7 +65235,7 @@
     },
     "/producers/me/orders/prep/done": {
       "put": {
-        "description": "MEH-4821: «הוכן» on one line of «מה להכין», for whoever prepares: staff\ntoo. Only a day the list shows; an unknown key marks nothing anyone sees.",
+        "description": "MEH-4821: «הוכן» on one line of «מה להכין», for whoever prepares: staff\ntoo. Only a day the list shows; a key the list does not show this reader\nsaves nothing, so the table holds no more rows than the list has lines.",
         "operationId": "put_my_prep_done_producers_me_orders_prep_done_put",
         "requestBody": {
           "content": {
@@ -66473,6 +66587,55 @@
           }
         ],
         "summary": "Decline Order",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/{order_id}/free-delivery": {
+      "get": {
+        "description": "The sum the edit form needs to show what the order will come to.",
+        "operationId": "order_free_delivery_producers_me_product_orders__order_id__free_delivery_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderFreeDeliveryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Order Free Delivery",
         "tags": [
           "product-orders"
         ]

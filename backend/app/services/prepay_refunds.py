@@ -48,7 +48,11 @@ from app.models.models import (
 )
 from app.services.booking_cancellations import owner_emails
 from app.services.email import send_email
-from app.services.prepay_copy import CUSTOMER_CANCEL_DEPOSIT, CUSTOMER_CANCEL_MAYBE
+from app.services.prepay_copy import (
+    BY_YOUR_TERMS,
+    CUSTOMER_CANCEL_DEPOSIT,
+    CUSTOMER_CANCEL_MAYBE,
+)
 from app.schemas.payment_link import refund_timing
 from app.utils.clock import utc_now
 from app.utils.money import agorot_from_shekels, shekels_text
@@ -240,8 +244,7 @@ def _gb_items(gb: GroupBuy, commits: list[GroupBuyCommit]) -> list[Item]:
 GB_PATH = "/producer/dashboard/group-buys"
 
 # MEH-4467: what is returned once the free cancel is over, or when only part
-# of it is owed, is the business's own terms and the law, not ours to say.
-BY_YOUR_TERMS = "ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק."
+# of it is owed, is the business's own terms and the law (BY_YOUR_TERMS).
 
 
 def _late_leave_body(title: str, code: str, item: Item) -> str:

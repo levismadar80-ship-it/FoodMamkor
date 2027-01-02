@@ -465,6 +465,7 @@ def attach_takes_site_orders(
     result.takes_site_orders = takes_site_orders(db, producer, viewer)
     row = order_settings(db, producer.id) if result.takes_site_orders else None
     result.order_cancel_cutoff_hours = row.cancel_cutoff_hours if row else None
+    result.site_order_minimum_agorot = row.min_order_agorot if row else None
 
 
 def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any]:

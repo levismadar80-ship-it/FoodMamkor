@@ -14,7 +14,9 @@ Does NOT: re-price a line that stays: it keeps the price the buyer was quoted.
           shows the new lines. Does NOT check the weekday, the lead time or
           the serving hours of an added product: the business chose to add it
           (the same as an order it adds by hand); the daily stock IS checked.
-          Does NOT recompute the delivery fee or check the minimum order.
+          Does NOT check the minimum order, nor raise the delivery fee: an
+          order that shrinks keeps the fee it was sent with. One that grows
+          past the sum delivery is free from stops paying it (MEH-4821).
           Does NOT edit an order waiting for the buyer's answer to a proposed
           change (its proposed total was priced with these lines), nor one
           still waiting for the business («להציע שינוי» covers it), nor a
@@ -39,6 +41,7 @@ from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail
 from app.market import MARKET
 from app.models.catalog import Product
+from app.models.models import Producer
 from app.models.product_orders import (
     PRODUCT_ORDER_ACCEPTED_STATUSES,
     PRODUCT_ORDER_MAX_LINES,
@@ -50,6 +53,7 @@ from app.schemas.product_order_edit import OrderEditIn
 from app.services import product_daily_stock
 from app.services import product_multi_buy  # «3 ב-100»: the one line sum
 from app.services import product_order_actions as actions
+from app.services import product_order_delivery as delivery
 from app.services import product_order_payments as payments
 from app.services import product_order_shipping as shipping
 from app.services.product_order_create import (
@@ -300,6 +304,30 @@ def _new_totals(
     order.final_total_agorot = final
 
 
+def free_delivery_from(db: Session, order: ProductOrder) -> int | None:
+    """Agorot: the products' sum from which this order's delivery or parcel is
+    free today; None when it pays no fee, or nothing makes it free."""
+    producer = db.get(Producer, order.producer_id)
+    if not order.delivery_fee_agorot or producer is None:
+        return None
+    if str(order.fulfilment) == "shipping":
+        row = order_settings(db, producer.id)
+        return shipping.free_shipping_from_agorot(row, producer) if row else None
+    facts = delivery.facts_for(db, producer, str(order.delivery_city))
+    return delivery.free_above_agorot(facts)
+
+
+def _free_the_delivery(
+    db: Session, order: ProductOrder, before: int, after: int
+) -> None:
+    """The order grew to the sum the page promises free delivery from."""
+    if after <= before:
+        return
+    free_from = free_delivery_from(db, order)
+    if free_from is not None and after >= free_from:
+        order.delivery_fee_agorot = 0  # type: ignore[assignment]
+
+
 def refuse_past_the_cap(db: Session, order: ProductOrder) -> None:
     edits = (
         db.query(ProductOrderEvent.id)
@@ -345,6 +373,10 @@ def edit_order(
         raise _edit_refused(TOO_LARGE_DETAIL)
     _refuse_over_the_day(db, order, units_before)
     _new_totals(order, plan, body, subtotal - subtotal_before)
+    # A final price typed in this edit is what the products cost in the end.
+    final = body.final_total_agorot
+    reached = subtotal if final is None else min(subtotal, final)
+    _free_the_delivery(db, order, subtotal_before, reached)
     payments.settle_after_edit(db, order, owed_before)
     # A swap at the same price changes no column of the order itself, and an
     # app's confirm token is bound to this time (services/mcp_owner_orders.py).

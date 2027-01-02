@@ -5,6 +5,7 @@
 import { haversineKm } from "./distance";
 import { HOME_FIRST_PAGE } from "./home-feed-budget";
 import { sameTown } from "./city-key";
+import { isInTown } from "./town-key";
 import { producerPath } from "./producer-path";
 import { israelToday } from "./israel-date";
 
@@ -111,7 +112,7 @@ export function reachesPlace(row, { city = null, geo = null, radiusKm = 0 }) {
         l.lat != null && l.lng != null && haversineKm(geo.lat, geo.lng, l.lat, l.lng) <= radiusKm,
     );
   }
-  return Boolean(row.delivers || pickups.some((/** @type {any} */ l) => isSameTown(l.city, city)));
+  return Boolean(row.delivers || pickups.some((/** @type {any} */ l) => isInTown(l.city, city)));
 }
 
 /**

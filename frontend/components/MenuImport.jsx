@@ -37,6 +37,7 @@ import { shrinkMenuImage } from "@/lib/menu-image";
 import AiNotice from "@/components/AiNotice";
 import ImportWay from "@/components/ImportWay";
 import ListSources, { isTableFile } from "@/components/ListSources";
+import PriceJumpAsk, { usePriceJumpAsk } from "@/components/dashboard/PriceJumpAsk"; // MEH-4821
 import InlineMessage from "@/components/ui/InlineMessage";
 import LongWaitNote from "@/components/ui/LongWaitNote";
 import MenuReview from "@/components/MenuReview";
@@ -246,10 +247,14 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
     setPhase("review");
   };
 
+  const priceJump = usePriceJumpAsk();
   const publish = async () => {
     setError("");
-    setPhase("publishing");
     const sent = rows.filter((r) => r.action !== "skip");
+    const sure = priceJump.sure(sent.filter((r) => r.action === "update" && r.existing)
+      .map((r) => ({ name: r.existing?.name, before: r.existing?.price_min, after: r.price_min }))); // guard-ok: what she is saving
+    if (sure && !(await sure)) return;
+    setPhase("publishing");
     try {
       await beforeWrite?.();
       const res = await api.post("/producers/me/menu-import/publish", { products: sent.map(toPayload) });
@@ -274,7 +279,8 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
 
   if (phase === "review" || phase === "publishing") {
     return (
-      <MenuReview rows={rows} read={read} productCount={productCount} publishing={phase === "publishing"} error={error}
+      <>
+        <MenuReview rows={rows} read={read} productCount={productCount} publishing={phase === "publishing"} error={error}
         onRow={(key, patch) => setRows((rs) => rs.map((x) => (x.key === key ? { ...x, ...patch } : x)))}
         onRemove={(key) => setRows((rs) => rs.filter((x) => x.key !== key))}
         onPublish={publish}
@@ -284,6 +290,8 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
             ? { created: 0, updated: 0, skipped: rows.length, delivery: read.delivery } : null);
           onClosed?.();
         }} />
+        <PriceJumpAsk ask={priceJump.ask} />
+      </>
     );
   }
   if (hidden && phase === "idle") return null;
