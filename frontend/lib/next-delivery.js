@@ -31,10 +31,11 @@ import { israelWallClockToIso } from "@/lib/dates";
 import { noHandoverDates } from "@/lib/extra-hours";
 import { israelToday } from "@/lib/israel-date";
 import { addDays } from "@/lib/order-date";
+import SHARED from "@/lib/server-constants.json";
 
 const DAYS_IN_WEEK = 7;
-/** HORIZON_DAYS of backend/app/services/next_handover.py. */
-const HORIZON_DAYS = 35;
+// HORIZON_DAYS of backend/app/services/next_handover.py, via lib/server-constants.json.
+const HORIZON_DAYS = SHARED.next_handover_horizon_days;
 
 /**
  * Days from today (Israel) to where the search for a delivery day starts.
