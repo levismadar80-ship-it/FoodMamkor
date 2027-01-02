@@ -8674,6 +8674,10 @@
           "share": "Go to sharing and QR"
         },
         "titles": {
+          "v1_5_58": {
+            "i0": "A private pickup address",
+            "i1": "Between the site and your business"
+          },
           "v1_5_57": {
             "i0": "Mark what is already prepared",
             "i1": "Products from an Excel file",
@@ -8711,6 +8715,10 @@
           }
         },
         "releases": {
+          "v1_5_58": {
+            "i0": "Do customers pick up from your home? When you edit the location, at \"Who sees the address?\", choose \"Only after an order is confirmed\". The site and the map show only the area, and the address goes only to people whose pickup you confirmed.",
+            "i1": "At the top of every page there is one switch between the site and managing your business. Beside your picture you see how many orders wait for you."
+          },
           "v1_5_57": {
             "i0": "On the orders page, in the \"What to prepare\" list, mark each product you have prepared. If a new order comes in later, you see how much was added.",
             "i1": "When you add products, you can upload an Excel file or connect a Google Sheet instead of typing. With a sheet, you can choose to have prices and stock updated once a day.",

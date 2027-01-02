@@ -50,6 +50,10 @@ def test_initialize_echoes_a_supported_version_and_names_the_server(client):
     assert result["capabilities"] == {
         "tools": {"listChanged": False},
         "resources": {"listChanged": False, "subscribe": False},
+        # mcp 2.4 says by itself that the server has views (mcp_apps.py).
+        "extensions": {
+            "io.modelcontextprotocol/ui": {"mimeTypes": ["text/html;profile=mcp-app"]}
+        },
     }
 
 
@@ -288,7 +292,7 @@ def test_initialize_can_negotiate_the_oldest_version_the_sdk_speaks(client):
 def test_a_batch_is_refused(client):
     resp = client.post("/mcp", json=[INIT])
     assert resp.status_code == 400
-    assert resp.json()["error"]["code"] == -32602
+    assert resp.json()["error"]["code"] == -32600  # JSON-RPC: not a valid request
 
 
 def test_get_answers_405_with_allow_post(client):
