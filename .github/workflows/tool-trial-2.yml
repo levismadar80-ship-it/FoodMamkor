@@ -1,0 +1,81 @@
+name: Tool trial 2 (branch only)
+
+# MEH-4821, Sapir 02/01/2027: Bombadil wanders over a throwaway copy of the
+# site with example data, from a branch that is never merged. No secret, a
+# read-only token, GitHub's own machine; the passwords below are made up here.
+on:
+  push:
+    branches: [feature/meh-4821-tool-trials-2]
+
+permissions:
+  contents: read
+
+jobs:
+  bombadil:
+    name: Bombadil
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_API_URL: http://localhost:8080
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mehamakor_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mehamakor_e2e"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --frozen
+        working-directory: backend
+      - name: Start the example site's server
+        run: |
+          made_up() { openssl rand -hex 16; }
+          DEMO_OWNER_PASSWORD="Aa1$(made_up)"
+          DEMO_CONSUMER_PASSWORD="Aa1$(made_up)"
+          DEMO_ADMIN_PASSWORD="Aa1$(made_up)"
+          export DEMO_OWNER_PASSWORD DEMO_CONSUMER_PASSWORD DEMO_ADMIN_PASSWORD
+          nohup scripts/e2e/start-local-backend.sh > /tmp/backend-setup.log 2>&1 &
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_e2e
+          BACKEND_LOG: /tmp/backend.log
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - run: npm ci --ignore-scripts && npm run postinstall
+        working-directory: frontend
+      - run: timeout 240 bash -c 'until curl -sf -o /dev/null http://127.0.0.1:8080/health; do sleep 2; done' || { tail -n 60 /tmp/backend-setup.log; exit 1; }
+      - run: npm run build
+        working-directory: frontend
+      - run: npm install --no-save --ignore-scripts --legacy-peer-deps @antithesishq/bombadil@0.9.0
+        working-directory: frontend
+      - name: Start the site
+        working-directory: frontend
+        run: |
+          nohup npm run start > /tmp/next-start.log 2>&1 &
+          timeout 90 bash -c 'until curl -sf -o /dev/null http://localhost:3000/he; do sleep 2; done'
+      - name: How it is called
+        working-directory: frontend
+        run: npx --no-install bombadil browser test --help || npx --no-install bombadil --help
+      - name: Wander
+        working-directory: frontend
+        run: |
+          for page in he he/ruach-hasadeh he/producers he/cart; do
+            out="/tmp/out/${page//\//-}"
+            mkdir -p "$out"
+            echo "::group::$page"
+            timeout 660 npx --no-install bombadil browser test "http://localhost:3000/$page" bombadil/site.spec.ts --headless --time-limit 8m --output-path "$out" > "$out.txt" 2>&1 || echo "ended with $?"
+            grep -iE "violat|error|property" "$out.txt" | cut -c1-600 | sort | uniq -c | sort -rn | head -40 || true
+            tail -n 15 "$out.txt" | cut -c1-600
+            echo "::endgroup::"
+          done
+          grep -E " 500 |Traceback|Error" /tmp/backend.log | cut -c1-300 | sort | uniq -c | sort -rn | head -20 || true
+          tail -n 30 /tmp/next-start.log | cut -c1-300
