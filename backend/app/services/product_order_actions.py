@@ -223,13 +223,10 @@ def cancel_until(order: ProductOrder, cutoff: int, now: datetime) -> datetime | 
     if order.time_coordinated and order.handover_start is None:
         return None
     start = agreed_start(order)
-    # A day order's proposal already carries its hour (handover_start).
-    if (
-        order.status == "change_proposed"
-        and not order.time_coordinated
-        and order.proposed_slot_start
-    ):
-        start = order.proposed_slot_start  # type: ignore[assignment]
+    if order.status == "change_proposed":
+        # A day order's proposal carries its hour in handover_start.
+        offered = order.handover_start or order.proposed_slot_start
+        start = offered or start  # type: ignore[assignment]
     if start is None:
         return None
     deadline = cancel_deadline(start, cutoff)

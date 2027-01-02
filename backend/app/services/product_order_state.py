@@ -200,6 +200,11 @@ def apply_transition(
 
     order.status = to_status  # type: ignore[assignment]
     _stamp(order, to_status)
+    if from_status == "change_proposed" and to_status != "confirmed":
+        # MEH-4821: the hour came with the proposal (a day order), and nobody
+        # accepted it. Dropped here, before the messages below are written.
+        order.handover_start = None  # type: ignore[assignment]
+        order.handover_end = None  # type: ignore[assignment]
     if to_status == "confirmed":
         _keep_payment_terms(db, order)
     event = ProductOrderEvent(

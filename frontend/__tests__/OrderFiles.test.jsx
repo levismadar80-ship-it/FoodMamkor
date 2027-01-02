@@ -83,6 +83,18 @@ describe("OrderFiles", () => {
     expect(lines[1]).toBe('"הזמנת מוצרים","05.12.2026","01.12.2026","\'=שירן","בוטלה","נוספה ידנית","לחם (גדול), כמות 2; עוגה, כמות 1","150.50","50"');
   });
 
+  it("a product sold by weight says its weight, not how many 100-gram portions", async () => {
+    const items = [
+      { name: "עגבניות", variant_name: null, qty: 3, price_unit: "100g" },
+      { name: "לחם", variant_name: null, qty: 3, price_unit: "unit" },
+    ];
+    api.get.mockResolvedValue({ data: { orders: [{ ...order, items }], payments: [] } });
+    show();
+    press("orders");
+    await waitFor(() => expect(downloadCsv).toHaveBeenCalled());
+    expect(downloadCsv.mock.calls[0][0]).toContain('"300 גרם עגבניות; לחם, כמות 3"');
+  });
+
   it("a group buy and a bag: a code in place of a name, their own words, and no zero for «paid»", async () => {
     const join = { ...order, kind: "group_buy", order_day: null, customer_name: null, pickup_code: "0431", status: "funded", source: "site", items: [{ name: "קמח מלא", variant_name: null, qty: 2 }], total_agorot: 18000, paid_agorot: null };
     const bag = { ...join, kind: "rescue", order_day: "2026-12-07", pickup_code: "7702", status: "reserved", items: [{ name: null, variant_name: null, qty: 1 }], total_agorot: 1500 };

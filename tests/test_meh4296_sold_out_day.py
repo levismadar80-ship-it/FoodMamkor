@@ -432,3 +432,19 @@ def test_the_buyers_view_lists_what_came_off(client, db, flag_on):
     _post(client, shop.headers, shop.bread, _day(order))
     ((item),) = buyer_view(db, _fresh(db, order))["removed_items"]
     assert (item["name"], item["qty"], item["price_unit"]) == (str(shop.bread.name), 2, "unit")
+
+
+def test_a_product_she_put_back_did_not_run_out(client, db, flag_on):
+    """MEH-4821: «נגמר», then the business adds it again by an edit: the page
+    must not list it both as ordered and as run out."""
+    from app.services.product_order_views import buyer_view
+
+    shop = Shop(db)
+    order, _ = _three(db, shop)
+    _post(client, shop.headers, shop.bread, _day(order))
+    stored = _fresh(db, order)
+    stored.items.append(_line(shop.bread, BREAD))
+    db.commit()
+    stored = _fresh(db, order)
+    assert str(shop.bread.name) in [i.name for i in stored.items]
+    assert buyer_view(db, stored)["removed_items"] == []

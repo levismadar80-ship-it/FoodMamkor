@@ -102,6 +102,13 @@ describe("business areaServed (MEH-3348)", () => {
     expect(node(ld, "FoodEstablishment").areaServed).toBe("Israel");
   });
 
+  it("everywhere except a town → never plain Israel (MEH-4821)", () => {
+    const except = { ...BUSINESS, offers_delivery: true, delivery_nationwide: true, delivery_excluded_cities: ["אילת"] };
+    expect(node(buildJsonLd(except), "FoodEstablishment")).not.toHaveProperty("areaServed");
+    const ld = buildJsonLd({ ...except, has_physical_location: false });
+    expect(node(ld, "FoodEstablishment")).not.toHaveProperty("areaServed");
+  });
+
   it("located, no delivery → no areaServed, even with stale area rows", () => {
     const ld = buildJsonLd({ ...BUSINESS, offers_delivery: false, delivery_areas: [{ city: "חיפה" }] });
     expect(node(ld, "FoodEstablishment")).not.toHaveProperty("areaServed");

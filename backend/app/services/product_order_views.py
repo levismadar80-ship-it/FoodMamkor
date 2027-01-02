@@ -56,6 +56,7 @@ from app.services.product_order_buyer_answer import (  # MEH-3180
     contests_no_show,
     standing_answer,
 )
+from app.services.product_order_facts import ran_out
 from app.services.product_order_paid import (
     cancelled_after_paying,
     due_at_pickup,
@@ -178,6 +179,9 @@ def _common(order: ProductOrder) -> dict[str, Any]:
         "expires_at": _aware(order.expires_at),  # type: ignore[arg-type]
         # MEH-3933: "active" / "stopped" for an order of a weekly repeat.
         "repeat": order.repeat.state if order.repeat is not None else None,
+        "repeat_slot_start": _aware(order.repeat.last_slot_start)
+        if order.repeat is not None
+        else None,
         # MEH-4390: a custom request, its guests and the buyer's own photo.
         "is_custom": bool(order.is_custom),
         "guests": order.guests,
@@ -511,7 +515,7 @@ class _BuyerFacts:
             # MEH-4858: the board showed it while pending; never the time.
             "seen_by_business": order.seen_at is not None,
             # MEH-4467: what ran out and came off the order.
-            "removed_items": order.removed_items or [],
+            "removed_items": ran_out(order),
             # Only here, where the phone was already proved: the code step must
             # not tell a stranger what a number answered us (users_me).
             "whatsapp_off": order.id in self.whatsapp_off,

@@ -7,12 +7,16 @@ kinds are read from the code (`outbox.KINDS`), so a new one is asked too.
 """
 
 import re
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+from uuid import uuid4
 
 import pytest
 
 from app import pricing
+from app.models.email_outbox import EmailOutbox
 from app.models.product_orders import ProductOrder, ProductOrderNotification
+from app.services import order_destination_outbox, order_mark_reminder
 from app.services import product_order_outbox as outbox
 from app.services.product_order_actions import cancel_until
 from app.services.product_order_actions import cutoff_hours
@@ -131,3 +135,53 @@ def test_every_message_says_the_order_as_it_is(
     assert told | {"items_removed"} <= seen["sum"]
     assert told | {"day_before", "day_of", "ready", "late_email"} <= seen["window"]
     assert told | {"items_removed", "expired", "closed_email"} <= seen["day"]
+
+
+def test_the_copy_and_the_ask_to_mark_say_the_order(
+    everywhere,  # noqa: F811
+    said,
+):
+    """order_copy to an extra address, and order_mark_reminder to the owner."""
+    at = everywhere({"qty": 3, "delivery": 30})
+    order_id = at.order().json()["id"]
+    at.owner_does(order_id, "confirm")
+    order = at.db.get(ProductOrder, order_id)
+    # A Monday at 11:35 in Israel; the ask leaves on Tuesday.
+    order.slot_start = datetime(2027, 1, 11, 9, 35, tzinfo=timezone.utc)
+    order.slot_end = order.slot_start + timedelta(minutes=90)
+    at.db.commit()
+    page = at.views(order_id)["the business's list"]
+    start, end = (
+        datetime.fromisoformat(page[key].replace("Z", "+00:00"))
+        .replace(tzinfo=timezone.utc)
+        .astimezone(ISRAEL_TZ)
+        for key in ("slot_start", "slot_end")
+    )
+    total = page["estimated_total_agorot"] + page["delivery_fee_agorot"]
+    window = {(f"{start:%H:%M}", f"{end:%H:%M}")}
+    day = f"{start.day}.{start.month}"
+
+    to = SimpleNamespace(id=uuid4(), channel="email", address="cook@example.com")
+    row = SimpleNamespace(kind="new_order")
+    order.status = "pending"
+    said.clear()
+    order_destination_outbox._compose_copy(at.db, row, to, order, utc_now())
+    (copy,) = said
+    sums, windows, _, days = _facts(copy)
+    assert goods_and_total(page) >= sums >= {total}, copy
+    assert (windows, day in days) == (window, True), copy
+
+    order.status = "confirmed"
+    at.db.commit()
+    asked = order_mark_reminder.send_mark_reminders(
+        at.db, datetime(2027, 1, 12, 13, tzinfo=timezone.utc)
+    )
+    assert asked == 1
+    (mail,) = at.db.query(EmailOutbox).filter_by(kind="order_mark_reminder")
+    sums, _, hours, days = _facts(f"{mail.subject}\n{mail.body}")
+    assert (sums, hours, days) == (set(), set(), {day}), mail.body
+
+
+def goods_and_total(page):
+    goods, fee = page["estimated_total_agorot"], page["delivery_fee_agorot"]
+    return {goods, fee, goods + fee}

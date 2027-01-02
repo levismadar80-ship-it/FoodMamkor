@@ -512,3 +512,23 @@ def test_the_sweep_keeps_the_requests_where_a_job_may_not_send(
     monkeypatch.setattr(product_restock, "scheduled_send_blocked", lambda: "a job")
     assert product_restock.take_due_all(db) == 0
     assert _rows(db, bread) == 1
+
+
+def test_a_product_back_during_a_sale_is_named_with_no_price(
+    client, db, flag_on, mails
+):
+    shop = Shop(db)
+    bread = _sold_out(db, shop)
+    assert _ask(client, bread, _buyer(db)).status_code == 204
+    bread.sale_price_agorot = 1500
+    bread.sale_started_at = utc_now() - timedelta(days=1)
+    bread.sale_ends_at = utc_now() + timedelta(days=5)
+    db.commit()
+    assert _owner_sets(client, shop, bread, in_stock=True).status_code == 200
+    menu = client.get(f"/producers/{shop.id}/order-menu")
+    assert menu.status_code == 200, menu.text
+    (row,) = [p for p in menu.json()["products"] if p["id"] == str(bread.id)]
+    assert row["in_stock"]
+    ((_, subject, body),) = list(mails)
+    assert row["name"] in body and shop.producer.name in body
+    assert "₪" not in subject + body

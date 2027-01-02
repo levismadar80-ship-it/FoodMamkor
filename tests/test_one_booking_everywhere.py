@@ -10,7 +10,8 @@ search_events, search_experiences, search_rescue_bags, search_group_buys.
 
 # ruff: noqa: F811 — fixtures reused from other test files are injected by name.
 
-from datetime import datetime, time
+import re
+from datetime import date, datetime, time
 
 import pytest
 
@@ -398,3 +399,39 @@ def test_a_group_that_takes_nobody_is_closed_everywhere(site, db, monkeypatch, w
     db.commit()
     chat = chat_business_extras.activities(db.get(Producer, producer.id)) or {}
     assert not chat.get("open_group_buys")
+
+
+def test_the_waiting_list_and_a_second_try_say_the_page_day(site, db):
+    """A full event: she joins the waiting list, and both try again with
+    another number of people. Each email says what is kept."""
+    item, owner = _site_event(db, price=120, max_participants=3, event_time=AT)
+    path = f"/events/{item.id}/registrations"
+    second = {**SIGN_UP, "email": "second@gmail.com", "waitlist": True}
+    for body in (SIGN_UP, {**second, "party_size": 2}):
+        assert site.client.post(path, json=body).status_code == 201
+    _later(db)
+    waiting = site.mail("waitlist_confirmation")
+    for body in (
+        {**SIGN_UP, "party_size": 1, "waitlist": True},
+        {**second, "party_size": 1},
+    ):
+        site.out.clear()
+        assert site.client.post(path, json=body).status_code == 201
+        _later(db)
+        page = site.get(f"/events/{item.id}")
+        kept = {r["email"]: r["party_size"] for r in site.get(path, owner)}
+        text = site.mail("registration_repeat")
+        assert f"כמה אנשים: {kept[body['email']]}\n" in text
+        assert _when(text, page)
+    assert f"כמה אנשים: {kept['second@gmail.com']}\n" in waiting
+    assert _when(waiting, site.get(f"/events/{item.id}"))
+
+
+def _when(text, page):
+    """The email names the page's day and hour, no other, and no sum but its."""
+    text = re.sub(r"https?://\S+", "", text)
+    day = date.fromisoformat(page["event_date"]).strftime("%d.%m.%Y")
+    sums = {money(s) for s in re.findall(r"[\d,]+ ?₪", text)}
+    assert re.findall(r"\d\d\.\d\d\.\d{4}", text) == [day] * text.count(day), text
+    assert set(re.findall(r"\d{1,2}:\d\d", text)) == {hour(page["event_time"])}
+    return day in text and sums <= {money(page["price"])}

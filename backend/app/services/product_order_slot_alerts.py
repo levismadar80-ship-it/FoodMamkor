@@ -166,6 +166,8 @@ def notify_for_producer(db: Session, producer: Producer, now_utc: datetime) -> i
         u.id: u for u in db.query(User).filter(User.id.in_({t[0] for t in taken})).all()
     }
     business = str(producer.name)
+    row = order_settings(db, producer.id)
+    day_only = bool(row is not None and row.time_mode == "day")
     owed = 0
     for user_id, start, end, fulfilment in taken:
         buyer = users.get(user_id)
@@ -173,7 +175,7 @@ def notify_for_producer(db: Session, producer: Producer, now_utc: datetime) -> i
             continue
         locale = user_language(buyer)
         words = notice_words(locale)
-        when = slot_text(start, end, str(fulfilment), words)
+        when = slot_text(start, end, str(fulfilment), words, day_only)
         link = _page_url(str(producer.id), locale)
         enqueue_email(
             db,
@@ -220,12 +222,19 @@ def _slot_local(value: datetime) -> datetime:
 
 
 def slot_text(
-    start: datetime, end: datetime, fulfilment: str, words: ModuleType
+    start: datetime,
+    end: datetime,
+    fulfilment: str,
+    words: ModuleType,
+    day_only: bool = False,
 ) -> str:
-    """«יום חמישי 17.12, 11:00–12:00, איסוף» in Israel time."""
+    """«יום חמישי 17.12, 11:00–12:00, איסוף» in Israel time. Only the day when
+    that is all buyers choose there (MEH-4012): its span is not an hour."""
     s, e = _slot_local(start), _slot_local(end)
     kind = words.SLOT_KIND.get(fulfilment, "")
-    text = f"{words.DAYS[s.weekday()]} {s.day}.{s.month}, {s:%H:%M}–{e:%H:%M}"
+    text = f"{words.DAYS[s.weekday()]} {s.day}.{s.month}"
+    if not day_only:
+        text += f", {s:%H:%M}–{e:%H:%M}"
     return f"{text}, {kind}" if kind else text
 
 

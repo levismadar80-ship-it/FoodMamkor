@@ -26,6 +26,7 @@ import { errorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
 import { downloadCsv } from "@/lib/order-customers";
 import { filePeriods, loadExport, ordersCsv } from "@/lib/order-export";
+import useWeighedLine from "@/lib/use-weighed-line";
 import { paymentsCsv } from "@/lib/order-month";
 import { GROUP_BUY_STATUSES } from "@/lib/server-lists";
 
@@ -42,6 +43,7 @@ function useCsvTexts() {
   const tItem = useTranslations("rescue.dashboard.item");
   const tGroup = useTranslations("my_orders.group_buy_status");
   const tBilling = useTranslations("billing_kind");
+  const weighed = useWeighedLine();
   const locale = useLocale();
   const date = (/** @type {string} */ iso) => formatDate(iso, locale);
   return {
@@ -66,9 +68,10 @@ function useCsvTexts() {
           return tOrders(`status.${status === "reserved" ? "confirmed" : status}`);
         },
         source: (key) => (key === "owner" ? tOrders("manual_badge") : t("files.csv.from_site")),
-        item: ({ name: product, variant_name, qty }) => {
-          const name = product ?? tKind("rescue");
-          return t("files.csv.item", { name: variant_name ? t("top_variant", { name, variant: variant_name }) : name, qty });
+        item: ({ name: product, variant_name, qty, price_unit }) => {
+          const bare = product ?? tKind("rescue");
+          const name = variant_name ? t("top_variant", { name: bare, variant: variant_name }) : bare;
+          return weighed({ price_unit, qty, name }) ?? t("files.csv.item", { name, qty });
         },
       }),
     /** @param {import("@/lib/order-export").OrdersExport} data */

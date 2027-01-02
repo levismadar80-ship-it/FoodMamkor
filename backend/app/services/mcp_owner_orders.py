@@ -58,6 +58,7 @@ from app.services.mcp_directory import ToolInputError, site_url
 from app.services.order_access import OrderAccess, visible_orders
 from app.services.product_order_punch import owner_cards
 from app.services.product_order_copy import order_item_text
+from app.services.product_order_handover import hour_agreed
 from app.services.product_order_paid import to_pay_agorot
 from app.services.product_order_state import Actor
 from app.utils.money import shekels_text
@@ -167,8 +168,8 @@ def _order_summary(order: ProductOrder) -> dict[str, Any]:
         "slot_end": _iso_time(order.slot_end),
         # MEH-4611: a day order («השעה בתיאום») and the hour agreed for it.
         "time_coordinated": bool(order.time_coordinated),
-        "agreed_start": _iso_time(order.handover_start),
-        "agreed_end": _iso_time(order.handover_end),
+        "agreed_start": _iso_time(order.handover_start if hour_agreed(order) else None),
+        "agreed_end": _iso_time(order.handover_end if hour_agreed(order) else None),
         "customer_name": order.customer_name,
         # MEH-4876: at the door is this person, and nothing is collected there.
         "gift_recipient_name": order.gift_recipient_name,
@@ -224,8 +225,8 @@ def _order_detail(order: ProductOrder) -> dict[str, Any]:
         if offered is not None:
             offered = int(offered) + int(order.delivery_fee_agorot or 0)
         proposal = {
-            "slot_start": _iso_time(order.proposed_slot_start),
-            "slot_end": _iso_time(order.proposed_slot_end),
+            "slot_start": _iso_time(order.handover_start or order.proposed_slot_start),
+            "slot_end": _iso_time(order.handover_end or order.proposed_slot_end),
             "total": _shekels(offered),
             "total_agorot": _agorot(offered),
             "note": order.proposal_note,

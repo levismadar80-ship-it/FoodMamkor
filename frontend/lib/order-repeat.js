@@ -58,13 +58,25 @@ export function canRepeatWeekly(menu) {
 }
 
 /**
- * The day and time a slot repeats on, e.g. { day: "שישי", time: "10:00" }.
+ * The day and time a slot repeats on, e.g. { day: "שישי", time: "10:00", hour: "set" }.
+ * `hour` is "open" when the buyer picks only a day: the slot's hour is then a
+ * placeholder, and the texts leave it out.
  * @param {string} slotStart ISO
  * @param {string} daysLong `product_weekdays.days_long`, Sunday first
+ * @param {boolean} [dayOnly]
  */
-export function repeatWhen(slotStart, daysLong) {
-  return { day: daysLong.split(",")[israelWeekday(slotStart)] ?? "", time: hhmm(slotStart) };
+export function repeatWhen(slotStart, daysLong, dayOnly = false) {
+  return { day: daysLong.split(",")[israelWeekday(slotStart)] ?? "", time: hhmm(slotStart), hour: dayOnly ? "open" : "set" };
 }
+
+/**
+ * The same for an order of a repeat. Its own day may have been moved for one
+ * week, so the day comes from the repeat.
+ * @param {{ slot_start: string, repeat_slot_start?: string | null, time_coordinated?: boolean }} order
+ * @param {string} daysLong
+ */
+export const orderRepeatWhen = (order, daysLong) =>
+  repeatWhen(order.repeat_slot_start ?? order.slot_start, daysLong, Boolean(order.time_coordinated));
 
 /** @param {{ token?: string, order_id?: string }} ref */
 export async function stopRepeatAsBuyer(ref) {
