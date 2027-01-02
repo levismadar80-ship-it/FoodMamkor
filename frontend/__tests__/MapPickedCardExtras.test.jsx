@@ -92,6 +92,14 @@ describe("MapPickedCardExtras", () => {
     expect(screen.getByTestId("map-picked-open-status").textContent).toBe("סגור · נפתח מחר ב־8:00");
   });
 
+  // Sapir 1/1/2027 (option A): a pickup point with days says when in its own
+  // green line, so the open-now line would repeat the same hours.
+  it("a pickup point with pickup days: no open-now line", () => {
+    vi.setSystemTime(at("10:00"));
+    show(base, { kind: "pickup", opening_hours: "Fri 08:00-13:00", pickup_days: ["שישי"] });
+    expect(screen.queryByTestId("map-picked-open-status")).toBeNull();
+  });
+
   it("no hours: no status line", () => {
     vi.setSystemTime(at("10:00"));
     show({ ...base, opening_hours: null });

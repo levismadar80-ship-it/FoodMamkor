@@ -108,20 +108,12 @@ describe("the assistant on a phone (MEH-4821)", () => {
     },
   );
 
-  const sheet = (props) => render(intl(<><AccountSheet open onClose={props.onClose ?? (() => {})} user={{ name: "דנה כהן", role: "user" }} logout={() => {}} {...props} /><ChatWidget /></>));
-
-  it("the account menu has the row, and it closes the menu", async () => {
-    const onClose = vi.fn();
-    sheet({ onClose });
-    fireEvent.click(within(screen.getByRole("dialog")).getByTestId("account-ask-assistant"));
-    expect(onClose).toHaveBeenCalled();
-    expect(await screen.findByRole("dialog", { name: he.chat.panel_title })).toBeInTheDocument();
-    expect(trackEvent).toHaveBeenCalledWith("assistant_opened", { from: "account_menu", about: "site" });
-  });
-
-  it("not in the dashboard's or the admin's account menu: the chat is not there", () => {
-    sheet({ workArea: true });
-    expect(screen.queryByTestId("account-ask-assistant")).toBeNull();
+  // Sapir 1/1/2027: the button beside the search is on every page already.
+  it("the account menu holds only what belongs to the account: no assistant row", () => {
+    render(intl(<AccountSheet open onClose={() => {}} user={{ name: "דנה כהן", role: "user" }} logout={() => {}} />));
+    const menu = screen.getByRole("dialog");
+    expect(within(menu).getByText(he.account.menu.logout)).toBeInTheDocument();
+    expect(within(menu).queryByText(he.chat.launcher_open_label)).toBeNull();
   });
 });
 

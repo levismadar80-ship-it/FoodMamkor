@@ -7,8 +7,11 @@
  * Related:  components/ReviewsSection.jsx (reviews of the business) ·
  *           components/dashboard/RescueRatings.jsx (ratings of its bags)
  * History:  MEH-4467 (moved out of ReviewsSection unchanged)
- *
- * @param {{ counts: Record<string, number> | null, total: number, rowLabel: (stars: number, count: number) => string }} props
+ */
+
+import ProgressBar from "@/components/ui/ProgressBar";
+
+/** @param {{ counts: Record<string, number> | null, total: number, rowLabel: (stars: number, count: number) => string }} props
  */
 export default function RatingDistribution({ counts, total, rowLabel }) {
   // MEH-4452: null = the counts are still on their way; the rows hold their
@@ -25,7 +28,6 @@ export default function RatingDistribution({ counts, total, rowLabel }) {
     >
       {[5, 4, 3, 2, 1].map((n) => {
         const c = pending ? 0 : Number(counts[String(n)]) || 0;
-        const pct = total > 0 ? Math.round((c / total) * 100) : 0;
         return (
           <li
             key={n}
@@ -34,13 +36,7 @@ export default function RatingDistribution({ counts, total, rowLabel }) {
             aria-label={rowLabel(n, c)}
           >
             <span className="w-2 text-center tabular-nums" aria-hidden="true">{n}</span>
-            <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-border" aria-hidden="true">
-              <span
-                className="absolute inset-y-0 start-0 rounded-full bg-current text-accent"
-                data-testid={`rating-bar-fill-${n}`}
-                style={{ width: `${pct}%` }}
-              />
-            </span>
+            <ProgressBar tone="rating" className="flex-1" share={total > 0 ? c / total : 0} fillTestId={`rating-bar-fill-${n}`} />
             <span className="min-w-5 shrink-0 text-end tabular-nums" style={{ width: `${digits}ch` }} aria-hidden="true" data-testid="rating-bar-count">{c}</span>
           </li>
         );

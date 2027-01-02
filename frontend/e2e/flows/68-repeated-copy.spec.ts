@@ -1,9 +1,11 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
 import he from "../../messages/he.json";
 import { discoveryChecks, repeatedCardChecks, repeatedFactChecks } from "../_screen-checks.mjs";
+import { LOCAL_BACKEND } from "./_delivery-days-shared";
 import { keepRefreshedSession, notProvisioned, sessionOf } from "./_every-page";
 import { readList } from "./_list-read";
 import { blockCounts, MAX_TIMES, OURS, repeats, textStill } from "./_repeated-copy";
+import { lineChecks } from "../_line-checks.mjs";
 
 /**
  * MEH-4451 — a sentence of ours is said once on a page, not on every row.
@@ -39,6 +41,9 @@ import { blockCounts, MAX_TIMES, OURS, repeats, textStill } from "./_repeated-co
  * the other half, at the end of this file: repeatedFactChecks, on a phone and
  * on a desktop, since the desktop is where a closed row's summary meets its
  * open details (MEH-4467, Sapir 26/12).
+ *
+ * The same pages also hold lineChecks (MEH-4821): a « · » a line break left alone,
+ * and a card's line that only says its title again.
  *
  * A TAB'S NAME AGAIN AS THE HEADING UNDER IT («מוצרים», 28/12): discoveryChecks
  * finds it; the last test here blocks on it, at the three widths of a page.
@@ -161,6 +166,10 @@ for (const [device, width, height] of [["phone", 390, 844], ["desktop", 1280, 90
         const r = await repeatedFactChecks(page);
         expect(r.metrics.blocks, "no text was read").toBeGreaterThan(0);
         expect(r.out.map((f) => f.detail), `the same number twice on ${route}`).toEqual([]);
+        // MEH-4821: a « · » alone at a row's edge, a card's line that repeats its title.
+        const lines = await lineChecks(page);
+        expect(lines.metrics.dots + lines.metrics.titles, "no line was read").toBeGreaterThan(0);
+        expect(lines.out.map((f) => `${f.checkName}: ${f.detail}`), `an untidy line on ${route}`).toEqual([]);
       });
     }
   });
@@ -180,8 +189,6 @@ for (const [device, width, height] of [["phone", 390, 844], ["tablet", 768, 1024
     }
   });
 }
-
-const LOCAL_BACKEND = /^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(process.env.E2E_API_URL || "http://localhost:8000");
 
 for (const [device, width, height] of [["phone", 390, 844], ["desktop", 1280, 900]] as const) {
   test.describe(`a business once on a page — ${device} (MEH-4467)`, () => {

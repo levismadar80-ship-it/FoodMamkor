@@ -6,7 +6,6 @@ js:AdminLayout 2
 js:Badge 2
 js:CancelDialog 2
 js:ConfirmClient 2
-js:DateTile 2
 js:EmptyState 2
 js:EventsPage 2
 js:Field 5
@@ -21,9 +20,7 @@ js:Rows 2
 js:Section 3
 js:Shell 4
 js:UnsubscribeClient 3
-js:amountOf 2
 js:cancelOrder 2
-js:clamp 2
 js:clearPendingAction 2
 js:dayLabel 2
 js:daysOf 2
@@ -32,11 +29,9 @@ js:fetchServableSiblings 2
 js:filled 2
 js:getProducer 2
 js:groupOf 2
-js:hasStorage 2
 js:hhmm 3
 js:isUrl 2
 js:isUsableCoord 2
-js:isWholeNumber 2
 js:isolate 2
 js:israelTime 3
 js:load 2
@@ -44,7 +39,6 @@ js:loadAny 2
 js:noSubscribe 2
 js:notify 2
 js:num 2
-js:pad2 2
 js:prefersReducedMotion 2
 js:readCache 4
 js:readRaw 2
@@ -53,8 +47,7 @@ js:rescueOn 2
 js:rowsFrom 2
 js:seed 2
 js:shekels 2
-js:shortDate 3
-js:splitAroundAmount 2
+js:shortDate 2
 py:_agorot 2
 py:_answer 2
 py:_ask 2
@@ -68,17 +61,13 @@ py:_due 2
 py:_finish 2
 py:_get_client 6
 py:_handle 3
-py:_has_owner 3
 py:_is_business 2
 py:_key 2
 py:_link 2
 py:_money 3
-py:_norm 3
-py:_not_own 2
-py:_now 2
+py:_norm 2
 py:_one_line 2
 py:_out 2
-py:_own_producer_id 2
 py:_post 2
 py:_price 2
 py:_rows 2

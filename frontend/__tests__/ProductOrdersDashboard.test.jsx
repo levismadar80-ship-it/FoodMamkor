@@ -146,7 +146,7 @@ describe("board: 0 / 1 / many × the four lists", () => {
       order({ id: "c", status: "change_proposed" }),
       order({ id: "d", status: "handed" }),
     ]);
-    expect(screen.getByTestId("orders-tab-confirmed")).toHaveTextContent("מאושרות (2)");
+    expect(screen.getByTestId("orders-tab-confirmed")).toHaveTextContent("כל המאושרות (2)");
     expect(screen.getByTestId("orders-tab-proposed")).toHaveTextContent("מחכות לתשובת הלקוח (1)");
     expect(screen.getAllByTestId("order-card")).toHaveLength(2);
     // The tab says «מאושרות»: only the card that differs names its status.
@@ -371,7 +371,7 @@ describe("settings cards: open until ordering is set up, closed after", () => {
     for (const id of ["order-settings", "order-windows"]) {
       const card = screen.getByTestId(id);
       expect(card).not.toHaveAttribute("open");
-      fireEvent.click(within(card).getByRole("heading", { level: 2 }));
+      fireEvent.click(within(card).getAllByRole("heading", { level: 3 })[0]);
       expect(card).toHaveAttribute("open");
     }
   });

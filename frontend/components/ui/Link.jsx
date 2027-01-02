@@ -1,5 +1,6 @@
 // @ts-check
 import { Link as NextLink } from "@/i18n/navigation";
+import { withNewWindow } from "./NewWindowHint";
 
 /**
  * Link — styled Next.js link primitive (MEH-602).
@@ -13,8 +14,12 @@ import { Link as NextLink } from "@/i18n/navigation";
  * History:  MEH-602 (creation).
  *
  * variant : default (primary ink, hover underline) | muted (fg-muted → text) |
- *           accent (gold) | nav (header link; pass `active` for the gold
+ *           accent (gold) | inherit (the ink around it: a dark band, a red message) |
+ *           nav (header link; pass `active` for the gold
  *           underline + aria-current="page")
+ *
+ * target="_blank" is said to a screen reader (ui/NewWindowHint); `hint={false}`
+ * only where the link's own words already say it.
  *
  * Keyboard-accessible: native <a> from next/link keeps focus order; a
  * focus-ring + rounded focus rect is applied in every variant.
@@ -24,9 +29,10 @@ import { Link as NextLink } from "@/i18n/navigation";
  * <Link href="/map" variant="nav" active>מפה</Link>
  */
 const VARIANT_CLASSES = {
-  default: "text-primary hover:text-primary-dark underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current",
+  default: "text-primary hover:text-primary-dark text-link",
   muted: "text-fg-muted hover:text-text",
-  accent: "text-accent hover:text-accent underline decoration-[1.5px] underline-offset-[5px] decoration-accent/35 hover:decoration-current",
+  accent: "text-accent hover:text-accent text-link",
+  inherit: "text-link",
   nav: "text-text hover:text-primary font-medium",
 };
 
@@ -38,6 +44,7 @@ export default function Link({
   href,
   variant = "default",
   active = false,
+  hint = true,
   className = "",
   children,
   ...rest
@@ -55,6 +62,7 @@ export default function Link({
         className,
       ].join(" ")}
       {...rest}
+      aria-describedby={hint && rest.target === "_blank" ? withNewWindow(rest["aria-describedby"]) : rest["aria-describedby"]}
     >
       {children}
     </NextLink>

@@ -7,18 +7,16 @@
  *           components/ProductPrice.jsx on every product surface.
  * Does NOT: format shekels — that is lib/utils.js:formatPriceRange (MEH-1140).
  * Related:  backend/app/models/product_orders.py:PRODUCT_PRICE_UNITS (the
- *           same list; tests/test_meh2936_product_unit.py compares them).
+ *           list, generated into lib/server-lists.js, MEH-4821).
  * History:  MEH-2936 (creation).
  */
-import { variantPrice } from "@/lib/product-variants";
+import { formatAgorot } from "@/lib/money";
+import { runningSale, saleFrom, variantPrice } from "@/lib/product-variants";
+import { PRICE_UNITS } from "@/lib/server-lists";
 import { formatPriceRange } from "@/lib/utils";
 
 /** The order is the order the owner sees them in the form. */
-export const PRICE_UNITS = [
-  "unit", "kg", "100g", "bottle", "box", "pack",
-  // MEH-4423: what eggs, honey, cooked food, oil, bread and catering are sold by.
-  "jar", "liter", "tray", "pan", "loaf", "person",
-];
+export { PRICE_UNITS };
 
 /** Units that print nothing next to the price. */
 const SILENT_UNITS = new Set(["unit"]);
@@ -51,6 +49,24 @@ export function productUnitLabel(product, tUnit) {
  */
 export function hasNumericPrice(product) {
   return productNumericPrice(product) !== null || variantPrice(product) !== null;
+}
+
+/**
+ * The price a product is sold at right now, the one answer for every place
+ * that states it: the running sale, else its sizes', else its own. A place
+ * that read price_min itself kept the regular price during a sale (MEH-4821).
+ * Null when there is no number («מחיר בפנייה», or a free-text price_range).
+ * @param {any} product @param {Date} now
+ * @returns {{ text: string, from: boolean, sale: import("@/lib/product-variants").Sale | null } | null}
+ */
+export function priceNow(product, now) {
+  const sale = runningSale(product, now);
+  // The sale carries the price to show: of the cheapest size when it is a
+  // percent off sizes with prices of their own.
+  const variant = sale ? null : variantPrice(product);
+  const own = variant ? formatPriceRange(variant.shekels, variant.shekels) : productNumericPrice(product);
+  const text = sale ? formatAgorot(sale.price_agorot) : own;
+  return text ? { text, from: sale ? saleFrom(product, sale) : Boolean(variant?.from), sale } : null;
 }
 
 /**

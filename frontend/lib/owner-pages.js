@@ -8,7 +8,7 @@
  * Does NOT: hold the screens' descriptions for the model
  *           (backend/app/owner_sections.py) or the link labels (messages
  *           `owner_assistant.pages.<key>`, or another screen's own heading:
- *           OwnerAssistantText SHARED_PAGES / SHARED_ANCHORS).
+ *           OwnerAssistantText SHARED_PAGES; a card's is in OWNER_ANCHORS).
  * Related:  backend/app/owner_sections.py (the same paths; the pytest
  *           tests/test_owner_assistant.py fails when the two differ) ·
  *           lib/site-pages.js (the site chat's list, also linked here) ·
@@ -44,24 +44,31 @@ const OWNER_PAGES = Object.freeze({
   "/producer/dashboard/whats-new": "whats_new",
 });
 
-/** Edit-page cards, linked as /producer/dashboard/edit#<anchor>. */
-/** @type {Readonly<Record<string, string>>} anchor → label key */
-const OWNER_ANCHORS = Object.freeze({
-  "images": "images",
-  "bio": "bio",
-  "categories": "categories",
-  "locations": "locations",
-  "products": "products",
-  "hours": "hours",
-  "delivery": "delivery",
-  "payment-info": "payment-info",
-  "contact-channels": "contact-channels",
-  "tags": "tags",
-  "license": "license",
-  "kashrut": "kashrut",
-  "owner-story": "owner-story",
-  "questions": "questions",
-  "faq": "faq",
+/**
+ * Edit-page cards, linked as /producer/dashboard/edit#<anchor>: anchor → the
+ * full message key of the card's words. The only list on this side (MEH-4821).
+ * @type {Readonly<Record<string, string>>}
+ */
+export const OWNER_ANCHORS = Object.freeze({
+  "images": "dashboard.producer.images.heading",
+  "bio": "dashboard.producer.description_card.heading",
+  "tags": "dashboard.producer.tags.heading",
+  "owner-story": "dashboard.producer.owner_story.heading",
+  "locations": "settings.locations.section_heading",
+  "products": "settings.products.section_heading",
+  "license": "admin.producers.verified.doc_license",
+  "kashrut": "admin.producers.review.evidence.kashrut",
+  "hours": "producer.detail.hours.heading",
+  "delivery": "group_buys.delivery.heading",
+  "payment-info": "dashboard.producer.payment_info.heading",
+  "questions": "diet_pages.faq_heading",
+  "faq": "dashboard.producer.faq.heading",
+  "categories": "admin.producers.table.columns.categories",
+  "contact-channels": "chat.pages.contact",
+  "business-name": "dashboard.producer.name_change.heading",
+  "pricing": "dashboard.producer.pricing.heading",
+  "certificates": "dashboard.producer.certificates.heading",
+  "supervisors": "dashboard.producer.supervisors.heading",
 });
 
 /** The owner guides the assistant answers from (read_guide): path → guide key. */
@@ -101,8 +108,9 @@ function resolve(raw) {
     return { href: raw, ns: "anchor", key: OWNER_ANCHORS[anchor] };
   }
   if (OWNER_PAGES[path]) return { href: path, ns: "owner", key: OWNER_PAGES[path] };
-  if (SITE_PAGES[path]) return { href: path, ns: "site", key: SITE_PAGES[path] };
+  // Before the site's list, which holds the guides too (MEH-4821): here a guide keeps its own name.
   if (GUIDE_PAGES[path]) return { href: path, ns: "guide", key: GUIDE_PAGES[path] };
+  if (SITE_PAGES[path]) return { href: path, ns: "site", key: SITE_PAGES[path] };
   return null;
 }
 

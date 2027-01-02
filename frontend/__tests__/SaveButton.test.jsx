@@ -12,7 +12,7 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key) =>
     ({
       default_message: "כדי לשמור עסקים אוהבים — היכנסו",
-      close_aria: "סגרו חלונית",
+      close_aria: "סגירת החלונית",
       title: "רוצה לשמור? 🌿",
       login_cta: "היכנסו",
       dismiss_cta: "אולי אחר כך",
@@ -51,11 +51,19 @@ vi.mock("@phosphor-icons/react", () => ({
   X: () => <span />,
 }));
 
+// The sign-in window loads when it is opened; here it is there at once.
+vi.mock("@/components/ui/window-chunk", () => ({ windowChunk: (load) => load, WindowLoading: () => null }));
+vi.mock("next/dynamic", async () => ({ default: (await import("./helpers/real-dynamic")).realDynamic() }));
+
 import SaveButton from "@/components/SaveButton";
+import LoginPromptModal from "@/components/LoginPromptModal";
+import { showReal } from "./helpers/real-dynamic";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { isSaved, resetSavedCache, setSavedLocal } from "@/lib/saved-cache";
 import { nextCall, untilCalled } from "./helpers/next-call";
+
+showReal({ LoginPromptModal });
 
 const RID = "11111111-1111-4111-8111-111111111111";
 

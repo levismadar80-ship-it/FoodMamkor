@@ -244,6 +244,7 @@ test.describe("MEH-3153 — «הכל» is visible right after load", () => {
     // knows the stub token: the 401 signed the visitor out, and /favorites became /login.
     await page.route("**/api/users/me/favorites-share", (route) => json(route, { token: null }));
     await page.route("**/api/users/me/orders/any", (route) => json(route, { any: false }));
+    // Nine items: the chips come above eight (FavoritesClient.jsx FILTER_FROM).
     // Rows the generated schema accepts (lib/generated/api.zod.js,
     // GetSavedUsersMeSavedGetResponse): since #4998 a row that fails it is
     // dropped, and a page of dropped rows is the empty state with no chips.
@@ -258,14 +259,14 @@ test.describe("MEH-3153 — «הכל» is visible right after load", () => {
         isIds
           ? []
           : {
-              recipes: [1, 2].map((n) => ({
+              recipes: [1, 2, 3].map((n) => ({
                 id: uuid(n),
                 title: `מתכון ${n}`,
                 producer_name: "עסק לדוגמה",
                 producer_slug: "example-business",
                 saved_at: stamp,
               })),
-              events: [3, 4].map((n) => ({
+              events: [4, 5, 6].map((n) => ({
                 id: uuid(n),
                 title: `אירוע ${n}`,
                 category: "workshop",
@@ -276,7 +277,7 @@ test.describe("MEH-3153 — «הכל» is visible right after load", () => {
                 producer_id: producer,
                 saved_at: stamp,
               })),
-              experiences: [5, 6].map((n) => ({
+              experiences: [7, 8, 9].map((n) => ({
                 id: uuid(n),
                 title: `חוויה ${n}`,
                 description: "תיאור",

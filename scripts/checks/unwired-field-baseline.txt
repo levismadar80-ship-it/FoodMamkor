@@ -4,7 +4,7 @@
 # --- another screen of the same data sends it, or a call the scan cannot follow
 AdminEventUpdate	is_active,participants_count	sent-from	frontend/app/[locale]/producer/dashboard/events/page.js
 AdminExperienceUpdate	is_active	sent-from	frontend/app/[locale]/producer/dashboard/experiences/page.js
-DeliveryZoneIn	previous_name	sent-from	frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryZonesEditor.jsx
+DeliveryZoneIn	previous_name	sent-from	frontend/components/dashboard/edit/cards/DeliveryZonesEditor.jsx
 ProducerRegister	contact_email	sent-from	frontend/app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard.jsx
 ProducerRegister	delivery_nationwide	sent-from	frontend/components/admin/ProducerForm.jsx
 ProducerUpdate	admin_notes,google_place_id,is_recommended,license_expires_at,recommended_note	sent-from	frontend/components/admin/ProducerForm.jsx
@@ -12,12 +12,12 @@ ProducerAdminUpdate	active_offer	sent-from	frontend/app/[locale]/producer/dashbo
 ProducerAdminUpdate	coverage_cta_enabled	sent-from	frontend/components/dashboard/CoverageCtaToggle.jsx
 ProducerAdminUpdate	cuisine_styles	sent-from	frontend/app/[locale]/producer/dashboard/edit/cards/CuisineStylesField.jsx
 ProducerAdminUpdate	custom_questions	sent-from	frontend/app/[locale]/producer/dashboard/edit/cards/CustomQuestionsCard.jsx
-ProducerAdminUpdate	delivery_days_max,delivery_days_min,delivery_fee,delivery_min_order,free_delivery_above,order_lead_days	sent-from	frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryCard.jsx
-ProducerAdminUpdate	extra_hours	sent-from	frontend/app/[locale]/producer/dashboard/edit/ExtraHoursEditor.jsx
+ProducerAdminUpdate	delivery_areas,delivery_days_max,delivery_days_min,delivery_fee,delivery_min_order,delivery_zones,free_delivery_above,order_lead_days	sent-from	frontend/components/dashboard/edit/cards/DeliveryCard.jsx
+ProducerAdminUpdate	extra_hours	sent-from	frontend/components/dashboard/edit/ExtraHoursEditor.jsx
 ProducerAdminUpdate	farmer_declaration_accepted	sent-from	frontend/app/[locale]/producer/dashboard/edit/cards/CategoriesCard.jsx
 ProducerAdminUpdate	kashrut_dairy	sent-from	frontend/app/[locale]/producer/dashboard/edit/cards/KashrutKitchenField.jsx
-ProducerAdminUpdate	order_window	sent-from	frontend/app/[locale]/producer/dashboard/edit/OrderWindowEditor.jsx
-ProducerAdminUpdate	payment_info	sent-from	frontend/app/[locale]/producer/dashboard/edit/PaymentInfoEditor.jsx
+ProducerAdminUpdate	order_window	sent-from	frontend/components/dashboard/edit/OrderWindowEditor.jsx
+ProducerAdminUpdate	payment_info	sent-from	frontend/components/dashboard/edit/PaymentInfoEditor.jsx
 ProducerAdminUpdate	special_hours	sent-from	frontend/app/[locale]/producer/dashboard/edit/SpecialHoursEditor.jsx
 ProducerAdminUpdate	top_product_id	sent-from	frontend/components/ProductsSection.jsx
 MenuProductIn	min_order_qty,order_qty_step	sent-from	frontend/components/dashboard/orders/OrderProductsCard.jsx
@@ -43,8 +43,8 @@ ProductUpdate	is_low_carb	on-purpose	frontend/components/dashboard/ProductMoreFi
 ProducerAdminCreate	has_delivery,kosher,organic_certified	on-purpose	frontend/components/admin/producer-form-initial.js
 ProducerAdminUpdate	has_delivery,kosher,organic_certified	on-purpose	frontend/components/admin/producer-form-initial.js
 ProducerUpdate	organic_certified	on-purpose	frontend/components/admin/producer-form-initial.js
-ProducerRegister	delivery_cities	on-purpose	frontend/app/[locale]/register/producer/registerProducerShared.js
-ProducerRegister	delivery_areas	on-purpose	frontend/app/[locale]/register/producer/registerProducerShared.js
+ProducerRegister	delivery_cities	on-purpose	frontend/lib/register-producer-shared.js
+ProducerRegister	delivery_areas	on-purpose	frontend/lib/register-producer-shared.js
 ProducerAdminCreate	lactose_free_facility,pickup_points	on-purpose	backend/app/services/producer_owner_update.py
 ProducerAdminUpdate	lactose_free_facility,pickup_points	on-purpose	backend/app/services/producer_owner_update.py
 ProducerUpdate	lactose_free_facility	on-purpose	backend/app/services/producer_owner_update.py

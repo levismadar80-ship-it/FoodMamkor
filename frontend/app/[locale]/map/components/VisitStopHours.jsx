@@ -17,9 +17,9 @@
 import { Fragment } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { getOpeningSoonDate, getVacationReturnDate } from "@/app/[locale]/producer/[id]/lib/producer-format";
+import { getOpeningSoonDate, getVacationReturnDate } from "@/lib/producer-format";
 import HoursText from "@/components/HoursText";
-import { isOnVacation } from "@/lib/availability";
+import { isOnVacation, visitsByArrangement } from "@/lib/availability";
 import { resolveStoreHours } from "@/lib/hours";
 import { visitHoursFor } from "@/lib/store-open-status";
 import { humanTime } from "@/lib/time-format";
@@ -37,7 +37,7 @@ function visitHoursLine(producer, location, { t, locale, today }) {
   if (opening) return t("producer.detail.header.status.opening_soon", { date: opening });
   // visitHoursFor gives none for «by arrangement», which is no «open now»; a
   // plan needs both, as the business page shows them.
-  if (producer.by_arrangement && producer.has_physical_location !== false && !isPickupPoint(location)) {
+  if (visitsByArrangement(producer) && !isPickupPoint(location)) {
     const raw = resolveStoreHours(producer);
     return [t("producer.detail.hours.label_visit_arranged"), raw && weekHoursText(raw, t, humanTime)].filter(Boolean).join(" · ");
   }

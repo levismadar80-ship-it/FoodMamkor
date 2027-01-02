@@ -36,7 +36,7 @@ import Button from "@/components/ui/Button";
 export default function AvatarRemove({ onNote, onBusy, onRemoved, disabled = false }) {
   const t = useTranslations("settings.profile");
   const tError = useTranslations("error");
-  const tShared = useTranslations("settings.security.common");
+  const tBack = useTranslations("common");
   const { updateProfile } = /** @type {any} */ (useAuth());
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -101,7 +101,7 @@ export default function AvatarRemove({ onNote, onBusy, onRemoved, disabled = fal
           disabled={busy}
           data-focus="cancel"
         >
-          {tShared("cancel")}
+          {tBack("back")}
         </Button>
       </ActionRow>
     </div>

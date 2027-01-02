@@ -169,7 +169,7 @@ NOTICES: dict[str, str | No] = {
     "producer_name_requests._publish_name": No(
         "tells of a new name that is up already"
     ),
-    "producer_video._defer_digest_line": No("tells of a video that is up already"),
+    "producer_video_owner._defer_digest_line": No("tells of a video that is up already"),
     "admin_digest.defer_count_in": No("counts products of a sheet that are up already"),
     "admin_digest.defer_shop_answer": No(
         "an owner's answer to our question; she waits for nothing"
@@ -208,6 +208,7 @@ NOTICES: dict[str, str | No] = {
 # request it is about.
 PROMISES: dict[str, str | No] = {
     "auth.register.producer.submit_next_hint": "page approval",
+    "dashboard.producer.welcome_card.next.draft_ready": "page approval",
     "dashboard.producer.welcome_card.next.pending": "page approval",
     "dashboard.producer.changes_requested.sent_body": "page approval",
     "dashboard.producer.draft.toast_submitted": "page approval",
@@ -239,5 +240,4 @@ PROMISES: dict[str, str | No] = {
     "admin.requests.mark": No("the admin's own button"),
     "admin.requests.unmark": No("the admin's own button"),
     "admin.help.topics.requests.steps.2": No("read by the admin"),
-    "order_status.waiting": No("the business answers, see order_message_register.py"),
 }

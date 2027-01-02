@@ -14,11 +14,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from _action_map_p01 import ACTOR_RANK  # noqa: E402
+from _action_map_sites import SITE_FUNCTIONS  # noqa: E402
 from _action_map_p01 import APP_DIR  # noqa: E402
 from _action_map_p01 import AUDIT_PATH  # noqa: E402
 from _action_map_p01 import CLOCK_RE  # noqa: E402
 from _action_map_p01 import Call  # noqa: E402
-from _action_map_p01 import DRIFT_TOLERANCE  # noqa: E402
 from _action_map_p01 import FEATURES_PATH  # noqa: E402
 from _action_map_p01 import GAP  # noqa: E402
 from _action_map_p01 import HELPER_HOPS  # noqa: E402
@@ -220,6 +220,7 @@ class ModuleMap:
     def __init__(self, routes: list[Route]):
         self.routes = routes
         self._cache: dict[str, tuple[list, dict]] = {}
+        self._homes: dict[str, set[str]] | None = None
 
     def _module(self, fname: str):
         if fname in self._cache:
@@ -247,27 +248,75 @@ class ModuleMap:
         self._cache[fname] = (spans, calls)
         return self._cache[fname]
 
+    def _routes_through(self, service: str, targets: set[str]) -> list[Route]:
+        """The routes whose handler, or a helper of its own file, names one of
+        `targets` of services/<service>.py (MEH-4467: the write moved there)."""
+        out = []
+        for module in sorted({r.module for r in self.routes}):
+            path = ROUTERS_DIR / f"{module}.py"
+            if not path.exists():
+                continue
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            names, aliases = set(), set()
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.ImportFrom):
+                    continue
+                if node.module == f"app.services.{service}":
+                    names |= {
+                        a.asname or a.name for a in node.names if a.name in targets
+                    }
+                elif node.module == "app.services":
+                    aliases |= {
+                        a.asname or a.name for a in node.names if a.name == service
+                    }
+            if not names and not aliases:
+                continue
+            _spans, calls = self._module(f"{module}.py")
+            reached = {f for f, refs in calls.items() if refs & names}
+            reached |= {
+                fn.name
+                for fn in tree.body
+                if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef))
+                for n in ast.walk(fn)
+                if isinstance(n, ast.Attribute)
+                and n.attr in targets
+                and isinstance(n.value, ast.Name)
+                and n.value.id in aliases
+            }
+            for _ in range(HELPER_HOPS):
+                reached |= {f for f, refs in calls.items() if refs & reached}
+            out += [r for r in self.routes if r.module == module and r.func in reached]
+        return out
+
+    def _file_of(self, func: str, fname: str) -> str | None:
+        """Where `func` is today: its own file if it is still there, else the
+        one other file that defines it (two of them would be a guess)."""
+        if any(s[2] == func for s in self._module(fname)[0]):
+            return fname
+        if self._homes is None:
+            self._homes = {}
+            for d in (ROUTERS_DIR, SERVICES_DIR):
+                for path in sorted(d.glob("*.py")):
+                    for _start, _end, name in self._module(path.name)[0]:
+                        self._homes.setdefault(name, set()).add(path.name)
+        homes = self._homes.get(func, set())
+        return next(iter(homes)) if len(homes) == 1 else None
+
     def routes_for(
-        self, fname: str, line: int, write: bool = True
+        self, fname: str, line: int
     ) -> tuple[list[Route], str | None, str | None]:
-        """(routes, enclosing function, note). The audit's line numbers are as
-        of the day it was written; a file edited since can move them. Two
-        documented fallbacks, each leaving a note on the row:
-          - the line is in no function → the nearest function within
-            DRIFT_TOLERANCE lines;
-          - a WRITE row landed only on read (GET) handlers → the nearest
-            mutation handler of the same module within DRIFT_TOLERANCE."""
-        spans, calls = self._module(fname)
-        note = None
-        span = next((s for s in spans if s[0] <= line <= s[1]), None)
-        if span is None:
-            near = sorted((min(abs(line - s[0]), abs(line - s[1])), s) for s in spans)
-            if not near or near[0][0] > DRIFT_TOLERANCE:
-                return [], None, None
-            span = near[0][1]
-            note = "nearest function — audit line may have drifted"
-        func = span[2]
-        module = fname[:-3]
+        """(routes, function, note). The function comes by NAME from
+        SITE_FUNCTIONS: the audit's lines are of 09/11 and point at other
+        functions today. A site that resolves to nothing says so on the row."""
+        site = f"{fname}:{line}"
+        func = SITE_FUNCTIONS.get(site)
+        if func is None:
+            return [], None, None
+        home = self._file_of(func, fname)
+        if home is None:
+            return [], func, f"`{func}` ({site}) is not in the code"
+        _spans, calls = self._module(home)
+        module = home[:-3]
         mod_routes = [r for r in self.routes if r.module == module]
         found = [r for r in mod_routes if r.func == func]
         if not found:
@@ -276,21 +325,9 @@ class ModuleMap:
                 frontier = {f for f, refs in calls.items() if refs & frontier} - targets
                 targets |= frontier
             found = [r for r in mod_routes if r.func in targets]
-        if write and found and not any(r.is_mutation for r in found):
-            by_name = {s[2]: s for s in spans}
-            cands = sorted(
-                (
-                    min(abs(line - by_name[r.func][0]), abs(line - by_name[r.func][1])),
-                    r.key,
-                    r,
-                )
-                for r in mod_routes
-                if r.is_mutation and r.func in by_name
-            )
-            if cands and cands[0][0] <= DRIFT_TOLERANCE:
-                found = [cands[0][2]]
-                note = "nearest write handler — audit line may have drifted"
-        return found, func, note
+            if not found and (SERVICES_DIR / home).exists():
+                found = self._routes_through(module, targets)
+        return found, func, None
 
 
 def audit_entries(audit_text: str) -> list[tuple[int, str, str, str]]:
@@ -372,7 +409,7 @@ def build_machine_rows(
             found.extend(x for x in rs if x not in found)
             if func:
                 helper_names.add(func)
-            if note and rs:
+            if note:
                 notes.add(note)
         # `request_producer_changes` named in the row with no line → its route
         for name in re.findall(r"`(\w+)`", site):

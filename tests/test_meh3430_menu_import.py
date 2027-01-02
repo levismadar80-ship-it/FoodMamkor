@@ -14,6 +14,7 @@ import pytest
 from app import limits
 from app.models import Product
 from app.routers import menu_import as route
+from app.services import menu_upload
 from app.schemas.menu_import import MenuRow
 from app.services import ai_client, menu_reader, owner_attention
 from app.services.draft_merge_policy import duplicate_draft_products
@@ -106,7 +107,7 @@ def _plain_pdf(pages, declared, kind=b"/Page"):
     )
 
 
-_TEN = route.MAX_PDF_PAGES
+_TEN = menu_upload.MAX_PDF_PAGES
 # The same ten pages saved again: new copies under the same numbers.
 _SAVED_AGAIN = _plain_pdf(_TEN, b"10") * 2
 _CASES = {
@@ -151,7 +152,7 @@ def test_pdf_pages_are_counted_or_the_file_is_refused(client, db, fake_reader, d
 
 
 def test_read_refuses_an_oversized_file(client, db, fake_reader, monkeypatch):
-    monkeypatch.setattr(route, "MAX_FILE_BYTES", 100)
+    monkeypatch.setattr(menu_upload, "MAX_FILE_BYTES", 100)
     user, _ = _owner(db)
     r = client.post("/producers/me/menu-import/read", files=_files(JPEG + b"\x00" * 200), headers=auth_header(user))
     assert r.status_code == 413
@@ -225,7 +226,7 @@ def test_publish_stops_at_the_product_cap_and_saves_nothing(client, db, monkeypa
 
 def test_publish_fires_no_new_product_alerts(client, db, monkeypatch):
     fired = []
-    monkeypatch.setattr("app.routers.alerts.fire_alerts", lambda *a, **k: fired.append(a))
+    monkeypatch.setattr("app.services.alert_sends.fire_alerts", lambda *a, **k: fired.append(a))
     user, _ = _owner(db)
     body = {"products": [_row("לחם")]}
     assert client.post("/producers/me/menu-import/publish", json=body, headers=auth_header(user)).status_code == 201

@@ -26,10 +26,7 @@ from app.auth import require_admin, require_producer, require_verified_producer
 from app.database import get_db
 from app.models import User
 from app.rate_limit import limiter
-from app.routers.billing import (
-    _MONTH,  # noqa: PLC2701 — one shape for the month in every billing route
-    _month,
-)
+from app.services.billing_month import _MONTH, _month
 from app.schemas.billing import (
     AdminBillingAnswerIn,
     AdminBillingLowerIn,

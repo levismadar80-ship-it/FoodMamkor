@@ -27,10 +27,8 @@ import { showToast } from "@/lib/toast";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
+import { DRAFT_TWIN_REASONS } from "@/lib/server-lists";
 
-const REASONS = [
-  "phone", "email", "instagram", "website", "facebook", "name_city", "name_contains_city",
-];
 // A merge moves rows and deletes a business; give it longer than a read.
 const MERGE_TIMEOUT_MS = 30000;
 
@@ -49,7 +47,7 @@ export function DraftTwinNotice({ producer, onMerged }) {
   const isDraftRow = String(producer.id) === String(twin.draft_id);
   const otherName = isDraftRow ? twin.target_name : twin.draft_name;
   const reasons = (twin.reasons || [])
-    .filter((/** @type {string} */ r) => REASONS.includes(r))
+    .filter((/** @type {string} */ r) => DRAFT_TWIN_REASONS.includes(r))
     .map((/** @type {string} */ r) => t(`reasons.${r}`))
     .join(" · ");
 

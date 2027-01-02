@@ -66,7 +66,7 @@ class FakeBucket:
 def people_r2(monkeypatch):
     bucket = FakeBucket()
     monkeypatch.setattr(image_mirror, "r2_configured", lambda: True)
-    monkeypatch.setattr("app.routers.upload.r2_configured", lambda: True)
+    monkeypatch.setattr("app.services.image_upload.r2_configured", lambda: True)
     monkeypatch.setattr("app.services.oauth_verifiers.r2_configured", lambda: True)
     monkeypatch.setattr(image_mirror, "_client", lambda: bucket)
     return bucket

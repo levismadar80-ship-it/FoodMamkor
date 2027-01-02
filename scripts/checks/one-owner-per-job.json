@@ -1,6 +1,38 @@
 {
   "_doc": "One file owns each job, on the site and on the server. A second file that does the job fails scripts/checks/one-owner-per-job.sh. `known` = copies that existed on 15/12/2026; it only shrinks (fold the copy into the owner, then delete its line). Findings and fold plan: docs/audits/2026-12-duplicate-components.md.",
   "jobs": [
+  {
+   "id": "fill-bar",
+   "what": "draw a bar that fills by a share (towards a minimum, a goal, out of the largest row)",
+   "owner": "frontend/components/ui/ProgressBar.jsx",
+   "instead": "Use ui/ProgressBar with share={0 to 1}",
+   "signal": "className=\\{?[\"'`](?=[^\"'`]*\\brounded-full\\b)(?=[^\"'`]*\\bh-(1|1\\.5|2|2\\.5|3)\\b)(?=[^\"'`]*\\bbg-(border|primary/10|green-50)\\b)|role(=|: )\"progressbar\"|<progress\\b",
+   "known": [
+    {
+     "file": "frontend/components/NavigationProgress.jsx",
+     "note": "the line over the header while a page loads; it has no share, it runs by itself."
+    }
+   ]
+  },
+    {
+      "id": "navigate",
+      "what": "offer Waze and Google Maps to a place (one «ניווט» button, the two apps in its window)",
+      "owner": "frontend/components/NavigateButton.jsx",
+      "signal": "<WazeGlyph\\b|[\"'`]open_in_waze|href=\\{[^}]*\\.waze\\b",
+      "known": []
+    },
+    {
+      "id": "pickup-code",
+      "what": "show a buyer the code she says at pickup, large, with the day, the place and the buttons around it",
+      "owner": "frontend/components/public/PickupPass.jsx",
+      "signal": "<p\\b[^>]*>\\s*\\{[^{}]*pickup_code\\}|pickup_code_line|fontSize: \"56px\"|text-\\[56px\\]|text-(?:6xl|\\[min\\(3\\.75rem[^\\]]*\\]) font-bold[^\"]*tracking-\\[",
+      "known": [
+        {
+          "file": "frontend/app/[locale]/order/[id]/OrderStatusClient.jsx",
+          "note": "the order page moves to this card once feature/meh-4821-list-pages, which rewrites it, is merged."
+        }
+      ]
+    },
     {
       "id": "site-search",
       "what": "search businesses and products from a free-text box (suggestions from /search, results at /producers?q=)",
@@ -216,7 +248,7 @@
       "id": "not-a-sale",
       "what": "list the order statuses that are not a sale",
       "owner": "backend/app/models/product_orders.py",
-      "signal": "[(\\[{]\\s*[\\\"']declined[\\\"'],\\s*[\\\"']cancelled[\\\"'],\\s*[\\\"']expired[\\\"'],\\s*[\\\"']no_show",
+      "signal": "[(\\[{]\\s*[\\\"']declined[\\\"'],\\s*[\\\"']cancelled[\\\"'],\\s*[\\\"']expired[\\\"'],\\s*[\\\"']no_show|\\bNOT_A_SALE\\s*=",
       "known": []
     },
     {
@@ -323,6 +355,27 @@
           "note": "int() of a Decimal with 2 places, exact; fold"
         }
       ]
+    },
+    {
+      "id": "quantity-stepper",
+      "what": "a − n + control that changes a number by buttons",
+      "owner": "frontend/components/public/QuantityStepper.jsx",
+      "instead": "Use public/QuantityStepper (less / more buttons, value, label); limits and icons stay with the caller",
+      "signal": "<Minus[\\s/>]",
+      "known": [
+        {
+          "file": "frontend/app/[locale]/about/AboutClient.jsx",
+          "note": "a minus sign in the about page's comparison, not a stepper"
+        }
+      ]
+    },
+    {
+      "id": "order-total-rows",
+      "what": "the rows that close an order's sum: the quantity deal's saving and the total",
+      "owner": "frontend/components/public/OrderTotalRows.jsx",
+      "instead": "Use public/OrderTotalRows inside your <dl>",
+      "signal": "[\"'`]deal_saving_(label|amount)[\"'`]|<dt[^>]*>\\{t\\([\"'`]total_label[\"'`]\\)",
+      "known": []
     }
   ]
 }

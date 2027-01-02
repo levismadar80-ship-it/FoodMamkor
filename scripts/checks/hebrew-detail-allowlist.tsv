@@ -1,4 +1,4 @@
-# Non-Hebrew literal `detail=` values allowed in backend/app/routers/** (prose_rules R1).
+# Non-Hebrew literal `detail=` values allowed in backend/app/routers/** and services/** (prose_rules R1).
 # path<TAB>literal<TAB>reason. One row covers every occurrence of that literal in that file.
 # A row that matches nothing fails the guard: this list only shrinks (MEH-3601).
 backend/app/routers/leads_sync.py	Not Found	machine-facing: the leads sheet's Apps Script reads it, no person on the site (MEH-4310)
@@ -6,3 +6,6 @@ backend/app/routers/leads_sync.py	Unauthorized	machine-facing: the leads sheet's
 backend/app/routers/whatsapp_webhook.py	Bad Request	machine-facing: answers Meta's webhook POST, no person reads it
 backend/app/routers/whatsapp_webhook.py	Payload Too Large	machine-facing: answers Meta's webhook POST, no person reads it
 backend/app/routers/whatsapp_webhook.py	Forbidden	machine-facing: answers Meta's webhook signature/verify check, no person reads it
+backend/app/services/mcp_admin_draft_sections.py	Image storage is not set up on this server	machine-facing: the admin tools answer an AI agent in English, no person on the site (MEH-4467)
+backend/app/services/mcp_admin_draft_sections.py	Copying the pictures took too long, so nothing was saved. Try again with fewer links in one call	machine-facing: the admin tools answer an AI agent in English, no person on the site (MEH-4467)
+backend/app/services/mcp_admin_draft_sections.py	Could not copy the image at : check that the link opens a picture (not a page) and try again	machine-facing: the admin tools answer an AI agent in English, no person on the site (MEH-4467)

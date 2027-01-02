@@ -20,6 +20,7 @@
  * Does NOT manage another admin's passkeys — the routes act on the session.
  */
 
+import ActionButton from "@/components/ui/ActionButton";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -387,9 +388,9 @@ export default function PasskeySettings({ preload } = {}) {
           )}
           {/* Not over unsaved codes: leaving the page would lose them for good. */}
           {backTo && !codes && (
-            <Button variant="outlined" onClick={() => window.location.assign(backTo)}>
+            <ActionButton action="back" size="md" onClick={() => window.location.assign(backTo)}>
               {t("back_to_connect")}
-            </Button>
+            </ActionButton>
           )}
         </div>
       )}

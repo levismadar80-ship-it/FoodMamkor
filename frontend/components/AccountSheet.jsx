@@ -6,19 +6,19 @@
 import { Link } from "@/i18n/navigation";
 import JoinLink from "@/components/join/JoinLink";
 import { useEffect, useRef } from "react";
-import { User, ArrowUpLeft, Sparkle, X } from "@phosphor-icons/react";
+import { User, ArrowUpLeft } from "@phosphor-icons/react";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { useTranslations } from "next-intl";
 import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import ThemePicker, { ThemeIcon } from "@/components/ThemePicker";
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
-import { openSiteChat } from "@/lib/business-chat";
 import { loginLinkBackHere } from "@/lib/safe-redirect";
 import Avatar from "@/components/ui/Avatar";
 import { InstallMenuAction } from "@/components/InstallPrompt";
 import { useHydrated } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
+import WindowHead from "@/components/ui/WindowHead";
 import useBackCloses from "@/lib/use-back-closes";
 import { keepTabInside, tabStops } from "@/lib/tab-stops";
 import { currentOpener, returnFocus } from "@/lib/opener";
@@ -54,7 +54,8 @@ import { acquireScrollLock } from "@/lib/scroll-lock";
  *           green-900 one, the site's light chrome like the desktop UserMenu;
  *           z tokens raised above the phone chat launcher, which covered the
  *           last row).
- *           MEH-4821 (follows the page's direction; sits on the flat bar).
+ *           MEH-4821 (follows the page's direction; sits on the flat bar; no
+ *           assistant row: its button is beside the search on every page, Sapir 1/1/2027).
  *           MEH-4315 (row icons come from components/account-menu-icons.js,
  *           shared with the desktop UserMenu).
  */
@@ -64,8 +65,8 @@ function Icon({ id, ...props }) {
   return <C weight="regular" {...props} />;
 }
 
-/** @param {{ open: boolean, onClose: () => void, user: any, logout: () => void, workArea?: boolean }} props */
-export default function AccountSheet({ open, onClose, user, logout, workArea = false }) {
+/** @param {{ open: boolean, onClose: () => void, user: any, logout: () => void }} props */
+export default function AccountSheet({ open, onClose, user, logout }) {
   const t = useTranslations();
   const panelRef = useRef(null);
   const isIn = !!user;
@@ -175,22 +176,10 @@ export default function AccountSheet({ open, onClose, user, logout, workArea = f
         // free at the top. No `dir` here: the page's own direction holds.
         className="vv-pin enter-popover origin-bottom fixed inset-x-4 bottom-[calc(var(--bottom-nav-clearance,calc(3.5rem+env(safe-area-inset-bottom,0px)))+8px)] z-account-sheet max-h-[calc(100dvh-var(--bottom-nav-clearance,calc(3.5rem+env(safe-area-inset-bottom,0px)))-24px)] overflow-y-auto rounded-xl bg-surface-card border border-border p-[22px] shadow-xl"
       >
-        {/* MEH-3271 (Sapir 18/11): a visible close — the scrim alone is not
-            discoverable. end-3 mirrors to the reading end (rtl.md MEH-2038);
-            the head reserves 12 + 44 − 22 = 34px → pe-9. */}
-        <Pressable
-          type="button"
-          onClick={onClose}
-          aria-label={t("nav.menu_close")}
-          data-testid="account-sheet-close"
-          className="absolute top-3 end-3 w-11 h-11 rounded-full flex items-center justify-center text-fg-muted hover:bg-background transition-colors"
-        >
-          <X size={18} weight="regular" aria-hidden="true" />
-        </Pressable>
-
-        {/* Head — avatar · name · state */}
-        <div className="flex items-center gap-3 pb-4 border-b border-border pe-9">
-          <span className="w-10 h-10 rounded-full overflow-hidden inline-flex items-center justify-center bg-green-50 border border-border text-primary">
+        {/* Head: avatar, name, state, and the X of every window. The name alone is
+            the title, so the X stands on its line and the state is not read as a heading. */}
+        <div className="flex items-center gap-3 pb-4 border-b border-border">
+          <span className="w-10 h-10 shrink-0 rounded-full overflow-hidden inline-flex items-center justify-center bg-green-50 border border-border text-primary">
             {isIn ? (
               // MEH-3069: the shared circle; the ring around it is this sheet's own
               // (40px box with a 1px border → a 38px circle inside).
@@ -199,10 +188,17 @@ export default function AccountSheet({ open, onClose, user, logout, workArea = f
               <User size={20} weight="regular" aria-hidden="true" />
             )}
           </span>
-          <div>
-            <p className="font-headline-md font-bold text-lg text-text m-0">
-              {isIn ? user.name : t("account.sheet.guest_name")}
-            </p>
+          <div className="min-w-0 flex-1">
+            <WindowHead
+              onClose={onClose}
+              closeLabel={t("nav.menu_close")}
+              closeTestId="account-sheet-close"
+              title={
+                <span className="block font-headline-md font-bold text-lg text-text">
+                  {isIn ? user.name : t("account.sheet.guest_name")}
+                </span>
+              }
+            />
             <p className="text-xs text-fg-muted mt-0.5">
               {isIn ? t("account.sheet.connected") : t("account.sheet.guest_sub")}
             </p>
@@ -259,35 +255,6 @@ export default function AccountSheet({ open, onClose, user, logout, workArea = f
             </li>
           )}
           {pendingOwner && dashboardRow}
-          {row("registerProducer") && !user?.producer_id && (
-            <li className={liCls}>
-              {/* Keep the guest affordance; for signed-in users this is an internal action. */}
-              <JoinLink href={row("registerProducer").item.href} placement="account-sheet" onClick={onClose} className={rowCls}>
-                {/* MEH-4306: gold-deep on the light panel (gold-on-dark was for green-900). */}
-                <Icon id="registerProducer" size={20} weight="regular" className="text-gold-deep" aria-hidden="true" />
-                {t(labelKeyFor(row("registerProducer").surface, user))}
-                {/* MEH-868: raw "↗" dingbat → Phosphor ArrowUpLeft (the onward
-                    diagonal in Hebrew; ms-auto pins it to the row end). On /en
-                    the row ends on the right, so it points up-right there. */}
-                {!isIn && <ArrowUpLeft size={16} weight="bold" className="ms-auto text-gold-deep ltr:-scale-x-100" aria-hidden="true" />}
-              </JoinLink>
-            </li>
-          )}
-          {/* MEH-4821: the assistant, with words. The sheet closes first, so
-              its focus trap has let go when the chat takes the focus. The
-              dashboard and the admin have no site chat to open. */}
-          {!workArea && (
-            <li className={liCls}>
-              <Pressable type="button" aria-haspopup="dialog" data-testid="account-ask-assistant" className={rowCls}
-                onClick={() => {
-                  onClose();
-                  requestAnimationFrame(() => openSiteChat("account_menu"));
-                }}>
-                <Sparkle size={20} className={iconCls} aria-hidden="true" />
-                {t("chat.launcher_open_label")}
-              </Pressable>
-            </li>
-          )}
           {row("settings") && (
             <li className={isIn ? "mt-1 border-t border-border pt-1" : liCls}>
               <Link href={row("settings").item.href} onClick={onClose} className={rowCls}>
@@ -332,6 +299,20 @@ export default function AccountSheet({ open, onClose, user, logout, workArea = f
               icon={<ThemeIcon />}
             />
           </li>
+          {row("registerProducer") && !user?.producer_id && (
+            <li className={isIn ? "mt-1 border-t border-border pt-1" : liCls}>
+              {/* Keep the guest affordance; for signed-in users this is an internal action. */}
+              <JoinLink href={row("registerProducer").item.href} placement="account-sheet" onClick={onClose} className={rowCls}>
+                {/* MEH-4306: gold-deep on the light panel (gold-on-dark was for green-900). */}
+                <Icon id="registerProducer" size={20} weight="regular" className="text-gold-deep" aria-hidden="true" />
+                {t(labelKeyFor(row("registerProducer").surface, user))}
+                {/* MEH-868: raw "↗" dingbat → Phosphor ArrowUpLeft (the onward
+                    diagonal in Hebrew; ms-auto pins it to the row end). On /en
+                    the row ends on the right, so it points up-right there. */}
+                {!isIn && <ArrowUpLeft size={16} weight="bold" className="ms-auto text-gold-deep ltr:-scale-x-100" aria-hidden="true" />}
+              </JoinLink>
+            </li>
+          )}
           <InstallMenuAction className={rowBase + " text-fg-muted"} iconClass={iconCls} />
           {row("logout") && (
             <li className={liCls}>

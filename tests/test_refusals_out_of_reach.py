@@ -21,7 +21,8 @@ from app import startup
 from app.auth import require_verified_email
 from app.main import app
 from app.models.models import RescueOrder
-from app.routers import auth_register_producer, producer_posts
+from app.routers import auth_register_producer
+from app.services import producer_post_writes
 from app.services import mcp_owner_profile, rescue_writes
 from tests.conftest import auth_header, make_user
 from tests.test_rescue_pilot import _seed_offer, rescue_on, shop  # noqa: F401
@@ -53,7 +54,7 @@ def test_a_sign_up_by_an_account_deleted_meanwhile_is_refused(db):
 def test_posts_are_refused_when_the_linked_business_is_gone(db):
     owner = SimpleNamespace(producer_id=uuid.uuid4())
     with pytest.raises(HTTPException) as refused:
-        producer_posts.posting_producer(db, owner)
+        producer_post_writes.posting_producer(db, owner)
     assert refused.value.status_code == 403
     assert refused.value.detail["code"] == "post_no_business"
 

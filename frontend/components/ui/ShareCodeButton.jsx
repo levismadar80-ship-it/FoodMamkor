@@ -16,10 +16,9 @@
  * History:  MEH-3704 (creation); MEH-4467 (moved here from rescue/ for orders)
  */
 
+import ActionButton from "@/components/ui/ActionButton";
 import { useTranslations } from "next-intl";
-import { ShareNetwork } from "@phosphor-icons/react";
 
-import Button from "@/components/ui/Button";
 import { tryNativeShare } from "@/lib/share-link";
 import { getWhatsAppHref } from "@/lib/utils";
 
@@ -38,14 +37,8 @@ export default function ShareCodeButton({ text, size = "sm", testId = "rescue-sh
     window.open(getWhatsAppHref("", words), "_blank", "noopener,noreferrer");
   };
   return (
-    <Button
-      variant="outlined"
-      size={size}
-      onClick={onClick}
-      leadingIcon={<ShareNetwork aria-hidden="true" />}
-      data-testid={testId}
-    >
+    <ActionButton action="share" size={size} onClick={onClick} data-testid={testId}>
       {t("share.button")}
-    </Button>
+    </ActionButton>
   );
 }

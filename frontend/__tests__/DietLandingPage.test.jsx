@@ -58,6 +58,10 @@ vi.mock("next/navigation", () => ({
 // Heavy client trees, plus next-intl's navigation factory — which deep-imports
 // `next/navigation` itself and so trips over the mock above if it ever loads.
 // None of them participate in the guards under test.
+vi.mock("@/components/BusinessListBar", () => ({ default: ({ children }) => children }));
+vi.mock("@/components/landing/LandingSort", () => ({ default: () => null }));
+vi.mock("@/lib/rating-sort-source", () => ({ fetchRatingSortEnabled: async () => false }));
+vi.mock("@/components/landing/LandingCityButton", () => ({ default: () => null }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children }) => children,
 }));
@@ -196,14 +200,14 @@ describe("MEH-4459 — the text names the listed businesses' categories", () => 
   const row = (...slugs) => ({ categories: slugs.map((slug) => ({ slug })) });
   const rows = [row("oil", "ferments"), row("oil"), row("bread"), row("ferments"), row("dairy")];
 
-  it("builds the meta description and intro from the listed rows", async () => {
+  it("builds the meta description from the listed rows", async () => {
     serverFetch.mockResolvedValue(listing(DIET_PAGE_MIN, rows));
     const m = await meta("vegan");
     expect(m.description).toBe("pages.vegan.meta_description_types:מותססים וכבושים, שמנים, לחמים ואפייה, חלב וגבינות");
     const html = renderToStaticMarkup(
       await DietLandingPage({ params: Promise.resolve({ dietSlug: "vegan", locale: "he" }) }),
     );
-    expect(html).toContain("pages.vegan.intro_types:מותססים וכבושים, שמנים, לחמים ואפייה, חלב וגבינות");
+    expect(html).toContain("pages.vegan.intro<");
   });
 
   it("falls back to the plain text when no listed row has a category", async () => {

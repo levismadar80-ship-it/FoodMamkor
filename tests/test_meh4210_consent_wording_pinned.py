@@ -39,6 +39,8 @@ PINNED = {
     "2026-12-footer-v10": "151557d04b3f5c1ec57d8bd7b4cc2953e53d828c842035d6cb4a65a80c8aba11",
     # MEH-4467: the same words; only the text size of the two emails changed.
     "2026-12-footer-v11": "1c146a5080ae66c0328bc0a0d49180e61c7c246a095d8ceda61baf1b9f2ad25a",
+    # MEH-4467: the same words; the confirm page's title lost its full stop.
+    "2027-01-footer-v12": "6e80b95b5f837cc05a5440a0a235da36195735438255b9c9535aa91eca593071",
 }
 
 

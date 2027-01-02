@@ -13,8 +13,8 @@
  *                            account sheet keeps its white/10 ring), or the
  *                            caller passes its own colours in `className`
  *           MEH-3461: also the owner's / host's initial on public pages
- *           (organizer masthead, OwnerCard, OwnerRow, the event and workshop
- *           bylines, the event-row mark) — each drew its own circle before.
+ *           (organizer masthead, OwnerCard, OwnerRow, the
+ *           event-row mark) — each drew its own circle before.
  *           `letterClassName` sets the letter's type when the default ladder
  *           does not fit; extra props (aria-hidden, data-testid) pass through.
  *           MEH-3539: `decorative` — for a circle inside a control whose

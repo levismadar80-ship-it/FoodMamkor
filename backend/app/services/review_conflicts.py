@@ -19,6 +19,7 @@ History:  MEH-3258 (creation — grill retro D2, Sapir 14/11).
 """
 
 import logging
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 from uuid import UUID
 
@@ -124,6 +125,15 @@ def recompute_producer_rating(producer_id: UUID, db: Session) -> None:
     producer.avg_rating = float(row.avg) if row.avg is not None else 0.0  # type: ignore[assignment]
     producer.reviews_count = int(row.cnt or 0)  # type: ignore[assignment]
     db.commit()
+
+
+def shown_rating(average: float | None) -> float:
+    """The average as the site writes it, for the assistant and the MCP.
+
+    One digit, a half goes up: 4.25 is 4.3, as Number(avg).toFixed(1) says on
+    the page (ui/RatingCompact.jsx). round() goes to the even digit, 4.2.
+    Decimal reads the float exactly, as toFixed does, so they always agree."""
+    return float(Decimal(average or 0).quantize(Decimal("0.1"), ROUND_HALF_UP))
 
 
 def _recompute_all(db: Session, producer_ids: set[Any]) -> None:

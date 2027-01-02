@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
+import { defaultCodeResolver, registerApiErrorResolver } from "@/lib/errors";
 import RecipeForm from "@/components/RecipeForm";
 
 // MEH-2281: unit coverage for the owner recipe form, measured at 0/64
@@ -53,6 +54,8 @@ vi.mock("@/components/UnverifiedEmailNotice", () => ({
   default: () => <div data-testid="unverified-notice" />,
 }));
 
+const errorWord = (key) => key.split(".").reduce((at, part) => at?.[part], he.error);
+const errorWords = Object.assign(errorWord, { has: (key) => Boolean(errorWord(key)) });
 const F = he.recipes.form;
 
 const titleInput = () => screen.getByLabelText(/^שם המתכון/);
@@ -172,7 +175,7 @@ describe("RecipeForm — payload normalisation on submit", () => {
     type(servingsInput(), "4");
     fireEvent.submit(formEl());
     await waitFor(() => expect(apiMock.post).toHaveBeenCalledTimes(1));
-    expect(apiMock.post).toHaveBeenCalledWith("/producers/me/recipes", {
+    await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/producers/me/recipes", {
       title: "לחם מחמצת",
       description: null,
       ingredients: "500 גרם קמח, 10 גרם מלח",
@@ -182,7 +185,7 @@ describe("RecipeForm — payload normalisation on submit", () => {
       servings: 4,
       image_url: null,
       product_ids: [],
-    });
+    }, expect.anything()));
     expect(apiMock.patch).not.toHaveBeenCalled();
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ id: "r-new", title: "saved" }));
     expect(toastMock.success.mock.calls[0][0]).toBe(F.toast_created);
@@ -290,10 +293,25 @@ describe("RecipeForm — server rejection branches (exact copy)", () => {
   });
 
   it("an unrecognised failure → error.generic", async () => {
-    apiMock.state.postError = new Error("network");
+    apiMock.state.postError = { response: { status: 400, data: {} } };
     await renderForm();
     await submitValid();
     expect(await screen.findByRole("alert")).toHaveTextContent(he.error.generic);
+  });
+
+  it("no answer → it is not clear whether it was saved, and the next try is the same recipe", async () => {
+    registerApiErrorResolver(defaultCodeResolver(errorWords));
+    apiMock.state.postError = new Error("network");
+    await renderForm();
+    await submitValid();
+    expect(await screen.findByRole("alert")).toHaveTextContent(he.error.mapper.create_unclear);
+    fireEvent.click(screen.getByRole("button", { name: F.submit }));
+    await waitFor(() => expect(apiMock.post).toHaveBeenCalledTimes(2));
+    const [first, second] = apiMock.post.mock.calls.map((call) => call[2]);
+    expect(second.headers).toEqual(first.headers);
+    // The AI check may take 20 s, twice: the form waits longer than that.
+    expect(first.timeout).toBeGreaterThan(40_000);
+    registerApiErrorResolver();
   });
 
   it("a 403 email_unverified → the resend notice instead of an error line, and nothing is saved", async () => {

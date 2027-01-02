@@ -21,6 +21,7 @@ import app.services.approved_edit_moderation as moderation
 from app.models.producer_faqs import FAQ_QUESTION_MAX
 from app.models.unanswered_topics import ProducerUnansweredTopicMonthly as TopicRow
 from app.routers import chat
+from app.services import chat_shared
 from app.schemas.schemas import ChatRequest
 from app.services import dismissed_hints, unanswered_topics as topics
 from app.utils.clock import israel_today
@@ -50,7 +51,7 @@ def _answers(monkeypatch, text):
                     content=[SimpleNamespace(type="text", text=text)]
                 )
 
-    monkeypatch.setattr(chat, "_get_client", lambda: _Client())
+    monkeypatch.setattr(chat_shared, "_get_client", lambda: _Client())
     monkeypatch.setattr(chat, "_live_data_context", lambda *a, **k: None)
     monkeypatch.setattr(chat, "_global_chat_allowed", lambda: True)
     return calls

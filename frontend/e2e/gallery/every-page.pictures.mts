@@ -4,6 +4,8 @@ import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 import { SCREENS, steady } from "../../../scripts/ci/screen-states.mjs";
 import { PREVIEW_PAGE, pagesOf, type ScanEntry } from "../axe-routes";
+import { postLogin } from "../flows/_list-read";
+import { SUMMARY_ROWS, changeReads } from "../summary-rows";
 import { serveImagesFromCache } from "../visual/image-cache";
 
 // `import` from an .mts file skips the «@/» paths of what it loads (lib/orders-guide.js), `require` does not.
@@ -56,6 +58,7 @@ const named = (title: string, route: string) => `${title.replace(/\s+/g, " ").tr
 
 async function expectPicture(page: Page, entry: ScanEntry, who: string): Promise<void> {
   const address = await resolvePath(page, entry);
+  await changeReads(page, SUMMARY_ROWS);
   const reads = openReads(page);
   const res = await page.goto(address);
   expect(res?.status()).toBe(200);
@@ -83,7 +86,7 @@ for (const role of SIGNED_IN_ROLES) {
 }
 
 test(PREVIEW_PAGE.route, async ({ page }) => {
-  const login = await page.request.post("/api/auth/login", { data: { email: PREVIEW_PAGE.as, password: process.env.DEMO_OWNER_PASSWORD } });
+  const login = await postLogin(page.request, { email: PREVIEW_PAGE.as, password: process.env.DEMO_OWNER_PASSWORD });
   expect(login.ok()).toBe(true);
   const { access_token: token } = (await login.json()) as { access_token: string };
   await page.addInitScript((t) => localStorage.setItem("token", t), token);

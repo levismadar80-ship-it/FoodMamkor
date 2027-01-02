@@ -23,6 +23,7 @@ import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
+import PhoneField from "@/components/ui/PhoneField";
 import Textarea from "@/components/ui/Textarea";
 import Button from "@/components/ui/Button";
 import DoneMessage from "@/components/ui/DoneMessage";
@@ -137,9 +138,8 @@ export default function OwnBusinessRequestClient() {
                   claims with a code sent to it (MEH-4370). The server holds
                   the same rule (422). Right under the name (Sapir 22/12): the
                   two required fields come first, not after the optional ones. */}
-              <Input
+              <PhoneField
                 id="own-phone"
-                type="tel"
                 autoComplete="tel"
                 label={t("own.field_phone_label")}
                 value={form.phone}

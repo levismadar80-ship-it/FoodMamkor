@@ -631,6 +631,13 @@ erDiagram
         datetime created_at
         datetime updated_at
     }
+    site_unanswered_topics_monthly {
+        date month PK "first day of the Israel month"
+        string topic PK "closed list, about the site itself (MEH-4821)"
+        int asked
+        datetime created_at
+        datetime updated_at
+    }
     social_posts {
         uuid id PK "MEH-3325, MEH-3324"
         uuid producer_id FK "SET NULL (a published post stays findable); one queued row per business"
@@ -1190,6 +1197,16 @@ erDiagram
         timestamp updated_at
     }
 
+    prep_done_marks {
+        uuid id PK "MEH-4821"
+        uuid producer_id FK "CASCADE"
+        date day "UNIQUE (producer_id, day, line_key)"
+        string line_key "SHA-256 of the prep line and the reader's scope"
+        int qty "how many were ready"
+        timestamp created_at
+        timestamp updated_at
+    }
+
     retired_slugs {
         string slug PK "MEH-2528 tombstone"
         uuid producer_id FK "SET NULL — owner of a renamed slug"
@@ -1239,6 +1256,22 @@ erDiagram
         string alert_type "new_event|new_product|delivery_area (32)"
         timestamp sent_at "indexed (user,producer,channel,sent_at)"
         uuid post_id "nullable, no FK: the update it told about (MEH-4467)"
+        jsonb push_fallback "nullable: what the browser shows if Meta refuses later (MEH-4467)"
+    }
+
+    marketing_whatsapp_days {
+        string phone_hash PK "keyed hash"
+        date day PK "Israel day: one marketing WhatsApp a day to a phone (MEH-4467)"
+        string kind "alert type, or another sender"
+    }
+
+    waiting_alerts {
+        uuid id PK
+        uuid user_id FK "CASCADE; unique with producer_id"
+        uuid producer_id FK "CASCADE"
+        uuid post_id FK "nullable, CASCADE"
+        string alert_type
+        jsonb content "AlertContent, waits for a free morning (MEH-4467)"
     }
 
     producer_locations ||--o{ rescue_offers : "today's and tomorrow's bags (MEH-2644, MEH-3702); rescue_schedule JSONB = the weekly routine the hourly job publishes from (MEH-3703)"

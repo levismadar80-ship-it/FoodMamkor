@@ -47,7 +47,7 @@ describe("/help/cancel", () => {
     expect(m.order_status.return_terms).toMatch(/14/);
     expect(screen.getByRole("link", { name: m.my_orders.title })).toHaveAttribute("href", "/my-orders");
     expect(screen.getAllByRole("link").at(-1)).toHaveAttribute("href", "/contact");
-    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(6);
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(7);
     expect(page.textContent).not.toMatch(/<\w+>|\{\w+\}/);
   });
 
@@ -55,6 +55,6 @@ describe("/help/cancel", () => {
     vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "false");
     const page = await open("he");
     expect(page).not.toHaveTextContent(he.home.whats_on.type.rescue);
-    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(5);
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(6);
   });
 });

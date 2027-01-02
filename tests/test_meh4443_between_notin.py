@@ -37,6 +37,10 @@ SUBQUERY_REASONS = {
         1,
         "selects ProductOrderNotification.order_id, a NOT NULL column",
     ),
+    "app/services/order_mark_reminder.py": (
+        1,
+        "selects BusinessBilling.producer_id, a primary key",
+    ),
     "app/services/draft_twins.py": (1, "selects User.producer_id filtered isnot(None)"),
     "app/services/retention_messages.py": (1, "selects CatalogSyncRun.id, a primary key"),
 }

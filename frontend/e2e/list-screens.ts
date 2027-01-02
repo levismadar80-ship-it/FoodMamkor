@@ -25,6 +25,8 @@ export type ListScreen = {
   quiet?: string;
   /** Only in a run that opens EXAMPLE_PAGES (axe-routes.ts): the surprise bags are off in the others. */
   example?: true;
+  /** The server paints its own rows first (lib/server-first-json.js), and the check's rows replace them. */
+  serverFirst?: true;
   /** A public page that is there only with the same switch, when the screen itself never answers 404. */
   flag?: string;
   /** The path under /api of the read that brings the rows; «*» stands for an id. */
@@ -46,6 +48,8 @@ export type ListScreen = {
   row?: Record<string, unknown>;
   /** The test id of a row that has no name, only days or sums: the rows are counted by it. */
   counted?: string;
+  /** The test ids of what opens a list that starts closed, and of the list itself: Safari leaves out words with no height to show in. */
+  opener?: { press: string; shows: string };
   /** Why one row alone is shown without its name. */
   alone?: string;
   /** A business page's id goes in the address: the read that knows it. */
@@ -56,13 +60,15 @@ export type ListScreen = {
   given?: { feed: string; change: Record<string, unknown> };
   /** Only the read with these parameters is answered. */
   query?: Record<string, string>;
-  /** What to change in the row that is copied: one made for an empty list, or a real one that the page may fold away. */
+  /** What to change in the row, the server's own or the one contract-row.ts makes, so that the screen draws it: a real one may be folded away. */
   sample?: Record<string, unknown>;
   /** Other fields that keep two copies of one row from being the same row. */
   own?: Record<string, (n: number) => unknown>;
 };
 
 const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
+/** An ended group buy is in the owner's closed «ended» section, so a run whose newest one has ended showed no row (staging, 1/1/2027). */
+const OPEN_GROUP_BUY = { status: "open", deadline: inHours(48) };
 /** The seed's orders were added by the business, so no buyer has one. */
 const BUYER_ORDER = { status: "confirmed", slot_start: inHours(24), slot_end: inHours(26) };
 
@@ -89,18 +95,18 @@ export const LIST_SCREENS: ListScreen[] = [
   { role: "consumer", route: "/favorites", feed: "/users/me/saved", key: "experiences", name: "title" },
   { role: "guest", route: "/cart", cartOf: NONE.slug, feed: "/producers/*/order-menu", key: "products", name: "name", most: LINES, own: { variants: () => [] } },
   { role: "guest", example: true, route: "/order/[id]", method: "POST", feed: "/product-orders/status", key: "items", name: "name", most: LINES, fewest: 1 },
-  { role: "guest", route: "/map", feed: "/producers", name: "name", own: { slug: (n) => `row-${n}` } },
+  { role: "guest", route: "/map", feed: "/producers", opener: { press: "map-sheet-handle", shows: "map-sheet-content" }, name: "name", own: { slug: (n) => `row-${n}` } },
   { role: "guest", route: "/producers?q=לחם", feed: "/producers", name: "name", own: { slug: (n) => `row-${n}` } },
   // The home page asks for its first cards only; the rest are behind the link to /producers.
   { role: "guest", route: "/?city=חיפה", feed: "/producers", name: "name", most: 24, own: { slug: (n) => `row-${n}` } },
   // A town in the address: without one these lists come drawn by the server, where a test can't change the rows.
   { role: "guest", route: "/events?city=חיפה", feed: "/events", name: "title" },
   { role: "guest", route: "/experiences?city=חיפה", feed: "/experiences", name: "title" },
-  { role: "guest", route: "/group-buys?city=חיפה", feed: "/group-buys", name: "title" },
-  { role: "guest", example: true, route: "/rescue", feed: "/rescue/offers", name: "producer.name" },
+  { role: "guest", route: "/group-buys?city=חיפה", feed: "/group-buys", name: "title", serverFirst: true },
+  { role: "guest", example: true, route: "/rescue", feed: "/rescue/offers", name: "producer.name", serverFirst: true },
   { role: "producer", route: "/producer/dashboard/events", feed: "/events/mine", name: "title" },
   { role: "producer", route: "/producer/dashboard/experiences", feed: "/experiences/mine", name: "title" },
-  { role: "producer", route: "/producer/dashboard/group-buys", feed: "/producers/me/group-buys", name: "title", sample: { status: "open", deadline: inHours(72) } },
+  { role: "producer", route: "/producer/dashboard/group-buys", feed: "/producers/me/group-buys", name: "title", sample: OPEN_GROUP_BUY },
   { role: "producer", route: "/producer/dashboard/recipes", feed: "/producers/me/recipes", name: "title" },
   { role: "producer", route: "/producer/dashboard/reviews", feed: "/reviews", name: "user_name" },
   { role: "producer", route: "/producer/dashboard/edit?group=products#products", feed: "/producers/me/products", name: "name" },
@@ -115,7 +121,7 @@ export const LIST_SCREENS: ListScreen[] = [
   { ...CHARGED, feed: "/producers/me/billing/receipts", name: "number", sample: { document_url: "https://example.com/r" } },
   { role: "producer", example: true, flag: "/rescue", route: "/producer/dashboard/rescue", feed: "/producers/me/rescue/offers", name: "item_name", bare: ["/producers/me/rescue/orders", "/producers/me/rescue/schedules"], sample: { status: "active", date: israelToday(), pickup_start: inHours(-1), pickup_end: inHours(1), leftover: 0 } },
   { role: "producer", example: true, flag: "/rescue", route: "/producer/dashboard/rescue/schedule", feed: "/producers/me/rescue/schedules", name: "label", own: { producer_location_id: uuid }, sample: { exact: true }, alone: "RescueScheduleForm.jsx: with one pickup point there is nothing to tell apart" },
-  { role: "producer", route: "/producer/dashboard/tools", feed: "/producers/me/staff", key: "staff", name: "email", most: 10 },
+  { role: "producer", route: "/producer/dashboard/tools", feed: "/producers/me/staff", key: "staff", name: "email", most: 10, opener: { press: "staff-open", shows: "staff-card" } },
   { role: "consumer", route: "/settings?tab=security", feed: "/oauth/connections", name: "app_name" },
   // What waits for a decision is one row for each kind (ApprovalsStart.jsx); the licences are the list here.
   { role: "admin", route: "/admin", feed: "/admin/license-expiry-reminders", key: "rows", name: "name", own: { producer_id: uuid }, sample: { days_remaining: 9 }, quiet: "AdminLicenceExpiry.jsx: the home page lists only what needs a decision" },

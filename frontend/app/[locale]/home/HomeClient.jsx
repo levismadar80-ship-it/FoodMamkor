@@ -3,7 +3,7 @@
 
 import { useCallback, useState } from "react";
 import LocationModal from "@/components/LocationModalLazy";
-import HomeFulfillmentChoice from "./HomeFulfillmentChoice";
+import HomeFulfillmentChoice from "@/components/HomeFulfillmentChoice";
 import { useNoteChosenWay } from "@/lib/chosen-way";
 import { discoveryFulfillmentMode } from "@/lib/filter-url";
 import HomeHolidayShelf from "./HomeHolidayShelf";
@@ -63,6 +63,7 @@ export default function HomeClient({
   initialFeatured = undefined,
   initialCatalogWhole = false,
   initialCategoryIds = null,
+  ratingEnabled = false,
   initialCategories = null,
   // MEH-1287 chunk B: the seasonal rows, fetched by the server shell. Not part
   // of useHomePage's state — nothing on this page mutates the set, and the
@@ -181,6 +182,7 @@ export default function HomeClient({
         initialChipGate={initialChipGate}
         catalogSeed={initialCatalogWhole ? initialProducers : null}
         initialCategoryIds={initialCategoryIds}
+        ratingEnabled={ratingEnabled}
         geoActive={geoActive}
         cityActive={cityActive}
         daysActive={daysActive}

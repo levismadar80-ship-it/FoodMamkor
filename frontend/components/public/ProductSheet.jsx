@@ -139,10 +139,10 @@ const OVERLAY_CONTROL_CLS =
 
 /** MEH-4821: the page's order bar, carried by the sheet that covers it: the
  *  contact circle and «open my order». Under the stepper when it replaces the
- *  contact link, above it when there is no contact to replace. */
-function SheetOrderRow({ order, producer, href, method, external, footerOrder }) {
+ *  contact link there, above it when there is no such link to replace. */
+function SheetOrderRow({ order, producer, href, method, external, footerOrder, above }) {
   const t = useTranslations();
-  const gap = href ? "mt-3 " : "mb-3 ";
+  const gap = above ? "mb-3 " : "mt-3 ";
   const label =
     method === "whatsapp"
       ? t("producer.detail.sections.products.sheet_cta")
@@ -166,6 +166,26 @@ function SheetOrderRow({ order, producer, href, method, external, footerOrder })
         className="min-w-0 flex-1"
       />
     </div>
+  );
+}
+
+/** A question about the product, by its price: the WhatsApp link of a product
+ *  that is ordered here and is not in the cart yet (MEH-4821). */
+function AskAboutProduct({ show, href, method, producerId }) {
+  const t = useTranslations();
+  if (!show) return null;
+  return (
+    <ExternalLink
+      href={href}
+      newTab
+      data-testid="product-sheet-contact-secondary"
+      data-method={method}
+      onClick={() => trackPrimaryCtaClick(producerId, method)}
+      className="inline-flex min-h-touch items-center gap-2 text-sm text-primary text-link focus-ring"
+    >
+      <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
+      {t("producer.detail.sections.products.sheet_ask_wa")}
+    </ExternalLink>
   );
 }
 
@@ -459,17 +479,22 @@ export default function ProductSheet({
   // sheet stays open after «הוספה» on purpose: that is where she sets the
   // quantity, adds a second size, or the same dish with other add-ons
   // (DishChoiceBlock). The stepper does not move under a second tap: this row
-  // takes the place of the contact link (both 48px), and with no contact to
-  // replace it goes above the stepper, since the sheet grows upwards.
+  // takes the place of the contact link (both 48px), and with no link there
+  // (no contact, or a WhatsApp question by the price) it goes above the
+  // stepper, since the sheet grows upwards.
   const footerOrder =
     canOrder &&
     (order.orderable.in_stock || inCart) &&
     !addedInSheet(order.orderable);
+  // In the cart the contact is a circle beside «להזמנה» (SheetOrderRow): not twice.
+  const asksByPrice = Boolean(footerOrder && waIsPrimary && primaryHref);
+  const rowAbove = !primaryHref || asksByPrice;
   const orderRow = inCart && order.onOpenOrder && (
     <SheetOrderRow
       order={order}
       producer={producer}
       footerOrder={footerOrder}
+      above={rowAbove}
       href={primaryHref}
       method={primaryMethod}
       external={opensAway}
@@ -528,7 +553,7 @@ export default function ProductSheet({
           {...dragHandle}
           aria-hidden="true"
         >
-          <div className="w-11 h-[5px] rounded-full bg-surface shadow-md" />
+          <div className="w-11 h-[5px] rounded-full bg-surface shadow-sm" />
         </div>
         {/* MEH-3622: share THIS product — the page's own URL + `?product=<id>`,
             which the page already opens on arrival (PR #3972). Wolt and Etsy
@@ -767,6 +792,9 @@ export default function ProductSheet({
               picks={order?.picks}
               onChange={order?.onChange}
             />
+            {/* A question about the product, where its price is read and not
+                under «הוספה» (Sapir 1/1/2027, MEH-4821). */}
+            <AskAboutProduct show={asksByPrice && !orderRow} href={primaryFinalHref} method={primaryMethod} producerId={producer?.id} />
             {/* MEH-4000 follow-up (placement A): the wide «לעדכן אותי» for a
                 product the owner marked out. */}
             {order?.orderable && !order.orderable.in_stock && !footerOrder && (
@@ -784,7 +812,7 @@ export default function ProductSheet({
             phone are missing — the one state with genuinely nothing to offer. */}
         {orderHere && (footerOrder || primaryHref || orderRow) && (
           <div className="border-t border-border p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
-            {!primaryHref && orderRow}
+            {rowAbove && orderRow}
             {footerOrder && (
               <div className="flex justify-center [&>button]:w-full" data-testid="product-sheet-order">
                 <RowOrderControl
@@ -797,8 +825,8 @@ export default function ProductSheet({
                 />
               </div>
             )}
-            {primaryHref && orderRow}
-            {primaryHref && !orderRow && (
+            {!rowAbove && orderRow}
+            {primaryHref && !orderRow && !asksByPrice && (
               <ExternalLink
                 href={primaryFinalHref}
                 {...(opensAway
@@ -807,15 +835,12 @@ export default function ProductSheet({
                 data-testid="product-sheet-contact-secondary"
                 data-method={primaryMethod}
                 onClick={() => trackPrimaryCtaClick(producer?.id, primaryMethod)}
-                className={`${footerOrder ? "mt-3 " : ""}flex min-h-[48px] items-center justify-center gap-1.5 text-sm text-fg-muted underline underline-offset-4 transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary/40`}
+                className={`${footerOrder ? "mt-3 " : ""}flex min-h-[48px] items-center justify-center gap-1.5 text-sm text-fg-muted text-link transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary`}
               >
                 {waIsPrimary && <WhatsappLogo size={16} weight="fill" aria-hidden="true" />}
-                {/* «או …» only beside the add control it is the other option to. */}
-                {!waIsPrimary
-                  ? getPrimaryContactLabel(producer, t)
-                  : footerOrder
-                    ? t("producer.detail.sections.products.sheet_secondary_wa")
-                    : t("producer.detail.sections.products.sheet_cta")}
+                {waIsPrimary
+                  ? t("producer.detail.sections.products.sheet_cta")
+                  : getPrimaryContactLabel(producer, t)}
               </ExternalLink>
             )}
           </div>
@@ -856,7 +881,7 @@ export default function ProductSheet({
                 newTab
                 data-testid="product-sheet-wa-secondary"
                 onClick={fireWaTracking}
-                className="mt-3 flex min-h-touch items-center justify-center gap-1.5 text-sm text-fg-muted underline underline-offset-4 transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary/40"
+                className="mt-3 flex min-h-touch items-center justify-center gap-1.5 text-sm text-fg-muted text-link transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <WhatsappLogo size={16} weight="fill" aria-hidden="true" />
                 {t("producer.detail.sections.products.sheet_secondary_wa")}

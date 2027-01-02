@@ -79,8 +79,8 @@ function deliveryKey(nationwide, solo) {
  * מראש» there would be a claim nobody made, and no filter returns it.
  *
  * MEH-4222 (Sapir 03/12) supersedes parts of the above: the store tag reads
- * «חנות», and its filter is now «איסוף עצמי» (the `on_site` chip left every
- * surface). «בתיאום מראש» shows only when nothing else applies, so it no
+ * "קנייה בחנות" (Sapir 31/12; «חנות» before), and its filter is «איסוף עצמי»
+ * (the `on_site` chip left every surface). «בתיאום מראש» shows only when nothing else applies, so it no
  * longer counts toward `solo`. `nationwide` reads «משלוח לכל הארץ». The list
  * card (components/CardFulfillmentLine.jsx) shows these same tags.
  */

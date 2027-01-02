@@ -7,11 +7,12 @@
 // function" before this line.
 import { Link } from "@/i18n/navigation";
 import { ArrowRight } from "@phosphor-icons/react";
+import Pressable from "@/components/ui/Pressable";
 import { OVERLAY_ICON_BUTTON, OVERLAY_ICON_FACE, OVERLAY_ICON_SIZE } from "@/components/ui/overlay-icon-button";
 
 /**
  * Module:   BackLink
- * Purpose:  One owner for every "back to X" link in the producer dashboard, so
+ * Purpose:  One owner for every "back to X" link of the site, so
  *           the arrow direction, icon and spacing can't drift per page.
  * Does NOT: decide the back target or own the label copy — both are the
  *           caller's (`href` / `label`), because the correct target depends on
@@ -51,7 +52,9 @@ const BARE_BELOW_LG =
   "max-lg:bg-transparent max-lg:shadow-none max-lg:ring-0 max-lg:group-hover/ovl:bg-transparent max-lg:group-focus-visible/ovl:ring-2 max-lg:[[data-business-actions=photo]_&]:text-white max-lg:[[data-business-actions=photo]_&]:group-focus-visible/ovl:ring-gold-on-dark";
 
 /**
- * @param {{ href: string, label: import("react").ReactNode, tone?: "default", variant?: "text" | "overlay", className?: string, "data-testid"?: string }} props
+ * @param {{ href?: string, onClick?: () => void, disabled?: boolean, label: import("react").ReactNode, tone?: "default", variant?: "text" | "overlay", className?: string, "data-testid"?: string }} props
+ *   `onClick` instead of `href`: the step back stays on the page (the edit
+ *   hub, which keeps unsaved work mounted), so it is a button, and looks the same.
  *   variant "overlay" (Sapir 22/12): the arrow alone, bare like the heart
  *   and share beside it on a phone, in the round white face of
  *   `overlay-icon-button.js` from lg up;
@@ -59,8 +62,8 @@ const BARE_BELOW_LG =
  *   business page's «חזרה למפה» sits on the photo's start corner this way
  *   instead of taking a row of its own.
  */
-export default function BackLink({ href, label, tone = "default", variant = "text", className = "", "data-testid": testId }) {
-  if (variant === "overlay") {
+export default function BackLink({ href, onClick, disabled, label, tone = "default", variant = "text", className = "", "data-testid": testId }) {
+  if (variant === "overlay" && href) {
     return (
       <Link
         href={href}
@@ -74,14 +77,13 @@ export default function BackLink({ href, label, tone = "default", variant = "tex
       </Link>
     );
   }
-  return (
-    <Link
-      href={href}
-      data-testid={testId}
-      className={`tap-area inline-flex items-center gap-1 text-sm rounded-sm focus-visible:outline-none focus-visible:ring-2 ${TONES[tone] ?? TONES.default} ${className}`}
-    >
+  const look = `tap-area inline-flex items-center gap-1 text-sm rounded-sm focus-visible:outline-none focus-visible:ring-2 ${TONES[tone] ?? TONES.default} ${className}`;
+  const inside = (
+    <>
       <ArrowRight size={16} weight="bold" aria-hidden="true" className="ltr:rotate-180" />
       {label}
-    </Link>
+    </>
   );
+  if (!href) return <Pressable onClick={onClick} disabled={disabled} data-testid={testId} className={look}>{inside}</Pressable>;
+  return <Link href={href} data-testid={testId} className={look}>{inside}</Link>;
 }

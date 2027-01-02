@@ -213,7 +213,7 @@ export default function BillingTrackChoice({ account, startsOn, onSaved }) {
         <span>
           {t.rich("approve", {
             terms: (chunks) => (
-              <Link href={`${BUSINESS_TERMS_PATH}#pricing`} target="_blank" className="text-primary underline">{chunks}</Link>
+              <Link href={`${BUSINESS_TERMS_PATH}#pricing`} target="_blank" className="text-primary text-link">{chunks}</Link>
             ),
           })}
         </span>

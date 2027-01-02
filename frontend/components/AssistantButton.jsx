@@ -10,11 +10,10 @@
  *           dashboard or the admin (the dashboard has its own assistant in its
  *           tab row, components/owner-assistant/).
  * Related:  components/Header.jsx and app/[locale]/home/HomeHero.jsx (the
- *           button), components/HeroSearch.jsx (the row),
- *           components/AccountSheet.jsx (its own row markup).
+ *           button), components/HeroSearch.jsx (the row).
  */
 
-import { Sparkle } from "@phosphor-icons/react";
+import { CaretLeft, Sparkle } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { openSiteChat } from "@/lib/business-chat";
 import FloatingShape, { FLOATING_ICON } from "@/components/ui/FloatingShadow";
@@ -48,6 +47,9 @@ export default function AssistantButton({ askBusiness, className = "" }) {
   );
 }
 
+const SEARCH_ROW =
+  "mt-4 flex w-full min-h-touch items-center gap-3 rounded-md border border-border bg-surface px-3 py-3 text-start focus-ring md:mx-3 md:mb-3 md:mt-3 md:w-[calc(100%-1.5rem)] md:hover:bg-background";
+
 /**
  * The row with words, at every width: on a computer the search opens over the
  * page and its header, so the row is the way in from there (Sapir 26/12).
@@ -57,12 +59,13 @@ export function AssistantRow({ onClick }) {
   const t = useTranslations("chat");
   return (
     <Pressable type="button" aria-haspopup="dialog" onClick={onClick} data-testid="search-ask-assistant"
-      className="mt-4 flex w-full min-h-touch items-center gap-3 rounded-md border border-border bg-surface px-3 py-3 text-start focus-ring md:mx-3 md:mb-3 md:mt-3 md:w-[calc(100%-1.5rem)] md:hover:bg-background">
+      className={SEARCH_ROW}>
       <Sparkle size={20} aria-hidden="true" className="shrink-0 text-primary" />
-      <span className="min-w-0">
+      <span className="min-w-0 flex-1">
         <span className="block text-base font-medium text-primary">{t("launcher_open_label")}</span>
         <span className="block text-sm text-fg-muted">{t("ask_row_hint")}</span>
       </span>
+      <CaretLeft size={18} aria-hidden="true" className="shrink-0 text-primary ltr:rotate-180" />
     </Pressable>
   );
 }

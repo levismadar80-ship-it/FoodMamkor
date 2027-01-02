@@ -34,7 +34,6 @@ export default function OneTimeCodeInput({ value, onChange, ...rest }) {
       type="text"
       inputMode="numeric"
       autoComplete="one-time-code"
-      dir="ltr"
       value={value}
       onChange={(e) => onChange(codeDigits(e.target.value))}
     />

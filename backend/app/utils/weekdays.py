@@ -1,13 +1,16 @@
 """
 Module:   weekdays
-Purpose:  A product's days as a bitmask (MEH-3618): Sunday = 1 … Saturday =
+Purpose:  The seven days as the code stores them and as Hebrew says them
+          (every other module takes its tuple from here), and
+          a product's days as a bitmask (MEH-3618): Sunday = 1 … Saturday =
           64, NULL = every day. Pure conversions, shared by the product
           schemas (the write check) and services/product_weekdays.py (the
           order check).
 Touches:  Nothing — no I/O.
 Does NOT: know the Israel clock or the DB (services/product_weekdays.py).
-Related:  frontend/lib/product-weekdays.js (the same week, the same bits)
-History:  MEH-3618 (creation)
+Related:  frontend/lib/product-weekdays.js (the same week, the same bits) ·
+          scripts/server_lists.py (gives the site the stored names)
+History:  MEH-3618 (creation); MEH-4467 (the day names, typed in 15 modules)
 """
 
 from __future__ import annotations
@@ -18,6 +21,21 @@ DAYS_IN_WEEK = 7
 ALL_DAYS_MASK = (1 << DAYS_IN_WEEK) - 1  # 127
 
 NO_DAY_DETAIL = "צריך לבחור לפחות יום אחד שהמוצר זמין בו"
+
+# Sunday = 0, as `order_window`, the bitmask below and `israel_weekday` count.
+DAY_KEYS = (
+    "sunday",
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+)
+DAY_NAMES_HE = ("ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת")
+# The same two by Python's ``date.weekday()`` (Monday = 0).
+DAY_KEYS_FROM_MONDAY = (*DAY_KEYS[1:], DAY_KEYS[0])
+DAY_NAMES_HE_FROM_MONDAY = (*DAY_NAMES_HE[1:], DAY_NAMES_HE[0])
 
 # Day names for text, by Python's ``date.weekday()`` (Monday = 0). One home
 # for the tuple the holiday email and the slot-alert email both print (MEH-3216).

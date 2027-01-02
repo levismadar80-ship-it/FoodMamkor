@@ -46,6 +46,7 @@ from app.services.booking_cancellations import (
     is_test_item,
     item_state,
 )
+from app.services.create_once import CreateOnce
 from app.services.date_rules import refuse_past_date
 from app.services.edit_conflict import EVENT_LINKED, merge_row_edit
 from app.services.event_views import _serialize
@@ -276,7 +277,8 @@ def create_event_for(  # noqa: PLR0913 — the save, its actor, its tasks, its d
 
     # MEH-54: notify favoriting users who opted in for new-event alerts.
     # MEH-4082: one alert for a weekly repeat, about its first week.
-    from app.routers.alerts import AlertContent, fire_alerts
+    from app.services.alert_sends import fire_alerts
+    from app.schemas.schemas import AlertContent
 
     producer_name = event.producer.name if event.producer else ""
     # MEH-4181: a draft's event (built by the admin before the business said
@@ -302,6 +304,14 @@ def create_event_for(  # noqa: PLR0913 — the save, its actor, its tasks, its d
             background_tasks, [u for row in rows for u in indexnow.event_urls(row.id)]
         )
     return EventCreatedOut(**_serialize(event).model_dump(), repeat_count=len(rows))
+
+
+def created_before(db: Session, once: CreateOnce[Event]) -> EventCreatedOut:
+    """The same answer again, for a create the browser sent twice."""
+    return EventCreatedOut(
+        **_serialize(once.saved).model_dump(),  # type: ignore[arg-type]  # only called with a saved row
+        repeat_count=once.count(db, MAX_EVENT_REPEAT_WEEKS + 1),
+    )
 
 
 def _cap_event_returning_to_upcoming(

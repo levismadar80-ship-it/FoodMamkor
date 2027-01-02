@@ -58,6 +58,7 @@ def _product(price_min: float) -> SimpleNamespace:
         price_max=None,
         price_unit="unit",
         allergens=None,
+        sold_out=False,
         # The product facts the summary adds since MEH-4458 (product_extra).
         no_allergens=False,
         may_contain=None,

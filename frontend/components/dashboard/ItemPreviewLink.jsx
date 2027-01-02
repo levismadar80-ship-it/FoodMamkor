@@ -14,7 +14,7 @@ import Link from "@/components/ui/Link";
 
 /** @param {{ kind: "events" | "experiences", id: string, title: string }} props */
 export default function ItemPreviewLink({ kind, id, title }) {
-  const t = useTranslations("dashboard.producer.orders");
+  const t = useTranslations("dashboard.producer.item_preview");
   return (
     <Link
       href={`/${kind}/${id}?preview=1`}
@@ -22,7 +22,7 @@ export default function ItemPreviewLink({ kind, id, title }) {
       className="inline-flex items-center gap-1.5 min-h-touch text-sm font-medium"
     >
       <Eye size={16} aria-hidden="true" />
-      {t("preview_link")}
+      {t("link")}
       <span className="sr-only">: {title}</span>
     </Link>
   );

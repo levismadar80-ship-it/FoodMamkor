@@ -78,7 +78,7 @@ async function sendAll(calls) {
  */
 export default function RescueRoutineEditor({ rows, points, origin: firstOrigin, single, title, onRows, onReread, onDone, onBusy }) {
   const t = useTranslations("rescue.schedule");
-  const tDash = useTranslations("rescue.dashboard");
+  const tCommon = useTranslations("common");
   const [origin, setOrigin] = useState(firstOrigin);
   const [ticked, setTicked] = useState(points);
   const held = rows.filter((r) => r.schedule && origin.includes(pointId(r)));
@@ -212,7 +212,7 @@ export default function RescueRoutineEditor({ rows, points, origin: firstOrigin,
       <RoutineFields draft={draft} set={set} each={ticked.length > 1} />
       {!single && <RescueRoutinePoints rows={rows} origin={origin} ticked={ticked} onTicked={(ids) => { setNote(null); setTicked(ids); }} plan={plan} />}
       <div className="border-t border-border">
-        <RescueDisclosure title={tDash("more_title")} sub={t("more_sub")} open={more || Boolean(problem?.weekday)} onToggle={() => setMore((v) => !v)} testId="rescue-schedule-more" className="py-2">
+        <RescueDisclosure title={tCommon("more_optional")} sub={t("more_sub")} open={more || Boolean(problem?.weekday)} onToggle={() => setMore((v) => !v)} testId="rescue-schedule-more" className="py-2">
           <MoreFields draft={draft} set={set} />
         </RescueDisclosure>
       </div>
@@ -223,8 +223,8 @@ export default function RescueRoutineEditor({ rows, points, origin: firstOrigin,
       {note && <EditorNote note={note} busy={busy} />}
       {held.length > 0 && !asking && (
         <div className="flex flex-wrap items-center justify-between gap-x-4">
-          <Button variant="text" busy={busy} onClick={() => pause(held, !paused)} data-testid="rescue-schedule-pause" className="underline">{t(paused ? "resume" : "paused")}</Button>
-          <Button variant="text" busy={busy} onClick={() => ask(true)} data-testid="rescue-schedule-remove" className="underline">{t("remove")}</Button>
+          <Button variant="text" busy={busy} onClick={() => pause(held, !paused)} data-testid="rescue-schedule-pause" className="text-link">{t(paused ? "resume" : "paused")}</Button>
+          <Button variant="text" busy={busy} onClick={() => ask(true)} data-testid="rescue-schedule-remove" className="text-link">{t("remove")}</Button>
         </div>
       )}
       {held.length > 0 && asking && (

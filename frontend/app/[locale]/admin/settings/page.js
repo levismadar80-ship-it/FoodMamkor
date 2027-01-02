@@ -10,7 +10,7 @@ import { errorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
 import { showToast } from "@/lib/toast";
 import { useAdminAction } from "@/lib/use-admin-action";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { withSeen } from "@/lib/use-seen";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import InfoTooltip from "@/components/InfoTooltip";
@@ -104,14 +104,6 @@ export default function AdminSettingsPage() {
         setStored(response.data);
         const data = { ...response.data };
         data.friday_mode_override = (data.friday_mode_override === true || data.friday_mode_override === "true") ? "true" : "false";
-        // Hydrate localStorage so isFridayMode() reflects the stored setting
-        try {
-          if (data.friday_mode_override === "true") {
-            localStorage.setItem("friday_mode_override", "1");
-          } else {
-            localStorage.removeItem("friday_mode_override");
-          }
-        } catch { /* this browser's copy only: the server holds the setting she sees */ }
         setSettings(data);
         setOriginalSettings(data);
       })
@@ -311,13 +303,9 @@ export default function AdminSettingsPage() {
             checked={settings.friday_mode_override === "true"}
             onClick={() => {
               const next = settings.friday_mode_override === "true" ? "false" : "true";
+              // MEH-3455: saved for every visitor (GET /friday-mode); the
+              // home page reads it with its ten-minute cache.
               update("friday_mode_override", next);
-              // Sync to localStorage so isFridayMode() picks it up immediately
-              if (next === "true") {
-                localStorage.setItem("friday_mode_override", "1");
-              } else {
-                localStorage.removeItem("friday_mode_override");
-              }
             }}
           />
         </div>

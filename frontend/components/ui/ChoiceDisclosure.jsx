@@ -120,7 +120,7 @@ export default function ChoiceDisclosure(props) {
             </span>
             {summary?.hint && !open && <span className="block text-xs text-fg-muted mt-0.5">{summary.hint}</span>}
           </span>
-          {summary && !open && <span className="shrink-0 max-w-full text-sm font-medium text-primary underline underline-offset-4">{t("change")}</span>}
+          {summary && !open && <span className="shrink-0 max-w-full text-sm font-medium text-primary text-link">{t("change")}</span>}
           {(!summary || open) && (
             <CaretDown size={16} aria-hidden="true" className={`shrink-0 text-primary transition-transform ${open ? "rotate-180" : ""}`} />
           )}

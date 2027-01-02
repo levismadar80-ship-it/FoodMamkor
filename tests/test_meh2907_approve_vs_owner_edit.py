@@ -93,6 +93,7 @@ import threading
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import InvalidRequestError
 
 import app.cloudinary_utils as cloudinary_utils
 import app.routers.admin_decisions as admin_mod
@@ -199,7 +200,10 @@ def _run_the_race(client, db, monkeypatch, *, prepare=None, mutate=None) -> dict
             # detect: the measurement reported a stale view even with a
             # `db.refresh` in place, and the strict xfail still could not
             # fire. `finally`, because the fixed gate raises 422.
-            seen["gate_view"] = list(producer_.images or [])
+            try:
+                seen["gate_view"] = list(producer_.images or [])
+            except InvalidRequestError:  # deleted inside the window (MEH-2941)
+                seen["gate_view"] = None
 
     monkeypatch.setattr(admin_mod, "_assert_approvable", barriered_gate)
 
@@ -233,8 +237,9 @@ def _run_the_race(client, db, monkeypatch, *, prepare=None, mutate=None) -> dict
     return {
         "results": results,
         "seen": seen,
-        "final_status": after.status,
-        "final_images": list(after.images or []),
+        # None: the business was deleted inside the window (MEH-2941).
+        "final_status": after.status if after else None,
+        "final_images": list(after.images or []) if after else [],
         "producer_id": producer_id,
     }
 
@@ -501,4 +506,27 @@ def test_an_approved_business_cannot_empty_its_gallery_sequentially_either(
     assert after.status == "approved", (
         "the business was demoted — MEH-2911's ruling was to refuse the "
         "removal, not to send the business back to the review queue"
+    )
+
+
+def _delete_from_outside(producer_id):
+    """Another admin session deletes the business inside the window."""
+    outside = SessionLocal()
+    try:
+        outside.delete(outside.get(Producer, producer_id))
+        outside.commit()
+    finally:
+        outside.close()
+
+
+@pytest.mark.serial
+def test_a_business_deleted_inside_the_window_answers_404(client, db, monkeypatch):
+    """MEH-2941: the gate's re-read of a row that another session deleted
+    answered 500 (InvalidRequestError from db.refresh). A deleted business
+    answers like any missing one."""
+    run = _run_the_race(client, db, monkeypatch, mutate=_delete_from_outside)
+
+    assert run["seen"]["waited"] is True, "the gate's wait timed out"
+    assert run["results"].get("approve") == 404, (
+        f"approve answered {run['results'].get('approve')} for a deleted business"
     )

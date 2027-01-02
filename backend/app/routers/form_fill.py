@@ -37,8 +37,8 @@ from app.data.cities import city_key
 from app.models import Product, User
 from app.models.models import City
 from app.rate_limit import limiter
-from app.routers.menu_import import read_upload  # REUSES: size + magic bytes
-from app.routers.product_describe import _business_key, _mark_owner  # REUSES
+from app.services.menu_upload import read_upload  # REUSES: size + magic bytes
+from app.services.ai_helper_limits import _business_key, _mark_owner  # REUSES
 from app.schemas.form_fill import (
     FormFillImageOut,
     FormFillIn,

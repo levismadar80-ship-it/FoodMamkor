@@ -73,7 +73,7 @@ export default [
     rules: {
       "no-undef": "error",
       // The browser's own grey box: no Hebrew buttons, and Chrome lets a visitor
-      // switch it off. Ask with lib/use-ask-first.jsx, tell with lib/toast.js.
+      // switch it off. Ask with components/ui/use-ask-first.jsx, tell with lib/toast.js.
       "no-alert": "error",
       "react-hooks/set-state-in-effect": "warn",
       "react-hooks/static-components": "warn",

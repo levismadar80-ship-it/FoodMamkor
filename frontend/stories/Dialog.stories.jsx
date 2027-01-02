@@ -1,6 +1,8 @@
+import { useEffect } from "react";
 import { Button, Heading } from "@/components/ui";
 import Dialog from "@/components/ui/Dialog";
 import DialogFooter from "@/components/ui/DialogFooter";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 
 export default { title: "Dialog" };
 const content = (
@@ -21,3 +23,12 @@ export const LongForm = {
     </Dialog>
   ),
 };
+
+function Asked() {
+  const { ask, question } = useAskFirst();
+  useEffect(() => {
+    ask({ title: "למחוק את לחם המחמצת?", body: "אי אפשר לשחזר את המוצר אחרי המחיקה.", confirm: "מחיקה", run: () => {} });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- asked once, as the story opens
+  return question;
+}
+export const AQuestionFirst = { render: () => <Asked /> };

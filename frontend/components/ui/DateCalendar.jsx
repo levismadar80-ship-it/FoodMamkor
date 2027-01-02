@@ -51,6 +51,10 @@ const DAY_WIDTH = "min(44px, calc(75vw / 7))";
 // 44px let the days of two weeks overlap by a pixel. At the usual size: 44px.
 const DAY_HEIGHT = "max(44px, 1.6em)";
 
+// At 200% text «24» is a pixel wider than its box, and the site's
+// `overflow-wrap: break-word` (globals.css) put the 4 under the 2, over the week below.
+const ONE_LINE = { day_button: { whiteSpace: /** @type {const} */ ("nowrap") } };
+
 const ACCENT = /** @type {import("react").CSSProperties} */ ({
   "--rdp-accent-color": "rgb(var(--color-primary))",
   "--rdp-accent-background-color": "rgb(var(--color-primary) / 0.12)",
@@ -91,6 +95,7 @@ export default function DateCalendar({ selected, onSelect, minDate, maxDate }) {
       // On the picker root itself: react-day-picker/style.css sets these
       // on .rdp-root, so a value on a parent never reaches the days.
       style={ACCENT}
+      styles={ONE_LINE}
     />
   );
 }

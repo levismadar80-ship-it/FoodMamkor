@@ -58,7 +58,6 @@ function close() {
  */
 export default function OrdersIntroCard({ fallback = null, settings }) {
   const t = useTranslations("dashboard.producer.orders.intro");
-  const tGuide = useTranslations("join");
   const [show, setShow] = useState(
     /** @type {boolean | null} */ (
       settings === undefined ? null : !wasClosed() && settings.ok && Boolean(settings.value) && !settings.value?.enabled
@@ -101,7 +100,7 @@ export default function OrdersIntroCard({ fallback = null, settings }) {
           {t("cta")}
         </Link>
         {/* MEH-3981: the explainer page, for a business that wants to read first. */}
-        <ToolGuideLink href={ORDERS_GUIDE_PATH} label={tGuide("guide_link")} testId="orders-intro-guide" className="px-2" />
+        <ToolGuideLink href={ORDERS_GUIDE_PATH} testId="orders-intro-guide" className="px-2" />
         <Pressable type="button" onClick={dismiss} data-testid="orders-intro-later" className="min-h-touch inline-flex items-center px-2 rounded text-sm text-fg-muted hover:text-text focus-ring">
           {t("later")}
         </Pressable>

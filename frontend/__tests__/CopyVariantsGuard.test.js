@@ -39,6 +39,8 @@ const DIFFERENT_ROLES = [
   // pages, where the lines beside it end in «.» too (MEH-4467).
   ["about.signature.name", "accessibility.sections.contact.coordinator_value",
     "privacy.sections.operator.operator_value", "terms.sections.operator.operator_value"],
+  // «where» line of a row on /help/cancel, a fragment like the rows beside it; a full sentence on the workshop page
+  ["experiences.detail.cancel_on_site", "help.cancel.registration_where"],
 ];
 
 const entries = flat(he).filter(([, v]) => typeof v === "string");

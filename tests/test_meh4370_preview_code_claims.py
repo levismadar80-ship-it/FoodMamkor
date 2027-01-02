@@ -43,7 +43,7 @@ def _quiet_side_effects(monkeypatch):
     # Every draft phone here takes the fixed-code path (MEH-2231's test
     # numbers), so no WhatsApp is sent and the code is known.
     monkeypatch.setattr(
-        "app.routers.producer_me_review._otp_test_code_for", lambda phone: CODE
+        "app.services.phone_code_send._otp_test_code_for", lambda phone: CODE
     )
 
 
@@ -368,7 +368,7 @@ def test_the_daily_cap_counts_codes_sent_at_the_same_moment(client, db, monkeypa
 def test_a_second_send_kills_the_first_code(client, db, monkeypatch):
     codes = iter(["111111", "222222"])
     monkeypatch.setattr(
-        "app.routers.producer_me_review._otp_test_code_for", lambda phone: next(codes)
+        "app.services.phone_code_send._otp_test_code_for", lambda phone: next(codes)
     )
     admin = make_user(db, role="admin")
     p = _draft(db)

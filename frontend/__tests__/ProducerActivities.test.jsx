@@ -70,6 +70,13 @@ describe("ProducerActivities", () => {
     expect(screen.queryByTestId("producer-events")).toBeNull();
   });
 
+  it("group buy card: a product with the title's own name is not said twice", async () => {
+    answer({ "/group-buys": [{ ...GB, product_name: GB.title }] });
+    render(<ProducerActivities producerId="p-1" />);
+    await screen.findByTestId("producer-group-buy-row");
+    expect(screen.queryByTestId("group-buy-product-name")).toBeNull();
+  });
+
   // MEH-3585: how the goods arrive, on the card itself (the bag card beside
   // it shows its address). 0 / 1 / 2 answers, and a group from before the split.
   it("group buy card: pickup / delivery lines — none, one, both, and the pre-split note", async () => {

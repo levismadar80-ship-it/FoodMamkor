@@ -82,7 +82,7 @@ export default function OrderProgress({ status, fulfilment, seen = false, dotRef
                 className="absolute top-3 end-1/2 h-0.5 w-full -translate-y-1/2 bg-border"
               >
                 <span
-                  className="block h-full origin-right ltr:origin-left bg-primary motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out"
+                  className="block h-full origin-right ltr:origin-left bg-primary motion-safe:transition-transform motion-safe:duration-base motion-safe:ease-quart"
                   style={{ transform: `scaleX(${i <= at ? 1 : 0})` }}
                   data-testid={`order-progress-line-${key}`}
                 />
@@ -91,7 +91,7 @@ export default function OrderProgress({ status, fulfilment, seen = false, dotRef
             <span
               ref={current ? dotRef : undefined}
               aria-hidden="true"
-              className={`relative z-10 flex h-6 w-6 items-center justify-center rounded-full border-2 motion-safe:transition-colors motion-safe:duration-300 ${
+              className={`relative z-10 flex h-6 w-6 items-center justify-center rounded-full border-2 motion-safe:transition-colors motion-safe:duration-fast ${
                 DOT_CLASS[state]
               }`}
             >

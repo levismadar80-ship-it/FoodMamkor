@@ -30,7 +30,7 @@ export default function RescueOfferCancel({ offer, open, place = "", tomorrow = 
         onClick={() => cancel.ask(offer.id)}
         aria-label={offer.item_name ? t("cancel_item_aria", { name: offer.item_name, window }) : t("cancel_offer_aria", { window })}
         data-testid="rescue-offer-cancel"
-        className="-ms-3 !text-fg-muted underline underline-offset-2"
+        className="-ms-3 !text-fg-muted text-link"
       >
         {t(offer.item_name ? "cancel_item" : "cancel_offer")}
       </Button>

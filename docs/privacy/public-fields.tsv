@@ -23,6 +23,7 @@ BuyerOrderOut.producer_name	the business's own public name, as on its page
 BuyerOrderOut.refund_note	what the business wrote to this buyer, to the holder of the order's token
 BuyerOrderOut.seller_id_number	the seller's number, for the buyer of this order; the order's own token is the key
 BuyerOrderOut.seller_address	the address the owner typed for «פרטי המוכר» (never the one saved on the shop); for the buyer of this order; the order's own token is the key
+BuyerOrderOut.whatsapp_off	a yes or no on the buyer's own order, to the holder of the order's token: our messages are stopped, so the answer shows on this page
 CardProductOut.name	not a person: a product, size, option or category
 CategoryHit.name	not a person: a product, size, option or category
 CategoryOut.name	not a person: a product, size, option or category
@@ -73,6 +74,7 @@ GET /calendar/orders/{token}.ics	the owner's orders in her calendar app, with ea
 GET /cart-reminders/unsubscribe/one-click	a line that says it worked; the token from the email is the key
 GET /cities	a list of town names
 GET /events/calendar.ics	the public events as on /events: name, time and place of each; no person who signed up
+GET /friday-mode	not personal: a yes or no, the admin's Friday market switch
 GET /health	a status word for the uptime monitor; no person in it
 GET /health/ai	a status word for the uptime monitor; no person in it
 GET /health/email	a status word for the uptime monitor; no person in it
@@ -161,6 +163,7 @@ OrderCreatedOut.refund_note	what the business wrote to this buyer, to the holder
 OrderCreatedOut.seller_id_number	the seller's number, for the buyer of this order; the order's own token is the key
 OrderCreatedOut.seller_address	the address the owner typed for «פרטי המוכר» (never the one saved on the shop); for the buyer of this order; the order's own token is the key
 OrderCreatedOut.status_token	the key to the order just sent, given once to the buyer who sent it
+OrderCreatedOut.whatsapp_off	a yes or no about the number of the buyer who just sent this order and proved it is hers
 OrderLineOptionOut.name	not a person: a product, size, option or category
 OrderLineOut.name	not a person: a product, size, option or category
 OrderLineOut.note	part of one order, to the holder of the order's token

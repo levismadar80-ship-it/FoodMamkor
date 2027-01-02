@@ -9,9 +9,9 @@ Purpose:  Read a town typed in English («Haifa», «Petach Tikvah») as the Heb
 Does NOT: translate a page (frontend/lib/city-label.js) or build page
           addresses (slug_utils, whose place_names_en.json holds slugs). It
           never invents a town: a name it does not know answers nothing.
-Related:  app/data/place_names_shown_en.json — a copy of
-          frontend/data/place-names-en.json, which the backend cannot read at
-          runtime. Held equal by tests/test_english_places.py.
+Related:  app/data/place_names_shown_en.json, the one list;
+          scripts/shared_constants.py copies it to
+          frontend/data/place-names-en.json (tests/test_english_places.py).
           Read by app/services/natural_search.py, app/routers/search.py and
           app/routers/cities.py.
 History:  MEH-3637 (creation); MEH-4467 (shown_in_english).

@@ -63,7 +63,10 @@ export class StepsOnPage {
     }
     const [list, option] = name.split(":"); // «its-test-id:value» picks from a list
     if (option !== "last" && /^[a-z-]+$/.test(option ?? "")) {
-      await (await this.front()).getByTestId(list).selectOption(option);
+      const question = (await this.front()).getByTestId(list);
+      const tile = question.locator(`[role=radio][data-value="${option}"]`); // tiles (ui/PillChoice), else a dropdown
+      await question.waitFor();
+      await ((await tile.count()) > 0 ? tile.click() : question.selectOption(option));
       return;
     }
     let button = await this.button(name);
@@ -74,10 +77,12 @@ export class StepsOnPage {
     if (!(await appears(maybe ? 3000 : 1000)) && maybe) return;
     // A menu closes on any scroll, also one the page made while it settled: it is opened again.
     const { menu } = this;
-    for (let again = 0; menu && again < 4 && !(await button.isVisible()); again += 1) {
+    const openAgain = async () => {
+      if (!menu || (await button.isVisible())) return;
       if ((await menu.getAttribute("aria-expanded").catch(() => null)) !== "true") await menu.click();
       await appears(1000);
-    }
+    };
+    for (let again = 0; menu && again < 4 && !(await button.isVisible()); again += 1) await openAgain();
     // Parts far down a page are drawn when they come near the screen.
     for (let screens = 0; screens < 12 && !(await button.isVisible()); screens += 1) {
       // eslint-disable-next-line e2e-sticky/no-bare-wheel -- the spec runs in the mobile Chromium project only, and the end of the page is a fine place to stop
@@ -86,7 +91,11 @@ export class StepsOnPage {
     }
     await expect(button, `«${name}» is on the page`).toBeVisible();
     // A list that is read again draws its rows anew, and the button with them.
-    await expect(() => button.scrollIntoViewIfNeeded({ timeout: 2000 })).toPass({ timeout: SCROLLED_MS });
+    // A menu can close here too, after its button was seen.
+    await expect(async () => {
+      await openAgain();
+      await button.scrollIntoViewIfNeeded({ timeout: 2000 });
+    }).toPass({ timeout: SCROLLED_MS });
     // A menu closes when the page scrolls, so the page stands still before the press.
     let top = Number.NaN;
     await expect.poll(async () => {

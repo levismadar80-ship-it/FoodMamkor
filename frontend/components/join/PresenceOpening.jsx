@@ -20,6 +20,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { GlobeX, MapPin } from "@phosphor-icons/react";
+import { CHANNEL_ICONS } from "@/lib/channel-icons";
 import { PLACES, suggestFromPlaces, togglePlace } from "@/lib/presence-flow";
 import { linkKind, suggestFromLink } from "@/lib/presence-prefill";
 import { startHumanCheck } from "@/lib/human-check";
@@ -36,6 +38,17 @@ import ToggleChips from "@/components/ui/ToggleChips";
  *   suggested: Record<string, string>, origin: Record<string, "site">, failed: "site" | null }} Start
  *   `origin`: the suggestions that were read, by question; the rest come from what she told us.
  */
+
+// The site's own channel icons; only a map and "not online yet" are not channels.
+/** @type {Record<string, import("@phosphor-icons/react").Icon[]>} */
+const PLACE_ICONS = {
+  site: [CHANNEL_ICONS.website],
+  social: [CHANNEL_ICONS.instagram, CHANNEL_ICONS.facebook],
+  whatsapp: [CHANNEL_ICONS.whatsapp],
+  maps: [MapPin],
+  ordering: [CHANNEL_ICONS.external_order],
+  none: [GlobeX], // the "our website" globe, crossed out
+};
 
 /**
  * What was read wins over what the places imply, except that a WhatsApp link
@@ -122,7 +135,8 @@ export default function PresenceOpening({ last, quiet, onStart }) {
         <p id="presence-where-hint" className="mb-3 text-sm text-fg-muted">{t("where.hint")}</p>
         <ToggleChips
           labelledBy="presence-where" describedBy="presence-where-hint" value={places} testIdPrefix="presence-place" busy={busy}
-          options={PLACES.map((p) => ({ value: p, label: t(`where.a.${p}`) }))} onToggle={(p) => { if (!busy) toggle(p); }}
+          tiles
+          options={PLACES.map((p) => ({ value: p, label: t(`where.a.${p}`), icon: PLACE_ICONS[p].map((Icon, i) => <Icon key={i} size={20} />) }))} onToggle={(p) => { if (!busy) toggle(p); }}
         />
       </div>
       {asksSite && (

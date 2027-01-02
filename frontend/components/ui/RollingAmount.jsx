@@ -2,7 +2,7 @@
 "use client";
 /**
  * Module:   RollingAmount
- * Purpose:  A sum inside its sentence (the order bar's «להזמנה · 3 פריטים · 120», the cart's total)
+ * Purpose:  A sum inside its sentence (the order bar's «להזמנה · 3 פריטים · 120», the total of a cart or an order)
  *           whose changed digits roll to the new ones, so a shopper sees the
  *           order grow instead of a number being swapped.
  * Shape:    the page holds plain text, before, during and after: what a screen

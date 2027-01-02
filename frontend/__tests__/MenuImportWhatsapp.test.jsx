@@ -14,6 +14,8 @@ import { DeliveryCard } from "@/app/[locale]/producer/dashboard/edit/cards";
 import { suggestAllergens } from "@/lib/allergen-suggest";
 import { planDelivery, uniqueDelivery } from "@/lib/menu-delivery";
 
+const W = he.screenshot_import.ways;
+
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 vi.mock("@/lib/menu-image", () => ({ shrinkMenuImage: async (f) => f }));
 vi.mock("@/lib/prepare-upload", () => ({ prepareUpload: async (f) => f }));
@@ -56,16 +58,16 @@ beforeEach(() => vi.clearAllMocks());
 describe("the entry", () => {
   it("closed → open with the WhatsApp steps → Wolt opens in its place, one panel at a time", () => {
     mount();
-    const wa = button(M.whatsapp_button);
+    const wa = button(new RegExp(`^${W.whatsapp_title}`));
     expect(wa).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(wa);
     const panel = screen.getByTestId("whatsapp-panel");
     expect(panel).toHaveTextContent(S.whatsapp_how);
     expect(within(panel).queryByRole("textbox")).toBeNull(); // no wa.me/c/ link
-    fireEvent.click(button(M.wolt_button));
+    fireEvent.click(button(new RegExp(`^${W.wolt_title}`)));
     expect(screen.queryByTestId("whatsapp-panel")).toBeNull();
     expect(wa).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(button(M.wolt_button));
+    fireEvent.click(button(new RegExp(`^${W.wolt_title}`)));
     expect(screen.queryByTestId("wolt-panel")).toBeNull();
   });
 

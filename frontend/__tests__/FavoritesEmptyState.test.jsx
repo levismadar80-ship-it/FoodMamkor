@@ -1,6 +1,4 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { favoriteRow } from "./helpers/contract-row";
-import { GetFavoritesUsersMeFavoritesGetResponseItem as FAV } from "@/lib/generated/api.zod";
 import { render, screen, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -160,27 +158,6 @@ describe("MEH-1628 · favorites empty state", () => {
   });
 });
 
-describe("MEH-1628 · favorites list alerts hint", () => {
-  it("renders EXACTLY ONE bell in the hint row, interpolated inside the sentence", async () => {
-    // A populated list is what mounts the hint row (the empty state replaces it).
-    api.get.mockImplementation(() =>
-      Promise.resolve({ data: [favoriteRow(FAV, "p1", { name: "טסט" })] }),
-    );
-    render(<FavoritesClient />);
-    const hint = await screen.findByText((_, el) => el?.tagName === "P" && el.innerHTML.includes('data-icon="Bell"'));
-    // Two bells was the bug shape the sibling-glyph deletion closes: one from
-    // the old standalone <Bell>, one from the interpolated tag.
-    expect(hint.querySelectorAll('[data-icon="Bell"]')).toHaveLength(1);
-    // The bell sits BETWEEN two text runs — proof it is inside the sentence and
-    // not a leading sibling. Its text must not be empty on either side.
-    const parts = hint.textContent.split(/\s+/).filter(Boolean);
-    expect(parts.length).toBeGreaterThan(3);
-    // The bell is not the row's first node — text precedes it. This is what
-    // separates "interpolated into the sentence" from "sibling glyph in front".
-    expect(hint.firstChild.textContent.trim()).not.toBe("");
-  });
-});
-
 describe("MEH-1628 · message files", () => {
   const favorites = (locale) => MESSAGES[locale].favorites;
 
@@ -189,9 +166,9 @@ describe("MEH-1628 · message files", () => {
     expect(favorites("en").first_visit_tip).toBeUndefined();
   });
 
-  it("carries the <icon></icon> tag in list_alerts_hint in BOTH locales", () => {
-    expect(favorites("he").list_alerts_hint).toContain("<icon></icon>");
-    expect(favorites("en").list_alerts_hint).toContain("<icon></icon>");
+  it("the line that explained the bell is gone from BOTH locales (MEH-4821)", () => {
+    expect(favorites("he").list_alerts_hint).toBeUndefined();
+    expect(favorites("en").list_alerts_hint).toBeUndefined();
   });
 
   it("has identical he/en key sets under favorites, and no emoji or Hebrew in en", () => {

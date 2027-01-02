@@ -18,19 +18,21 @@ import { useLocale, useTranslations } from "next-intl";
 
 import CardHeart from "@/components/CardHeart";
 import GroupBuyTimeLeft from "@/components/group-buy/GroupBuyTimeLeft";
+import DotFacts from "@/components/ui/DotFacts";
 import Heading from "@/components/ui/Heading";
 import OfferRow, { OFFER_ROW_TITLE, useOfferPhoto } from "@/components/ui/OfferRow";
 import StruckPrice from "@/components/ui/StruckPrice";
 import { distinctFrom } from "@/lib/distinct-text";
 import { groupBuyDeadlineParts } from "@/lib/group-buy-deadline";
 import { groupBuyJoinState } from "@/lib/group-buy-join";
-import { pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3597
+import { isDeliveryOnlyGroup, pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3597
 import { groupBuyDiscountPct, groupBuyJoined, groupBuyProgressPct } from "@/lib/group-buy-progress"; // MEH-2540, MEH-2544
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 import { useCityLabel } from "@/lib/place-names-context";
 import { useNow } from "@/lib/use-israel-today";
 import { formatPrice } from "@/lib/utils";
+import ProgressBar from "@/components/ui/ProgressBar";
 
 // One known prefix per pass, with an explicit separator; repeated prefixes
 // are removed one at a time (a nested quantifier here is a ReDoS shape).
@@ -78,9 +80,7 @@ export default function GroupBuyListRow({ gb, lead = false, headingLevel = 2 }) 
       <Heading level={headingLevel} size={3} className={`${OFFER_ROW_TITLE} md:text-2xl line-clamp-2`} lang={hebrewLang(title)}>
         <bdi>{title}</bdi>
       </Heading>
-      <p className="text-sm text-fg-muted mt-1 line-clamp-2">
-        {[gb.producer_name, cityLabel(gb.city)].filter(Boolean).join(" · ")}
-      </p>
+      <DotFacts className="text-sm text-fg-muted mt-1" facts={[gb.producer_name, cityLabel(gb.city)]} />
       {/* MEH-2472: what is being bought. MEH-4451: hidden when it only repeats the title. */}
       {distinctFrom(gb.product_name, title) && (
         <p className="text-sm text-text mt-1" data-testid="group-buy-product-name" lang={hebrewLang(gb.product_name)}>
@@ -118,7 +118,7 @@ function GroupBuyFacts({ gb }) {
   // Full or stopped: the row must not ask for more people.
   const noMoreJoins = ["full", "closed"].includes(groupBuyJoinState(gb, now));
   // MEH-3597: no pickup time on a delivery-only group.
-  const deliveryOnly = Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note;
+  const deliveryOnly = isDeliveryOnlyGroup(gb);
   const pickupWhen = deliveryOnly ? null : pickupWindowText(gb.pickup_starts_at, gb.pickup_ends_at, locale);
   // MEH-3289 · MEH-3588: from the minimum on, the count alone — «5 מתוך 5»
   // read as «full» (see detail page).
@@ -135,9 +135,7 @@ function GroupBuyFacts({ gb }) {
   return (
     <>
       <div className="mt-3 max-w-sm">
-        <div className="w-full bg-border rounded-full h-2 overflow-hidden">
-          <div className="h-2 rounded-full bg-primary" style={{ width: `${groupBuyProgressPct(joined, gb.min_participants)}%` }} />
-        </div>
+        <ProgressBar share={groupBuyProgressPct(joined, gb.min_participants) / 100} />
         <p className="mt-1.5 text-sm font-medium text-text" data-testid="group-buy-progress-line">{progress}</p>
       </div>
       <div className="mt-2 flex flex-col gap-1 text-sm text-fg-muted">

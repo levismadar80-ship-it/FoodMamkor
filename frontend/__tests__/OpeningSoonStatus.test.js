@@ -7,7 +7,7 @@ import { describe, it, expect } from "vitest";
 import { isOpeningSoon } from "@/lib/availability";
 import { ProducersFeedSchema, ProducerDetailSchema } from "@/lib/schemas";
 import { contractRow } from "./helpers/contract-row";
-import { orderStatusLabel, resolveHeaderStatus } from "@/app/[locale]/producer/[id]/lib/order-status";
+import { orderStatusLabel, resolveHeaderStatus } from "@/lib/header-status";
 
 const OPEN = { state: "open", nextChange: new Date("2027-01-12T15:00:00Z") };
 const t = (key, values) => (values ? `${key}|${JSON.stringify(values)}` : key);

@@ -71,6 +71,8 @@ vi.mock("next-intl", () => ({
 }));
 
 vi.mock("@/i18n/navigation", () => ({
+  // The business row prefetches on intent (BusinessLink → useRouter).
+  useRouter: () => ({ prefetch: () => {} }),
   Link: ({ href, children, ...rest }) => (
     <a href={typeof href === "string" ? href : "#"} {...rest}>
       {children}
@@ -198,9 +200,10 @@ afterEach(() => {
 });
 
 describe("the bag page — the reserve button and the confirmation", () => {
-  it("the CTA says payment is AT THE COUNTER", async () => {
+  it("the button reserves, and the line under it says payment is at the business", async () => {
     await renderPage();
-    expect((await screen.findByTestId("rescue-reserve")).textContent).toBe("לשריין סל · משלמים לבית העסק");
+    expect((await screen.findByTestId("rescue-reserve")).textContent).toBe("לשריין סל");
+    expect(screen.getByTestId("rescue-section-terms").textContent).toMatch(/^משלמים לבית העסק\./);
   });
 
   it("reserving swaps the button for the code, with no checkout page in between", async () => {
@@ -238,7 +241,7 @@ describe("the bag page — every error the API actually returns", () => {
     [409, "אפשר לשריין עד שני סלים", "rescue.errors.max_two"],
     [401, undefined, "rescue.errors.sign_in"],
     [404, undefined, "rescue.errors.gone"],
-    [500, undefined, "rescue.errors.generic"],
+    [500, undefined, "rescue.errors.no_answer"],
   ];
 
   it.each(cases)("status %s → its own message", async (status, detail, key) => {
@@ -246,6 +249,28 @@ describe("the bag page — every error the API actually returns", () => {
     await renderPage();
     fireEvent.click(await screen.findByTestId("rescue-reserve"));
     expect((await screen.findByTestId("rescue-section-error")).textContent).toBe(plain(key));
+  });
+
+  it.each([
+    ["the connection dropped", new Error("Network Error")],
+    ["the server failed after saving", { response: { status: 502, data: {} } }],
+  ])("%s, but the bag was saved: her code shows, not «try again»", async (_why, lost) => {
+    reserveBag.mockRejectedValue(lost);
+    await renderPage();
+    const button = await screen.findByTestId("rescue-reserve");
+    fetchMyOrders.mockResolvedValue([order({ offer_id: "other", id: "ord0", pickup_code: "1111" }), order()]);
+    fireEvent.click(button);
+    expect((await screen.findByTestId("rescue-confirmation-code")).textContent).toBe("0431");
+    expect(screen.queryByTestId("rescue-section-error")).toBeNull();
+  });
+
+  it("no answer, and her bags cannot be read either: it says it is not clear", async () => {
+    reserveBag.mockRejectedValue(new Error("Network Error"));
+    await renderPage();
+    const button = await screen.findByTestId("rescue-reserve");
+    fetchMyOrders.mockRejectedValue(new Error("Network Error"));
+    fireEvent.click(button);
+    expect((await screen.findByTestId("rescue-section-error")).textContent).toBe(plain("rescue.errors.no_answer"));
   });
 
   it("403 email_unverified → the resend notice with the reserve wording (MEH-3225)", async () => {
@@ -466,11 +491,11 @@ describe("the bag page — cancelling a reservation (MEH-2737)", () => {
     expect(ask.textContent).toContain("לבטל את השריון?");
     expect(ask.textContent).toContain("הסל יחזור לרשימה ומישהו אחר יוכל לשריין אותו.");
     expect(screen.getByTestId("rescue-cancel-yes").textContent).toBe("כן, לבטל");
-    expect(screen.getByTestId("rescue-cancel-no").textContent).toBe("לא, להשאיר");
+    expect(screen.getByTestId("rescue-cancel-no").textContent).toBe("חזרה");
     expect(cancelOrder).not.toHaveBeenCalled();
   });
 
-  it("«לא, להשאיר» closes the question and keeps the code", async () => {
+  it("«חזרה» closes the question and keeps the code", async () => {
     await reserved();
     fireEvent.click(screen.getByTestId("rescue-confirmation-cancel"));
     fireEvent.click(screen.getByTestId("rescue-cancel-no"));
@@ -601,7 +626,7 @@ describe("the bag page — the free-cancel line under the button (MEH-2737)", ()
       vi.setSystemTime(new Date("2026-12-10T08:00:00Z"));
       await renderPage(offer());
       const terms = await screen.findByTestId("rescue-section-terms");
-      expect(terms.textContent).toBe("ביטול חינם עד 10:30");
+      expect(terms.textContent).toBe("משלמים לבית העסק. ביטול חינם עד 10:30.");
       expect(terms.textContent).not.toContain("לא נאספו");
     } finally {
       vi.useRealTimers();
@@ -610,7 +635,7 @@ describe("the bag page — the free-cancel line under the button (MEH-2737)", ()
 
   it("past the cutoff it says the bag can no longer be cancelled, never a time that has passed", async () => {
     await renderPage(offer({ cancel_until: new Date(Date.now() - 60_000).toISOString() }));
-    expect((await screen.findByTestId("rescue-section-terms")).textContent).toBe("שימו לב: אם תשריינו עכשיו, לא תוכלו לבטל באתר");
+    expect((await screen.findByTestId("rescue-section-terms")).textContent).toBe("משלמים לבית העסק. אם תשריינו עכשיו, לא תוכלו לבטל באתר.");
   });
 });
 

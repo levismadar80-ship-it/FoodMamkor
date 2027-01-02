@@ -223,11 +223,12 @@ async function sendOrder(page: Page, who: { name: string; phone: string }): Prom
   // products (25 × 2 + 30 = 80 ₪, the seed's prices).
   const bar = page.getByTestId("order-bar-open");
   await expect(bar).toHaveCount(0);
-  await adds.first().click();
+  // The loaf by its name: with no order set by the business, either product can come first.
+  await adds.and(page.getByRole("button", { name: "חלת דמו להזמנה" })).click();
   await expect(bar).toContainText("פריט אחד");
   await page.getByTestId("order-plus").first().click();
   await expect(page.getByTestId("order-qty").first()).toHaveText("2");
-  await expect(adds).toHaveCount(1); // the first product is a stepper now
+  await expect(adds).toHaveCount(1); // the loaf is a stepper now
   await adds.first().click();
   await expect(bar).toContainText("3 פריטים");
   await expect(bar).toContainText("80");
@@ -248,6 +249,11 @@ async function sendOrder(page: Page, who: { name: string; phone: string }): Prom
   const slot = sheet.getByTestId("order-sheet-slot").getByRole("radio").first();
   await slot.click();
   await expect(slot).toHaveAttribute("aria-checked", "true");
+  // The day row follows the picked time, so this is the day of the order itself.
+  await expect(
+    sheet.getByTestId("order-sheet-day").locator(`[data-value="${israelDayPlus(2)}"]`),
+    "the picked time must be on the picked day",
+  ).toHaveAttribute("aria-checked", "true");
   await sheet.getByTestId("order-sheet-name").fill(who.name);
   await sheet.getByTestId("order-sheet-phone").fill(who.phone);
   // The WhatsApp code: the test numbers get TEST_CODE, and no message is sent.

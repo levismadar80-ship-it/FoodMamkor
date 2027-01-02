@@ -32,6 +32,19 @@ export const CONNECTORS_SCREEN = Object.freeze({
 });
 
 /**
+ * An assistant that opens its "add connector" window with the name and the
+ * address already in it, so nothing is copied. Claude documents this link
+ * (claude.com/docs/connectors/building/directory-vs-custom, «Custom connector
+ * install link», checked 1/1/2027): the reader sees the values and confirms.
+ * Screen review 1/1/2027 (Sapir: "לחבר את קלוד בצורה יותר חכמה").
+ * @type {Readonly<Record<string, (url: string, name: string) => string>>}
+ */
+export const PREFILL_LINK = Object.freeze({
+  Claude: (url, name) =>
+    `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=${encodeURIComponent(name)}&connectorUrl=${encodeURIComponent(url)}`,
+});
+
+/**
  * The assistants in list order that have a connectors screen to open.
  * @returns {{ name: string, href: string }[]}
  */

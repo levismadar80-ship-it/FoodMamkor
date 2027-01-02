@@ -61,7 +61,7 @@ scan() {
     [ -e "$dir" ] || continue
     while IFS= read -r hit; do
       [ -z "$hit" ] && continue
-      if printf '%s' "$hit" | grep -qE 'guard-ok:[[:space:]]*[^[:space:]>-]'; then
+      if grep -qE 'guard-ok:[[:space:]]*[^[:space:]>-]' < <(printf '%s' "$hit"); then
         continue
       fi
       echo "WARNING $hit"

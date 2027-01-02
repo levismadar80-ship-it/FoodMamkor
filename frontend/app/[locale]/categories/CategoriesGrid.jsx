@@ -6,7 +6,7 @@
  * Purpose:  The body of /categories: one grid of category tiles (glyph, name,
  *           «N בתי עסק»), with no group headings. Server-rendered with the
  *           page; it is a client component only because the glyphs live in a
- *           client module (components/CategoryIcons.jsx). It reads nothing
+ *           client module (components/icons/CategoryIcons.jsx). It reads nothing
  *           after load.
  * Does NOT: decide which tiles exist, their order or their links
  *           (lib/categories-page.js), or fetch anything.

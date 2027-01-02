@@ -37,7 +37,7 @@ def _quiet_side_effects(monkeypatch):
     verdict = {"status": "APPROVED", "reason": None, "suggestion": None}
     monkeypatch.setattr(ex_mod, "validate_experience", lambda _: verdict)
     monkeypatch.setattr(ex_router, "validate_experience", lambda _: verdict)
-    monkeypatch.setattr("app.routers.alerts.fire_alerts", lambda *a, **k: None)
+    monkeypatch.setattr("app.services.alert_sends.fire_alerts", lambda *a, **k: None)
 
 
 class TestAnHourThatPassedToday:

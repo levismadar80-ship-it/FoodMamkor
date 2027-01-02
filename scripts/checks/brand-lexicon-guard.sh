@@ -568,8 +568,8 @@ PY2
   got="$(scan "$tmp" | keys_of)"
   rec="$(scan "$tmp")"
 
-  _has()   { printf '%s\n' "$got" | grep -qF "$1"; }
-  _hasnt() { ! printf '%s\n' "$got" | grep -qF "$1"; }
+  _has()   { grep -qF "$1" <<<"$got"; }
+  _hasnt() { ! grep -qF "$1" <<<"$got"; }
 
   _has $'frontend/messages/he.json\tyatzran\tיצרן' \
     && { pass=$((pass+1)); echo "  ok  1  plain «יצרן» in a message value is caught"; } \

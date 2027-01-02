@@ -8,7 +8,7 @@ const files = import.meta.glob("../stories/*.stories.jsx", { eager: true });
 const sources = Object.values(import.meta.glob("../stories/*.stories.jsx", { eager: true, query: "?raw", import: "default" })).join("\n");
 const parts = Object.entries(import.meta.glob("../components/ui/*.jsx", { eager: true, query: "?raw", import: "default" })).map(([file, code]) => {
   const name = file.split("/").pop().replace(".jsx", "");
-  return { name, draws: [name, ...[...code.matchAll(/^export (?:default )?function ([A-Z]\w+)/gm)].map((found) => found[1])] };
+  return { name, draws: [name, ...[...code.matchAll(/^export (?:default )?function ([A-Z]\w+)/gm)].map((found) => found[1])], hooks: [...code.matchAll(/^export function (use[A-Z]\w+)/gm)].map((found) => found[1]) };
 });
 const stories = Object.entries(files).flatMap(([file, { default: about, ...all }]) =>
   Object.entries(all).map(([name, story]) => [`${file.split("/").pop()} ${name}`, about, story]),
@@ -17,6 +17,7 @@ const stories = Object.entries(files).flatMap(([file, { default: about, ...all }
 /** Nothing to see: each of these puts no letter and no box on the page. */
 const DRAWS_NOTHING = {
   SlowLoadingWatch: "a hidden mark that counts how long a loader stands",
+  NewWindowHint: "hidden words that links which open a window point at, once a page",
   "autofill-scope": "tells the fields inside it not to offer saved details",
 };
 
@@ -25,7 +26,7 @@ describe("every Storybook story draws its parts", () => {
 
   // A new shared part arrives with its story, or the stories fall behind the site.
   it("every shared part has a story", () => {
-    const without = parts.filter(({ draws }) => !draws.some((part) => new RegExp(`<${part}[\\s/>]`).test(sources))).map(({ name }) => name);
+    const without = parts.filter(({ draws, hooks }) => !draws.some((part) => new RegExp(`<${part}[\\s/>]`).test(sources)) && !hooks.some((hook) => sources.includes(`${hook}()`))).map(({ name }) => name);
     expect(without.sort()).toEqual(Object.keys(DRAWS_NOTHING).sort());
   });
 

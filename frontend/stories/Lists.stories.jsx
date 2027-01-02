@@ -5,6 +5,7 @@ import DataTable from "@/components/ui/DataTable";
 import ListDivider from "@/components/ui/ListDivider";
 import ListFirstLoad from "@/components/ui/ListFirstLoad";
 import ListLoadError from "@/components/ui/ListLoadError";
+import { SkeletonList } from "@/components/Skeleton";
 import SortSelect from "@/components/ui/SortSelect";
 import Timeline, { TimelineStep } from "@/components/ui/Timeline";
 import { Rows } from "./_rows";
@@ -45,8 +46,8 @@ export const Tables = {
 export const BeforeAnAnswer = {
   render: () => (
     <Rows states={{
-      loading: <ListFirstLoad failed={false} onRetry={() => {}} testId="story-first" label="ההזמנות נטענות" />,
-      "first load failed": <ListFirstLoad failed onRetry={() => {}} testId="story-first-failed" label="ההזמנות נטענות" />,
+      loading: <ListFirstLoad failed={false} onRetry={() => {}} testId="story-first"><SkeletonList label="ההזמנות נטענות" /></ListFirstLoad>,
+      "first load failed": <ListFirstLoad failed onRetry={() => {}} testId="story-first-failed"><span /></ListFirstLoad>,
       "did not load": <ListLoadError message="לא הצלחנו לטעון את ההזמנות" onRetry={() => {}} testId="story-error" />,
       "did not load, start": <ListLoadError message="לא הצלחנו לטעון את ההזמנות" onRetry={() => {}} testId="story-error-start" align="start" />,
       "did not load, inline": <ListLoadError message="לא הצלחנו לטעון את ההזמנות" onRetry={() => {}} testId="story-error-inline" inline />,

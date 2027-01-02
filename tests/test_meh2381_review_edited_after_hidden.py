@@ -14,14 +14,14 @@ import pytest
 from conftest import auth_header, make_producer, make_user
 from app.database import SessionLocal
 from app.models.models import ProducerReview, ProducerWhatsAppClick
-from app.routers import reviews as reviews_mod
+from app.services import review_public_writes
 
 BODY = "המוצרים מדהימים ואוהבת את השירות!"
 
 
 @pytest.fixture(autouse=True)
 def _no_ai(monkeypatch):
-    monkeypatch.setattr(reviews_mod, "_moderate_review_body", lambda body: "APPROVED")
+    monkeypatch.setattr(review_public_writes, "_moderate_review_body", lambda body: "APPROVED")
 
 
 def _review(db, *, hidden, stars=4, email="author@example.com"):
@@ -79,10 +79,10 @@ def test_visible_review_edit_never_sets_marker(client, db):
 def test_second_edit_moves_marker_to_the_latest_edit(client, db, monkeypatch):
     author, producer, review = _review(db, hidden=True)
     first, second = datetime(2026, 10, 27, 8, 0, tzinfo=UTC), datetime(2026, 10, 27, 9, 30, tzinfo=UTC)
-    monkeypatch.setattr(reviews_mod, "utc_now", lambda: first)
+    monkeypatch.setattr(review_public_writes, "utc_now", lambda: first)
     _edit(client, author, producer, body=BODY + " א")
     assert _marker(db, review) == first
-    monkeypatch.setattr(reviews_mod, "utc_now", lambda: second)
+    monkeypatch.setattr(review_public_writes, "utc_now", lambda: second)
     _edit(client, author, producer, body=BODY + " ב")
     assert _marker(db, review) == second
 
@@ -141,7 +141,7 @@ def _flip_hidden_during_moderation(monkeypatch, review_id, hidden):
             other.close()
         return "APPROVED"
 
-    monkeypatch.setattr(reviews_mod, "_moderate_review_body", moderate)
+    monkeypatch.setattr(review_public_writes, "_moderate_review_body", moderate)
 
 
 def test_hide_committed_during_moderation_still_marks_the_edit(
@@ -200,7 +200,7 @@ def test_keep_hidden_with_the_seen_edit_clears_the_marker(
     # isoformat() drops the fraction when microsecond == 0; both shapes must
     # round-trip through GET /admin/reviews → ?seen= unchanged.
     if stamp is not None:
-        monkeypatch.setattr(reviews_mod, "utc_now", lambda: stamp)
+        monkeypatch.setattr(review_public_writes, "utc_now", lambda: stamp)
     author, producer, review = _review(db, hidden=True)
     _edit(client, author, producer, body=BODY + " עריכה")
     admin = make_user(db, role="admin", email="admin@example.com")
@@ -221,10 +221,10 @@ def test_keep_hidden_after_a_newer_edit_is_409_and_keeps_the_marker(
 ):
     author, producer, review = _review(db, hidden=True)
     first, second = datetime(2026, 10, 27, 8, 0, tzinfo=UTC), datetime(2026, 10, 27, 9, 30, tzinfo=UTC)
-    monkeypatch.setattr(reviews_mod, "utc_now", lambda: first)
+    monkeypatch.setattr(review_public_writes, "utc_now", lambda: first)
     _edit(client, author, producer, body=BODY + " א")
     seen = first.isoformat()  # what the admin's page showed
-    monkeypatch.setattr(reviews_mod, "utc_now", lambda: second)
+    monkeypatch.setattr(review_public_writes, "utc_now", lambda: second)
     _edit(client, author, producer, body=BODY + " ב")  # unseen edit
 
     r = _keep_hidden(client, db, review, seen)

@@ -36,7 +36,7 @@ ProducerUpdate	delivery_nationwide,delivery_excluded_cities	held	tests/test_meh4
 ProducerUpdate	delivery_fee	held	tests/test_meh3216_order_quote.py::test_a_delivery_quote_carries_the_city_fee	
 ProducerUpdate	free_delivery_above	held	tests/test_meh3971_delivery_minimum_amounts.py::test_the_quote_route_carries_the_free_delivery_threshold	
 ProducerUpdate	delivery_min_order	held	tests/test_meh3971_delivery_minimum_amounts.py::test_a_business_wide_minimum_names_its_amount_too tests/test_meh4467_page_terms_hold_in_orders.py::test_a_parcel_under_the_page_minimum_is_refused	
-ProducerUpdate	delivery_days_min,delivery_days_max	by-person	frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryCard.jsx	how long the road takes; the parcel's days in the order are copied from it on save (lib/order-delivery-terms.js)
+ProducerUpdate	delivery_days_min,delivery_days_max	by-person	frontend/components/dashboard/edit/cards/DeliveryCard.jsx	how long the road takes; the parcel's days in the order are copied from it on save (lib/order-delivery-terms.js)
 ProducerUpdate	order_lead_days	held	tests/test_meh4467_page_terms_hold_in_orders.py::test_an_order_for_next_week_is_refused_when_the_page_says_two	
 ProducerUpdate	opening_date	held	tests/test_meh4571_opening_date.py::test_no_site_orders_before_the_opening_day	
 ProducerUpdate	availability_state,vacation_until,special_hours	held	tests/test_meh3262_order_windows.py::test_the_menu_offers_nothing_on_a_date_the_owner_closed_or_on_vacation	a closed date takes no order. A date with other hours changes when the business answers, not the hand-over hours (Sapir's ruling, services/producer_listing.py)
@@ -148,6 +148,7 @@ OrderWindowIn	weekday,start_time,end_time	held	tests/test_meh3262_order_windows.
 OrderWindowIn	fulfilment	held	tests/test_meh3970_delivery_needs_fee.py::test_delivery_switched_off_offers_pickup_only	
 OrderWindowIn	location_id	held	tests/test_meh4180_slot_places.py::test_a_point_with_no_slot_at_that_hour_is_refused	
 OrderWindowIn	zone_name	held	tests/test_order_cutoffs.py::test_a_zone_with_its_own_hours_closes_at_its_cutoff	
+PrepDoneIn	day,key,qty	internal	-	a line the business marked as ready on its own prep list, its day and how many
 PunchCardIn	active,needed	held	tests/test_punch_card.py::test_one_stamp_a_day_from_the_day_it_was_switched_on	
 PunchCardIn	reward	held	tests/test_punch_card.py::test_a_full_card_keeps_the_gift_it_was_promised	the business sees a gift is owed on the order itself (OrderPunchGift.jsx)
 ExperienceUpdate	title,description,category,city,address,image_url,lat,lng,location_type,duration_minutes,requirements,included,allergens	text	-	what the workshop is and where

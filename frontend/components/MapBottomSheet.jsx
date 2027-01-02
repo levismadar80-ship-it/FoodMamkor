@@ -111,6 +111,7 @@ const GESTURE_SLOP_PX = 4;
 
 export default function MapBottomSheet({
   listHref = "/producers",
+  sort = null,
   snap,
   onSnapChange,
   children,
@@ -339,7 +340,7 @@ export default function MapBottomSheet({
           // rendering "0 בתי עסק" before the first response would read as a
           // (false) empty result. Count string itself unchanged (MAP-16
           // constraint: geometry only, no copy change).
-          <BusinessListBar listHref={listHref} className="w-full max-md:-my-2">
+          <BusinessListBar listHref={listHref} sort={sort} className="w-full max-md:-my-2">
             <SkeletonBlock
               data-testid="sheet-count-skeleton"
               className="rounded-lg inline-block"
@@ -388,7 +389,7 @@ export default function MapBottomSheet({
             </Button>
           </div>
         ) : (
-          <BusinessListBar listHref={listHref} className="w-full max-md:-my-2">
+          <BusinessListBar listHref={listHref} sort={sort} className="w-full max-md:-my-2">
             <p className="text-sm font-medium text-text numeric" data-testid="sheet-count">
               {/* MEH-2639: "באזור" is a claim about a place. Without an origin
                   or a city there is no place it refers to, and the map is

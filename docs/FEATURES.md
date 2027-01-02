@@ -117,7 +117,7 @@ left in v1" vs "what's planned for v2".
 | `/producer/dashboard` | Dashboard home: status, next steps, availability, daily actions |
 | `/producer/dashboard/edit` | Edit the business page (details, photos, products, locations, delivery, payment methods, hours) |
 | `/producer/dashboard/preview` | See the page before approval |
-| `/producer/dashboard/orders/preview` | «איך זה נראה ללקוחות»: her business page in preview mode with her own order menu, so she sees the order form a buyer gets (slots, cancel line, minimum) even before ordering is on; sending makes a practice order with no WhatsApp code (MEH-3746, MEH-4882) |
+| `/producer/dashboard/orders/preview` | «צפייה בטופס ההזמנה»: her business page in preview mode with her own order menu, so she sees the order form a buyer gets (slots, cancel line, minimum) even before ordering is on; sending makes a practice order with no WhatsApp code (MEH-3746, MEH-4882) |
 | `/producer/dashboard/orders/practice` | «הזמנת ניסיון»: the order the owner sent from her own preview, on her side and on the customer's, up to «נמסרה» or a decline; nothing is saved and nothing is sent; a reload goes back to the form (MEH-4882) |
 | `/producer/dashboard/orders/day` | The day sheet: one order day (`?d=YYYY-MM-DD`) with what to pack, the pickups by place and the deliveries in driving order with Waze and a call button; prints on its own. Entry: «כל ההזמנות של …» under «מה להכין» (MEH-4201) |
 | `/producer/dashboard/orders/new` | «הוספת הזמנה»: a compact list of the products open for ordering with the same order form (MEH-3816; was the whole business page), where the owner adds an order she took by phone, WhatsApp or at the stall; it is sent to `POST /producers/me/product-orders/manual` with no code, born confirmed, and the site sends no message about it (MEH-4200) |
@@ -130,8 +130,8 @@ left in v1" vs "what's planned for v2".
 | `/producer/dashboard/share` | «שיתוף»: three tabs, «קישור ו־QR» · «פוסטים מוכנים» · «ביקורות» (`?tab=` opens one, MEH-4467); approved business only, opened from «כלים» (MEH-3749) |
 | `/producer/dashboard/qr-card` | Printable QR kit: A6 counter card, A4 poster, folded table sign, sheet of 12 stickers (MEH-3557) |
 | `/producer/dashboard/billing` | «המסלול שלכם»: before a billing notice it says everything is free; while one runs the business chooses a track and approves the payment terms (a launch joiner only approves); after it, the track that runs, or, with no approval, that paid orders stopped and the form that opens them again. Opened from the home's «מה ממתין לטיפול» row and the notice email (MEH-3180) |
-| `/producer/dashboard/offer` | «הטבה»: the business's one offer to customers, from «כלים» › «להציע ללקוחות» (MEH-3785; was a card in the edit tab) |
-| `/producer/dashboard/punch-card` | «כרטיסייה ללקוחות»: a gift for a customer after a number of handed site orders, from «כלים» › «להציע ללקוחות» |
+| `/producer/dashboard/offer` | «הטבה»: the business's one offer to customers, from «כלים» › «מבצעים והטבות» (MEH-3785; was a card in the edit tab) |
+| `/producer/dashboard/punch-card` | «כרטיסייה ללקוחות»: a gift for a customer after a number of handed site orders, from «כלים» › «מבצעים והטבות» |
 | `/producer/dashboard/google-profile` | «הפרופיל שלכם בגוגל»: Google Business Profile guide, owner self-link of the profile, live check that name, phone and website match (MEH-3641) |
 | `/producer/dashboard/events` | Manage events |
 | `/producer/dashboard/events/new` | Create an event |
@@ -231,7 +231,7 @@ left in v1" vs "what's planned for v2".
 | Status | Version | Feature | Where |
 |---|---|---|---|
 | ✅ | v1 | Homepage hero (Ken Burns background); its search pill moved to the header sheet in MEH-3080 | `frontend/app/[locale]/page.js` |
-| ✅ | v1 | Category grid with hand-drawn line-art icons (6 categories) | `frontend/components/CategoryIcons.jsx` |
+| ✅ | v1 | Category grid with hand-drawn line-art icons (6 categories) | `frontend/components/icons/CategoryIcons.jsx` |
 | ✅ | v1 | Marquee strip between sections (paused on hover, reduced-motion safe) | `frontend/app/[locale]/page.js` |
 | ✅ | v1 | Large card on a phone: swiped photos are products with name and price; the delivery minimum shows in the delivery line, on a card whose business has one minimum everywhere it delivers | `frontend/components/CardPhotoSwipe.jsx`, `CardFulfillmentLine.jsx`, `GET /search/card-products` |
 | ✅ | v1 | Producers grid with skeleton loaders | `frontend/components/ProducerCard.jsx`, `Skeleton.jsx` |
@@ -299,8 +299,8 @@ left in v1" vs "what's planned for v2".
 | Status | Version | Feature | Where |
 |---|---|---|---|
 | ✅ | v1 | AI Q&A chat widget (Hebrew, claude-haiku-5-5 via `AI_FAST_MODEL`, desktop + mobile — mobile icon-only and always shown above the BottomNav (hid on scroll-down under MEH-2499 until 4/11/2026, MEH-2664)) | `backend/app/routers/chat.py`, `frontend/components/ChatWidget.jsx` |
-| ✅ | v1 | Upload a menu → product rows (MEH-3430): the owner photographs her menu or uploads a PDF on the products card, Opus 5.5 reads it (`AI_MENU_MODEL`), she checks and publishes. No key → 503 and she adds by hand. Also from screenshots of a Wolt store or a whole WhatsApp catalog (MEH-4590): products already on the page are offered as an update, delivery rows go to the delivery card | `backend/app/routers/menu_import.py`, `frontend/components/MenuImport.jsx` |
-| ✅ | v1 | Import products from a sheet (MEH-4425): «ייבוא מגיליון» on the products card connects a Google Sheet link or uploads a CSV; new items go live once the AI approves them (a doubt waits for the admin), products from the list get price and stock, a missing one is marked sold out. Updates on «עדכון עכשיו» or a new file (no nightly run yet) | `backend/app/routers/catalog_connections.py`, `frontend/components/CatalogSync.jsx` |
+| ✅ | v1 | Upload a menu → product rows (MEH-3430): the owner photographs her menu or uploads a PDF, an Excel file, a CSV or a Google Sheets link on the products card (MEH-4821; `frontend/components/ListSources.jsx`, shared with sign-up), Opus 5.5 reads it (`AI_MENU_MODEL`), she checks and publishes. No key → 503 and she adds by hand. Also from screenshots of a Wolt store or a whole WhatsApp catalog (MEH-4590): products already on the page are offered as an update, delivery rows go to the delivery card | `backend/app/routers/menu_import.py`, `frontend/components/MenuImport.jsx` |
+| ✅ | v1 | Import products from a sheet (MEH-4425): after products were imported from a Google Sheet, the products card offers to connect it (MEH-4821; no row of its own); new items go live once the AI approves them (a doubt waits for the admin), products from the list get price and stock, a missing one is marked sold out. Updates on «עדכון עכשיו» or a new file (no nightly run yet) | `backend/app/routers/catalog_connections.py`, `frontend/components/CatalogSync.jsx` |
 | ✅ | v1 | Fill the page from free text (MEH-3483): «ספרו לנו על העסק» at the top of the edit hub (and the admin edit page). The owner writes about her business; Claude drafts description, categories, delivery cities, hours and contact details from the text only; she ticks what to keep and it saves through the normal edit routes. No key → 503 and she fills by hand | `backend/app/routers/page_fill.py`, `frontend/components/PageFillPanel.jsx` |
 | 📋 | v2 | AI search agent — natural-language search ("בשר grass-fed בחיפה") | [ROADMAP.md](./ROADMAP.md) |
 | 📋 | v2 | Migrate chat widget to `claude-agent-sdk` with tool use | [ROADMAP.md](./ROADMAP.md) |

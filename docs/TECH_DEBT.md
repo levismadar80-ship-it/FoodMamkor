@@ -35,6 +35,22 @@ and links it from a `TODO(b/…)` in the code.
 Source audits (17/12): project files `best-practices-audit/` (fastapi,
 anthropic-sdk, github-actions, rest).
 
+## Found open in old audits (29/12/2026)
+
+132 documents that no living file named were read against the code and deleted (MEH-4467); git keeps them.
+What was still open in them moved here; the eleven rows fixed or decided on 01/01/2027 are gone. Read in the code, not tried in a browser.
+
+| Item | Where | Due when |
+|---|---|---|
+| The «see it on the page» link is missing from the edit cards for categories and kashrut, which have no section of their own on the page to open at | `producer/dashboard/edit/` | Next change to the edit page |
+| The cookie banner's two buttons are 12px; 14px makes the banner taller on a 320px phone, where it already covers the page's foot | `CookieBanner.jsx` | The next pass over text sizes |
+| The privacy policy promises a copy of the reader's data; there is no download, so a request is answered by hand | `messages/he.json`, `backend/app/routers/` | The first such request |
+| Signing up as a business reads only a name and a phone from the link that invited it | `RegisterProducerClient.jsx` | Next change to the sign-up |
+| A WhatsApp click is stored without the part of the page it came from (MEH-1219) | `backend/app/models/analytics.py` | When the clicks are used for a decision |
+| The real-iPhone check is not a required check on `main` | `.github/workflows/ios-safari-check.yml`; the ruleset | Sapir's decision |
+| `token_guard.py` has no line in the hooks' README, and two texts still say that `check-bash-safety.sh` lets a command through without `jq` (it blocks) | `.claude/hooks/README.md`, `check-artifact-location.sh` | The next time Sapir changes a hook |
+| ADR-029 asks for a scan of production for demo data before a release (`backend/scripts/check_no_demo_data.py`); the step is not in the release list since 07/11, and nothing runs it | `docs/RELEASE_CHECKLIST.md` | The next change to the release script |
+
 ## Other lists of known gaps (not copied here)
 
 Each of these is already its own register, held by a test or a guard. This

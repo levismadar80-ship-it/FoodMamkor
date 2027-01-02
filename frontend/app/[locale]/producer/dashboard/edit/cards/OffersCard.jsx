@@ -20,10 +20,11 @@ import { useSeen } from "@/lib/use-seen";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
 import DateField from "@/components/ui/DateField";
-import CardSaveButton from "./CardSaveButton";
+import CardSaveButton from "@/components/dashboard/edit/cards/CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Select from "@/components/ui/Select";
 import SHARED from "@/lib/server-constants.json"; // MEH-4443
+import { OFFER_THRESHOLD_UNITS, OFFER_TYPES } from "@/lib/server-lists";
 
 // ============================================================
 // MEH-1823 chunk 3 — OffersCard: the owner's single typed offer.
@@ -51,13 +52,6 @@ import SHARED from "@/lib/server-constants.json"; // MEH-4443
 // what the owner is shown. `custom` has no platform sentence for a threshold
 // to sit inside, so there is nothing to attach «מעל 100 ₪» to, and a field
 // whose value can never be rendered is a field that should not be on screen.
-const OFFER_TYPES = [
-  "free_delivery_above",
-  "gift_above",
-  "first_order",
-  "pickup_discount",
-  "custom",
-];
 const CUSTOM_OFFER_TYPE = "custom";
 
 /**
@@ -82,7 +76,6 @@ function availableOfferTypes(profile, current = "") {
     return true;
   });
 }
-const THRESHOLD_UNITS = ["ils", "units", "liters", "kg"];
 // The server's MAX_OFFER_HEADLINE (schemas/catalog.py), generated (MEH-4443).
 const MAX_OFFER_HEADLINE = SHARED.offer_headline_max;
 
@@ -251,7 +244,7 @@ export function OffersCard({ profile, onSave, reportDirty = () => {} }) {
                   onChange={(e) => set({ unit: e.target.value })}
                 >
                   <option value="">{t("unit_label")}</option>
-                  {THRESHOLD_UNITS.map((u) => (
+                  {OFFER_THRESHOLD_UNITS.map((u) => (
                     <option key={u} value={u}>{t(`units.${u}`)}</option>
                   ))}
                 </Select>

@@ -25,7 +25,7 @@ import { withSeen } from "@/lib/use-seen";
 import { useStoredValue } from "@/lib/use-client-store";
 import { offerUndo } from "@/lib/offer-undo";
 import { dietOffers, offerKey, readTurnedDown, setTurnedDown } from "@/lib/diet-from-text";
-import { seasonOver } from "@/components/dashboard/ProductSeasonField";
+import { seasonOver } from "@/lib/product-season";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";

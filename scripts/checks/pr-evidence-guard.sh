@@ -87,6 +87,7 @@ is_money_file() {
     backend/app/services/product_order_create.py|backend/app/services/product_order_actions.py) return 0 ;;
     backend/app/services/product_order_delivery.py|backend/app/services/product_order_shipping.py) return 0 ;;
     backend/app/services/product_options.py|backend/app/services/capabilities.py) return 0 ;;
+    backend/app/models/product_prices.py|backend/app/services/product_order_facts.py) return 0 ;;
     backend/app/utils/money.py|tests/test_money_scenarios.py) return 0 ;;
     frontend/lib/money.js|frontend/lib/pricing.js|frontend/lib/pricing-today.js) return 0 ;;
     frontend/lib/order-payments.js|frontend/lib/delivery-fee.js) return 0 ;;
@@ -258,7 +259,10 @@ is_cve_file() {
     backend/app/routers/upload.py|backend/app/services/oauth_server.py|backend/app/services/oauth_verifiers.py|\
     backend/app/services/verify_session.py|backend/app/middleware.py|backend/app/services/order_access.py|\
     backend/app/routers/admin_passkey.py|backend/app/services/admin_passkey.py|\
-    backend/app/routers/chat_owner_photo.py|backend/app/routers/menu_import.py) return 0 ;;
+    backend/app/routers/chat_owner_photo.py|backend/app/routers/menu_import.py|\
+    backend/app/services/login_session.py|backend/app/services/phone_code_send.py|backend/app/services/owner_invite_link.py|\
+    backend/app/services/passkey_answers.py|backend/app/services/image_upload.py|\
+    backend/app/services/image_type.py|backend/app/services/menu_upload.py) return 0 ;;
   esac
   return 1
 }
@@ -488,7 +492,7 @@ for line in chunks:
 # screenshots were read by eye only»). The skill is the step that reads the
 # captures against a checklist; «by eye» is what let the broken row through.
 skipped_screenshot_review() {
-  grep -iE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?Skills:' <<<"$1" | grep -qiE 'screenshot-review[^,;]*not run'
+  grep -qiE 'screenshot-review[^,;]*not run' < <(grep -iE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?Skills:' <<<"$1")
 }
 
 check() {
@@ -517,8 +521,9 @@ check() {
       is_ui_file "$f" && ui="$f"
       case "$f" in frontend/*|backend/app/*) code="$f" ;; esac
       case "$f" in backend/app/routers/*|backend/app/auth.py) router="$f" ;; esac
-      case "$f" in backend/alembic/versions/*|backend/app/auth.py|backend/app/routers/upload.py) red="$f" ;; esac
-      is_cve_file "$f" && cve="$f"
+      case "$f" in backend/alembic/versions/*|backend/app/auth.py|backend/app/routers/upload.py|backend/app/services/image_upload.py|backend/app/services/image_type.py) red="$f" ;; esac
+      # Sign-in and upload code that moved from a router to a service still owes the security line.
+      is_cve_file "$f" && { cve="$f"; router="${router:-$f}"; }
     done <<<"$files"
     he="$(he_added)"; rc=$?
     [ "$rc" -eq 2 ] && missing+=("could not read the $HE_FILE diff")

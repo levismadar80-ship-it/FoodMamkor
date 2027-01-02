@@ -156,7 +156,7 @@ PETAH_TYPED = "פתח תקוה"
 class TestToldWhenABusinessComes:
     def test_the_favourites_alert_reaches_the_town(self, typed, added):
         from app.models.models import User
-        from app.routers.alerts import _matched_target_cities, _normalize_targets
+        from app.services.alert_sends import _matched_target_cities, _normalize_targets
 
         assert _matched_target_cities(
             User(city=typed), _normalize_targets([added])
@@ -203,7 +203,7 @@ def _lead(db, city):
 @pytest.mark.parametrize("asked", [PETAH_TYPED, PETAH])
 class TestAdminFindsTheTown:
     def test_the_same_lead_is_not_added_twice(self, db, stored, asked):
-        from app.routers.admin_outreach import existing_lead
+        from app.services.outreach_leads import existing_lead
         from app.routers.business_suggestions import _find_existing_lead, _norm
 
         lead = _lead(db, stored)
@@ -240,7 +240,7 @@ class TestAdminFindsTheTown:
 
 
 def test_a_lead_with_no_town_matches_only_a_lead_with_no_town(db):
-    from app.routers.admin_outreach import existing_lead
+    from app.services.outreach_leads import existing_lead
 
     lead = _lead(db, None)
 
@@ -272,10 +272,12 @@ def test_the_chat_answers_yes_for_either_spelling():
         offers_delivery=True,
         delivery_nationwide=False,
         delivery_areas=[Row(city="בנימינה")],
+        delivery_excluded_cities=[],
     )
     nationwide = Row(
         offers_delivery=True,
         delivery_nationwide=True,
+        delivery_areas=[],
         delivery_excluded_cities=["בנימינה"],
     )
 

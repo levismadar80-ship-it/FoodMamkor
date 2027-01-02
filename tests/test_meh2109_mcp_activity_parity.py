@@ -143,18 +143,28 @@ def test_every_filter_of_a_page_is_an_argument_of_its_tool(page):
         assert args and not missing, f"{page}.{name}: the tool doesn't take {missing}"
 
 
+# Their only fixed chips are the dates, so the test below has nothing to compare.
+PAGES_WITHOUT_FIXED_CHIPS = {"events", "experiences"}
+
+
 @pytest.mark.parametrize("page", PAGES)
 def test_every_chip_value_can_be_asked_for(page):
     taken = _arguments(page)
+    compared = 0
     for name, values in LISTING_FILTERS[page].items():
         if not values or name == "when":  # the date chips are two free dates
             continue
+        compared += 1
         offered = set().union(*(_enum(taken[a]) for a in LISTING_ARGS[page][name]))
         withheld = {v for p, f, v in VALUES_NOT_EXPOSED if (p, f) == (page, name)}
         assert set(values) - offered == withheld, (
             f"{page}.{name}: chips the agent can't ask for, without a reason in "
             f"VALUES_NOT_EXPOSED: {sorted(set(values) - offered - withheld)}"
         )
+    # control: a page whose lists came back empty is not a pass
+    assert (compared == 0) is (page in PAGES_WITHOUT_FIXED_CHIPS), (
+        f"{page}: {compared} chip lists compared"
+    )
 
 
 def test_every_bag_chip_has_a_rule_behind_it():

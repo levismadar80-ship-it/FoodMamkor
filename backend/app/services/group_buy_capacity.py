@@ -37,6 +37,7 @@ from app.services.group_buy_notifications import (
 )
 from app.utils.clock import utc_now
 from app.api_errors import api_error_detail
+from app.constants import GROUP_BUY_LIVE_STATUSES
 
 # MEH-3022: a waitlist longer than this would never be reached, and each row is
 # a stranger's account. Same number as the events waitlist (MEH-3314).
@@ -146,7 +147,7 @@ def takes_joins(gb: GroupBuy) -> bool:
     """People may still join: live, before its deadline, and the business did
     not close joining. Room is a separate question (is_full)."""
     return (
-        gb.status in ("open", "funded")
+        gb.status in GROUP_BUY_LIVE_STATUSES
         and gb.joins_closed_at is None
         and bool(gb.deadline >= utc_now())
     )

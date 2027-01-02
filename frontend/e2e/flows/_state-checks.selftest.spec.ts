@@ -204,6 +204,19 @@ test.describe("installStateChecks (the shipped hook, end to end)", () => {
 });
 
 test.describe("windowAtBigText", () => {
+  test("two buttons over each other give their sizes beside the problem, not as one", async ({ page }) => {
+    const sizes: string[] = [];
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.exposeBinding("__stateDetail", (_s, line: string) => sizes.push(line));
+    await page.addInitScript({ content: stateChecksInitScript() });
+    await page.route("http://state-checks.test/", (r) => r.fulfill({ contentType: "text/html; charset=utf-8", body: `<meta name="viewport" content="width=device-width"><main id="m">x</main>` }));
+    await page.goto("http://state-checks.test/");
+    await page.evaluate((html) => (document.getElementById("m")!.innerHTML = html), dialog(`<button>20</button><button style="margin-inline-start:-2em">27</button>`, 'data-testid="w"'));
+    await expect.poll(() => sizes.length, { timeout: 3000 }).toBe(1);
+    expect(sizes[0]).toMatch(/«w».* over .*fonts \w+.*20:[-\d,.]+px 27:/);
+    expect(await page.evaluate(() => (window as unknown as { __stateProblems: string[] }).__stateProblems.filter((p) => p.includes("fonts")))).toEqual([]);
+  });
+
   // Three buttons that cannot wrap: 270px in a phone's window, 540px with the text at 200%.
   const row = (wrap: string) => `<div style="display:flex;flex-wrap:${wrap}">${["one", "two", "three"].map((w) => `<button style="flex-shrink:0;width:5.6rem;font-size:1rem">${w}</button>`).join("")}</div>`;
   for (const [wrap, found] of [["nowrap", 1], ["wrap", 0]] as const) {
@@ -219,4 +232,23 @@ test.describe("windowAtBigText", () => {
       expect(await page.evaluate(() => document.documentElement.style.fontSize)).toBe("");
     });
   }
+
+  // 2/1/2027: a phone lays the window out on the page's width, and an open bubble had made that 510px.
+  test.describe("on a phone, with an explanation bubble open", () => {
+    test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+    const bubble = `<span role="tooltip" style="position:absolute;top:0;inset-inline-start:10rem;width:14rem">about</span>`;
+    const days = `<div style="display:flex">${["one", "two", "three"].map((w) => `<button style="width:25vw;font-size:12px">${w}</button>`).join("")}</div>`;
+    for (const [where, inside, outside, found] of [["on the page behind a window that fits", days, bubble, 0], ["on the page behind a window that does not", row("nowrap"), bubble, 1], ["in the window itself", days + bubble, "", 0]] as const) {
+      test(`${where}: ${found ? "a problem" : "none"}`, async ({ page }) => {
+        await page.addInitScript({ content: stateChecksInitScript() });
+        await page.route("http://state-checks.test/", (r) => r.fulfill({ contentType: "text/html; charset=utf-8", body: `<!doctype html><html dir="rtl"><meta name="viewport" content="width=device-width"><main id="m">x</main>` }));
+        await page.goto("http://state-checks.test/");
+        await page.evaluate((html) => (document.getElementById("m")!.innerHTML = html), outside + `<div role="dialog" data-testid="w" style="position:fixed;inset:0;top:100px">${inside}</div>`);
+        await page.evaluate(() => (window as unknown as { __stateChecksRunNow: () => Promise<unknown> }).__stateChecksRunNow());
+        const problems = await page.evaluate(() => (window as unknown as { __stateProblems: string[] }).__stateProblems.filter((p) => p.startsWith("window-big-text")));
+        expect(problems.length > 0, problems.join("\n")).toBe(found > 0);
+        expect(await page.locator("[role=tooltip]").evaluate((el) => el.style.position)).toBe("absolute");
+      });
+    }
+  });
 });

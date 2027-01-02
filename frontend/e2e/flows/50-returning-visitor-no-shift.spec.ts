@@ -53,10 +53,6 @@ function returningVisitor(ids: string[]): Stored {
       // She contacted the first business (its page reads these after the load).
       [`wa_clicked_${ids[0]}`]: "1",
       [`contacted_${ids[0]}`]: "phone",
-      // Thursday 18:00 to Friday 14:00 every visitor is in Friday mode; the
-      // override puts this run there whatever the clock says. It moved home
-      // 0.13 / 0.29 after the load until MEH-3860.
-      friday_mode_override: "1",
     },
     session: {
       meh_group_buys_any: cache({ any: true }),
@@ -88,6 +84,13 @@ function clockTarget(path: string, ids: string[]) {
 }
 
 async function loadShift(page: import("@playwright/test").Page, path: string, stored: Stored) {
+  // Thursday 18:00 to Friday 14:00 every visitor is in Friday mode; the
+  // admin's override (as the home page's HTML sets it, MEH-3455) puts this run
+  // there whatever the clock says. It moved home 0.13 / 0.29 after the load
+  // until MEH-3860.
+  await page.addInitScript(() => {
+    (window as unknown as { __mehFridayOverride?: boolean }).__mehFridayOverride = true;
+  });
   await page.addInitScript((s) => {
     try {
       // Seed once per tab, so the page's own writes after this are kept.
