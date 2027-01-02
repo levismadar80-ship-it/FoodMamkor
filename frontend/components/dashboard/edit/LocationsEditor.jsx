@@ -1190,10 +1190,10 @@ function LocationForm({
               testId="location-precision"
             />
             <p className="text-xs text-fg-muted">{tForm("precision_helper")}</p>
+            {form.location_precision === "approximate" && (
+              <PrivatePickupAddressField value={form.private_pickup_address} onChange={set("private_pickup_address")} />
+            )}
           </div>
-          {form.location_precision === "approximate" && (
-            <PrivatePickupAddressField value={form.private_pickup_address} onChange={set("private_pickup_address")} />
-          )}
           {/* MEH-2144: hidden when the business has NO locations yet. The
               server forces the first row primary regardless
               (producer_me.py `create_my_location`: `if existing_count == 0`),

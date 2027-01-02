@@ -22,6 +22,8 @@ from tests.test_meh3263_order_route import Shop
 from tests.test_meh3296_order_notifications import due_order
 
 SECRET = "רחוב הסוד 7, דירה 3"
+# What the buyer reads: it replaces the town, so the town is in it.
+SHOWN = f"{SECRET}, רחובות"
 
 
 def _home(db, shop, precision="approximate", private=SECRET):
@@ -70,10 +72,15 @@ def _order(db, status="confirmed", actor="business", **over):
 def test_a_buyer_the_business_confirmed_gets_the_address(db, status, actor):
     _, _, order = _order(db, status, actor)
     view = _view(db, order)
-    assert view["pickup_private_address"] == SECRET
+    assert view["pickup_private_address"] == SHOWN
     # The public line stays the town: the address is its own field.
     assert view["pickup_address"] == "רחובות"
-    assert views.order_private_pickup_address(db, order) == SECRET
+    assert views.order_private_pickup_address(db, order) == SHOWN
+
+
+def test_a_town_she_wrote_herself_is_not_said_twice(db):
+    _, _, order = _order(db, private=SHOWN)
+    assert _view(db, order)["pickup_private_address"] == SHOWN
 
 
 def test_an_order_confirmed_automatically_does_not_get_it(db):
@@ -141,7 +148,7 @@ def test_another_businesss_point_reveals_nothing(db):
     order.pickup_location_id = point.id
     db.commit()
     # Her own primary answers, as for the note (pickup_row); never the other's.
-    assert _view(db, order)["pickup_private_address"] == SECRET
+    assert _view(db, order)["pickup_private_address"] == SHOWN
 
 
 def test_the_address_stays_off_every_other_surface(client, db):
@@ -184,7 +191,7 @@ def test_the_order_page_route_carries_it(client, db, monkeypatch):
     db.commit()
     res = client.post("/product-orders/status", json={"token": token})
     assert res.status_code == 200, res.text
-    assert res.json()["pickup_private_address"] == SECRET
+    assert res.json()["pickup_private_address"] == SHOWN
     assert res.json()["pickup_address"] == "רחובות"
 
 
@@ -211,7 +218,7 @@ def _dispatch(db, monkeypatch, kind, channel, actor):
 def test_the_email_names_the_address_in_place_of_the_town(db, monkeypatch, kind):
     wire = _dispatch(db, monkeypatch, kind, "email", "business")
     ((_, _, body, _),) = wire.mail
-    assert f"\nכתובת לאיסוף: {SECRET}\n" in body
+    assert f"\nכתובת לאיסוף: {SHOWN}\n" in body
 
 
 def test_an_automatic_confirmation_email_keeps_the_town(db, monkeypatch):

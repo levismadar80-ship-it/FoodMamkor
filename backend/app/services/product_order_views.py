@@ -354,7 +354,11 @@ def private_address(
     ):
         return None
     text: str | None = loc.private_pickup_address  # type: ignore[assignment]
-    return " ".join(text.split()) if text and text.strip() else None
+    if not text or not text.strip():
+        return None
+    # It stands in place of the town, so it says the town itself.
+    city: str | None = loc.city  # type: ignore[assignment]
+    return address_line(text, city)
 
 
 _ALL_PARTS = (
