@@ -82,6 +82,7 @@ def test_every_message_says_the_order_as_it_is(
     shop.phone = "0501234567"
     at.buyer.email_verified = True
     # A day and hours nothing else in the order has.
+    # guard-ok: five days ahead at hours set below, so the time of day is no part of it
     day = (utc_now().astimezone(ISRAEL_TZ) + timedelta(days=5)).replace(second=0)
     order.slot_start = day.replace(hour=11, minute=35, microsecond=0)
     order.slot_end = day.replace(hour=13, minute=5, microsecond=0)

@@ -1,6 +1,5 @@
 # Guards with no --self-test, from before guards-self-test.sh (01/01/2027, MEH-4467).
 # Each was shown to go red, or to warn, on a planted mistake by hand that day. Only shrinks.
-access-register-guard.sh
 access-staleness.sh
 alembic-head-guard.sh
 brand-colors-guard.sh
