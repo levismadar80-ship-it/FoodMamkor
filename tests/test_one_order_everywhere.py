@@ -383,3 +383,28 @@ def test_a_new_price_the_business_offers_is_said_with_the_delivery(everywhere):
     assert accepted.status_code == 200, accepted.text
     totals = at.totals(order_id)
     assert totals == _all(totals, 10000)
+
+
+@pytest.mark.parametrize(("final", "fee"), [(90, 3000), (110, 0)])
+def test_a_final_price_typed_in_the_edit_decides_if_delivery_is_free(
+    everywhere, final, fee
+):
+    """The lines grew past the sum, but this is what the products cost."""
+    at = everywhere({"qty": 3, "delivery": 30, "free_from": 100})
+    order_id = at.order().json()["id"]
+    who = at.shop.headers
+    at.owner_does(order_id, "confirm")
+    at.db.query(ProductOrder).update({"final_total_agorot": 8400})
+    at.db.commit()
+    line = at.views(order_id)["the business's list"]["items"][0]
+    edited = at.client.put(
+        f"{ORDERS}/{order_id}/lines",
+        json={
+            "seen": [{"line_id": line["id"], "qty": 3}],
+            "keep": [{"line_id": line["id"], "qty": 4}],
+            "final_total_agorot": final * 100,
+        },
+        headers=who,
+    )
+    assert edited.status_code == 200, edited.text
+    assert edited.json()["delivery_fee_agorot"] == fee

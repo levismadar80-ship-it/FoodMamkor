@@ -18,7 +18,8 @@ const NAME = "ריבת משמש";
 const product = { id: 3, name: NAME, price_min: 80, price_max: null, price_unit: "unit", image_url: null };
 const wrap = (node) => render(<NextIntlClientProvider locale="he" messages={he} onError={() => {}}>{node}</NextIntlClientProvider>);
 /** The sums of a text, with no spaces and no direction marks. */
-const sums = (text) => (text.replace(/[^\d₪]/g, "").match(/\d+₪/g) ?? []);
+const sums = (text) => text.replace(/[^\d₪]/g, "").split("₪").filter(Boolean).map((sum) => `${sum}₪`);
+const priceField = () => screen.getByLabelText(new RegExp(`^${P.form.price_min_label}`));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -41,9 +42,8 @@ async function savePrice(price) {
   const menu = await screen.findByRole("button", { name: he.dashboard.producer.questions.menu_aria.replace("{item}", NAME) });
   fireEvent.click(menu);
   fireEvent.click(screen.getByRole("menuitem", { name: he.dashboard.producer.nav.edit }));
-  const field = document.getElementById("edit-product-3-price-min");
-  fireEvent.change(field, { target: { value: price } });
-  fireEvent.submit(field.closest("form"));
+  fireEvent.change(priceField(), { target: { value: price } });
+  fireEvent.click(screen.getByRole("button", { name: P.save_edit_cta }));
 }
 
 describe("a product's price (MEH-4821)", () => {
@@ -61,7 +61,7 @@ describe("a product's price (MEH-4821)", () => {
     fireEvent.click(await screen.findByTestId("price-jump-no"));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(api.put).not.toHaveBeenCalled();
-    expect(document.getElementById("edit-product-3-price-min").value).toBe("8");
+    expect(priceField()).toHaveValue(8);
   });
 
   it("an ordinary change is saved with no question", async () => {
@@ -131,7 +131,7 @@ describe("a discount that leaves a price far from today's", () => {
   ])("%s: asked, and saved only on yes", async (_name, variants, kind, [field, save], typed, both) => {
     discount(variants, kind, { [field]: typed }, save);
     const ask = await screen.findByRole("dialog");
-    expect(sums(ask.querySelector("#price-jump-title").textContent)).toEqual(both);
+    expect(sums(within(ask).getByText(/המחיר היה/).textContent)).toEqual(both);
     expect(api.put).not.toHaveBeenCalled();
     fireEvent.click(within(ask).getByTestId("price-jump-yes"));
     await waitFor(() => expect(api.put).toHaveBeenCalled());
@@ -153,7 +153,7 @@ describe("the admin's price button", () => {
   it("asks before it changes a business's price", async () => {
     wrap(<AdminProductPriceButton producerId="b" product={{ ...product, id: "p" }} onSaved={() => {}} />);
     fireEvent.click(screen.getByTestId("admin-product-price"));
-    fireEvent.change(document.getElementById("admin-price-min-p"), { target: { value: "8" } });
+    fireEvent.change(priceField(), { target: { value: "8" } });
     fireEvent.submit(screen.getByTestId("admin-product-price-form"));
     fireEvent.click(await screen.findByTestId("price-jump-no"));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

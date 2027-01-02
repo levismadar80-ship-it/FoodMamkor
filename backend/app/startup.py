@@ -952,8 +952,7 @@ def _run_product_order_jobs() -> None:
     # MEH-3216 follow-up: after expiry (which can free a full slot), the
     # «לעדכן אותי אם יתפנה» emails are owed to the outbox, and the «שוב
     # במלאי» ones a vacation held back.
-    # MEH-4467: last, an order nobody at the business heard about (admin email),
-    # and MEH-4821 a business that let two requests in a row lapse.
+    # Last, to the admin: an order the business never heard of, or two left to lapse.
     # MEH-4146: the named steps are the cron's own doing, not a request's, so
     # outside production they run where nothing is queued or sent.
     own = {
@@ -963,9 +962,8 @@ def _run_product_order_jobs() -> None:
         alert_unreached: "product-orders-unreached",
         alert_silent: "product-orders-silent",
     }
-    lanes = (dispatch_due, dispatch_destinations)
-    alerts = (alert_unreached, alert_silent)
-    for step in (expire_due, notify_freed, take_due_all, *lanes, *alerts):
+    lanes = (dispatch_due, dispatch_destinations, alert_unreached, alert_silent)
+    for step in (expire_due, notify_freed, take_due_all, *lanes):
         db = SessionLocal()
         try:
             with scheduled_job(own[step]) if step in own else nullcontext():

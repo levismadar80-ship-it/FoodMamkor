@@ -40,7 +40,10 @@ from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.orm import Session
 
 from app.alcohol_names import is_alcoholic_name, is_strong_name
-from app.allergens import NOT_VEGAN_ALLERGENS, NOT_VEGETARIAN_ALLERGENS
+from app.allergens import (  # guard-ok: the owner of the fact itself
+    NOT_VEGAN_ALLERGENS,
+    NOT_VEGETARIAN_ALLERGENS,
+)
 from app.limits import enforce_cap
 from app.models import Product
 from app.models.product_alcohol import settle_alcohol

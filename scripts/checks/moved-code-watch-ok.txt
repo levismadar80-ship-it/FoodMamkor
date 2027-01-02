@@ -27,3 +27,4 @@ scripts/checks/text-numbers.tsv backend/app/services/login_session.py text_numbe
 scripts/checks/text-numbers.tsv backend/app/services/review_public_writes.py text_numbers reads every backend file, so a number in a text is found wherever it stands
 scripts/checks/text-numbers.tsv backend/app/services/unsubscribe_links.py text_numbers reads every backend file, so a number in a text is found wherever it stands
 scripts/checks/time-words.tsv backend/app/services/unsubscribe_links.py the named line is a made-up sample text that stayed in marketing.py; the check reads every file
+scripts/checks/pr-evidence-guard.sh backend/app/services/prepay_copy.py the named file is a sample in a self-test; the check matches every *prepay* path

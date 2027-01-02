@@ -36,7 +36,9 @@ def mails(monkeypatch):
     monkeypatch.setattr(
         notifications,
         "_send_email",
-        lambda to, subject, body, test_cause=False, kind=None, about=None: sent.append((to, subject, body)),
+        lambda to, subject, body, test_cause=False, kind=None, about=None: sent.append(
+            (to, subject, body)
+        ),
     )
     return sent
 

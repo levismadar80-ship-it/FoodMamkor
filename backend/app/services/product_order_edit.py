@@ -373,7 +373,10 @@ def edit_order(
         raise _edit_refused(TOO_LARGE_DETAIL)
     _refuse_over_the_day(db, order, units_before)
     _new_totals(order, plan, body, subtotal - subtotal_before)
-    _free_the_delivery(db, order, subtotal_before, subtotal)
+    # A final price typed in this edit is what the products cost in the end.
+    final = body.final_total_agorot
+    reached = subtotal if final is None else min(subtotal, final)
+    _free_the_delivery(db, order, subtotal_before, reached)
     payments.settle_after_edit(db, order, owed_before)
     # A swap at the same price changes no column of the order itself, and an
     # app's confirm token is bound to this time (services/mcp_owner_orders.py).

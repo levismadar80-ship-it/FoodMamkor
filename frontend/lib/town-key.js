@@ -44,7 +44,7 @@ export function plainTownKey(value) {
     .replace(/ ?\)([^()]*)\(/g, (_all, inner) => ` (${inner.trim()})`);
   return withoutEdgeMarks(text)
     .replace(/(^|\s)(קרי)י(ת)(?=\s|$)/g, "$1$2$3") // drop the double yod: a regex, not copy (MEH-1687)
-    .replace(/(^|\s)(נו|תקו)(ה)(?=\s|$)/g, "$1$2ו$3") // «נוה ים» is «נווה ים»: a regex, not copy
+    .replace(/(^|\s)(נ|תק)(ו)(ה)(?=\s|$)/g, "$1$2$3$3$4") // a second vav: «נוה ים» is «נווה ים»: a regex, not copy
     .toLowerCase();
 }
 
