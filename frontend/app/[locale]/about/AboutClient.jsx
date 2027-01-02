@@ -275,7 +275,8 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
               rounded corners render (collapse would merge them away). The
               icons are aria-hidden: the copy carries the meaning, and the
               <table>/<th>/<td> semantics are unchanged. */}
-          <table className="w-full table-fixed border-separate border-spacing-0">
+          {/* Large text: a long word breaks inside its column; «At the supermarket» at 200% widened the whole phone page by 29px (MEH-4821). */}
+          <table className="w-full table-fixed border-separate border-spacing-0 hyphens-auto [overflow-wrap:anywhere]">
             <colgroup>
               <col style={{ width: "58%" }} />
               <col style={{ width: "42%" }} />
