@@ -162,23 +162,26 @@ def test_her_own_photo_is_allowed_only_in_the_field_of_its_kind(db):
 
 
 class _Answer:
-    def __init__(self, content):
+    def __init__(self, content, status_code=200):
         self.content = content
+        self.status_code = status_code if content is not None else 502
 
     def raise_for_status(self):
         if self.content is None:
-            raise RuntimeError("404")
+            raise RuntimeError(str(self.status_code))
 
 
 @pytest.fixture
 def web(monkeypatch, people_r2):
     """Cloudinary answers with a photo; our address with what is in the bucket."""
-    state = {"worker": True, "bad": set(), "asked": []}
+    state = {"worker": True, "bad": set(), "gone": set(), "asked": []}
 
     def get(url, timeout):
         state["asked"].append(url)
         if url in state["bad"]:
             return _Answer(None)
+        if url in state["gone"]:
+            return _Answer(b"not found", 404)
         if urlsplit(url).hostname == "res.cloudinary.com":
             return _Answer(_jpeg())
         key = url.split(".co.il/", 1)[1]
@@ -273,6 +276,34 @@ def test_a_lost_answer_to_the_commit_never_deletes_a_photo_in_use(
     people_photos_move.move_people_photos()
     db.expire_all()
     assert f"{people_photos.photo_id(user.avatar_url)}.jpg" in people_r2.objects
+
+
+def test_a_photo_cloudinary_no_longer_has_is_not_a_failure(db, web, monkeypatch):
+    """One missing picture was an error every night, for good."""
+    user = _before(db)
+    old = user.avatar_url
+    told = []
+    monkeypatch.setattr(people_photos_move.image_mirror, "_report_sweep", told.append)
+    web["gone"].add(people_photos_move.image_mirror.source_url(old))
+    assert people_photos_move.move_people_photos() == (1, 0)
+    db.expire_all()
+    assert user.avatar_url == old
+    assert told == []
+
+
+def test_many_missing_photos_are_reported(db, web, monkeypatch):
+    user = _before(db)
+    source = people_photo_columns.PEOPLE[1]
+    rows = [
+        people_photos_move.Move(source, user.id, f"{OLD}/{n}.jpg", user.id)
+        for n in range(people_photos_move.STOP_AFTER)
+    ]
+    told = []
+    monkeypatch.setattr(people_photos_move.image_mirror, "_report_sweep", told.append)
+    monkeypatch.setattr(people_photos_move, "_to_move", lambda: rows)
+    web["gone"].update(move.url for move in rows)
+    assert people_photos_move.move_people_photos() == (0, 0)
+    assert len(told) == 1
 
 
 def test_the_move_gives_up_when_a_service_is_down(db, web, monkeypatch):

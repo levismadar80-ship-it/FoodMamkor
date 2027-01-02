@@ -38,6 +38,10 @@ MAX_PER_RUN = 200
 STOP_AFTER = 5
 
 
+class OriginalGone(Exception):
+    """Cloudinary no longer has the photo, so there is nothing to move."""
+
+
 class Move(NamedTuple):
     source: Source
     row: Any  # the primary key of the row that shows it
@@ -72,6 +76,8 @@ def _clean_photo(kind: str, url: str) -> bytes:
     source = httpx.get(
         image_mirror.source_url(url), timeout=image_mirror.DOWNLOAD_TIMEOUT_S
     )
+    if source.status_code in (404, 410):
+        raise OriginalGone
     source.raise_for_status()
     jpeg = people_photos.clean_photo(source.content, "stored", kind)
     if jpeg is None:
@@ -145,11 +151,20 @@ def move_people_photos() -> tuple[int, int]:
         return (0, 0)
     # Another order every night, so photos that always fail never block the rest.
     random.shuffle(rows)
-    moved = failed = in_a_row = 0
+    moved = failed = in_a_row = gone = 0
     for move in rows[:MAX_PER_RUN]:
         try:
             moved += _move_one(move)
             in_a_row = 0
+        except OriginalGone:
+            # No later night can move it, so it is no failure: one missing
+            # picture was an error every night (Sentry MEHAMAKOR-BACKEND-41).
+            gone += 1
+            log.warning(
+                "[PEOPLE-PHOTOS] the %s photo in row %s is no longer on Cloudinary",
+                move.source.kind,
+                move.row,
+            )
         except Exception as exc:
             failed += 1
             in_a_row += 1
@@ -165,4 +180,7 @@ def move_people_photos() -> tuple[int, int]:
         log.info("[PEOPLE-PHOTOS] moved %d, failed %d", moved, failed)
     if failed:
         image_mirror._report_sweep(f"{failed} photos of people were not moved")
+    if gone >= STOP_AFTER:
+        # A few are old deletions; many at once is an account or a folder lost.
+        image_mirror._report_sweep(f"{gone} photos of people are gone from Cloudinary")
     return (moved, failed)
