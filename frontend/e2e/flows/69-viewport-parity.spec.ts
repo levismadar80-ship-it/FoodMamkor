@@ -279,6 +279,11 @@ async function openAllProducts(page: Page): Promise<void> {
   }).toPass({ timeout: 20_000 });
 }
 
+const ONE_CARD = {
+  producer_id: "00000000-0000-4000-8000-000000000001", producer_name: "עסק אחד", producer_slug: "one-shop", producer_city: "חיפה",
+  products: [{ id: "00000000-0000-4000-8000-000000000002", name: "לחם מחמצת", image_url: "https://res.cloudinary.com/demo/image/upload/bread.jpg", price_min: "25", variants: [] }],
+};
+
 async function readKeys(browser: Browser, path: string, side: Side, long?: FeedProducer): Promise<PageSample> {
   const ctx = await freshContext(
     browser,
@@ -307,6 +312,12 @@ async function readKeys(browser: Browser, path: string, side: Side, long?: FeedP
       });
     }
     if (long) await serveLongList(page, long);
+    // «הפתיעו אותי» shuffles its cards on every visit, so two visits hold two
+    // different piles. One shop with one product is the same pile at any width.
+    if (path === "/surprise") {
+      await page.route(/\/api\/search\/card-products/, (route) => route.fulfill({ json: [ONE_CARD] }));
+      await page.route(/\/api\/(events\/upcoming|experiences|group-buys|rescue\/offers)\/?(\?|$)/, (route) => route.fulfill({ json: [] }));
+    }
     const res = await page.goto(path);
     expect(res?.ok(), `${path} must load 2xx (${side})`).toBeTruthy();
     await page.locator("main").first().waitFor();
