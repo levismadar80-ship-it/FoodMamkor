@@ -20,7 +20,7 @@ const image_url = "https://res.cloudinary.com/demo/image/upload/bread.jpg";
 const NAMES = ["לחם מחמצת", "גבינת עזים", "שמן זית", "דבש פרחי בר", "ריבת תות", "עוגיות שקדים"];
 const shops = NAMES.map((name, index) => ({
   producer_id: uuid(index + 1), producer_name: `עסק ${index + 1}`, producer_slug: `shop-${index + 1}`, producer_city: "חיפה",
-  products: [{ id: uuid(index + 101), name, image_url, price_min: "25", variants: [], contains_alcohol: false }],
+  products: [{ id: uuid(index + 101), name, image_url, price_min: "25", variants: [], contains_alcohol: false, is_vegan: index === 3 }],
 }));
 const groupBuy = (days: number) => ({ id: uuid(900 + days), title: `ארגז ירקות ${days}`, deadline: new Date(Date.now() + days * 86_400_000).toISOString(), producer_name: "המשק", city: "חיפה", price_per_unit_group: "60" });
 
@@ -116,6 +116,20 @@ test("the answers of the quiz deal what fits first, and every card stays", async
   await expect(quiz).toBeHidden();
   await expect(top(page)).toContainText(NAMES[3]);
   await expect(place(page)).toHaveText(/^1\D+6$/);
+});
+
+test("while the cards load their place is held, so nothing under them moves", async ({ page }) => {
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  await page.route(/\/api\/(events\/upcoming|experiences|group-buys|rescue\/offers)\/?(\?|$)/, (route) => route.fulfill({ json: [] }));
+  await page.route(/\/api\/search\/card-products/, async (route) => { await held; await route.fulfill({ json: shops }); });
+  await page.goto("/surprise");
+  const quiz = page.getByTestId("surprise-match");
+  await hydrated(quiz, "quiz button");
+  const before = (await quiz.boundingBox())!.y;
+  answer();
+  await expect(top(page)).toBeVisible();
+  expect(Math.abs((await quiz.boundingBox())!.y - before), "the button under the cards stays where it was").toBeLessThanOrEqual(2);
 });
 
 test("home leads here", async ({ page }) => {
