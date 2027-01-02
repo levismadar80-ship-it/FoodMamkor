@@ -337,7 +337,6 @@ export function HomeProducersGrid({
   const scopedMapHref = `/map${producersToMapQuery({
     chips, categoryKeys: [...categoryRow.activeKeys], scope: transferableScope,
   })}`;
-  const mapKeepsScope = scopedMapHref !== "/map";
   const unifiedMobile = useMobileDiscoveryToolbar({
     route: "/", filterLabel: t("filters.button"), scopeLabel: mobileScope, open: Boolean(filterSheetOpen),
     locationLabel: cityLabel(cityActive) || (geoActive ? t("home.location.near_me") : null),
@@ -600,14 +599,11 @@ export function HomeProducersGrid({
 
       {/* How many, and on a phone how to look at them (BusinessListBar.jsx). From
           md up the count shows only on a narrowed list, «מיון» stands there as on
-          /producers (Sapir 31/12), and the map is the same floating pill (Sapir
-          15/12, one map pattern on every list).
+          /producers (Sapir 31/12), and the map is «מפה» in the site's bar.
           The whole bar waits with the list, not only the count: left empty, its
           margin (and md:min-h-11) pushed the skeleton down. */}
       <BusinessListBar
         mapHref={scopedMapHref}
-        mapLabel={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")}
-        mapTestId="home-map-link"
         attrs={{ "data-home-filter-hide": "" }}
         className={`max-md:-mt-5 md:mb-2 ${holdResultCount || canSort ? "md:min-h-11" : "md:hidden"}`}
         data-testid="home-results-toolbar"

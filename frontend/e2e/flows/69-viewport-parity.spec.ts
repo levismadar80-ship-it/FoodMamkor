@@ -53,13 +53,6 @@ const KNOWN: readonly Known[] = [
     card: "MEH-4467",
   },
   {
-    page: /^\/producers(\/.+)?$/,
-    side: "phone",
-    key: /^link \/map$/,
-    reason: "On a computer /producers has the floating «מפה» button, which this check leaves out, and a category or area page has none (BusinessListBar.jsx, noFloatingMap).",
-    card: "MEH-4467",
-  },
-  {
     page: /^\/map$/,
     side: "phone",
     key: /^link \/producers$/,

@@ -288,7 +288,7 @@ export default async function DietLandingPage({ params }) {
         current={{ label, href: "/producers", removeLabel: tRoot("map.filter.aria.remove", { label }) }}
         links={siblings.map((s) => ({ key: s.slug, href: dietPagePath(s.slug), label: dietPageLabel(s, tRoot) }))}
       />
-      <BusinessListBar mapHref={`/map?${entry.filterParam}=true`} noFloatingMap className="mt-3"
+      <BusinessListBar mapHref={`/map?${entry.filterParam}=true`} className="mt-3"
         sort={items.length > 1 && <LandingSort filterQuery={`${entry.filterParam}=1`} ratingEnabled={ratingEnabled} />}>
         <PageTitle kind="count" data-testid="diet-count-line">
           {t("count_line", { count: total, products: t(`pages.${entry.attribute}.products`) })}

@@ -208,7 +208,7 @@ export default async function HolidayLandingPage({ params }) {
         </p>
       ) : (
         <>
-          <BusinessListBar mapHref={`/map?category=${category.id}`} noFloatingMap className="mt-4"
+          <BusinessListBar mapHref={`/map?category=${category.id}`} className="mt-4"
             sort={items.length > 1 && <LandingSort filterQuery={`category=${category.id}`} ratingEnabled={ratingEnabled} />}>
             <span className="text-sm text-fg-muted">{tCell("count_line", { count: total })}</span>
           </BusinessListBar>

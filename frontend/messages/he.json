@@ -1068,8 +1068,6 @@
     "producers": {
       "clear_days_named": "הסרת סינון ימי משלוח: {days}",
       "heading": "בתי עסק מקומיים",
-      "map_link": "הצגה במפה",
-      "scoped_map_link": "הצגת התוצאות במפה",
       "filter_prefix": "מציג: בתי עסק עם",
       "filter_showing": "מציג:",
       "empty_heading": "עדיין לא מצאנו בתי עסק באזור הזה",
@@ -6349,7 +6347,6 @@
       "search_results": "תוצאות חיפוש",
       "search_none": "לא מצאנו בתי עסק שמתאימים לחיפוש",
       "search_related": "בתי עסק שקרובים למה שחיפשתם:",
-      "map_link": "הצגה במפה",
       "page": "{label}, עמוד {page}"
     },
     "search_input": {

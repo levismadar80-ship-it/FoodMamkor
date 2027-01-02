@@ -92,6 +92,13 @@ test.describe("the buttons every visitor has", () => {
                 const { at } = button(page, id);
                 if (!(await at.count()) || !(await pressable(at))) missing.push(id);
               }
+              // And once (Sapir 31/12 on a phone, 02/01 on a computer: «מפה» was
+              // there twice). By its word, so a copy with another address counts too.
+              for (const word of [he.nav.discover, he.nav.map]) {
+                const links = await page.locator("a:not(footer a)").filter({ hasText: new RegExp(`^\\s*${word}\\s*$`) }).all();
+                const seen = await Promise.all(links.map((link) => pressable(link)));
+                if (seen.filter(Boolean).length > 1) missing.push(`${word} twice`);
+              }
               if (!(await pressable(page.getByRole("button", { name: ASSISTANT }).filter({ visible: true })))) missing.push("assistant");
               return missing;
             }, { message: `${route} @${width}, scrolled ${y}: buttons that are missing or covered` }).toEqual([]);

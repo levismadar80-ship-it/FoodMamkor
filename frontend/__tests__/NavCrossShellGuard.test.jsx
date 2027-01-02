@@ -346,6 +346,26 @@ describe("REQUIRED_NAV — on every width, signed in or not", () => {
     for (const id of REQUIRED_NAV) expect(NAV_ITEMS.map((i) => i.id)).toContain(id);
   });
 
+  // Sapir 02/01/2027: «why not use exactly what the phone has». A computer had the
+  // map twice, and its links had no icons, because each bar wrote its own.
+  it("a page link is the same button in both: one of it, same word, picture and address", () => {
+    const read = (container) => Object.fromEntries(REQUIRED_NAV
+      .map((id) => NAV_ITEMS.find((item) => item.id === id))
+      .filter((item) => item.surfaces.header?.row)
+      .map(({ id, href }) => [id, within(container).queryAllByRole("link", { hidden: true })
+        .filter((link) => link.getAttribute("href") === href && !within(link).queryAllByTestId(/^header-logo-/).length)
+        // eslint-disable-next-line testing-library/no-node-access -- the icon is aria-hidden by design, so no query by role finds it
+        .map((link) => ({ word: link.textContent, picture: link.querySelector("[data-icon]")?.getAttribute("data-icon") }))]));
+    const header = read(render(<Header />).container);
+    cleanup();
+    expect(Object.keys(header)).toEqual(["home", "map"]);
+    for (const [id, found] of Object.entries(header)) {
+      expect(found, id).toHaveLength(1);
+      expect(found[0].picture, id).toBeTruthy();
+    }
+    expect(header).toEqual(read(render(<BottomNav />).container));
+  });
+
   for (const id of REQUIRED_NAV) {
     for (const who of ["guest", "consumer", "producer", "admin"]) {
       it(`${id} is in the desktop header and on the phone, ${who}`, () => {
