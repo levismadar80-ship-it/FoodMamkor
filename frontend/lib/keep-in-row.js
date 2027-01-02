@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Module:   keep-in-row
  * Purpose:  Bring the picked item of a sideways row into the row, along the row
