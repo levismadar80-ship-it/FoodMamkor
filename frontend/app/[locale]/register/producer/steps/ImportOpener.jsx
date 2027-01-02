@@ -102,6 +102,28 @@ async function menuForm(files, source = null) {
   return total > MAX_UPLOAD_BYTES ? null : fd;
 }
 
+/** The rows of one read, and the note that the list was cut at its cap.
+ * @param {unknown} data @returns {{ rows: any[], readInfo: ImportRead["readInfo"] }} */
+function rowsRead(data) {
+  const parsed = ReadOut.safeParse(data);
+  if (!parsed.success) return { rows: [], readInfo: null };
+  const rowsCapped = parsed.data.rows_capped === true;
+  return { rows: parsed.data.rows, readInfo: rowsCapped ? { merged: 0, failed: false, capped: false, rowsCapped } : null };
+}
+
+/** The address is a social page: nothing to read there, and the draft request takes that link.
+ * @param {{ onDraft: () => void }} props */
+function SocialLinkNote({ onDraft }) {
+  const t = useTranslations("auth.register.producer.import");
+  return (
+    <InlineMessage size="sm" data-testid="import-social">
+      {t.rich("social_link", {
+        link: (/** @type {import("react").ReactNode} */ chunks) => <Link href={DRAFT_HREF} onClick={onDraft} data-testid="import-social-draft" className="text-link">{chunks}</Link>,
+      })}
+    </InlineMessage>
+  );
+}
+
 export const NOTHING_TYPED = { url: "", consentedAt: "" };
 
 /** What a visitor can see before the form; "form" is the sign-up itself. */
@@ -243,14 +265,9 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
       if (!fd) throw { response: { status: 413 } };
       const res = await api.post("/register/producer/import/read", fd, ...(await robotCheck()));
       if (gen !== readGen.current) return;
-      const parsed = ReadOut.safeParse(res.data);
-      const found = parsed.success ? parsed.data.rows : [];
-      if (found.length === 0) throw new Error("empty");
-      const rowsCapped = parsed.success && parsed.data.rows_capped === true;
-      showPreview({
-        scan: null, rows: found, source: null, from: "menu", sheetUrl,
-        readInfo: rowsCapped ? { merged: 0, failed: false, capped: false, rowsCapped } : null,
-      });
+      const { rows, readInfo } = rowsRead(res.data);
+      if (rows.length === 0) throw new Error("empty");
+      showPreview({ scan: null, rows, source: null, from: "menu", sheetUrl, readInfo });
     } catch (err) {
       if (gen !== readGen.current) return;
       setError(importErrorText(err, isList ? ts("list_failed") : t("read_failed")));
@@ -324,13 +341,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
           data-testid="import-url" name="website" spellCheck={false} autoComplete="url" className="text-base" />
         {ownerBox}
         {message}
-        {social && (
-          <InlineMessage size="sm" data-testid="import-social">
-            {t.rich("social_link", {
-              link: (/** @type {import("react").ReactNode} */ chunks) => <Link href={DRAFT_HREF} onClick={() => choose("draft")} data-testid="import-social-draft" className="text-link">{chunks}</Link>,
-            })}
-          </InlineMessage>
-        )}
+        {social && <SocialLinkNote onDraft={() => choose("draft")} />}
         <ActionRow>
           <Button type="submit" loading={busy} loadingText={tWait("reading_site")} data-testid="import-scan">
             {t("scan_cta")}

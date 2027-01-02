@@ -63,6 +63,23 @@ const FRAME = {
   round: "h-24 w-24 rounded-full",
 };
 
+/** @param {{ add: string, replace: string, busy: string }} words @param {boolean} busy @param {string | null | undefined} url */
+function stateWords(words, busy, url) {
+  if (busy) return words.busy;
+  return url ? words.replace : words.add;
+}
+
+/** What an empty frame shows: a picture mark, or the spinner while it uploads.
+ * @param {{ busy: boolean, cover: boolean }} props */
+function EmptyFace({ busy, cover }) {
+  if (busy) return <ButtonSpinner size={28} />;
+  return (
+    <span className={`grid place-items-center rounded-full bg-primary/10 ${cover ? "h-12 w-12" : "h-10 w-10"}`}>
+      <ImageSquare size={cover ? 24 : 20} aria-hidden="true" />
+    </span>
+  );
+}
+
 /**
  * @param {{ url?: string | null, alt: string, onPick: OnPick, onRemove?: () => void,
  *   busy?: boolean, disabled?: boolean, accept?: string, shape?: "cover" | "tile" | "row" | "round",
@@ -80,7 +97,7 @@ export default function PhotoField({ url, alt, onPick, onRemove, busy = false, d
   const round = shape === "round";
   // The words stand beside a small frame, on a wide one they are inside it.
   const beside = round || shape === "row" || (Boolean(url) && shape === "tile");
-  const text = busy ? words.busy : url ? words.replace : words.add;
+  const text = stateWords(words, busy, url);
   const drop = (/** @type {React.DragEvent} */ e) => {
     e.preventDefault();
     setOver(false);
@@ -103,12 +120,7 @@ export default function PhotoField({ url, alt, onPick, onRemove, busy = false, d
         <img src={raw ? url : optimizeCloudinary(url, { width: shape === "cover" ? 900 : 320 })} alt={alt} data-testid={previewTestId} onError={onImageError}
           className={`absolute inset-0 h-full w-full ${round ? "rounded-full" : "rounded-lg"} ${contain ? "object-contain" : "object-cover"}`} />
       )}
-      {!url && busy && <ButtonSpinner size={28} />}
-      {!url && !busy && (
-        <span className={`grid place-items-center rounded-full bg-primary/10 ${shape === "cover" ? "h-12 w-12" : "h-10 w-10"}`}>
-          <ImageSquare size={shape === "cover" ? 24 : 20} aria-hidden="true" />
-        </span>
-      )}
+      {!url && <EmptyFace busy={busy} cover={shape === "cover"} />}
       {url && busy && <span className={`absolute inset-0 grid place-items-center bg-background/80 ${round ? "rounded-full" : "rounded-lg"}`}><ButtonSpinner size={28} /></span>}
       {beside && (
         <span aria-hidden="true" className="absolute -bottom-0.5 -end-0.5 grid h-8 w-8 place-items-center rounded-full bg-primary text-white ring-2 ring-background group-hover:bg-primary-dark">

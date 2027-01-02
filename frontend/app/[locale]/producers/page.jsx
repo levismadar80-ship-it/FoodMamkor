@@ -162,6 +162,22 @@ export async function generateMetadata(props) {
   };
 }
 
+/** The list on screen, for search engines. */
+function ListJsonLd({ items, page, name, locale }) {
+  if (items.length === 0) return null;
+  const listUrl = urlForLocalePath("/producers", locale);
+  return (
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd({
+      "@context": "https://schema.org",
+      ...buildItemListNode({
+        name,
+        pageUrl: page > 1 ? `${listUrl}?page=${page}` : listUrl,
+        items: items.map((p) => ({ name: p.name, url: urlForLocalePath(producerPath(p), locale) })),
+      }),
+    }) }} />
+  );
+}
+
 export default async function ProducersIndexPage(props) {
   const searchParams = await props.searchParams;
   const requestedPage = Math.max(1, Math.floor(Number(searchParams?.page) || 1));
@@ -189,7 +205,6 @@ export default async function ProducersIndexPage(props) {
   }
   const { locale: pageLocale } = await props.params;
   const t = await getTranslations({ locale: pageLocale, namespace: "producers" });
-  const listUrl = urlForLocalePath("/producers", pageLocale);
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
   const page = clampPage(requestedPage, totalPages);
   // The filters run in the browser, so with one the list below is not `items`.
@@ -202,16 +217,7 @@ export default async function ProducersIndexPage(props) {
   // max-md:min-h-svh keeps the rail pinned until <main> itself ends.
   return (
     <div className="max-w-7xl mx-auto px-4 pb-8 pt-3 md:pt-8 max-md:min-h-svh">
-      {items.length > 0 && !filtered ? (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd({
-          "@context": "https://schema.org",
-          ...buildItemListNode({
-            name: t("title.all"),
-            pageUrl: page > 1 ? `${listUrl}?page=${page}` : listUrl,
-            items: items.map((p) => ({ name: p.name, url: urlForLocalePath(producerPath(p), pageLocale) })),
-          }),
-        }) }} />
-      ) : null}
+      {!filtered && <ListJsonLd items={items} page={page} name={t("title.all")} locale={pageLocale} />}
       {/* data-route-loader: no footer until the list is in (globals.css). The
           placeholder is shorter than the list, so the footer sat on screen for
           a reader who had scrolled, and the cards pushed it away. */}
