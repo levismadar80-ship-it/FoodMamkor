@@ -9,17 +9,20 @@ import { screen, within, fireEvent } from "@testing-library/react";
 import { asDesktop, withTopBar } from "./helpers/top-bar";
 
 import FilterChipsBar from "@/app/[locale]/map/components/FilterChipsBar";
-import CitySearch from "@/components/CitySearch";
+import HomeFilterPanel from "@/app/[locale]/home/HomeFilterPanel";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import Pressable from "@/components/ui/Pressable";
+import { showReal } from "./helpers/real-dynamic";
+
+showReal({ HomeFilterPanel });
 
 const show = withTopBar("/map");
 
-vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
+vi.mock("next-intl", () => ({ useTranslations: () => (k) => k, useLocale: () => "he" }));
+vi.mock("@/components/ui/window-chunk", () => ({ windowChunk: (load) => load, WindowLoading: () => null }));
 // The «סינון» panel is loaded on first open (next/dynamic); here it is the real panel, at once.
 vi.mock("next/dynamic", async () => {
-  const { default: FilterSheet } = await import("@/components/FilterSheet");
-  return { default: () => FilterSheet };
+  return { default: (await import("./helpers/real-dynamic")).realDynamic() };
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -106,16 +109,16 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
       <>
         <TestHeader />
         <FilterChipsBar {...baseProps} singleRow scopeLabel="חיפה"
-          mobileCitySearch={<CitySearch id="map-city-search-mobile" label="יישוב" value="חיפה" onChange={vi.fn()} />}
+          place={{ showHeading: true, city: "חיפה", cityInputId: "map-city-search-mobile", fieldTestId: "map-location-filters", onSelectCity: vi.fn() }}
         />
       </>,
     );
     const header = screen.getByRole("button", { name: "חיפה" });
-    expect(screen.queryByRole("combobox", { name: "יישוב" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "home.location.city" })).not.toBeInTheDocument();
     fireEvent.click(header);
     expect(header).toHaveAttribute("aria-expanded", "true");
     const sheet = screen.getByRole("dialog");
-    const city = within(sheet).getByRole("combobox", { name: "יישוב" });
+    const city = within(sheet).getByRole("combobox", { name: "home.location.city" });
     expect(city).toHaveValue("חיפה");
     expect(screen.getByTestId("map-service-row")).not.toContainElement(city);
     fireEvent.keyDown(document, { key: "Escape" });

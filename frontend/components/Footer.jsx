@@ -9,6 +9,7 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 // chrome on every page and links a dozen static pages; on a short page (or
 // once scrolled into view) each would be prefetched IN FULL. See Header.jsx.
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { useState, useEffect } from "react";
 import { InstagramLogo, FacebookLogo, TiktokLogo, YoutubeLogo, CaretDown } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
@@ -29,7 +30,6 @@ import { useHubNavGate } from "@/lib/use-hub-nav-gate";
 import { useAuth } from "@/lib/auth-context";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import { openCookieSettings } from "@/lib/cookie-consent";
-import ShareSiteActions from "@/components/ShareSiteActions";
 import Seed from "@/components/brand/Seed";
 import { useSeedRainTaps } from "@/components/brand/SeedRain";
 import { SEEDS_DARK } from "@/lib/brand-seeds";
@@ -43,6 +43,10 @@ import FieldAction from "@/components/ui/FieldAction";
 import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";
 import { contactPageHref } from "@/lib/contact-topics";
+import { optionalChunk } from "@/lib/optional-chunk";
+
+// Shown only after a sign-up to the newsletter, so it loads then (first-load budget, spec 60).
+const ShareSiteActions = dynamic(optionalChunk(() => import("@/components/ShareSiteActions"), "ShareSiteActions"), { ssr: false });
 
 // MEH-2109: the icon for each footer profile in lib/brand-profiles FOOTER_PROFILES.
 const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok: TiktokLogo, youtube: YoutubeLogo };

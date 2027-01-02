@@ -8,8 +8,6 @@ import { useTranslations } from "next-intl";
 import { MapPin, MapPinLine, Rows } from "@phosphor-icons/react";
 
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
-import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
-import OrderDateRow from "@/components/OrderDateRow";
 import { WhenPill } from "@/components/WhenFilter";
 import { byDateMatch } from "@/lib/date-match";
 import LocationModal from "@/components/LocationModalLazy";
@@ -779,20 +777,19 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
       onSearch={(text) => filters.updateDiscovery({ text: text.trim().slice(0, 200) })}
       scopeLabel={discovery.days.length ? discovery.days.join(" · ") : undefined}
       scopeDetails={scopeDetails}
-      whenOn={Boolean(discovery.orderDate)}
-      whenFilter={<OrderDateRow value={discovery.orderDate} showTitle={false}
-        onChange={(date) => filters.updateDiscovery({ orderDate: date, days: [] })} />}
+      day={discovery.orderDate}
+      onDay={(date) => filters.updateDiscovery({ orderDate: date, days: [] })}
       matchingListLink={matchingListLink}
       // On a phone the sheet carries the way back, except in the states that
       // give its line to a message.
       listLinkOnPhone={!feed.loading && (cityZero || (filters.visibleProducers.length === 0 && Boolean(feed.loadError || filters.hasActiveFilters)))}
-      mobileCitySearch={singleRow ? (closeSheet) => (
-        <DiscoveryLocationFilters showHeading city={filters.urlCity} savedCity={userCity}
-          cityInputId="map-city-search-mobile" fieldTestId="map-location-filters"
-          onSelectCity={handleCitySearchSubmit}
-          onClearCity={filters.urlCity ? () => filters.handleCityFilter("") : undefined}
-          onRequestNearMe={() => { closeSheet(); handleGoToMyLocation(); }} />
-      ) : null}
+      place={singleRow ? {
+        showHeading: true, city: filters.urlCity, savedCity: userCity,
+        cityInputId: "map-city-search-mobile", fieldTestId: "map-location-filters",
+        onSelectCity: handleCitySearchSubmit,
+        onClearCity: filters.urlCity ? () => filters.handleCityFilter("") : undefined,
+        onRequestNearMe: handleGoToMyLocation,
+      } : null}
     />
   );
 
