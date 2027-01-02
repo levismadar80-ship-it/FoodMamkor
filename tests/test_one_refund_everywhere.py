@@ -19,7 +19,7 @@ from app.models.models import Producer
 from tests.conftest import auth_header, make_user
 from tests.test_email_quota_wait import resend  # noqa: F401
 from tests.test_email_still_true import HER, _site_event, out  # noqa: F401
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import ProducerOrderSettings, ProductOrder
 from app.services.group_buy_expiry import expire_unfunded_group_buys
 from app.services.product_order_sweeper import expire_due
 from app.utils.clock import utc_now
@@ -64,6 +64,8 @@ any_terms = pytest.mark.parametrize("terms", TERMS)
 def test_an_order(everywhere, who, terms):
     at = everywhere({"qty": 2})
     at.shop.producer.payment_info = TERMS.get(terms, AT_PICKUP)
+    # The next free hour may be this morning's: she can cancel right up to it.
+    at.db.query(ProducerOrderSettings).update({"cancel_cutoff_hours": 0})
     at.db.commit()
     order_id = at.order().json()["id"]
     at.owner_does(order_id, "confirm")
