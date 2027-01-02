@@ -31,6 +31,7 @@ import { offerMarkFor } from "@/lib/map-offer-marks";
 import { liftFocusedPin } from "@/lib/map-focus-pan";
 import { MARKET } from "@/lib/site-region";
 import { PIN_SHADOW, addBasemap, nameMap } from "@/lib/basemap";
+import { moveMapTo } from "@/lib/map-flight";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 /**
@@ -684,7 +685,7 @@ export default function MapComponent({
           return;
         }
         // Single usable point → the existing flyTo, unchanged.
-        mapInstanceRef.current.flyTo(points[0], 14, { duration: 1.2, animate: !prefersReducedMotion() });
+        moveMapTo(mapInstanceRef.current, points[0], 14);
       },
       setHoveredProducer: (producerId) => {
         const prev = hoveredIdRef.current;
@@ -725,7 +726,7 @@ export default function MapComponent({
         /** @type {[number, number]} */
         const latlng = [fix.lat, fix.lng];
         programmaticMoveRef.current = true;
-        mapInstanceRef.current.flyTo(latlng, 13, { duration: 1.2, animate });
+        moveMapTo(mapInstanceRef.current, latlng, 13);
         if (myLocationMarkerRef.current) {
           myLocationMarkerRef.current.setLatLng(latlng);
         } else {

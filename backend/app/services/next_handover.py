@@ -25,9 +25,9 @@ The rule, the one posted to Sapir 20/11 for «המשלוח הבא»:
   - with one clear order cutoff (a row's own, else the business window's only
     open day), a date is open until the latest cutoff on or before it;
   - with none, a date is open until 00:00 of that date (never today);
-  - a festival day, a date the owner closed in `special_hours`, and a day of
-    her vacation are never offered. Shabbat is not skipped: a Saturday is
-    offered only when the owner chose it as a day.
+  - a festival day, a date the owner closed in `special_hours`, a day of her
+    vacation and a day before the business opens are never offered. Shabbat is
+    not skipped: a Saturday is offered only when the owner chose it as a day.
 """
 
 import logging
@@ -164,7 +164,29 @@ def attach_upcoming(result: Any, producer: Any, now: datetime) -> None:
         )
 
 
+def attach_pickup_dates(producers: list[Any], now: datetime) -> None:
+    """`upcoming` on the pickup points of listing rows (MEH-4821): the map's
+    card names the next pickup, and must skip what the page skips. Set on the
+    ORM rows, where it is no column, and read from there by the schema."""
+    for producer in producers:
+        try:
+            _attach_points(producer.locations, producer, now)
+        except Exception:  # noqa: BLE001 — never 500 the list over a date line
+            logger.exception(
+                "attach_pickup_dates failed for producer %s",
+                getattr(producer, "id", None),
+            )
+
+
 def _attach(result: Any, producer: Any, now: datetime) -> None:
+    dates = _attach_points(result.locations, producer, now)
+    for area in result.delivery_areas:
+        own = row_cutoff(area.order_cutoff_day, area.order_cutoff_time)
+        area.upcoming = dates(area.delivery_days, own)
+
+
+def _attach_points(locations: Any, producer: Any, now: datetime) -> Any:
+    """Fill the pickup points; returns the function that answers for a row."""
     # Late import: product_order_menu imports the ORM models.
     from app.schemas.catalog import UpcomingHandover
     from app.services.order_places import ORDER_POINT_KINDS  # MEH-4206
@@ -179,10 +201,8 @@ def _attach(result: Any, producer: Any, now: datetime) -> None:
         found = upcoming_dates(days, own or business, closed, now)
         return [UpcomingHandover(**d) for d in found]
 
-    for loc in result.locations:
+    for loc in locations:
         if loc.kind in ORDER_POINT_KINDS:
             own = row_cutoff(loc.order_cutoff_day, loc.order_cutoff_time)
             loc.upcoming = dates(loc.pickup_days, own)
-    for area in result.delivery_areas:
-        own = row_cutoff(area.order_cutoff_day, area.order_cutoff_time)
-        area.upcoming = dates(area.delivery_days, own)
+    return dates

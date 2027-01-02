@@ -5,9 +5,9 @@
  *           יום שלישי 24.11» (MEH-3485) — from the city's delivery days and
  *           the business's weekly order window.
  * Touches:  nothing — pure, the clock is a parameter.
- * Does NOT: render or translate (components/NextDeliveryLine.jsx does), and
- *           does not read special_hours (a holiday closure is not a delivery
- *           rule the data states).
+ * Does NOT: render or translate (components/NextDeliveryLine.jsx does), or know
+ *           festivals (the server's dates do). The caller passes the dates the
+ *           business marked closed and its opening day (awayOf, MEH-4821).
  * Related:  lib/order-window-status.js `getSingleOrderCutoff` (MEH-1646: a cutoff is
  *           stated only when exactly one order day is open), lib/israel-date.js.
  * History:  MEH-3485 (creation); MEH-3512 (a row's own cutoff — a pickup
@@ -28,10 +28,14 @@
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { getSingleOrderCutoff, israelNowParts, toMinutes } from "@/lib/order-window-status";
 import { israelWallClockToIso } from "@/lib/dates";
+import { noHandoverDates } from "@/lib/extra-hours";
 import { israelToday } from "@/lib/israel-date";
 import { addDays } from "@/lib/order-date";
+import SHARED from "@/lib/server-constants.json";
 
 const DAYS_IN_WEEK = 7;
+// HORIZON_DAYS of backend/app/services/next_handover.py, via lib/server-constants.json.
+const HORIZON_DAYS = SHARED.next_handover_horizon_days;
 
 /**
  * Days from today (Israel) to where the search for a delivery day starts.
@@ -152,16 +156,26 @@ export function upcomingOfRows(rows) {
 }
 
 /**
+ * What keeps a business from handing over on a date, out of its payload.
+ * @param {any} producer @param {Date} now @returns {{ closedOn: string[], opensOn: string | null }}
+ */
+export const awayOf = (producer, now) => ({
+  closedOn: noHandoverDates(producer ?? {}, now),
+  opensOn: producer?.opening_date ?? null, // guard-ok: a coming date is compared with the opening day itself, not with today
+});
+
+/**
  * @param {{ days?: string[] | null, orderWindow?: object | null,
  *   cutoff?: { dayIndex: number, close: string } | null,
- *   onVacation?: boolean, now?: Date, upcoming?: UpcomingDate[] | null }} args —
+ *   onVacation?: boolean, now?: Date, upcoming?: UpcomingDate[] | null,
+ *   closedOn?: string[], opensOn?: string | null }} args —
  *   `upcoming` (MEH-4166), when given, decides alone. `cutoff` (MEH-3512), when
  *   given, replaces the one derived from `orderWindow`. — `days` are bare Hebrew day
  *   names (lib/delivery-days.js); anything else is ignored.
  * @returns {{ date: string, dayIndex: number } | null} `date` is the Israel
  *   calendar day `YYYY-MM-DD`; `dayIndex` Sunday=0 … Saturday=6.
  */
-export function nextDeliveryDate({ days, orderWindow = null, cutoff = null, onVacation = false, now = new Date(), upcoming = null }) {
+export function nextDeliveryDate({ days, orderWindow = null, cutoff = null, onVacation = false, now = new Date(), upcoming = null, closedOn = [], opensOn = null }) {
   if (Array.isArray(upcoming)) return firstOpen(upcoming, now);
   if (onVacation) return null;
   const wanted = new Set((days || []).map((d) => DELIVERY_DAYS.indexOf(d)).filter((i) => i >= 0));
@@ -169,9 +183,10 @@ export function nextDeliveryDate({ days, orderWindow = null, cutoff = null, onVa
   const parts = israelNowParts(now);
   const today = israelToday(now);
   const from = searchStart(cutoff || getSingleOrderCutoff(orderWindow), parts);
-  for (let k = from; k < from + DAYS_IN_WEEK; k += 1) {
+  for (let k = from; k < from + HORIZON_DAYS; k += 1) {
     const dayIndex = (parts.dayIndex + k) % DAYS_IN_WEEK;
-    if (wanted.has(dayIndex)) return { date: addDays(today, k), dayIndex };
+    const date = addDays(today, k);
+    if (wanted.has(dayIndex) && !closedOn.includes(date) && !(opensOn && date < opensOn)) return { date, dayIndex };
   }
   return null;
 }

@@ -1156,6 +1156,13 @@ def _attach_site_orders(producers: list[Any], db: Session) -> None:
     from app.services.product_order_menu import attach_takes_site_orders_list
 
     attach_takes_site_orders_list(producers, db)
+    # MEH-4821: the pickup days and next dates a pickup point shows on the map
+    # are the business page's, so this runs once takes_site_orders is known.
+    from app.services.next_handover import attach_pickup_dates
+    from app.services.order_places import show_point_days
+
+    show_point_days(db, producers)
+    attach_pickup_dates(producers, israel_now())
 
 
 def _distance_sort_origin(

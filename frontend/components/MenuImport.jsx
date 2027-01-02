@@ -37,7 +37,8 @@ import { shrinkMenuImage } from "@/lib/menu-image";
 import AiNotice from "@/components/AiNotice";
 import ImportWay from "@/components/ImportWay";
 import ListSources, { isTableFile } from "@/components/ListSources";
-import PriceJumpAsk, { usePriceJumpAsk } from "@/components/dashboard/PriceJumpAsk"; // MEH-4821
+import PriceJumpAsk from "@/components/dashboard/PriceJumpAsk";
+import { usePriceJumpAsk } from "@/lib/use-price-jump-ask"; // MEH-4821
 import InlineMessage from "@/components/ui/InlineMessage";
 import LongWaitNote from "@/components/ui/LongWaitNote";
 import MenuReview from "@/components/MenuReview";

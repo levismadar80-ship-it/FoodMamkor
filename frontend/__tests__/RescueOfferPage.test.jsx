@@ -191,6 +191,11 @@ describe("RescueOfferPage — an available bag", () => {
     expect(screen.getByText(lookup("rescue.offer_page.how_3"))).toBeTruthy();
   });
 
+  it("MEH-4821: a bag to cancel until tomorrow says so", async () => {
+    await renderWith(offer({ cancel_until: `${israelTomorrow()}T07:00:00Z`, pickup_start: `${israelTomorrow()}T09:00:00Z`, pickup_end: `${israelTomorrow()}T11:00:00Z` }));
+    expect(screen.getByTestId("rescue-offer-cancel").textContent).toMatch(/מחר ב-?\s?0?9:00/);
+  });
+
   it("shows price, worth, stock, pickup, address, map, how it works and the cancel rule", async () => {
     await renderWith(offer());
     expect(fetchOffer).toHaveBeenCalledWith("o1");

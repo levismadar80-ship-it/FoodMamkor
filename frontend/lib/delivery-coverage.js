@@ -11,6 +11,7 @@
  *           MEH-1676 (extracted; 03/11 ערב: hide the switch where the CTA
  *           can never appear).
  */
+import { distinctDeliveryTowns } from "./town-key.js";
 import { normalizePhone } from "@/lib/utils";
 
 // Gate 1 (spec): only for producers that actually deliver.
@@ -23,13 +24,16 @@ import { normalizePhone } from "@/lib/utils";
 // MEH-2626: DeliveryBlock places the WhatsApp updates pill under its
 // nationwide badge on exactly the pages this returns false for — one rule,
 // read by both, so the pill never has two homes on one page.
-export function isDeliveryCheckerUsable({ offersDelivery, nationwide, excluded = [], areas = [] }) {
-  const hasExclusions = nationwide && excluded.length > 0;
+/**
+ * @param {{ offersDelivery?: boolean, nationwide?: boolean, excluded?: string[] | null, areas?: Array<{ city?: string, zone_name?: string | null } | null> | null }} args
+ */
+export function isDeliveryCheckerUsable({ offersDelivery, nationwide, excluded, areas }) {
+  const hasExclusions = nationwide && (excluded?.length ?? 0) > 0;
   // MEH-3511: a nationwide business with zones (areas on other terms) — the
   // checker is what tells a visitor which terms her city gets.
-  const hasZones = nationwide && areas.some((a) => a?.zone_name);
+  const hasZones = nationwide && areas?.some((a) => a?.zone_name);
   return (
-    Boolean(offersDelivery) && (hasExclusions || hasZones || (!nationwide && areas.length > 0))
+    Boolean(offersDelivery) && (hasExclusions || hasZones || (!nationwide && (areas?.length ?? 0) > 0))
   );
 }
 
@@ -45,12 +49,11 @@ export const CHECKER_FROM_TOWNS = 7;
  * list fold, WhatsApp updates pill) reads this one rule. Under it, the page
  * opens the checker on «העיר שלכם לא ברשימה?», so coverageCtaReachable keeps
  * the checker's own gates.
- * @param {{ offersDelivery?: boolean, nationwide?: boolean, excluded?: string[], areas?: Array<{ city?: string } | null> }} args
+ * @param {{ offersDelivery?: boolean, nationwide?: boolean, excluded?: string[] | null, areas?: Array<{ city?: string, zone_name?: string | null } | null> | null }} args
  */
-export function isDeliveryCheckerOnPage({ offersDelivery, nationwide = false, excluded = [], areas = [] }) {
-  if (!isDeliveryCheckerUsable({ offersDelivery, nationwide, excluded, areas })) return false;
-  if (nationwide) return true;
-  return new Set(areas.map((a) => a?.city).filter(Boolean)).size >= CHECKER_FROM_TOWNS;
+export function isDeliveryCheckerOnPage(args) {
+  if (!isDeliveryCheckerUsable(args)) return false;
+  return Boolean(args.nationwide) || distinctDeliveryTowns(args.areas).length >= CHECKER_FROM_TOWNS;
 }
 
 /**
@@ -61,11 +64,11 @@ export function isDeliveryCheckerOnPage({ offersDelivery, nationwide = false, ex
  * this: it is what the owner's switch controls.
  */
 export function coverageCtaReachable(producer) {
-  if (!normalizePhone(producer?.phone)) return false;
+  if (!producer || !normalizePhone(producer.phone)) return false;
   return isDeliveryCheckerUsable({
-    offersDelivery: !!producer?.offers_delivery,
-    nationwide: producer?.delivery_nationwide,
-    excluded: producer?.delivery_excluded_cities || [],
-    areas: producer?.delivery_areas || [],
+    offersDelivery: producer.offers_delivery,
+    nationwide: producer.delivery_nationwide,
+    excluded: producer.delivery_excluded_cities,
+    areas: producer.delivery_areas,
   });
 }

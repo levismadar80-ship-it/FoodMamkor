@@ -140,3 +140,37 @@ def test_the_chat_names_the_days_the_page_shows(client, db, site_orders):
     data = chat_business_context.facts(shop.producer, "מתי אפשר לאסוף?")
     [point] = [p for p in data["pickup_points"] if p["label"] == "החווה"]
     assert point["pickup_days"] == [TUE]
+
+
+def _on_the_map(client, shop):
+    rows = client.get("/producers?limit=100").json()
+    rows = rows if isinstance(rows, list) else rows["items"]
+    row = next(r for r in rows if r["id"] == str(shop.id))
+    return {loc["label"]: loc for loc in row["locations"] if loc["kind"] == "pickup"}
+
+
+def test_the_map_names_the_days_and_dates_of_the_page(client, db, site_orders):
+    """MEH-4821: the map's card reads the listing; a closed date is skipped
+    there too, and a point shows the days of its order hours."""
+    shop = _shop(db)
+    _point(db, shop, "החווה", [TUE])
+    _point(db, shop, "השוק", [TUE])
+    _hours(db, shop, [4])
+    first = _points(client, shop)["החווה"]["upcoming"][0]["date"]
+    shop.producer.special_hours = {first: {"ranges": []}}
+    db.commit()
+    page, card = _points(client, shop), _on_the_map(client, shop)
+    assert first not in [u["date"] for u in page["החווה"]["upcoming"]]
+    for label in ("החווה", "השוק"):
+        assert card[label]["pickup_days"] == page[label]["pickup_days"] == [THU]
+        assert card[label]["upcoming"] == page[label]["upcoming"]
+
+
+def test_the_days_shown_on_the_map_are_not_saved(client, db, site_orders):
+    shop = _shop(db)
+    point = _point(db, shop, "החווה", [TUE])
+    _hours(db, shop, [4])
+    _on_the_map(client, shop)
+    db.commit()
+    db.expire_all()
+    assert point.pickup_days == [TUE]

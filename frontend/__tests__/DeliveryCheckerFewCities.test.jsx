@@ -28,6 +28,10 @@ describe("isDeliveryCheckerOnPage", () => {
 
   it("seven towns and more: the checker", () => {
     expect(onPage(towns(CHECKER_FROM_TOWNS))).toBe(true);
+    const six = [...towns(CHECKER_FROM_TOWNS - 2), { city: "הרצליה" }];
+    expect(onPage([...six, { city: "הרצלייה" }])).toBe(false);
+    expect(onPage([...six, { city: "  " }])).toBe(false);
+    expect(onPage([...six, { city: "חיפה" }])).toBe(true);
   });
 
   it("counts towns, not rows: one town on two days is one", () => {
