@@ -46,8 +46,8 @@ function ToolLine({ href, testId, className, lead, text, flush }) {
     <li className={className} data-testid={testId}>
       {lead}
       {href ? (
-        <Link href={href} className="group flex min-h-touch md:min-h-8 print:min-h-0 flex-1 min-w-0 items-center justify-between gap-x-3 focus-ring rounded-sm" data-testid="orders-prep-tool-link">
-          <span className="min-w-0 text-text group-hover:underline">{text}</span>
+        <Link href={href} className="group flex flex-wrap min-h-touch md:min-h-8 print:min-h-0 flex-1 basis-40 min-w-0 items-center justify-between gap-x-3 focus-ring rounded-sm" data-testid="orders-prep-tool-link">
+          <span className="flex-1 basis-24 min-w-0 text-text group-hover:underline">{text}</span>
           {/* pe-3: one edge with the ⋮ of a product; the day sheet has none */}
           <span className={`shrink-0 font-semibold text-primary print:hidden ${flush ? "" : "pe-3"}`}>{t("codes_link")}</span>
         </Link>
@@ -61,7 +61,7 @@ function ToolLine({ href, testId, className, lead, text, flush }) {
  * @param {{ kind: "group_buy" | "bags", item: any, lead?: (key: string) => import("react").ReactNode, className?: string, onMark?: (item: any, qty: number) => void }} props
  *   onMark: «מה להכין» marks the row ready; the day sheet has its own checkbox in `lead`.
  */
-export function PrepToolLine({ kind, item, lead, onMark, className = "flex items-center gap-x-3" }) {
+export function PrepToolLine({ kind, item, lead, onMark, className = "flex flex-wrap items-center gap-x-3" }) {
   const t = useTranslations("dashboard.producer.orders.prep");
   // The kind names are the site's own («מה קורה» on the home page).
   const tKind = useTranslations("home.whats_on.type");

@@ -79,7 +79,7 @@ export default function VanityLinkCard({ slug }) {
           labels={{ copy: t("copy_cta"), copied: t("copied"), copyFailed: tFollowers("share_error") }}
         />
       </div>
-      <ActionButton action="share" variant="primary" onClick={share} data-testid="vanity-share">
+      <ActionButton action="share" variant="primary" onClick={share} className="w-full sm:w-auto" data-testid="vanity-share">
         {tShare("trigger")}
       </ActionButton>
     </Card>

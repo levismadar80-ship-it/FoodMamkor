@@ -478,8 +478,8 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
       <FadeInSection as="section" data-testid="about-close" data-meets-footer="" {...REVEAL_PRESET} className="bg-primary text-background py-9 md:py-14 scroll-mt-24">
         <div className="max-w-3xl mx-auto px-4 md:px-12">
           <SectionHeading size="content" className="text-background leading-snug">{t("cta.heading")}</SectionHeading>
-          {/* Phone: the link centred under the full-width button. Wider: beside it. */}
-          <div className="mt-5 flex flex-col sm:flex-row items-center gap-x-6 gap-y-3">
+          {/* Phone: the link under the full-width button, on the side of the heading. Wider: beside it. */}
+          <div className="mt-5 flex flex-col sm:flex-row items-start sm:items-center gap-x-6 gap-y-3">
             <LocaleLink href="/join" data-testid="about-close-join-link" className={`${buttonLook("onDark", "lg")} w-full sm:w-auto font-semibold focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary`}>
               {t("cta.register")}
             </LocaleLink>

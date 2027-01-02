@@ -95,7 +95,7 @@ export default function OwnerWelcomeCard({ onClose, ready = false, stage = null,
           {t("next.live")}
         </p>
         {children}
-        <div className="flex items-center gap-3 mt-3">
+        <div className="flex flex-wrap items-center gap-x-3 mt-3">
           <Link href="/producer/dashboard/share" data-testid="owner-welcome-share" className={`${OUTLINED} ${ACTION_PAD}`}>
             <ActionIcon action="share" />
             {t("share")}
