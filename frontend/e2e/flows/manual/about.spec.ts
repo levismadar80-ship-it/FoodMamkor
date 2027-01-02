@@ -3,6 +3,7 @@ import { test, expect, type Page } from "../_cloudinary-stub";
 import { expectSeen } from "../_seen";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
+import { splitUiNames } from "../../../lib/ui-names.js";
 
 /**
  * Spec:     manual/about
@@ -136,6 +137,8 @@ const WHY_H2_KEYS = [
 ] as const;
 
 const stripTags = (s: string) => s.replace(/<[^>]+>/g, "");
+/** A text as the screen shows it: the name of a tag or a button is bold, with no marks. */
+const asShown = (s: string) => splitUiNames(s).map((piece) => piece.text).join("");
 const richChunk = (s: string, tag: string) =>
   new RegExp(`<${tag}>(.*?)</${tag}>`).exec(s)?.[1] ?? "";
 
@@ -371,7 +374,7 @@ test.describe("manual › /about/process (MEH-534)", () => {
     expect(b.x + b.width).toBeLessThanOrEqual(vw);
     await noHorizontalOverflow(h1);
     expect(await computed(h1, "direction")).toBe("rtl");
-    await expect(hero).toContainText(PROCESS_HE.hero.sub);
+    await expect(hero).toContainText(asShown(PROCESS_HE.hero.sub));
   });
 
   // MT:MEH-534:3 — 4 steps: mobile vertical list, desktop 4 columns; one icon per step; the "מאומת is a separate step" aside below.
@@ -473,7 +476,8 @@ test.describe("manual › /about/process (MEH-534)", () => {
     await groupA.scrollIntoViewIfNeeded();
     await expect(groupA).toContainText(PROCESS_HE.matrix.groupA_title);
     // Said once for all of them (Sapir 29/12), not on every row.
-    await expect(groupA.getByText(PROCESS_HE.tier.verified, { exact: true })).toHaveCount(1);
+    // The description above names the tag in bold; the tag itself stands on the rule line.
+    await expect(groupA.getByTestId("process-matrix-a-rule").getByText(PROCESS_HE.tier.verified, { exact: true })).toHaveCount(1);
     await expect(groupA.getByText("מוצהר", { exact: true })).toHaveCount(0);
     await expect(groupA.getByText(PROCESS_HE.matrix.groupA_doc, { exact: true })).toHaveCount(1);
     const rows = groupA.getByTestId("process-matrix-row");

@@ -169,7 +169,7 @@ export function HandedLine({ order, height }) {
       if (!el) return;
       const rest = el.offsetHeight;
       if (height > rest) el.animate([{ height: `${height}px` }, { height: `${rest}px` }], { duration: 340, easing: EASE });
-      mark.current?.animate([{ transform: "scale(0.4)" }, { transform: "scale(1.15)", offset: 0.6 }, { transform: "scale(1)" }], { duration: 380, easing: "ease-out" });
+      mark.current?.animate([{ transform: "scale(0.4)" }, { transform: "scale(1.15)", offset: 0.6 }, { transform: "scale(1)" }], { duration: 380, easing: EASE });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the card closes
   }, []);

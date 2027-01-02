@@ -35,6 +35,7 @@ from pydantic import ValidationError
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.constants import SIGNUP_ACTIVE_STATUSES
 from app.models import Experience, Producer
 from app.models.events import Registration
 from app.models.rescue import (
@@ -341,7 +342,7 @@ def _booked(
     done = "nothing new was done"
     if stands and asked is not None and asked != stands:
         done += f", and the new number ({asked}) was not saved"
-        if status in ("registered", "waitlisted"):  # MEH-4821
+        if status in SIGNUP_ACTIVE_STATUSES:  # MEH-4821
             done += (
                 "; to change it she sends the sign-up form on the page again, with"
                 " the same email and phone and the new number"

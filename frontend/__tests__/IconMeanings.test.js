@@ -29,6 +29,7 @@ const ALLOWED = {
   // Surprise bags.
   ShoppingBagOpen: [
     "app/[locale]/map/components/MapRescueRow.jsx",
+    "app/[locale]/order/[id]/OrderProgress.jsx", // an order waiting in its bag: the step's picture, Sapir's OK 27/12
     "app/[locale]/producer/dashboard/tools/page.js",
     "app/[locale]/rescue/[offerId]/RescueOfferPage.jsx",
     "components/AlertPrefsPanel.jsx",
@@ -75,14 +76,14 @@ const KNOWN = new Set(`
   DotsSixVertical DotsThree DotsThreeVertical DownloadSimple DropSlash Egg EnvelopeSimple
   Export Eye EyeSlash FacebookLogo Faders FileArrowUp Fingerprint FishSimple Flame FlowerLotus
   ForkKnife Gauge Gear GearSix Gift Globe GraduationCap GrainsSlash HandHeart HandSoap Handbag
-  Heart HeartStraight HourglassSimple House IdentificationCard Image ImageBroken ImageSquare
+  Heart HeartStraight HourglassSimple House HouseLine IdentificationCard Image ImageBroken ImageSquare
   Images Info InstagramLogo Jar Leaf Lifebuoy Lightbulb LinkBreak List ListChecks
   Lock LockSimple MagnifyingGlass MapPin MapPinLine MapTrifold Medal Megaphone Minus Money
   NavigationArrow Note NotePencil Package PaperPlaneTilt Path Pause PauseCircle PencilSimple Pepper
   PersonSimpleWalk Phone PhoneCall Plant Play PlugsConnected Plus Printer Prohibit Question
   Quotes Receipt Robot Rows Seal SealCheck ShareNetwork ShieldCheck ShoppingBagOpen
   ShoppingCartSimple SignIn SignOut Sparkle SquaresFour Stamp Star StarHalf StarOfDavid
-  Storefront Table Tag Target TextAa Ticket TiktokLogo Timer Trash Tree Truck User UserCircle
+  Storefront Table Tag Target TextAa ThumbsUp Ticket TiktokLogo Timer Trash Tree Truck User UserCircle
   UserPlus Users UsersFour UsersThree VideoCamera Wallet Warning WarningCircle WhatsappLogo Wheelchair
   WifiSlash Wine Wrench X XCircle YoutubeLogo
   Baby BagSimple Buildings Car Cookie Dog Fish Flask GlobeX Grains Shrimp Sun Toilet Umbrella

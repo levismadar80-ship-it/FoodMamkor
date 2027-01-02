@@ -166,6 +166,7 @@ def test_the_address_alone_does_not_take_the_place_of_who_waits(client, db, path
     assert f"/{path}/{item.id}#t={token}" in mail.body
     assert f"/{path}/{item.id}#t={token}" in mail.html
     assert OTHER not in mail.body and "מישהי אחרת" not in mail.body
+    assert f"{item.event_date:%d.%m.%Y}" in mail.body  # the day on the page
 
 
 @BOTH
