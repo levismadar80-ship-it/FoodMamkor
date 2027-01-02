@@ -108,7 +108,7 @@ export const TOP_UPDATES = 3;
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
   // 1.5.58 (2/1), PR 8778: i0 the pickup address only a confirmed buyer gets,
-  // i1 the one bar of an owner. Under Sapir's approval of 2/1 15:37.
+  // i1 the count of waiting orders on every page. Under Sapir's approval of 2/1 15:37.
   { version: "1.5.58", key: "v1_5_58", date: "2027-01-02", items: 2, areas: ["page", "dashboard"] },
   // 1.5.57 (2/1), PR 8770: i0 prep marks on "what to prepare", i1 products from
   // an Excel file and the daily sheet read, i2 the email about an unmarked order.

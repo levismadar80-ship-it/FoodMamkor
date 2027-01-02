@@ -8676,7 +8676,7 @@
         "titles": {
           "v1_5_58": {
             "i0": "A private pickup address",
-            "i1": "Between the site and your business"
+            "i1": "How many orders wait for you"
           },
           "v1_5_57": {
             "i0": "Mark what is already prepared",
@@ -8717,7 +8717,7 @@
         "releases": {
           "v1_5_58": {
             "i0": "Do customers pick up from your home? When you edit the location, at \"Who sees the address?\", choose \"Only after a confirmed order\". The site and the map show only the area, and the address goes only to people whose pickup you confirmed.",
-            "i1": "At the top of every page there is one switch between the site and managing your business. Beside your picture you see how many orders wait for you."
+            "i1": "While you browse Mehamakor you also see how many orders wait for you. To manage your business, use the top bar on a computer, or the account menu on a phone."
           },
           "v1_5_57": {
             "i0": "On the orders page, in the \"What to prepare\" list, mark each product you have prepared. If a new order comes in later, you see how much was added.",
