@@ -90,7 +90,8 @@ const html = (node) => render(<p>{node}</p>).container.innerHTML;
 
 describe("names of buttons, tabs and fields", () => {
   it("the list is what the messages quote and also show as a label, and the names from elsewhere", () => {
-    const expected = `${JSON.stringify([...new Set([...build(he), ...build(en), ...OTHER_NAMES])].sort(), null, 1)}\n`;
+    const list = (messages) => [...new Set([...build(messages), ...OTHER_NAMES])].sort();
+    const expected = `${JSON.stringify({ he: list(he), en: list(en) }, null, 1)}\n`;
     if (process.env.WRITE_UI_NAMES) fs.writeFileSync(FILE, expected);
     expect(fs.readFileSync(FILE, "utf8"), "run: WRITE_UI_NAMES=1 npx vitest run __tests__/UiNames.test.jsx").toBe(expected);
   });
