@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 
 import he from "../messages/he.json";
+import { HeIntl } from "./helpers/render-with-he";
 
 /**
  * MEH-2827 PR 2 — /about/why-local per the FinalWhyLocal board (Sapir 08/11):
@@ -38,7 +39,7 @@ const REASONS = ["taste_h", "money_h", "fairness_h", "provenance_h", "env_h"];
 describe("/about/why-local — FinalWhyLocal", () => {
   // MEH-4467: small green 1–5 beside the titles, instead of 01–05 above them.
   it("the five reasons carry 1–5 beside their h2, hidden from assistive tech", async () => {
-    render(await WhyLocalPage(params));
+    render(<HeIntl>{await WhyLocalPage(params)}</HeIntl>);
     const article = within(screen.getByTestId("why-local-article"));
     const titles = article.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(titles).toEqual([...REASONS, "start_h", "changes_h"].map((k) => W[k]));
@@ -52,7 +53,7 @@ describe("/about/why-local — FinalWhyLocal", () => {
 
   // A listed business's photo goes here only after its written yes (24/12/2026).
   it("shows no listed business: no name, no link to a shop", async () => {
-    render(await WhyLocalPage(params));
+    render(<HeIntl>{await WhyLocalPage(params)}</HeIntl>);
     const article = screen.getByTestId("why-local-article");
     const links = within(article).getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(links.every((href) => href.startsWith("http"))).toBe(true);
@@ -66,7 +67,7 @@ describe("/about/why-local — FinalWhyLocal", () => {
   });
 
   it("«מה שמשתנה בדרך»: h2 + the three lines as a gold-dot list inside a card", async () => {
-    const { container } = render(await WhyLocalPage(params));
+    const { container } = render(<HeIntl>{await WhyLocalPage(params)}</HeIntl>);
     const card = container.querySelector('[data-testid="why-local-changes"]');
     expect(classes(card)).toEqual(expect.arrayContaining(["rounded-lg", "bg-background-alt", "p-5"]));
     expect(card.querySelector("h2").textContent).toBe(W.changes_h);
@@ -82,13 +83,13 @@ describe("/about/why-local — FinalWhyLocal", () => {
   });
 
   it("the page ends on a green band with the CTA (same label + href); sources come before it", async () => {
-    const { container } = render(await WhyLocalPage(params));
+    const { container } = render(<HeIntl>{await WhyLocalPage(params)}</HeIntl>);
     const bands = container.querySelectorAll("[data-meets-footer]");
     expect(bands).toHaveLength(1);
     const band = bands[0];
     expect(classes(band)).toEqual(expect.arrayContaining(["bg-primary", "text-background"]));
     const cta = band.querySelector('[data-testid="why-local-cta"]');
-    expect(cta.textContent).toContain(W.cta);
+    expect(cta.textContent).toContain(he.common.discover_nearby);
     expect(cta.getAttribute("href")).toBe("/map");
     expect(classes(cta)).toEqual(expect.arrayContaining(["bg-background", "text-primary"]));
     // The arrow points forward in both directions: left in Hebrew, flipped in English.

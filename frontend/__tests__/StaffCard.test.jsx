@@ -62,6 +62,8 @@ describe("MEH-3526 StaffCard", () => {
     // effect before it renders again, so after this line it has run.
     rerender(card);
     expect(scroll).toHaveBeenCalledTimes(times);
+    // MEH-4821: one closed row; the link that leads to it opens it.
+    expect(screen.getByTestId("staff-card").open).toBe(Boolean(times));
     window.location.hash = "";
     delete Element.prototype.scrollIntoView;
   });

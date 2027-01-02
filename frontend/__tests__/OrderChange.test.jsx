@@ -276,6 +276,7 @@ describe("an order of a weekly repeat (MEH-4467)", () => {
     expect(push).toHaveBeenCalledTimes(1);
     // Nothing failed, so the dialog never turned into the «try again» one.
     expect(screen.getByTestId("order-change-confirm").textContent).toContain(T.change_go);
+    expect(screen.getByTestId("order-change-confirm").className).toContain("bg-danger-600"); // it cancels the order (MEH-4821)
     expect(takeOrderAgain(SHOP)?.reason).toBe("change");
     expect(opensRepeating(SHOP)).toBe(true);
     expect(opensRepeating("another")).toBe(false);
@@ -298,6 +299,7 @@ describe("an order of a weekly repeat (MEH-4467)", () => {
     expect(screen.getByRole("heading", { name: T.change_repeat_failed_title })).toBeInTheDocument();
     expect(screen.queryByTestId("order-change-scope")).toBeNull();
     expect(screen.getByTestId("order-change-confirm").textContent).toBe(he.error.retry);
+    expect(screen.getByTestId("order-change-confirm").className).not.toContain("bg-danger-600");
     expect(push).not.toHaveBeenCalled();
     expect(stash()).not.toContain("repeat");
     await confirm();

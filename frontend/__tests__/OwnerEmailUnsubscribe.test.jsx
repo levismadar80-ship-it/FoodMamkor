@@ -39,6 +39,7 @@ describe("owner email unsubscribe page", () => {
     ["tips", t.title_tips],
     ["info_reminders", t.title_info_reminders],
     ["customer_activity", t.title_customer_activity],
+    ["order_reminders", t.title_order_reminders],
   ])("%s → posts the token to the owner endpoint and names that category", async (kind, title) => {
     post.mockResolvedValue({ data: {} });
     renderPage("tok-1", kind);

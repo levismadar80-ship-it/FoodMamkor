@@ -161,7 +161,7 @@ describe("the WhatsApp-code step", () => {
     expect(screen.getByTestId("claim-submit")).toBeDisabled();
   });
 
-  it("«צרו קשר» opens WhatsApp to the support number, or the contact page without one", async () => {
+  it("«כתבו לנו» opens WhatsApp to the support number, or the contact page without one", async () => {
     serve({ ...PREVIEW, phone_code_required: true, phone_hint: "567" });
     const { unmount } = wrap();
     const link = await screen.findByTestId("claim-phone-contact");

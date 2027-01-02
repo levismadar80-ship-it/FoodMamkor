@@ -21,8 +21,9 @@ const STATUS_TONE = {
   needs_revision: "warning",
 };
 
-export default function RecipeStatusBadge({ status }) {
+/** @param {{ status: string, live?: boolean }} props  live: false while the business itself is not on the site */
+export default function RecipeStatusBadge({ status, live = true }) {
   const t = useTranslations("recipes.status");
   const tone = STATUS_TONE[status];
-  return <StatePill tone={tone}>{tone ? t(status) : status || "—"}</StatePill>;
+  return <StatePill tone={tone}>{tone ? t(status === "approved" && !live ? "approved_not_live" : status) : status || "—"}</StatePill>;
 }

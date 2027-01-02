@@ -583,21 +583,6 @@ describe("the business-page section — the bag card", () => {
     render(<RescueConfirmation order={order()} />);
     expect(screen.getByTestId("rescue-confirmation").textContent).not.toContain("SMS");
   });
-
-  it("'collect' lights up only once the pickup window has opened", async () => {
-    const { unmount } = render(<RescueConfirmation order={order()} />);
-    const before = screen.getByTestId("rescue-confirmation-steps").children[2];
-    expect(before.className).toContain("text-fg-muted");
-    unmount();
-
-    render(
-      <RescueConfirmation
-        order={order({ pickup_start: new Date(Date.now() - 60_000).toISOString() })}
-      />,
-    );
-    const after = screen.getByTestId("rescue-confirmation-steps").children[2];
-    expect(after.className).toContain("font-semibold");
-  });
 });
 
 describe("the block message", () => {
@@ -675,11 +660,11 @@ describe("the review", () => {
 });
 
 describe("the confirmation after the counter or the cutoff (MEH-2694)", () => {
-  it("a handed bag offers no cancel and no cancel terms, and marks the last step", () => {
+  it("a handed bag offers no cancel and no cancel terms, and its title says it was handed", () => {
     render(<RescueConfirmation order={order({ status: "handed" })} onCancel={() => {}} />);
     expect(screen.queryByTestId("rescue-confirmation-cancel")).toBeNull();
     expect(screen.queryByTestId("rescue-confirmation-terms")).toBeNull();
-    expect(screen.getByTestId("rescue-confirmation-step-done").className).toContain("font-semibold");
+    expect(screen.getByTestId("rescue-confirmation").textContent).toContain(heMessages.rescue.confirm.title_handed);
   });
 
   it("a handed bag no longer asks for the code or the money", () => {
@@ -710,7 +695,7 @@ describe("the confirmation after the counter or the cutoff (MEH-2694)", () => {
   it("before the cutoff a reserved bag can still be cancelled", () => {
     render(<RescueConfirmation order={order()} onCancel={() => {}} />);
     expect(screen.getByTestId("rescue-confirmation-cancel")).toBeTruthy();
-    expect(screen.getByTestId("rescue-confirmation-step-done").className).not.toContain("font-semibold");
+    expect(screen.getByTestId("rescue-confirmation").textContent).toContain(heMessages.rescue.confirm.title);
   });
 });
 

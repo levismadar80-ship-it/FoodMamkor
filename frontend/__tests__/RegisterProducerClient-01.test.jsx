@@ -238,7 +238,9 @@ const K = "auth.register.producer";
 // calls it, and a global override could mask a future assertion elsewhere.
 const scrollToSpy = vi.fn();
 window.scrollTo = scrollToSpy;
-const ph = (key) => screen.getByPlaceholderText(`${K}.fields.${key}`);
+// The email and the phone have no example inside them (MEH-4821).
+const BY_ID = { email: "register-account-email", phone: "register-details-phone" };
+const ph = (key) => (BY_ID[key] ? screen.getByTestId(BY_ID[key]) : screen.getByPlaceholderText(`${K}.fields.${key}`));
 const nextBtn = () => screen.getByText(`${K}.actions.next`);
 
 beforeEach(() => {
@@ -311,7 +313,7 @@ describe("RegisterProducerClient — wizard nav + submit body (MEH-866)", () => 
     fireEvent.click(nextBtn());
     // Still on ACCOUNT — invalid email surfaces the validation message.
     expect(screen.getByText(`${K}.steps.account.title`)).toBeInTheDocument();
-    expect(screen.getByText(`${K}.validation.email_invalid`)).toBeInTheDocument();
+    expect(screen.getByText("forms.missing.email_invalid")).toBeInTheDocument();
   });
 
   it("advances ACCOUNT → DETAILS → CATEGORY (the submitting frame), and back DETAILS → ACCOUNT", async () => {
@@ -398,7 +400,7 @@ describe("RegisterProducerClient — error-state a11y (MEH-883/886)", () => {
     fireEvent.click(nextBtn());
     // 23/12/2026: the alert counts; the reason sits on the field it is about.
     expect(screen.getByRole("alert")).toHaveTextContent(`${K}.validation.missing_count 1`);
-    expect(ph("email")).toHaveAccessibleDescription(`${K}.validation.email_invalid`);
+    expect(ph("email")).toHaveAccessibleDescription("forms.missing.email_invalid");
   });
 
   it("phone field exposes aria-invalid + aria-describedby only when invalid", async () => {
@@ -414,8 +416,8 @@ describe("RegisterProducerClient — error-state a11y (MEH-883/886)", () => {
     // assertions below need no waitFor; mirrors the production RPC condition.)
     fireEvent.change(phone, { target: { value: "12" } });
     expect(phone).toHaveAttribute("aria-invalid", "true");
-    expect(phone).toHaveAttribute("aria-describedby", "register-phone-error");
-    expect(document.getElementById("register-phone-error")).toBeInTheDocument();
+    expect(phone).toHaveAttribute("aria-describedby", "producer-phone-desc");
+    expect(document.getElementById("producer-phone-desc")).toBeInTheDocument();
   });
 
   it("submit validation error on the last frame is exposed as role=alert", async () => {

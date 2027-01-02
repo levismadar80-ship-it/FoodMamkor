@@ -55,6 +55,16 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowsClockwise: () => null,
+  CalendarPlus: () => null,
+  Check: () => null,
+  Copy: () => null,
+  DownloadSimple: () => null,
+  PencilSimple: () => null,
+  Plus: () => null,
+  Printer: () => null,
+  ShareNetwork: () => null,
+  Trash: () => null,
   ArrowRight: () => null,
   EnvelopeSimple: () => null,
   Eye: () => null,
@@ -71,7 +81,7 @@ vi.mock("@/components/AppleAuthButton", () => ({
     <button data-testid="apple-btn" data-terms={String(termsAccepted)} />
   ),
 }));
-vi.mock("@/components/ButtonSpinner", () => ({ default: () => null }));
+vi.mock("@/components/ui/ButtonSpinner", () => ({ default: () => null }));
 
 const notice = () => screen.queryByTestId("login-oauth-terms");
 

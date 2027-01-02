@@ -335,14 +335,14 @@ function ContactLead({ producer, listPrimary, next, children }) {
  * It draws no box of its own. For a business that
  * takes site orders it holds the clock line and every channel, the main one
  * included: «להזמנה» is then the floating pill, on screen from the start.
- * @param {{ producer: any, isVacation?: boolean, inCard?: boolean, next?: { pending: boolean, text: string | null } | null }} props
+ * @param {{ producer: any, inCard?: boolean, next?: { pending: boolean, text: string | null } | null }} props
  */
-export default function ContactCard({ producer, isVacation, inCard = false, next = null }) {
+export default function ContactCard({ producer, inCard = false, next = null }) {
   const t = useTranslations();
   if (!inCard) {
     return (
       <Card padding="xl" className="[container-type:inline-size]" data-testid="contact-card">
-        <ContactBody producer={producer} isVacation={isVacation} />
+        <ContactBody producer={producer} />
       </Card>
     );
   }
@@ -352,13 +352,13 @@ export default function ContactCard({ producer, isVacation, inCard = false, next
   if (empty && !listPrimary) return null;
   return (
     <div className={`${empty ? "hidden md:block" : ""} ${listPrimary ? "mt-1.5" : "mt-4"} md:mt-0`} data-testid="contact-card">
-      <ContactBody producer={producer} isVacation={isVacation} inCard listPrimary={listPrimary} next={next} />
+      <ContactBody producer={producer} inCard listPrimary={listPrimary} next={next} />
     </div>
   );
 }
 
-/** @param {{ producer: any, isVacation?: boolean, inCard?: boolean, listPrimary?: boolean, next?: { pending: boolean, text: string | null } | null }} props */
-function ContactBody({ producer, isVacation, inCard = false, listPrimary = false, next = null }) {
+/** @param {{ producer: any, inCard?: boolean, listPrimary?: boolean, next?: { pending: boolean, text: string | null } | null }} props */
+function ContactBody({ producer, inCard = false, listPrimary = false, next = null }) {
   const t = useTranslations();
   const primaryMethod = getPrimaryMethod(producer);
 
@@ -496,7 +496,7 @@ function ContactBody({ producer, isVacation, inCard = false, listPrimary = false
               : undefined
           }
           onClick={(e) => onChannelClick(e, channel)}
-          className={`${ROW_ANATOMY} text-primary-dark hover:text-primary hover:underline underline-offset-2 transition focus-visible:ring-2 focus-visible:ring-primary`}
+          className={`${ROW_ANATOMY} text-primary-dark hover:text-primary hover:underline transition focus-visible:ring-2 focus-visible:ring-primary`}
         >
           <Icon size={18} className="shrink-0" aria-hidden="true" />
           {value ? (
@@ -540,9 +540,10 @@ function ContactBody({ producer, isVacation, inCard = false, listPrimary = false
     );
   };
 
-  // MEH-4467: a business with a return date that takes site orders works, so it must not look dead.
+  // MEH-4467 (Sapir 31/12/2026): full colour on vacation too. The buttons work,
+  // the pill above says «בחופשה», and at half opacity the text failed contrast.
   return (
-      <div className={isVacation && !(takesSiteOrdersFirst(producer) && producer.vacation_until) ? "opacity-50 pointer-events-auto" : ""}>
+      <div>
         {/* MEH-1334: the "פתוח להזמנות" status line moved to the header meta
             line (3 states, one status home per page — revision-2 #2). */}
 
@@ -652,7 +653,7 @@ function ContactBody({ producer, isVacation, inCard = false, listPrimary = false
               // the second number, so no CTA ever reads it.
               href={contactHref("phone", { phone: producer.secondary_phone })}
               dir="ltr"
-              className="tap-area numeric text-primary-dark underline focus-visible:ring-2 focus-visible:ring-primary rounded"
+              className="tap-area numeric text-primary-dark text-link focus-visible:ring-2 focus-visible:ring-primary rounded"
             >
               {producer.secondary_phone.trim()}
             </ExternalLink>

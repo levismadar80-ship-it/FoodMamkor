@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 
 import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
-import { useScopedSearch } from "@/lib/use-scoped-search";
+import { useScopedSearch } from "@/components/use-scoped-search";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import LocationModal from "@/components/LocationModal";
 import BagRow from "@/components/rescue/BagRow";
@@ -352,7 +352,7 @@ function arrangeBags({ offers, limit, filters, sort, dayOf, now, searchRows }) {
 /** Three rows of the list's own shape while it loads. @param {{ label: string, roomy: boolean }} props `roomy` keeps the height of the empty state. */
 function LoadingRows({ label, roomy }) {
   return (
-    <div role="status" aria-busy="true" aria-label={label} data-testid="rescue-list-loading" className={`skeleton-reveal mt-4 border-t border-border ${roomy ? "min-h-[32rem]" : ""}`}>
+    <div role="status" aria-busy="true" aria-label={label} data-testid="rescue-list-loading" className={`skeleton-reveal mt-4 md:border-t border-border ${roomy ? "min-h-[32rem]" : ""}`}>
       {[0, 1, 2].map((i) => (
         <div key={i} className="flex gap-3 py-4 border-b border-border">
           <SkeletonBlock watch={i === 0} className="w-16 h-16 rounded-lg shrink-0" />
@@ -390,12 +390,13 @@ function NoMatch({ searchQuery, onShowAll }) {
  */
 function DayGroups({ today, tomorrow, rowTag, dayRowTag }) {
   const tDay = useTranslations("events.list");
-  const groups = tomorrow.length
+  const tRescue = useTranslations("rescue");
+  const groups = tomorrow.length && today.length
     ? [
         { key: "today", rows: today },
         { key: "tomorrow", rows: tomorrow },
       ].filter((g) => g.rows.length > 0)
-    : [{ key: null, rows: today }];
+    : [{ key: null, rows: today.length ? today : tomorrow }];
   return (
     <>
       {groups.map((group, groupIndex) => (
@@ -406,10 +407,10 @@ function DayGroups({ today, tomorrow, rowTag, dayRowTag }) {
               {tDay(group.key === "tomorrow" ? "when_tomorrow" : "when_today")}
             </ListDivider>
           )}
-          <ul className={group.key ? "" : "mt-4 border-t border-border"} data-testid="rescue-list-rows">
+          <ul className={group.key ? "" : "mt-4"} data-testid="rescue-list-rows">
             {group.rows.map((offer, index) => (
               <li key={offer.id}>
-                <BagRow offer={offer} headingTag={group.key ? dayRowTag : rowTag} lead={groupIndex === 0 && index === 0} />
+                <BagRow offer={offer} pickupLabel={!group.key && tomorrow.length ? tRescue("offer_page.pickup_title_tomorrow") : undefined} headingTag={group.key ? dayRowTag : rowTag} lead={groupIndex === 0 && index === 0} />
               </li>
             ))}
           </ul>

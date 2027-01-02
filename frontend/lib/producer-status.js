@@ -12,7 +12,9 @@
 
 // Every status code that has a label. A code outside this list renders raw
 // (the `?? status` net for a status added to the backend before the UI).
-export const PRODUCER_STATUSES = ["draft", "pending", "approved", "rejected", "inactive"];
+import { PRODUCER_STATUSES } from "@/lib/server-lists";
+
+export { PRODUCER_STATUSES };
 
 // Color tokens — verbatim from admin/producers/page.js:139-143 (pre-MEH-294).
 // Single source of truth — admin chip imports these instead of inlining.

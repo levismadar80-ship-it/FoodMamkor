@@ -52,15 +52,15 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
-vi.mock("@phosphor-icons/react", () => {
+vi.mock("@phosphor-icons/react", async (importOriginal) => {
   const Stub = () => null;
-  return Object.fromEntries(
+  return { ...(await importOriginal()), ...Object.fromEntries(
     [
       "ArrowCounterClockwise", "ArrowRight", "Basket", "CalendarBlank",
       "CalendarX", "UsersThree", "ShoppingBagOpen", "Faders", "CookingPot", "ChefHat", "Ticket", "ForkKnife", "MapTrifold", "Path", "Plant",
       "Plus", "Rows", "Storefront", "CaretDown", "MapPin", "Package", "PersonSimpleWalk", "Truck",
     ].map((name) => [name, Stub]),
-  );
+  ) };
 });
 
 const EXPERIENCE_TITLE = "סדנת טעימות";

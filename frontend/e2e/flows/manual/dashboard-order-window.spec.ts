@@ -30,7 +30,7 @@ test.beforeEach(async ({ page }) => {
  *           mobile (MT:MEH-1869:9). Does NOT cover MT:MEH-1870 / MT:MEH-1403 /
  *           MT:MEH-1884:6-7 — see the drift block: the surfaces those rows
  *           describe no longer exist.
- * Related:  app/[locale]/producer/dashboard/edit/OrderWindowEditor.jsx ·
+ * Related:  components/dashboard/edit/OrderWindowEditor.jsx ·
  *           lib/order-window-editor.js (the rules the editor mirrors; imported here
  *           so the expectations derive from the code, not from the doc)
  * History:  MEH-1249 chunk 11e.

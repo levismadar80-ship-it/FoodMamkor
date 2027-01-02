@@ -172,11 +172,13 @@ const SUPERVISOR_AXES = Object.fromEntries(
 /**
  * MEH-4467 — «אלרגנים»: a business with one product its owner declared free of
  * every allergen picked (natural_search.allergen_free_product: an owner who
- * filled nothing is not in the answer). Seven of the 15, backend
- * app/allergens.py FILTER_ALLERGENS, the ones «התאמה אישית» asks about.
+ * filled nothing is not in the answer). The business's own list without gluten
+ * (backend app/allergens.py FILTER_ALLERGENS), as in «התאמה אישית».
  */
 const allergenAxisKey = (/** @type {string} */ code) => `no_${code}`;
 const ALLERGEN_AXIS_KEYS = /** @type {string[]} */ (SHARED.filter_allergens).map(allergenAxisKey);
+/** The ones the panel shows at once; the rest open with «עוד אלרגיות». */
+export const COMMON_ALLERGEN_KEYS = /** @type {string[]} */ (SHARED.common_allergens).map(allergenAxisKey);
 const ALLERGEN_AXES = Object.fromEntries(
   SHARED.filter_allergens.map((/** @type {string} */ code) => [
     allergenAxisKey(code),

@@ -25,8 +25,8 @@ import { resolveDeliveryFee } from "@/lib/delivery-fee";
 // the same status, in the same words, as the page header — a second copy here
 // would be two owners for one status, and they would drift on the first change.
 // Nothing is mutated there; this is a read-only reuse of pure helpers.
-import { resolveHeaderStatus } from "@/app/[locale]/producer/[id]/lib/order-status";
-import { getOpeningSoonDate } from "@/app/[locale]/producer/[id]/lib/producer-format"; // + MEH-4571
+import { resolveHeaderStatus } from "@/lib/header-status";
+import { getOpeningSoonDate } from "@/lib/producer-format"; // + MEH-4571
 import { israelToday } from "@/lib/israel-date";
 import { useUserLocation } from "@/lib/user-location";
 import { haversineKm, approxKm } from "@/lib/distance";
@@ -416,7 +416,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 src={imgSrc}
                 alt={producer.name}
                 fill
-                className="object-cover object-center transition-transform duration-300 ease-quart group-hover:scale-[1.02]"
+                className="object-cover object-center transition-transform duration-base ease-quart group-hover:scale-[1.02]"
                 sizes={`(max-width: 768px) ${large ? 100 : 50}vw, (max-width: 1200px) 33vw, 25vw`}
                 // MEH-2233: a card in the first screen of a grid can be the
                 // page's LCP element; lazy makes the browser wait for layout

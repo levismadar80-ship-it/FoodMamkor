@@ -45,6 +45,6 @@ describe("Admin ProducerForm create", () => {
     expect(Object.keys(body)).toContain("opening_hours");
     expect(Object.keys(body).filter((key) => !known.has(key))).toEqual([]);
     // The page moves on right after the save, so the save has to say so.
-    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("בית העסק נוסף"));
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("הטיוטה נשמרה"));
   });
 });

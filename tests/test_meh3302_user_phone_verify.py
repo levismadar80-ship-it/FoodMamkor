@@ -20,7 +20,8 @@ from app.models import (
     UserPhoneOtpToken,
 )
 from app.routers import producer_me_review
-from app.routers.alerts import fire_alerts
+from app.services import phone_code_send
+from app.services.alert_sends import fire_alerts
 from app.schemas.schemas import AlertContent
 from app.utils.clock import utc_now
 from conftest import auth_header, make_producer, make_user, verify_phone
@@ -33,7 +34,7 @@ CANON = "972501234567"
 def sent(monkeypatch):
     calls = []
     monkeypatch.setattr(
-        producer_me_review,
+        phone_code_send,
         "_send_whatsapp_otp",
         lambda phone, code, test_cause=False: calls.append((phone, code)) or True,
     )
@@ -253,8 +254,8 @@ class TestFireAlertsGate:
     def wa(self, monkeypatch):
         to = []
         monkeypatch.setattr(
-            "app.routers.alerts.send_template",
-            lambda phone, tmpl, test_cause=False: to.append(phone) or True,
+            "app.services.alert_sends.send_template",
+            lambda phone, tmpl, **kw: to.append(phone) or True,
         )
         monkeypatch.setattr(
             "app.services.push.send_push_notification", lambda *a, **k: None

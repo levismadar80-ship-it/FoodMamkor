@@ -64,7 +64,8 @@ vi.mock("next/link", () => ({
 
 // Icons + child cards aren't rendered in the error branch (early return),
 // but are imported at module load — stub them so the import stays cheap.
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()), // an icon the screen gains later is the real one
   ChatText: (p) => <span {...p} />,
   PencilSimple: (p) => <span {...p} />,
   Warning: (p) => <span {...p} />,

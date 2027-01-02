@@ -884,6 +884,12 @@ jobs:
           fi
           echo "=== end /tmp/next-start.log ==="
 
+      # MEH-4821: a thread cannot download the report, and a test that passed on
+      # retry leaves none in some jobs. What the page showed goes to the log.
+      - name: Print what the failed pages showed
+        if: always()
+        run: bash scripts/ci/print-failed-pages.sh frontend/test-results /tmp/next-start.log
+
       # MEH-2973 — same rule for the local backend: its logs must be
       # readable from the job log, not only from the artifact.
       - name: Print local backend logs (local-backend runs, capture-only)
@@ -931,8 +937,9 @@ jobs:
   # the most changed lines; the log names any left out. The repeat count drops
   # below 10 when the specs hold many tests, so one run stays under ~800
   # executions (a PR shard runs ~775 in its 30 minutes).
-  # NOT a leg of e2e-gate: it reports, it does not block. Promoting it is a
-  # separate decision after two weeks of runs (the e2e-webkit path, MEH-3153).
+  # A leg of e2e-gate since 01/01/2027 (MEH-4467): it reported only from 06/12,
+  # and all 11 runs that had a spec to repeat were green. Where it did not run
+  # the gate accepts `skipped`, and on a merge-queue batch it only reports.
   # Public CI mode only: in private mode the runner is Sapir's PC (MEH-3453).
   # ─────────────────────────────────────────────────────────────────
   e2e-burn-in:
@@ -1506,6 +1513,12 @@ jobs:
           DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
           DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
 
+      # MEH-4821: a thread cannot download the report, and a test that passed on
+      # retry leaves none in some jobs. What the page showed goes to the log.
+      - name: Print what the failed pages showed
+        if: always() && steps.orders.outcome != 'skipped'
+        run: bash scripts/ci/print-failed-pages.sh frontend/test-results /tmp/next-start.log
+
       # A skipped test reads as a pass. This job gives every one of these specs
       # what it asks for, so none may skip, and the two journeys must be there.
       - name: The orders were walked
@@ -1549,6 +1562,12 @@ jobs:
           DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
           DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
           DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+
+      # MEH-4821: a thread cannot download the report, and a test that passed on
+      # retry leaves none in some jobs. What the page showed goes to the log.
+      - name: Print what the failed pages showed
+        if: always() && steps.forms.outcome != 'skipped'
+        run: bash scripts/ci/print-failed-pages.sh frontend/test-results /tmp/next-start.log
 
       # Without EVERY_FORM the spec holds only its self-tests and would read as a
       # pass. With it there are more tests than listed forms (the self-tests).
@@ -1626,6 +1645,12 @@ jobs:
           DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
           DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
           DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+
+      # MEH-4821: a thread cannot download the report, and a test that passed on
+      # retry leaves none in some jobs. What the page showed goes to the log.
+      - name: Print what the failed pages showed
+        if: always() && steps.safari_orders.outcome != 'skipped'
+        run: bash scripts/ci/print-failed-pages.sh frontend/test-results /tmp/next-safari.log
 
       - name: Upload the Safari report
         if: always() && steps.safari_orders.outcome == 'failure'
@@ -1983,7 +2008,7 @@ jobs:
   # anything engine-specific, not that Safari is fine.
   # ─────────────────────────────────────────────────────────────────────────
   e2e-webkit:
-    name: Playwright E2E (WebKit — shadow, non-blocking) ${{ matrix.shard }}/4
+    name: Playwright E2E (WebKit — shadow, non-blocking) ${{ matrix.shard }}/5
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     # MEH-2972: was 20 and every run 10–12/11 hit it and was cancelled with no
     # report — 20 runner-minutes for zero information each time. The full
@@ -1997,16 +2022,18 @@ jobs:
     # limit on the test step below ends a part that is still too slow with its
     # results written. Three parts since 30/12: 1,390 tests in part 2 met that
     # limit and 82 of them never ran. Four since 01/01: part 3 met it again, 62
-    # tests short (run 53138188169).
+    # tests short (run 53138188169). Five since 02/01: part 3 met it once more,
+    # 12 tests short (run 53262237023).
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     concurrency:
       # Two at a time, as before: a third at once would slow the shared staging
       # server for all of them. Part 1 keeps the group it shares with the WebKit
-      # core job below, and part 4 waits for both; part 3 waits for part 2.
-      group: e2e-staging-backend-webkit${{ (matrix.shard == 2 || matrix.shard == 3) && '-2' || '' }}
+      # core job below, and part 4 waits for both; part 3 waits for part 2, and
+      # part 5 for part 3.
+      group: e2e-staging-backend-webkit${{ contains(fromJSON('[2, 3, 5]'), matrix.shard) && '-2' || '' }}
       cancel-in-progress: false
       queue: max
     # Never fails the workflow. See property 1 above.
@@ -2135,7 +2162,7 @@ jobs:
       # the strict flag (MEH-484) — that is the one that gates.
       - name: Run E2E tests (WebKit iPhone 13)
         id: e2e-webkit-run
-        run: npx playwright test --project=webkit-iphone13 --shard=${{ matrix.shard }}/4 --global-timeout=2700000
+        run: npx playwright test --project=webkit-iphone13 --shard=${{ matrix.shard }}/5 --global-timeout=2700000
         working-directory: frontend
         env:
           PW_WEBKIT: "1"
@@ -2144,6 +2171,12 @@ jobs:
           DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
           DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
           DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+
+      # MEH-4821: a thread cannot download the report, and a test that passed on
+      # retry leaves none in some jobs. What the page showed goes to the log.
+      - name: Print what the failed pages showed
+        if: always()
+        run: bash scripts/ci/print-failed-pages.sh frontend/test-results /tmp/next-start-webkit.log
 
       # MEH-1604's lesson, applied to the shadow run: "0 executed" and "all
       # passed" are indistinguishable from a green tick. During burn-in the
@@ -2164,7 +2197,7 @@ jobs:
           EXECUTED=$((EXPECTED + UNEXPECTED + FLAKY))
           echo "WebKit iPhone 13 — executed=$EXECUTED (passed=$EXPECTED failed=$UNEXPECTED flaky=$FLAKY skipped=$SKIPPED)"
           {
-            echo "### WebKit (iPhone 13) — shadow run ${{ matrix.shard }}/4"
+            echo "### WebKit (iPhone 13) — shadow run ${{ matrix.shard }}/5"
             echo ""
             echo "| executed | passed | failed | flaky | skipped |"
             echo "| -- | -- | -- | -- | -- |"
@@ -2187,7 +2220,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           # One issue per part, or a green part would close the red one's issue.
-          PART: ${{ matrix.shard }}/4
+          PART: ${{ matrix.shard }}/5
           # The step's own word: a run cut short by the time limit or a crash can
           # leave a report with no failed test in it, or half a report.
           OUTCOME: ${{ steps.e2e-webkit-run.outcome }}
@@ -2211,7 +2244,7 @@ jobs:
             if [ -n "$open" ]; then
               gh issue comment "$open" --body "still red: $summary"
             else
-              gh issue create --title "$title" --label webkit-nightly --body "The nightly WebKit/iPhone 13 run (non-blocking) is red: $summary. Failing tests are in the playwright-report-webkit-${PART%/4} artifact of that run."
+              gh issue create --title "$title" --label webkit-nightly --body "The nightly WebKit/iPhone 13 run (non-blocking) is red: $summary. Failing tests are in the playwright-report-webkit-${PART%/5} artifact of that run."
             fi
           elif [ -n "$open" ]; then
             gh issue close "$open" --comment "green again: $summary"
@@ -2261,9 +2294,17 @@ jobs:
   # that executed 0 tests is a failure, not a green.
   # ─────────────────────────────────────────────────────────────────────────
   e2e-webkit-core:
-    name: Playwright E2E (WebKit core — blocking)${{ github.event_name == 'push' && needs.filter.outputs.e2e_mode == 'selected' && ' main paths' || '' }}
+    name: Playwright E2E (WebKit core — blocking)${{ github.event_name == 'push' && needs.filter.outputs.e2e_mode == 'selected' && ' main paths' || '' }} ${{ matrix.shard }}/${{ github.event_name == 'push' && needs.filter.outputs.e2e_mode == 'selected' && '1' || '2' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 30
+    # MEH-4467: two halves of the same list. On 31/12 one job took 28-29 of its
+    # 30 minutes (738 tests); each half keeps every check below. Both always run
+    # to the end, so one run shows every red.
+    strategy:
+      fail-fast: false
+      matrix:
+        # A push with green staging runs the main paths only: one part is enough.
+        shard: ${{ fromJSON(github.event_name == 'push' && needs.filter.outputs.e2e_mode == 'selected' && '[1]' || '[1, 2]') }}
     needs: filter
     # MEH-4716: on GitHub-hosted runners the job runs inside the official
     # Playwright image, which already holds WebKit and every system library it
@@ -2288,8 +2329,10 @@ jobs:
     # staging-backend queue the shadow WebKit job uses, so it
     # waits for it instead of loading the one Railway backend in parallel
     # (MEH-2398). queue: max so a waiting run is queued, never cancelled.
+    # The two halves run side by side on a PR or a push, each on its own
+    # backend; a manual run has them in the one queue, one after the other.
     concurrency:
-      group: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && format('e2e-webkit-core-own-{0}', github.run_id) || 'e2e-staging-backend-webkit' }}
+      group: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && format('e2e-webkit-core-own-{0}-{1}', github.run_id, matrix.shard) || 'e2e-staging-backend-webkit' }}
       cancel-in-progress: false
       queue: max
     if: |
@@ -2525,7 +2568,7 @@ jobs:
             echo "::error::e2e/webkit-core.txt lists no spec — the gate would test nothing."
             exit 1
           fi
-          npx playwright test --project=webkit-iphone13 ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && '--fail-on-flaky-tests' || '' }} "${SPECS[@]}"
+          npx playwright test --project=webkit-iphone13 ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && '--fail-on-flaky-tests' || '' }} --shard=${{ matrix.shard }}/${{ github.event_name == 'push' && needs.filter.outputs.e2e_mode == 'selected' && '1' || '2' }} "${SPECS[@]}"
         working-directory: frontend
         env:
           PW_WEBKIT: "1"
@@ -2535,6 +2578,12 @@ jobs:
           DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
           DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
           DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+
+      # MEH-4821: a thread cannot download the report, and a test that passed on
+      # retry leaves none in some jobs. What the page showed goes to the log.
+      - name: Print what the failed pages showed
+        if: always()
+        run: bash scripts/ci/print-failed-pages.sh frontend/test-results /tmp/next-start-webkit-core.log
 
       - name: Print local backend logs (local-backend runs, capture-only)
         if: always() && startsWith(env.E2E_API_URL, 'http://localhost')
@@ -2559,7 +2608,7 @@ jobs:
           EXECUTED=$((EXPECTED + UNEXPECTED + FLAKY))
           echo "WebKit core — executed=$EXECUTED (passed=$EXPECTED failed=$UNEXPECTED flaky=$FLAKY skipped=$SKIPPED)"
           {
-            echo "### WebKit (iPhone 13) core — blocking"
+            echo "### WebKit (iPhone 13) core — blocking, ${{ matrix.shard }}/${{ github.event_name == 'push' && needs.filter.outputs.e2e_mode == 'selected' && '1' || '2' }}"
             echo ""
             echo "| executed | passed | failed | flaky | skipped |"
             echo "| -- | -- | -- | -- | -- |"
@@ -2574,7 +2623,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.e2e-webkit-core-run.outcome == 'failure'
         with:
-          name: playwright-report-webkit-core
+          name: playwright-report-webkit-core-${{ matrix.shard }}
           path: |
             frontend/playwright-report/
             frontend/test-results/**/trace.zip
@@ -2611,7 +2660,7 @@ jobs:
     # gate still runs, so its R_FILTER guard can go red.
     # MEH-3153: e2e-webkit-core is a leg — see its header.
     # MEH-4467: e2e-report, for its step «No test that nobody ran».
-    needs: [filter, e2e, e2e-webkit-core, e2e-report]
+    needs: [filter, e2e, e2e-webkit-core, e2e-report, e2e-burn-in]
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 3
     steps:
@@ -2624,6 +2673,8 @@ jobs:
           R_WEBKIT_CORE: ${{ needs.e2e-webkit-core.result }}
           WEBKIT_CORE_MUST_RUN: ${{ ((github.event_name == 'push' || github.event.schedule == '30 1 * * *') && !(vars.CI_MODE == 'private' || github.event.repository.private)) || (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main') && (github.event.action != 'labeled' || github.event.label.name == 'run-e2e')) || github.event_name == 'workflow_dispatch' }}
           R_E2E_REPORT: ${{ needs.e2e-report.result }}
+          R_BURN_IN: ${{ needs.e2e-burn-in.result }}
+          IS_BATCH: ${{ startsWith(github.head_ref, 'mergify/merge-queue/') }}
           FRONTEND_TOUCHED: ${{ needs.filter.outputs.frontend }}
           # MEH-2956: the backend output only starts the suite on a PR (a
           # push ignores it, see the paths filter), so it only
@@ -2695,6 +2746,15 @@ jobs:
           # MEH-4467: a test that every project of every shard skipped fails the
           # report. The job is skipped by design where the suite did not run.
           check "E2E report (a test nobody ran, a shard with no report)" "$R_E2E_REPORT"
+
+          # MEH-4371: a spec this PR adds or changes, ten times with no retry.
+          # On a merge-queue batch it only reports: with no retry, one unlucky
+          # test would throw up to ten PRs out of the queue.
+          if [ "$IS_BATCH" = "true" ]; then
+            echo "  INFO E2E burn-in (changed specs x10), reported only on a batch: $R_BURN_IN"
+          else
+            check "E2E burn-in (changed specs x10)" "$R_BURN_IN"
+          fi
 
           if [ "$fail" -ne 0 ]; then
             echo "::error::E2E gate failed — Playwright E2E (mobile Pixel 5 + VRT) did not pass."

@@ -18,6 +18,7 @@
 
 import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
 import { CHANNEL_ICONS } from "@/lib/channel-icons";
 import SHARED from "@/lib/server-constants.json";
 import FORM_SHARED from "@/lib/server-form-constants.json";
@@ -73,7 +74,7 @@ function fieldProps(t) {
       placeholder: t("whatsapp_group_placeholder"),
       helperText: t("whatsapp_group_helper"),
     },
-    contact_email: { type: "email", inputMode: "email", maxLength: FIELD_MAX.contact_email, label: t("field_email"), placeholder: t("email_placeholder") },
+    contact_email: { maxLength: FIELD_MAX.contact_email, label: t("field_email") },
     facebook: { type: "url", maxLength: FIELD_MAX.facebook, label: t("field_facebook"), placeholder: t("facebook_placeholder") },
     // Text, not url: a bare handle is accepted, the server stores the address.
     tiktok: { type: "text", maxLength: FIELD_MAX.tiktok, label: t("field_tiktok"), placeholder: t("tiktok_placeholder") },
@@ -119,10 +120,11 @@ export default function ContactChannelFields({
         // A caller's own label for one field (the «הכינו לי אתר» form marks
         // each optional field «(לא חובה)», Sapir 22/12).
         if (labels[field]) rest.label = labels[field];
+        const Field = field === "contact_email" ? EmailField : Input;
         const Icon = CHANNEL_ICONS[FIELD_CHANNEL[field] || field];
         return (
           <div key={field}>
-            <Input
+            <Field
               dir="ltr"
               startAdornment={<Icon size={20} className="text-fg-muted" />}
               {...rest}

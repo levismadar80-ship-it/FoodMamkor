@@ -99,7 +99,7 @@ const FORMS = [
     fill: () => {
       type(screen.getByLabelText(/recommend\.field_name_label/), "המאפייה של רותי");
       type(screen.getByLabelText("town"), "חיפה");
-      type(screen.getByLabelText(/recommend\.field_phone_label/), "0521234567");
+      type(screen.getByLabelText(/forms\.phone_label/), "0521234567");
     },
   },
   {

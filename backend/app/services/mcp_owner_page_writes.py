@@ -40,6 +40,7 @@ from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.orm import Session
 
 from app.alcohol_names import is_alcoholic_name, is_strong_name
+from app.allergens import NOT_VEGAN_ALLERGENS, NOT_VEGETARIAN_ALLERGENS
 from app.limits import enforce_cap
 from app.models import Product
 from app.models.product_alcohol import settle_alcohol
@@ -49,7 +50,8 @@ from app.models.product_orders import PRODUCT_LEAD_DAYS_MAX, PriceUnit
 from app.schemas.producer import ProducerUpdate, WRITABLE_AVAILABILITY_STATES
 from app.schemas.site import AvailabilityStateUpdate
 from app.services import mcp_confirm_token as confirm_token
-from app.services import product_restock, product_sale
+from app.services import product_restock
+from app.models import product_prices
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_orders import _orders_enabled, _validated
 from app.services.mcp_owner_page import (
@@ -78,6 +80,7 @@ from app.services.owner_products import (
 )
 from app.services.producer_me_writes import _lock_producer_updates
 from app.services.producer_owner_update import update_owner_producer
+from app.utils.weekdays import DAY_KEYS
 
 logger = logging.getLogger(__name__)
 
@@ -162,9 +165,6 @@ _PRODUCT_CLEARABLE = (
     "gluten_detail",
     "nuts_detail",
 )
-# What a product marked vegan or vegetarian cannot say it contains.
-_NOT_VEGETARIAN = frozenset({"fish", "crustaceans", "molluscs"})
-_NOT_VEGAN = _NOT_VEGETARIAN | {"milk", "eggs"}
 
 
 # ---------------------------------------------------------------- helpers
@@ -701,8 +701,11 @@ def _refuse_diet_conflict(view: dict[str, Any]) -> None:
     """An assistant never leaves a product marked vegan with milk in it: the
     mark is a claim to the customer, and one of the two is a mistake."""
     contains = set(view.get("allergens") or [])
-    for mark, never in (("vegan", _NOT_VEGAN), ("vegetarian", _NOT_VEGETARIAN)):
-        clash = sorted(contains & never)
+    for mark, never in (
+        ("vegan", NOT_VEGAN_ALLERGENS),
+        ("vegetarian", NOT_VEGETARIAN_ALLERGENS),
+    ):
+        clash = sorted(contains.intersection(never))
         if view.get(mark) and clash:
             raise ToolInputError(
                 f"The product would be marked {mark} and also contain "
@@ -756,7 +759,7 @@ def _sale_note(product: Product, before: Any, after: Any) -> dict[str, str]:
     regular price under it."""
     keys = (*_PRICE_ARGS, "price_unit")
     changed = any(before.get(key) != after.get(key) for key in keys)
-    if not changed or not product_sale.sale_running(product):
+    if not changed or not product_prices.sale_running(product):
         return {}
     return {"note": _ENDS_SALE_NOTE}
 
@@ -931,7 +934,6 @@ _RANGES = {
         "additionalProperties": False,
     },
 }
-_DAYS = ("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
 _SHEKELS = {"type": "integer", "minimum": 0, "maximum": 100000}
 _PRICE = {"type": "number", "minimum": 1, "maximum": 10000}
 _ALLERGENS = {
@@ -1046,7 +1048,7 @@ PAGE_WRITE_TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "order_window": {
                     "type": "object",
-                    "properties": {day: _RANGES for day in _DAYS},
+                    "properties": {day: _RANGES for day in DAY_KEYS},
                     "additionalProperties": False,
                     "description": "Days she takes orders; a day left out = no orders that day.",
                 },

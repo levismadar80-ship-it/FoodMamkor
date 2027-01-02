@@ -82,7 +82,7 @@ def spent(monkeypatch):
     monkeypatch.setattr(
         "app.routers.chat._global_chat_allowed", lambda: calls.append("chat")
     )
-    monkeypatch.setattr("app.routers.chat._get_client", lambda: object())
+    monkeypatch.setattr("app.services.chat_shared._get_client", lambda: object())
     return calls
 
 

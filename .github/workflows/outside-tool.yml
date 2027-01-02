@@ -1,0 +1,56 @@
+name: Outside tool (manual)
+
+# Runs a tool from GitHub that we don't know, on a copy of our code, with no
+# password or key in reach (MEH-4821, Sapir 01/01/2027: one ran in a thread's
+# container, which holds real ones). Never add a secret, an `environment:` or a
+# write permission here, and never the self-hosted runner: that is Sapir's PC.
+on:
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: "owner/name on GitHub"
+        required: true
+        type: string
+      sha:
+        description: "The exact commit, 40 characters"
+        required: true
+        type: string
+      install:
+        description: "Install command, in /tool (has internet, not our code)"
+        required: false
+        default: "npm ci --ignore-scripts"
+        type: string
+      run:
+        description: "Command, in /tool (no internet; our code is /site, results go to /out)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    name: Outside tool
+    # Always GitHub's own machine, also when CI_MODE is private.
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install and run it in a closed container
+        id: tool
+        env:
+          TOOL_REPO: ${{ inputs.repo }}
+          TOOL_SHA: ${{ inputs.sha }}
+          INSTALL: ${{ inputs.install }}
+          RUN: ${{ inputs.run }}
+        run: bash scripts/ci/outside-tool.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.tool.outputs.out != ''
+        with:
+          name: outside-tool
+          path: ${{ steps.tool.outputs.out }}
+          retention-days: 7

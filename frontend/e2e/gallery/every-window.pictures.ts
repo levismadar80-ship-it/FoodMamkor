@@ -5,6 +5,7 @@ import { expectLoaded, keepRefreshedSession, notProvisioned, openReads } from ".
 import { addressOf, signedIn } from "../flows/_listed-entry";
 import { holdEveryWrite } from "../flows/_press-twice";
 import { WindowOnPage } from "../flows/_window-check";
+import { changeReads } from "../summary-rows";
 import { serveImagesFromCache } from "../visual/image-cache";
 
 /**
@@ -50,13 +51,7 @@ for (const entry of WINDOWS) {
       await holdEveryWrite(page);
       const { saves } = entry;
       if (saves) await page.route("**/api/**", (route) => (route.request().method() === "GET" ? route.fallback() : route.fulfill(saves)));
-      for (const [address, change] of entry.reads ?? []) {
-        await page.route((url) => address.test(url.pathname), async (route) => {
-          if (route.request().method() !== "GET") return route.fallback();
-          const response = await route.fetch();
-          await route.fulfill({ response, json: change(await response.json()) });
-        });
-      }
+      await changeReads(page, entry.reads);
       const reads = openReads(page);
       await page.goto(address);
       await expectLoaded(page, reads, entry.at);

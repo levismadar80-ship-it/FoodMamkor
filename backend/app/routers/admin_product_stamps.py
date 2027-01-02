@@ -3,7 +3,7 @@ Module:   admin_product_stamps
 Purpose:  Admin review of the kashrut stamp printed on a product's package
           (MEH-4254): list the stamps waiting, approve (optionally fixing the
           body's name to read as printed) or reject. Only 'approved' puts
-          «על האריזה: בהשגחת X» on the business page.
+          «כשרות: X» on the business page.
 Touches:  products.packaging_supervisor / packaging_stamp_status.
 Does NOT: grant or touch the business's kashrut badge (routers/admin_kashrut.py,
           ADR-022) — a package stamp is a product fact, never «כשר» for the

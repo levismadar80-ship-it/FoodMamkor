@@ -71,7 +71,7 @@ export default function RescueHomeModule({ city = "" }) {
         <Link
           href="/rescue"
           data-testid="rescue-home-all"
-          className="tap-area font-body-sm text-sm text-primary font-semibold hover:underline underline-offset-[5px] shrink-0"
+          className="tap-area font-body-sm text-sm text-primary font-semibold hover:underline shrink-0"
         >
           {total > 1 ? <MarkedText mark="next">{t("home.all_count", { count: total })}</MarkedText> : t("home.all")}
         </Link>
@@ -80,7 +80,7 @@ export default function RescueHomeModule({ city = "" }) {
         {t("home.lead")}
       </p>
       <ul
-        className="mt-4 border-t border-border lg:grid lg:grid-cols-3 lg:gap-x-6"
+        className="mt-4 md:border-t border-border lg:grid lg:grid-cols-3 lg:gap-x-6"
         data-testid="rescue-list-rows"
       >
         {shown.map((offer) => (

@@ -8,7 +8,7 @@
  *           PUT /admin/producers/{id} instead of /producers/me (MEH-3475).
  * Does NOT: own any form logic or copy. Each editor is the owner's, mounted
  *           with `saveUrl`; a fix there lands here too.
- * Related:  app/[locale]/producer/dashboard/edit/cards/DeliveryCard.jsx,
+ * Related:  components/dashboard/edit/cards/DeliveryCard.jsx,
  *           OrderWindowEditor.jsx, PaymentInfoEditor.jsx;
  *           backend/app/routers/admin.py admin_update_producer.
  * History:  MEH-3475 (creation); MEH-3915 (each editor reports its unsaved
@@ -17,10 +17,10 @@
  */
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
-import { DeliveryCard } from "@/app/[locale]/producer/dashboard/edit/cards/DeliveryCard";
-import OrderWindowEditor from "@/app/[locale]/producer/dashboard/edit/OrderWindowEditor";
-import PaymentInfoEditor from "@/app/[locale]/producer/dashboard/edit/PaymentInfoEditor";
-import ExtraHoursEditor from "@/app/[locale]/producer/dashboard/edit/ExtraHoursEditor";
+import { DeliveryCard } from "@/components/dashboard/edit/cards/DeliveryCard";
+import OrderWindowEditor from "@/components/dashboard/edit/OrderWindowEditor";
+import PaymentInfoEditor from "@/components/dashboard/edit/PaymentInfoEditor";
+import ExtraHoursEditor from "@/components/dashboard/edit/ExtraHoursEditor";
 import Heading from "@/components/ui/Heading";
 
 /**

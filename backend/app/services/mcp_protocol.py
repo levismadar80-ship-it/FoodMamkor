@@ -35,6 +35,7 @@ from app.services.mcp_search_args import ARG_SCHEMAS as SEARCH_ARG_SCHEMAS
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services import (
     agent_usage,
+    chat_site_knowledge,
     mcp_activities,
     mcp_apps,
     mcp_directory,
@@ -63,7 +64,7 @@ SERVER_ICONS: list[dict[str, Any]] = [
     },
 ]
 INSTRUCTIONS = (
-    "Mehamakor (mehamakor.co.il) is a hand-curated Hebrew directory of local "
+    f"Mehamakor ({MARKET.site_domain}) is a hand-curated Hebrew directory of local "
     "food businesses in Israel: farms, bakeries, home kitchens, "
     "cheese makers, honey, olive oil and more. Every business was approved by "
     "a person. Besides the businesses it lists their upcoming events, open "
@@ -73,7 +74,8 @@ INSTRUCTIONS = (
     "takes orders on the site, get_order_menu shows what can be ordered and "
     "when, and quote_order prices a cart; the order itself is sent on the "
     "business page; the business confirms it (some automatically) and is "
-    "paid directly. "
+    "paid directly. For how the site itself works, what it costs a business "
+    "and its guides for owners, use get_site_info. "
     "In a read tool's answer, a field missing from an item has no "
     "value; [] still means none."
 )
@@ -203,6 +205,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     *mcp_activities.TOOLS,  # MEH-2109: events, group buys, rescue bags, recipes
     *mcp_orders.TOOLS,  # MEH-2109: order menu and price quote (read-only)
+    chat_site_knowledge.SITE_INFO_TOOL,  # MEH-4821: how the site works, prices, guides
 ]
 
 _HANDLERS: dict[str, Callable[[Any, dict[str, Any]], dict[str, Any]]] = {
@@ -211,6 +214,7 @@ _HANDLERS: dict[str, Callable[[Any, dict[str, Any]], dict[str, Any]]] = {
     "list_categories": mcp_directory.all_categories,
     **mcp_activities.HANDLERS,
     **mcp_orders.HANDLERS,
+    "get_site_info": chat_site_knowledge.site_info,
 }
 
 

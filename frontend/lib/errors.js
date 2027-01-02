@@ -269,6 +269,9 @@ export function detailToMessage(detail, resolveCode = registeredResolver) {
   return null;
 }
 
+/** Codes the browser itself puts on an error (lib/create-once.js); the server sends none of them. */
+const WRITTEN_HERE = new Set(["create_unclear"]);
+
 /**
  * MEH-1943: the resolver `errorMessage` uses when its caller passes none. A
  * backend detail built with `api_error_detail()` (backend/app/api_errors.py)
@@ -284,7 +287,7 @@ export function detailToMessage(detail, resolveCode = registeredResolver) {
 export function defaultCodeResolver(t) {
   if (typeof t?.has !== "function") return undefined;
   return (code, params) => {
-    const key = `api.${code}`;
+    const key = WRITTEN_HERE.has(code) ? `mapper.${code}` : `api.${code}`;
     if (!t.has(key)) return null;
     const translated = t(key, params);
     // next-intl can hand back the qualified key after a formatting error

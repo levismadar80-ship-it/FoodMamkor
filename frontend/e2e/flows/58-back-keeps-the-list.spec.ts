@@ -361,7 +361,7 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
 /** The phone map's way to its list: the view switch, or the link in the message
  *  the sheet shows when nothing matches (which of them depends on the data). */
 const mapToList = (page: Page) =>
-  page.getByTestId("map-bottom-sheet").locator('[data-view-option="two"]')
+  page.getByTestId("map-bottom-sheet").getByTestId("list-view-toggle")
     .or(page.getByTestId("map-matching-list").filter({ visible: true })).first();
 
 test("home results stay painted and in place when scrolling back toward the categories", async ({ page }) => {
@@ -581,16 +581,17 @@ test("directory keeps the selected category rail pinned as results scroll, sort 
     expect(categories.y).toBeLessThanOrEqual(header.y + header.height + 24);
     await expect(category).toBeInViewport();
   }
-  // The line with the count and «מפה» has scrolled away: the bottom bar has the
+  // The line with the count, «מיון» and the view has scrolled away: the bottom bar has the
   // map, and the floating button is the wide screens'.
   await expect(page.getByTestId("bottom-nav").getByRole("link", { name: "מפה" })).toBeInViewport();
   await expect(mapLink).toBeHidden();
-  await expect(sort).toBeHidden();
+  // «מיון» is in that line, not in «סינון» (Sapir 31/12).
+  await expect(sort).not.toBeInViewport();
   await expect(counter).not.toHaveText("");
   await expect(page.getByTestId("header-discovery-filters")).toBeInViewport();
   await page.getByTestId("header-discovery-filters").click();
   const sheet = page.locator("#filter-sheet-panel").filter({ visible: true });
-  await expect(sheet.getByTestId("producers-sort-sheet")).toBeVisible();
+  await expect(sheet.locator('[data-testid*="sort"]')).toHaveCount(0);
   await expect(sheet.getByRole("button", { name: /^הצגת \d+ בתי עסק$/ })).toBeVisible();
 });
 
@@ -754,9 +755,9 @@ test("Back closes an open sheet first, then Back and Forward between list and ma
   const chrome = (route: string) => page.locator(`[data-discovery-chrome-route="${route}"]`);
   await expect(listFilters.locator(delivery)).toBeVisible();
   await expect(listFilters.locator(pickup)).toBeVisible();
-  // On a phone the way to the map is «מפה» in the line above the list, which
+  // On a phone the way to the map is «מפה» in the bottom bar, which
   // carries the list's filters.
-  const navMap = page.getByTestId("list-view-map");
+  const navMap = page.getByTestId("bottom-nav").getByRole("link", { name: "מפה" });
   await expect(navMap).toHaveAttribute("href", /has_delivery=1/);
   await expect(navMap).toBeInViewport();
   await navMap.click();
@@ -1004,8 +1005,8 @@ test("phone home: «כל הקטגוריות» ends the category shelf and the ma
   expect(await shelf.evaluate((el) => el.lastElementChild?.getAttribute("data-testid"))).toBe("home-all-categories-tile");
   await expect(page.getByTestId("home-category-actions")).toBeHidden();
   await expect(page.getByTestId("home-map-link-inline")).toHaveCount(0);
-  // «מפה» above the list keeps the filters the page shows.
-  const navMap = page.getByTestId("list-view-map");
+  // «מפה» in the bottom bar keeps the filters the page shows.
+  const navMap = page.getByTestId("bottom-nav").getByRole("link", { name: "מפה" });
   await expect.poll(async () => new URL((await navMap.getAttribute("href"))!, page.url()).searchParams.get("site_orders")).toBe("1");
   const order = page.getByTestId("home-active-filter-site_orders");
   const orderVisual = order.getByTestId("home-active-filter-site_orders-visual");
@@ -1104,7 +1105,7 @@ test("typing a search in the directory keeps it through category and map changes
   await category.click();
   await expect.poll(() => query().has("category")).toBe(true);
   expect(query().get("q")).toBe(keyword);
-  const navMap = page.getByTestId("list-view-map");
+  const navMap = page.getByTestId("bottom-nav").getByRole("link", { name: "מפה" });
   await expect(navMap).toHaveAttribute("href", /\/map\?/);
   await expect(navMap).toBeInViewport();
   await navMap.click();
@@ -1257,7 +1258,7 @@ test("the mobile Area dialog asks only for the city on the list and map, with ca
   await expect(filter).toBeVisible();
   await expect(filter.locator("input#producers-filter-city, [data-testid='chip-pickup_points']")).toHaveCount(0);
   await page.keyboard.press("Escape");
-  const tab = page.getByTestId("list-view-map");
+  const tab = page.getByTestId("bottom-nav").getByRole("link", { name: "מפה" });
   await expect(tab).toHaveAttribute("href", /\/map\?/);
   await expect(tab).toBeInViewport();
   await tab.click();

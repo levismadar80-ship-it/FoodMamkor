@@ -18,9 +18,16 @@ History:  MEH-4467 (moved out of product_order_outbox, unchanged; «אושרה»
 from datetime import UTC, datetime, time, timedelta
 from typing import cast
 
-from app.models.product_orders import ProductOrder, ProductOrderNotification
+from app.models.product_orders import (
+    PRODUCT_ORDER_ACCEPTED_STATUSES,
+    PRODUCT_ORDER_CALLED_OFF_STATUSES,
+    PRODUCT_ORDER_TAKEN_STATUSES,
+    ProductOrder,
+    ProductOrderNotification,
+)
 from app.models.utc_datetime import as_utc
 from app.services.product_order_clock import active_deadline
+from app.services.product_order_handover import agreed_end, agreed_start
 from app.utils.clock import ISRAEL_TZ
 
 # A send held back by retries or a stopped worker is dropped this close to it.
@@ -38,11 +45,6 @@ def business_news(from_status: str | None, to_status: str) -> str | None:
     return None
 
 
-def starts_at(order: ProductOrder) -> object:
-    """The hand-over's start: the hour agreed for a day order, else the slot."""
-    return order.handover_start or order.slot_start
-
-
 # MEH-4066: a buyer email that is news only while the order is in one of these.
 # «received» answered (or auto-confirmed) before it went out: the «אושרה» or
 # the «closed» message is the news now.
@@ -50,12 +52,12 @@ _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
     "received": ("pending",),
     # MEH-4008: closed before it went out. MEH-4467: the WhatsApp too, which a
     # Shabbat hold can keep for a day: «אושרה» after a cancellation is false.
-    "confirmed": ("confirmed", "ready", "handed"),
+    "confirmed": PRODUCT_ORDER_TAKEN_STATUSES,
     "change_proposed": ("change_proposed",),
     "change_email": ("change_proposed",),
     "change_waiting": ("change_proposed",),
     # MEH-4467: cancelled again before it went out — that news goes instead.
-    "change_accepted": ("confirmed", "ready", "handed"),
+    "change_accepted": PRODUCT_ORDER_TAKEN_STATUSES,
     # MEH-4113: handed over (or closed) before it went out — not news.
     "ready": ("ready",),
     "ready_email": ("ready",),
@@ -63,10 +65,10 @@ _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
     "late_email": ("confirmed",),
     "no_show_email": ("no_show",),  # MEH-3180: undone before it went out
     # MEH-4467: cancelled before it went out, and that news goes instead.
-    "buyer_cant_come": ("confirmed", "ready"),
+    "buyer_cant_come": PRODUCT_ORDER_ACCEPTED_STATUSES,
     "buyer_thanks": ("handed",),  # MEH-4867
     # MEH-4467: cancelled before it went out, and that news goes instead.
-    "items_removed": ("confirmed", "ready"),
+    "items_removed": PRODUCT_ORDER_ACCEPTED_STATUSES,
 }
 # MEH-4113: «מוכנה, מחכים לכם ב...» after the window ended misleads.
 _SLOT_BOUND = ("ready", "ready_email", "late_email")
@@ -128,7 +130,7 @@ def _awaits_day_of(order: ProductOrder, now: datetime) -> bool:
     is later today, with time left to act on it (a send held over Shabbat or by
     retries may come due too late)."""
     start, today = (
-        as_utc(cast(datetime, starts_at(order))),
+        as_utc(agreed_start(order)),
         now.astimezone(ISRAEL_TZ).date(),
     )
     asked = order.arrival_asked_at
@@ -161,15 +163,15 @@ def still_relevant(
         # business was taken off the site, the buyer cancelled at once) is not
         # news to the business. Auto-confirmed stays relevant: the email still
         # tells her about it, the WhatsApp is skipped in _compose.
-        return str(order.status) not in ("cancelled", "declined", "expired")
+        return str(order.status) not in PRODUCT_ORDER_CALLED_OFF_STATUSES
     if row.kind in _RELEVANT_WHILE:
         in_state = str(order.status) in _RELEVANT_WHILE[str(row.kind)]
         in_state = in_state and _nothing_newer(row, order, now)
-        until = None
+        until: datetime | None = None
         if row.kind in _SLOT_BOUND:
-            until = order.handover_end or order.slot_end
+            until = agreed_end(order)
         elif row.kind in _ANSWER_BOUND:
-            until = order.expires_at
+            until = cast(datetime | None, order.expires_at)
         return in_state and (until is None or bool(until > now))
     if row.kind in ("day_before", "day_of"):
         return _reminder_still_due(str(row.kind), order, now)

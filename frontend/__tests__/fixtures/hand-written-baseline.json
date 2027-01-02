@@ -1,8 +1,5 @@
 {
-  "rawTextFields": {
-    "app/[locale]/login/LoginClient.jsx": 2,
-    "components/DeliveryWaitlistForm.jsx": 1
-  },
+  "rawTextFields": {},
   "infoTooltipImporters": [
     "app/[locale]/admin/experiences/page.js",
     "app/[locale]/admin/kashrut/page.js",

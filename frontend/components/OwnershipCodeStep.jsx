@@ -18,11 +18,11 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import ModalSendRow from "@/components/ModalSendRow";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Link from "@/components/ui/Link";
 import OneTimeCodeInput, { CODE_DIGITS } from "@/components/ui/OneTimeCodeInput";
 import { useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { OwnershipCodeResponseSchema } from "@/lib/api-responses";
+import ContactUsLink from "@/components/ContactUsLink";
 
 /** @param {{ producerId: string, name: string, onClose: () => void }} props */
 export default function OwnershipCodeStep({ producerId, name, onClose }) {
@@ -72,7 +72,7 @@ export default function OwnershipCodeStep({ producerId, name, onClose }) {
       />
       {failure && <InlineMessage>{failure}</InlineMessage>}
       <p className="text-sm text-text">
-        {t.rich("code_help", { contact: (words) => <Link href="/contact" className="whitespace-nowrap">{words}</Link> })}
+        {t.rich("code_help", { contact: (words) => <ContactUsLink className="whitespace-nowrap">{words}</ContactUsLink> })}
       </p>
       <ModalSendRow t={tRow} submitLabel={t("code_submit")} loading={loading} onClose={onClose} />
     </form>

@@ -31,6 +31,9 @@ from app.schemas.schemas import (
     _url_scheme_validator,
 )
 
+# MEH-4821: named, so scripts/server_lists.py can write it for the site.
+SignupStatus = Literal["registered", "waitlisted", "interested"]
+
 
 # --- Experiences (community-submitted workshops) ---
 # MEH-2602: the wire values the forms send (frontend/lib/event-categories.js
@@ -139,7 +142,7 @@ class RegistrationCreatedOut(BaseModel):
     # was full — decided by capacity alone, so it reveals nothing about others.
     # MEH-4019: "interested" on a workshop «בתיאום מראש» with no date yet —
     # every sign-up there gets it, so it reveals nothing about others either.
-    status: Literal["registered", "waitlisted", "interested"] = "registered"
+    status: SignupStatus = "registered"
 
 
 class RegistrationOwnerOut(BaseModel):

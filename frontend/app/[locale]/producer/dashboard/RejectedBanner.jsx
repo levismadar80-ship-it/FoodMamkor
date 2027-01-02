@@ -26,7 +26,7 @@
  */
 
 import { useState } from "react";
-import { XCircle } from "@phosphor-icons/react";
+import { PaperPlaneTilt, XCircle } from "@phosphor-icons/react";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
@@ -66,6 +66,7 @@ export default function RejectedBanner({
   onSupport,
 }) {
   const t = useTranslations("dashboard.producer.status.rejected");
+  const tHelp = useTranslations("dashboard.producer");
   const [status, setStatus] = useState("idle"); // idle | sending | error
   const [errorMsg, setErrorMsg] = useState(null);
 
@@ -92,7 +93,7 @@ export default function RejectedBanner({
   };
 
   const support = capped ? (
-    <Button onClick={onSupport} data-testid="status-rejected-support"><MarkedText mark="next">{t("support_cta")}</MarkedText></Button>
+    <Button onClick={onSupport} data-testid="status-rejected-support"><MarkedText mark="next">{tHelp("help_row.cta")}</MarkedText></Button>
   ) : (
     <Pressable
       type="button"
@@ -100,7 +101,7 @@ export default function RejectedBanner({
       data-testid="status-rejected-support"
       className="min-h-touch inline-flex items-center text-sm text-fg-muted hover:text-text hover:underline focus-ring rounded"
     >
-      <MarkedText mark="next">{t("support_cta")}</MarkedText>
+      <MarkedText mark="next">{tHelp("help_row.cta")}</MarkedText>
     </Pressable>
   );
 
@@ -129,6 +130,7 @@ export default function RejectedBanner({
               variant={href ? "outlined" : "primary"}
               onClick={resubmit}
               loading={status === "sending"}
+              leadingIcon={<PaperPlaneTilt size={18} weight="bold" aria-hidden="true" />}
               data-testid="status-rejected-resubmit"
             >
               {t("resubmit_cta")}

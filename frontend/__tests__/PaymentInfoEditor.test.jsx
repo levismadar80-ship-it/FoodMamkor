@@ -10,7 +10,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import PaymentInfoEditor from "@/app/[locale]/producer/dashboard/edit/PaymentInfoEditor";
+import PaymentInfoEditor from "@/components/dashboard/edit/PaymentInfoEditor";
 import api from "@/lib/api";
 
 vi.mock("next-intl", () => {

@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+site	אותו פרט פעמיים: 768 ו-1024, חלונות, סלי הצלה, אנגלית, מיילים, /admin/analytics, תובנות ועוקבים	text	2	passed	2026-12-31	04b67a8671	https://github.com/levismadar80-ship-it/FoodMamkor/pull/8046		10 email wordings on money, consent and accounts approved by Sapir 26/12 16:07 UTC, merged in #8046; 11 new wordings searched in today's code and found, the old ones gone. The list of the 13 lines was not kept, so no one-to-one match

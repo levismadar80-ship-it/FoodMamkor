@@ -37,6 +37,12 @@ const baseProps = () => ({
 });
 
 describe("AccountSheet", () => {
+  // The X stands on the line of the title; with the state inside it, the title was two lines.
+  it("the title is the name alone, and the state is the line under it", () => {
+    render(<AccountSheet {...baseProps()} user={{ name: "Dana" }} />);
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/^Dana$/);
+  });
+
   it("renders nothing when closed", () => {
     const { container } = render(<AccountSheet {...baseProps()} open={false} />);
     expect(container).toBeEmptyDOMElement();
@@ -204,7 +210,7 @@ describe("AccountSheet", () => {
     gate.ordersOn = history;
     render(<AccountSheet {...baseProps()} user={{ name: "דנה", role: "consumer" }} />);
     expect(linkPaths()).toEqual([
-      ...(history ? ["/my-orders"] : []), "/favorites", "/register/producer", "/settings",
+      ...(history ? ["/my-orders"] : []), "/favorites", "/settings", "/register/producer",
     ]);
   });
 
@@ -261,7 +267,7 @@ describe("AccountSheet visible close (MEH-3271)", () => {
     render(<AccountSheet {...props} />);
     const close = screen.getByTestId("account-sheet-close");
     expect(close).toHaveAttribute("aria-label", "nav.menu_close");
-    expect(close.className).toContain("end-3");
+    expect(screen.getByText((_, el) => "windowHead" in el.dataset)).toContainElement(close); // the site's one window top
     fireEvent.click(close);
     expect(props.onClose).toHaveBeenCalledTimes(1);
   });

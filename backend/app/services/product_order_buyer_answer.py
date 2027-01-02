@@ -29,7 +29,11 @@ from sqlalchemy.orm import Session
 
 from app import pricing
 from app.api_errors import api_error_detail
-from app.models.product_orders import ProductOrder, ProductOrderEvent
+from app.models.product_orders import (
+    PRODUCT_ORDER_ACCEPTED_STATUSES,
+    ProductOrder,
+    ProductOrderEvent,
+)
 from app.models.utc_datetime import as_utc
 from app.services.product_order_actions import lock_order
 from app.services.product_order_handover import agreed_end
@@ -56,7 +60,7 @@ def answer_options(
         return ("received", "came")
     if state == "handed":
         return _AFTER_THE_TIME
-    if state in ("confirmed", "ready"):
+    if state in PRODUCT_ORDER_ACCEPTED_STATUSES:
         # The business has not marked it, and its time has passed.
         return _AFTER_THE_TIME if now >= as_utc(agreed_end(order)) else ()
     if state == "cancelled" and order.confirmed_at is not None:

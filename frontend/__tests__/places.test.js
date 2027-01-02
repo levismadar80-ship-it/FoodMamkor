@@ -289,3 +289,30 @@ describe("autocompleteAddresses — city scoping reaches BOTH providers (MEH-218
     expect(JSON.parse(goog.mock.calls[0][1].body).input).toBe("דרך שרה");
   });
 });
+
+describe("a picked place with no street (Refs MEH-4467)", () => {
+  it("Google: its line comes without the country, in the page's language", async () => {
+    vi.stubEnv(KEY, "abc123");
+    mockFetchOnce({
+      formattedAddress: "שוק תלפיות, חיפה, ישראל",
+      addressComponents: [
+        { longText: "חיפה", types: ["locality", "political"] },
+        { longText: "ישראל", shortText: "IL", types: ["country", "political"] },
+      ],
+      location: { latitude: 32.8, longitude: 35 },
+    });
+    const place = await resolveSuggestion({ provider: "google", raw: { placeId: "p1" } }, {});
+    expect(place).toMatchObject({ street: "", city: "חיפה", displayName: "שוק תלפיות, חיפה" });
+  });
+
+  it("Nominatim: the same, and a line that is only the country stays", async () => {
+    vi.stubEnv(KEY, "");
+    mockFetchOnce([
+      { place_id: 1, display_name: "Talpiot Market, Haifa, Israel", lat: "32.8", lon: "35", address: { city: "Haifa", country: "Israel" } },
+      { place_id: 2, display_name: "Israel", lat: "31", lon: "35", address: { country: "Israel" } },
+    ]);
+    const rows = await autocompleteAddresses("Talpiot");
+    const places = await Promise.all(rows.map((row) => resolveSuggestion(row, {})));
+    expect(places.map((place) => place.displayName)).toEqual(["Talpiot Market, Haifa", "Israel"]);
+  });
+});

@@ -15,6 +15,7 @@
  * History:  Refs MEH-4467 (creation; Sapir 26/12/2026: «more things to give
  *           the assistant»).
  */
+import { contactPageHref } from "./contact-topics";
 import { businessHelp } from "./help-topics";
 import { HUB_FAQ } from "./hub-faq";
 import { SITE_PAGES } from "./site-pages";
@@ -25,9 +26,9 @@ const textAt = (messages, path) => path.split(".").reduce((at, key) => at?.[key]
 const BAG = /סל(?:י)? הפתעה/;
 
 /**
- * Questions the assistant answers from its own paragraph instead: the amounts
- * of a price answer are filled in by the page, and the assistant sends to
- * /join/pricing for every amount (tests/test_chat_no_premium_promise.py).
+ * Left out: the page fills in the amounts of this answer. The assistant has the
+ * whole price list instead, from the price page's own sentences
+ * (buildChatPrices in chat-knowledge.js, tests/test_meh4821_chat_prices.py).
  */
 export const FAQ_LEFT_OUT = Object.freeze(["business.cost"]);
 
@@ -39,17 +40,18 @@ export const FAQ_LEFT_OUT = Object.freeze(["business.cost"]);
 function cancelTopics(messages) {
   const copy = messages.help.cancel;
   const kinds = messages.home.whats_on.type;
-  /** @param {string} title @param {string} body @param {string} [button] */
-  const entry = (title, body, button = "") => ({
-    q: `${copy.meta_title}: ${title}`,
-    a: body.replace("{button}", button).replace(/<\/?link>/g, ""),
-  });
+  /** @param {string} title @param {string} body */
+  const entry = (title, body) => ({ q: `${copy.meta_title}: ${title}`, a: body.replace(/<\/?link>/g, "") });
+  // A row of the page is where, then which button; the chat says it in one line.
+  /** @param {string} where @param {string} button */
+  const row = (where, button) => `${where}, ${copy.press.replace("{button}", button)}.`;
+  const cancelOrder = messages.order_status.cancel;
   return [
-    { id: "cancel.order", ...entry(messages.my_orders.kind.order, copy.order_body, messages.order_status.cancel) },
-    { id: "cancel.registration", ...entry(copy.registration_title, copy.registration_body, messages.registration.cancel.confirm) },
-    { id: "cancel.group_buy", ...entry(kinds.group_buy, copy.group_buy_body, messages.group_buys.detail.cancel_cta) },
-    { id: "cancel.rescue", ...entry(kinds.rescue, copy.rescue_body, messages.rescue.confirm.cancel), flag: "rescue_bags" },
-    { id: "cancel.other", ...entry(copy.other_title, copy.other_body), path: "/contact" },
+    { id: "cancel.order", ...entry(messages.my_orders.kind.order, `${copy.order_account_title}: ${row(copy.order_account_where, cancelOrder)} ${copy.order_guest_title}: ${row(copy.order_guest_where, cancelOrder)}`) },
+    { id: "cancel.registration", ...entry(copy.registration_title, row(copy.registration_where, messages.registration.cancel.confirm)) },
+    { id: "cancel.group_buy", ...entry(kinds.group_buy, row(copy.group_buy_where, messages.group_buys.detail.cancel_cta)) },
+    { id: "cancel.rescue", ...entry(kinds.rescue, row(copy.rescue_where, messages.rescue.confirm.cancel)), flag: "rescue_bags" },
+    { id: "cancel.other", ...entry(copy.other_title, copy.other_body), path: contactPageHref() },
   ];
 }
 

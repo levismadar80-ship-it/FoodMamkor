@@ -111,12 +111,13 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     expect(screen.getByTestId("home-map-link").className).not.toMatch(/(^|\s)sr-only(\s|$)/);
   });
 
-  it("desktop gets the floating map only; a phone has the map in the line above the list", () => {
+  it("desktop gets the floating map only; on a phone the map is in the bottom bar, not above the list", () => {
     render(<HomeProducersGrid {...baseProps} filters={noCategory} />);
     // Sapir 15/12 (decision card): from md up the map floats at the bottom
     // centre, as on /producers; no toolbar row holds a lone «מפה» pill.
     expect(screen.getByTestId("home-results-toolbar")).toHaveClass("md:hidden");
-    expect(within(screen.getByTestId("home-results-toolbar")).getByTestId("list-view-map")).toHaveAttribute("href", "/map");
+    // Sapir 31/12: it was there twice.
+    expect(screen.queryByTestId("list-view-map")).toBeNull();
     expect(screen.getByTestId("home-map-link")).toHaveAttribute("data-floating-map");
     expect(screen.getByTestId("home-map-link")).toHaveClass("hidden", "md:inline-flex");
     expect(screen.getByTestId("home-map-link")).toHaveAttribute("href", "/map");

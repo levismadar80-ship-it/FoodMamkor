@@ -96,7 +96,6 @@ frontend/components/BackToTop.jsx
 frontend/components/BadgeRow.jsx
 frontend/components/BusinessChatAfterAnswer.jsx
 frontend/components/BusinessCtaLink.jsx
-frontend/components/ButtonSpinner.jsx
 frontend/components/CalendarView.jsx
 frontend/components/CategoryRequestModal.jsx
 frontend/components/CategorySelector.jsx

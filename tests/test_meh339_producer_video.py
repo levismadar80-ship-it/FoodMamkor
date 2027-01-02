@@ -10,7 +10,8 @@ import pytest
 
 from app.models.email_outbox import EmailOutbox
 from app.services import admin_digest
-from app.services.producer_video import canonical_url, parse_video_url
+from app.services.producer_video import parse_video_url
+from app.utils.video_link import canonical_url
 from app.utils.clock import utc_now
 from tests.conftest import auth_header, make_producer, make_user
 

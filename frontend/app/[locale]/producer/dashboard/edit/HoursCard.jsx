@@ -40,12 +40,13 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import { SkeletonBlock } from "@/components/Skeleton";
 import EditAccordionCard from "@/components/EditAccordionCard";
 import WhatsThis from "@/components/WhatsThis";
-import LocationHoursField from "./LocationHoursField";
-import OrderWindowEditor from "./OrderWindowEditor";
+import LocationHoursField from "@/components/dashboard/edit/LocationHoursField";
+import OrderWindowEditor from "@/components/dashboard/edit/OrderWindowEditor";
 import SpecialHoursEditor from "./SpecialHoursEditor";
-import ExtraHoursEditor, { extraHoursSummary } from "./ExtraHoursEditor";
+import ExtraHoursEditor, { extraHoursSummary } from "@/components/dashboard/edit/ExtraHoursEditor";
 import Pressable from "@/components/ui/Pressable";
 import { withSeen } from "@/lib/use-seen";
+import { ViewOnPageLink } from "@/components/dashboard/edit/cards/ViewOnPageLink";
 
 const LOCATIONS_PATH = "/producers/me/locations";
 
@@ -223,6 +224,7 @@ export default function HoursCard({
 
   return (
     <EditAccordionCard anchorId="hours" title={tTitle("heading")} summary={summary} marker={undefined} preview={undefined} open={open} onToggle={onToggle}>
+      {resolveStoreHours({ ...profile, locations }) ? <ViewOnPageLink producerId={profile?.id} status={profile?.status} kind={profile?.kind} slug={profile?.slug} anchor="section-business-hours" testId="view-on-page-hours" /> : null}
       <div className="space-y-4">
         <HoursSection title={tFields("hours")} testId="hours-section-opening">
           {locations.length === 0 ? (
@@ -231,7 +233,7 @@ export default function HoursCard({
               <Pressable
                 type="button"
                 onClick={onGoToLocations}
-                className="tap-area text-sm font-medium text-primary underline underline-offset-2"
+                className="tap-area text-sm font-medium text-primary text-link"
               >
                 {tLoc("empty_cta")}
               </Pressable>

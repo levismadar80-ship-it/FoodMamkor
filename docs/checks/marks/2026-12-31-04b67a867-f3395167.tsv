@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+site	עיצוב: מסכי בעל העסק והמיילים אליו	look	2	passed	2026-12-31	04b67a8671	project-files:audits/found-91-recheck-3112/README.md		המסכים ב-390, במחשב נפתח חלק; המיילים בגיליונות grp_*

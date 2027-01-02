@@ -16,11 +16,10 @@ import path from "node:path";
 const ROOT = path.resolve(__dirname, "..");
 const HOOK = /\buseKeptDraft\(/;
 const WINDOW = /<Dialog\b/;
-const TEXT_FIELD = /<(Textarea|Input|textarea)\b/;
+const TEXT_FIELD = /<(Textarea|Input|EmailField|PhoneField|textarea)\b/;
 
 /** Windows that need no draft: file → why. */
 const NO_DRAFT = {
-  "components/public/OrderSheet.jsx": "has its own drafts (MEH-3640)",
   "components/ReportButton.jsx": "its text lives in the button, which stays on the page",
   "components/CategoryRequestModal.jsx": "stays mounted while closed, so its text stays",
   "components/admin/AdminFeedbackModal.jsx": "admin only, and a tap outside does not close it",

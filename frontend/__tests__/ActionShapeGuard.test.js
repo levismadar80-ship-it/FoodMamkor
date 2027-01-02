@@ -95,7 +95,6 @@ const ALLOWED = {};
 // file → quiet square buttons that stay, and why. Shrink only.
 const QUIET_ALLOWED = {
   "components/Pagination.jsx": 3, // number cells: square, all pagers the same
-  "components/ShareButton.jsx": 1, // the 44px icon square beside the heart
   "components/PopularCityChips.jsx": 1, // discovery: a grid of equal tiles
 };
 
@@ -171,6 +170,7 @@ describe("MEH-3058 — actions are pills on every element", () => {
     // 10 on 25/12: the same move, on top of one more link that takes buttonLook().
     // Then the admin «שינויים» buttons became <Button>: 9.
     // 26/12: seven owner links and buttons moved to buttonLook() / <Button>: 6.
-    expect(seen.actions, "corpus control").toBeGreaterThan(5);
+    // 1/1/2027: the /about close moved its links to buttonLook(): 5.
+    expect(seen.actions, "corpus control").toBeGreaterThan(4);
   }, 60_000);
 });

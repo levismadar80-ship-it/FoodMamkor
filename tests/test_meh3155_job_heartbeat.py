@@ -30,6 +30,7 @@ from app.services import (
     request_photo_purge,
     social_publisher,
     staff_invite_expiry,
+    catalog_daily,
     holiday_campaigns_job,
     image_mirror,
     product_order_practice,
@@ -270,6 +271,13 @@ JOBS = [
         "crontab",
         job_heartbeat.STAFF_INVITE_EXPIRY_CRON,
     ),
+    # MEH-4821: own module.
+    (
+        "run_sheet_daily_job",
+        "sheet-daily",
+        "crontab",
+        job_heartbeat.SHEET_DAILY_CRON,
+    ),
     # MEH-3180: own module; sends nothing while BILLING_NOTICES_OPEN is off.
     (
         "run_billing_notice_job",
@@ -369,6 +377,7 @@ def _job(func_name: str):
         product_order_practice,
         product_order_repeat_job,
         cart_reminder_job,
+        catalog_daily,
         cloudinary_usage_alert,
         delivery_waitlist,
         document_expiry_email,

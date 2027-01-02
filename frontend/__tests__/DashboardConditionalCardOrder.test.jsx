@@ -77,7 +77,8 @@ vi.mock("@/components/StoryCardCanvas", () => ({
 vi.mock("@/components/ReviewCardCanvas", () => ({
   default: () => <div data-testid="review-card-canvas-stub" />,
 }));
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()), // an icon the screen gains later is the real one
   ChatText: (p) => <span {...p} />,
   WhatsappLogo: (p) => <span {...p} />,
   Eye: (p) => <span {...p} />,

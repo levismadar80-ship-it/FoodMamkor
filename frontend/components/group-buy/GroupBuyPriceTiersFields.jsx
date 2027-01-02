@@ -10,11 +10,11 @@
  * Related: backend/app/schemas/group_buys_requests.py GroupBuyCreate
  *          (_price_tiers_in_order: the rules the server checks).
  */
+import { AddButton } from "@/components/ui/ActionButton";
 import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { useTranslations } from "next-intl";
-import { X, Plus } from "@phosphor-icons/react";
+import { X } from "@phosphor-icons/react";
 import Input from "@/components/ui/Input";
-import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import SHARED from "@/lib/server-constants.json";
 
@@ -50,18 +50,16 @@ export default function GroupBuyPriceTiersFields({ rows, onChange, open, onOpen 
   if (!open) {
     return (
       <div className="sm:col-span-2">
-        <Button
-          variant="text"
-          size="sm"
+        <AddButton
+          size="small"
           onClick={() => {
             onOpen();
             if (rows.length === 0) onChange([emptyTierRow()]);
           }}
-          leadingIcon={<Plus size={16} aria-hidden="true" />}
           data-testid="gb-tiers-open"
         >
           {t("tiers_toggle")}
-        </Button>
+        </AddButton>
       </div>
     );
   }
@@ -86,7 +84,6 @@ export default function GroupBuyPriceTiersFields({ rows, onChange, open, onOpen 
               onChange={setRow(i, "units")}
               required={started}
               placeholder={t("tier_units_placeholder")}
-              dir="ltr"
             />
           </div>
           <div className="flex-[2_1_5rem] min-w-0">
@@ -99,8 +96,6 @@ export default function GroupBuyPriceTiersFields({ rows, onChange, open, onOpen 
               onChange={setRow(i, "price")}
               required={started}
               startAdornment={MARKET.currencySymbol}
-              className="text-end"
-              dir="ltr"
             />
           </div>
           <IconButton
@@ -115,15 +110,9 @@ export default function GroupBuyPriceTiersFields({ rows, onChange, open, onOpen 
         );
       })}
       {rows.length < PRICE_TIERS_MAX && (
-        <Button
-          variant="text"
-          size="sm"
-          onClick={() => onChange([...rows, emptyTierRow()])}
-          leadingIcon={<Plus size={16} aria-hidden="true" />}
-          data-testid="gb-tier-add"
-        >
+        <AddButton size="small" onClick={() => onChange([...rows, emptyTierRow()])} data-testid="gb-tier-add">
           {t("tier_add")}
-        </Button>
+        </AddButton>
       )}
       {rows.length > 0 && <p className="text-xs text-fg-muted">{t("tiers_payment_note")}</p>}
     </fieldset>

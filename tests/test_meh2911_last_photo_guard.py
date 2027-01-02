@@ -348,9 +348,7 @@ def test_the_client_pre_check_guards_exactly_the_same_statuses():
     card = (
         repo_root
         / "frontend"
-        / "app"
-        / "[locale]"
-        / "producer"
+        / "components"
         / "dashboard"
         / "edit"
         / "cards"

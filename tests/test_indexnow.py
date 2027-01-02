@@ -829,10 +829,10 @@ class TestOwnerWritePointsNeverAnnounceAHiddenPage:
     def test_a_rejected_recipe_edit_changes_nothing_and_does_not_ping(
         self, client, db, posts, monkeypatch
     ):
-        from app.routers import producer_recipes
+        from app.services import recipe_writes
 
         monkeypatch.setattr(
-            producer_recipes,
+            recipe_writes,
             "validate_producer_recipe",
             lambda *_a, **_k: {"status": "REJECTED", "reason": "x"},
         )
@@ -879,7 +879,7 @@ class TestOwnerWritePointsNeverAnnounceAHiddenPage:
         assert posts == []
 
     def test_recipe_edit_mails_the_admin_before_it_pings(self, client, db, monkeypatch):
-        from app.routers import producer_recipes
+        from app.services import recipe_writes
 
         timeline = []
         monkeypatch.setattr(settings, "railway_environment", "production")
@@ -889,7 +889,7 @@ class TestOwnerWritePointsNeverAnnounceAHiddenPage:
             lambda *a, **k: timeline.append("ping") or _Resp(200),
         )
         monkeypatch.setattr(
-            producer_recipes,
+            recipe_writes,
             "notify_admin_new_recipe",
             lambda *a, **k: timeline.append("email"),
         )

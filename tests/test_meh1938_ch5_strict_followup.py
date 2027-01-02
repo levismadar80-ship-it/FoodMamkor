@@ -22,12 +22,7 @@ that there is no physical presence to pin.
 from tests.conftest import auth_header, make_producer, make_user
 
 from app.models.models import Producer, ProducerLocation
-from app.routers.producer_me import (
-    ONE_PRIMARY_REQUIRED,
-    ONE_PRIMARY_REQUIRED_DETAIL,
-    PRIMARY_MUST_BE_BRANCH,
-    PRIMARY_MUST_BE_BRANCH_DETAIL,
-)
+from app.services.primary_location_rules import ONE_PRIMARY_REQUIRED, ONE_PRIMARY_REQUIRED_DETAIL, PRIMARY_MUST_BE_BRANCH, PRIMARY_MUST_BE_BRANCH_DETAIL
 
 
 def _producer_user(db, *, city="תל אביב", has_physical_location=None, **kwargs):
