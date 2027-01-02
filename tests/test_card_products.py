@@ -1,6 +1,7 @@
 """GET /search/card-products (28/12/2026): the products on a large card's photos."""
 
 import uuid
+from datetime import timedelta
 
 from sqlalchemy import event
 
@@ -106,3 +107,22 @@ def test_sold_out_products_first_do_not_hide_the_next(client, db):
         _product(db, shop, f"אזל {i}", position=i, in_stock=False)
     _product(db, shop, "יש", position=5)
     assert _names(client) == {str(shop.id): ["יש"]}
+
+
+def test_a_running_sale_comes_with_the_product(client, db):
+    shop = make_producer(db, name="מחלבה")
+    now = utc_now()
+    _product(
+        db,
+        shop,
+        "גבינה במבצע",
+        position=1,
+        sale_price_agorot=3000,
+        sale_started_at=now - timedelta(days=1),
+        sale_ends_at=now + timedelta(days=2),
+    )
+    _product(db, shop, "יוגורט", position=2)
+    [row] = client.get("/search/card-products").json()
+    on_sale, regular = row["products"]
+    assert on_sale["sale"]["price_agorot"] == 3000
+    assert regular["sale"] is None

@@ -51,14 +51,16 @@ function CompareRows({ keys, t }) {
       {keys.map((key) => (
         <li key={key} className="grid gap-x-10 gap-y-3 py-5 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_minmax(0,1fr)]" data-testid="join-compare-row">
           <p className="text-lg font-semibold leading-snug text-text">{t(`rows.${key}.topic`)}</p>
-          <div className="leading-relaxed text-fg-muted">
-            <p className="text-sm font-semibold">{t("col_social")}</p>
-            <p>{t(`rows.${key}.social`)}</p>
-          </div>
-          <div className="leading-relaxed text-text">
-            <p className="text-sm font-semibold text-primary">{t("col_page")}</p>
-            <p>{t(`rows.${key}.page`)}</p>
-          </div>
+          <dl className="contents">
+            <div className="leading-relaxed text-fg-muted">
+              <dt className="text-sm font-semibold">{t("col_social")}</dt>
+              <dd>{t(`rows.${key}.social`)}</dd>
+            </div>
+            <div className="leading-relaxed text-text">
+              <dt className="text-sm font-semibold text-primary">{t("col_page")}</dt>
+              <dd>{t(`rows.${key}.page`)}</dd>
+            </div>
+          </dl>
         </li>
       ))}
     </ul>
@@ -82,20 +84,20 @@ export default function JoinCompare({ rows = COMPARE_ROWS, embedded = false } = 
       {keys.map((key) => (
         <li key={key} className="py-4" data-testid="join-compare-row">
           <p className="font-medium text-text mb-2">{t(`rows.${key}.topic`)}</p>
-          <div className="grid grid-cols-2 gap-3 text-sm leading-relaxed">
+          <dl className="grid grid-cols-2 gap-3 text-sm leading-relaxed">
             <div className="text-fg-muted">
               {/* Each cell names its side: a header over the list scrolls away after row 1 (review 21/12). */}
-              <p className="text-xs font-semibold mb-0.5">{t("col_social")}</p>
-              <p>{t(`rows.${key}.social`)}</p>
+              <dt className="text-xs font-semibold mb-0.5">{t("col_social")}</dt>
+              <dd>{t(`rows.${key}.social`)}</dd>
             </div>
             <div className="text-text">
-              <p className="text-xs font-semibold text-primary mb-0.5">{t("col_page")}</p>
-              <p className="flex items-start gap-1.5">
+              <dt className="text-xs font-semibold text-primary mb-0.5">{t("col_page")}</dt>
+              <dd className="flex items-start gap-1.5">
                 <Check size={16} weight="bold" className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
                 <span>{t(`rows.${key}.page`)}</span>
-              </p>
+              </dd>
             </div>
-          </div>
+          </dl>
         </li>
       ))}
     </ul>
@@ -105,7 +107,7 @@ export default function JoinCompare({ rows = COMPARE_ROWS, embedded = false } = 
       <Link
         href={JOIN_COMPARE_PATH}
         data-testid="join-compare-full"
-        className="tap-area rounded font-semibold text-primary underline underline-offset-4 focus-ring"
+        className="tap-area rounded font-semibold text-primary text-link focus-ring"
       >
         {t("full_link")}
       </Link>

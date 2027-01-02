@@ -7,7 +7,7 @@ import he from "@/messages/he.json";
 
 const { push, auth } = vi.hoisted(() => ({ push: vi.fn(), auth: { value: null } }));
 vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push }) }));
-vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: (url) => url === "/cities" ? Promise.resolve({ data: [] }) : Promise.reject(new Error("offline")) } }));
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.value }));
 
 import api from "@/lib/api";
@@ -27,7 +27,7 @@ const MENU = {
   min_order_agorot: null,
   cancel_cutoff_hours: 12,
   lead_time_hours: 0,
-  business_id_number: "512345678",
+  business_id_number: "512345679",
   products: [{
     id: BREAD, name: "חלה", image_url: null, price_min_agorot: 2800, price_max_agorot: 2800,
     price_unit: "unit", price_is_estimate: false, in_stock: true, contains_alcohol: false,
@@ -142,11 +142,37 @@ describe("OrderSheet for a signed-in buyer", () => {
     expect(screen.queryByTestId("order-sheet-send-code")).toBeNull();
   });
 
-  it("fills only the name, and keeps the code step, when her phone is not verified", () => {
+  // MEH-4821: with no code step there is no line under the phone, so who confirms is said by the button.
+  it("says by the button that the business confirms, when nothing under the phone does", () => {
+    auth.value = user();
+    renderSheet();
+    expect(screen.queryByTestId("order-sheet-phone-help")).toBeNull();
+    expect(screen.getByTestId("order-sheet-after-send").textContent).toBe("לא משלמים עכשיו. בית העסק מאשר, ותקבלו הודעה בוואטסאפ.");
+  });
+
+  // MEH-4467: she typed the code in her dashboard after this page had loaded,
+  // so the account in memory still reads «not verified».
+  it("re-reads an unverified account once on opening, and a phone proved elsewhere then needs no code", async () => {
+    const sheet = () => (
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <OrderSheet producer={{ id: PRODUCER }} menu={MENU} picks={{ [BREAD]: 1 }} onClose={() => {}} />
+      </NextIntlClientProvider>
+    );
+    const refreshUser = vi.fn(async () => { auth.value = { ...user({ id: "u1" }), refreshUser }; });
+    auth.value = { ...user({ id: "u1", phone: null, phone_verified: false }), refreshUser };
+    const view = render(sheet());
+    expect(refreshUser).toHaveBeenCalledTimes(1);
+    view.rerender(sheet());
+    expect(screen.getByTestId("order-sheet-phone").value).toBe("+972501234567");
+    expect(screen.queryByTestId("order-sheet-send-code")).toBeNull();
+    expect(refreshUser).toHaveBeenCalledTimes(1);
+  });
+
+  it("fills the name and the phone, and keeps the code step, when her phone is not verified (MEH-4467)", () => {
     auth.value = user({ phone_verified: false });
     renderSheet();
     expect(screen.getByTestId("order-sheet-name").value).toBe("דנה לוי");
-    expect(screen.getByTestId("order-sheet-phone").value).toBe("");
+    expect(screen.getByTestId("order-sheet-phone").value).toBe("+972501234567");
     expect(screen.getByTestId("order-sheet-send-code")).toBeTruthy();
   });
 
@@ -183,7 +209,7 @@ describe("OrderSheet after a phone proved with a code", () => {
   it("re-reads her account, which now holds the proved phone, so the next sheet asks no code", async () => {
     const refreshUser = vi.fn(async () => {});
     await sendWithCode({ user: { name: "דנה לוי", phone: null, phone_verified: false }, refreshUser });
-    expect(refreshUser).toHaveBeenCalledTimes(1);
+    expect(refreshUser).toHaveBeenCalledTimes(2); // on opening, and after the code was spent
   });
 
   it("does not re-read the account of a buyer who sent with her verified phone", async () => {

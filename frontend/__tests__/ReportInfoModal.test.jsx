@@ -15,7 +15,7 @@ vi.mock("next-intl", () => ({
       email_label: "מייל לעדכון חוזר (לא חובה)",
       submit: "שליחת העדכון",
       submit_loading: "בשליחה…",
-      close: "סגרו",
+      close: "סגירה",
       "toasts.success": "תודה, נבדוק תוך 3 ימי עסקים",
       "toasts.error": "שגיאה בשליחה. נסו שוב",
     };
@@ -38,7 +38,7 @@ vi.mock("@/lib/api", () => ({
 
 import ReportInfoModal from "@/components/ReportInfoModal";
 import { showToast } from "@/lib/toast";
-import { forgetKeptDrafts } from "@/lib/use-kept-draft";
+import { forgetKeptDrafts } from "@/lib/kept-drafts";
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -95,6 +95,14 @@ describe("ReportInfoModal (MEH-1443)", () => {
       expect.objectContaining({ duration: expect.any(Number) }),
     );
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("too many tries → the server's words, not «try again»", async () => {
+    apiPostSpy.mockRejectedValue({ response: { status: 429, data: { detail: { code: "rate_limited", message: "יותר מדי ניסיונות" } } } });
+    render(<ReportInfoModal open={true} onClose={() => {}} producerSlug={SLUG} />);
+    fireEvent.change(screen.getByPlaceholderText(/מה לא מדויק/), { target: { value: "הכתובת השתנתה" } });
+    fireEvent.click(screen.getByRole("button", { name: "שליחת העדכון" }));
+    await waitFor(() => expect(showToast.error).toHaveBeenCalledWith("יותר מדי ניסיונות"));
   });
 
   it("shows error toast on API failure", async () => {

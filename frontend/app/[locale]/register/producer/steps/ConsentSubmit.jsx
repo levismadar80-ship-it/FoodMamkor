@@ -8,20 +8,21 @@
  * Every value arrives as a prop from RegisterProducerClient.jsx; only «was the
  * button pressed here» lives in this file.
  */
+import ActionButton from "@/components/ui/ActionButton";
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
-import ButtonSpinner from "@/components/ButtonSpinner";
+import ButtonSpinner from "@/components/ui/ButtonSpinner";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { CROSS_STEP_REQUIRED } from "../registerProducerShared";
+import { CROSS_STEP_REQUIRED } from "@/lib/register-producer-shared";
 import Checkbox from "@/components/ui/Checkbox";
 import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
-import Pressable from "@/components/ui/Pressable";
 import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
 import MissingCount from "./MissingCount";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 /**
  * One required consent row, with its message under it.
@@ -118,10 +119,10 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
       >
         <span className="leading-relaxed text-fg-muted">
           {t("auth.register.producer.terms.intro")}{" "}
-          <Link href="/terms" target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">{t("auth.register.producer.terms.tos_link")}</Link>,{" "}
+          <Link href="/terms" target="_blank" aria-describedby={NEW_WINDOW_ID} className="text-primary text-link">{t("auth.register.producer.terms.tos_link")}</Link>,{" "}
           {/* MEH-4815: the business terms are part of /terms; a business accepts both when it joins. */}
-          <Link href={BUSINESS_TERMS_PATH} target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">{t("auth.register.producer.terms.btos_link")}</Link>{" "}
-          {t("auth.register.producer.terms.and")}<Link href="/privacy" target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">{t("auth.register.producer.terms.privacy_link")}</Link>
+          <Link href={BUSINESS_TERMS_PATH} target="_blank" aria-describedby={NEW_WINDOW_ID} className="text-primary text-link">{t("auth.register.producer.terms.btos_link")}</Link>{" "}
+          {t("auth.register.producer.terms.and")}<Link href="/privacy" target="_blank" aria-describedby={NEW_WINDOW_ID} className="text-primary text-link">{t("auth.register.producer.terms.privacy_link")}</Link>
         </span>
       </RequiredConsent>
 
@@ -179,7 +180,8 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
             <Link
               href="/privacy"
               target="_blank"
-              className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+              aria-describedby={NEW_WINDOW_ID}
+              className="text-primary text-link"
             >
               {chunks}
             </Link>
@@ -194,7 +196,7 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
               href={`mailto:${CONTACT_EMAIL}`}
               // ui/EmailAddress, not break-all: break-all split the address after
               // its first letter at 390 (Sapir 22/11). It breaks only before «@».
-              className="text-primary underline"
+              className="tap-area text-primary text-link"
               dir="ltr"
             >
               <EmailAddress email={CONTACT_EMAIL} />
@@ -213,7 +215,7 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
       </p>
 
       <div className="flex gap-3">
-        <Pressable data-testid={backTestId} onClick={onBack} className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-muted">{t("auth.register.producer.actions.back")}</Pressable>
+        <ActionButton action="back" size="md" data-testid={backTestId} onClick={onBack}>{t("auth.register.producer.actions.back")}</ActionButton>
         <Button
           data-testid={submitTestId}
           onClick={submit}

@@ -50,6 +50,8 @@ from app.models.catalog import Product
 from app.models.models import Producer, User
 from app.models.product_order_repeats import ProductOrderRepeat
 from app.models.product_orders import (
+    PRODUCT_ORDER_AGREED_STATUSES,
+    PRODUCT_ORDER_CALLED_OFF_STATUSES,
     ProducerOrderSettings,
     ProductOrder,
     ProductOrderEvent,
@@ -102,7 +104,7 @@ NOT_REPEATING_DETAIL = api_error_detail(
 )
 LOGIN_DETAIL = api_error_detail(
     "order_repeat_needs_login",
-    "כדי שההזמנה תחזור כל שבוע צריך להתחבר לחשבון. אפשר לשלוח אותה גם בלי לחזור עליה.",
+    "כדי שההזמנה תחזור כל שבוע צריך להיכנס לחשבון. אפשר לשלוח אותה גם בלי לחזור עליה.",
 )
 LONG_LEAD_DETAIL = api_error_detail(
     "order_repeat_long_lead",
@@ -119,10 +121,10 @@ ALCOHOL_DETAIL = api_error_detail(
 # A week the business declined or let expire did not work either (review M3).
 _FAILED_WEEK_STATUSES = ("declined", "expired")
 # An order that is not going to happen, whoever closed it.
-_CLOSED_WITHOUT_ORDER = (*_FAILED_WEEK_STATUSES, "cancelled")
+_CLOSED_WITHOUT_ORDER = PRODUCT_ORDER_CALLED_OFF_STATUSES
 # The weeks the business approved, at the price they had (price_change). A few
 # are enough: an older one is read only for a line the newer ones do not hold.
-_APPROVED_WEEK_STATUSES = ("confirmed", "ready", "handed", "no_show")
+_APPROVED_WEEK_STATUSES = PRODUCT_ORDER_AGREED_STATUSES
 _WEEKS_COMPARED = 5
 _NOT_TAKING_REASON = "בית העסק לא מקבל כרגע הזמנות באתר"
 
@@ -415,7 +417,7 @@ def _told_on_sending(db: Session, order: ProductOrder) -> bool:
     """The buyer's «נשלחה» email went out and said it. It is dropped when the
     order is answered first, and then «אושרה» is the one to say it."""
     sent = db.query(ProductOrderNotification.id).filter_by(
-        order_id=order.id, kind="received", outcome="sent"
+        order_id=order.id, kind="received", channel="email", outcome="sent"
     )
     return sent.first() is not None
 
@@ -490,7 +492,7 @@ def _stop(
     repeat.stopped_by = by  # type: ignore[assignment]
     repeat.stopped_at = now  # type: ignore[assignment]
     # Nothing reads these once it is stopped (review M4); the name and the
-    # phone stay for the orders board and go with the account.
+    # phone go two years later (retention_purge) or with the account.
     repeat.delivery_address = None  # type: ignore[assignment]
     repeat.note = None  # type: ignore[assignment]
     # MEH-4073: and the dish notes inside its lines (reassigned: a JSON column

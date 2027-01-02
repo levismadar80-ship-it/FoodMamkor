@@ -7,7 +7,8 @@
  *           goal: each participant's pickup code and quantity, and after the
  *           pickup ended a «נמסר» / «לא הגיע» per code. A no-show mails her;
  *           two in 30 days block her from joining (server side).
- * Does NOT: show a name, email or phone — the business sees codes only
+ * Does NOT: show a name, email or phone — the business sees codes, and the
+ *           note a member chose to write (MEH-4467), only
  *           (MEH-1651), like the rescue dashboard. The rules live in
  *           backend/app/services/group_buy_no_show.py.
  * Related:  app/[locale]/producer/dashboard/rescue/ (the same marks for bags)
@@ -16,13 +17,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/utils";
+import { isolate } from "@/lib/bidi";
 import Button from "@/components/ui/Button";
 import ListLoadError from "@/components/ui/ListLoadError";
 import { SkeletonBlock } from "@/components/Skeleton";
 import InlineMessage from "@/components/ui/InlineMessage";
+import OpenCaret from "@/components/ui/OpenCaret";
 import api from "@/lib/api";
 import { GroupBuyPickupsSchema } from "@/lib/api-responses";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 
@@ -42,6 +45,7 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
   // REUSES: rescue.dashboard.status — the same «נמסר» / «לא הגיע» words as rescue bags.
   const tStatus = useTranslations("rescue.dashboard.status");
   const tAsk = useTranslations("ask_first");
+  const tOrder = useTranslations("order_status"); // one «הערה: …» with the orders and the sign-ups
   const { ask, question } = useAskFirst();
   const [open, setOpen] = useState(defaultOpen);
   const [data, setData] = useState(/** @type {any} */ (null));
@@ -113,6 +117,7 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
         size="sm"
         onClick={toggle}
         aria-expanded={open}
+        trailingIcon={<OpenCaret open={open} />}
         // The text lines up with the card's other lines, as «הגדרות הצטרפות» under it does.
         className="!px-0"
         data-testid="group-buy-pickups-toggle"
@@ -156,6 +161,12 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
                       </>
                     )}
                   </span>
+                  {/* MEH-4467: what she wrote to the business, on a line of its own. */}
+                  {p.note && (
+                    <p className="w-full whitespace-pre-line text-sm text-text [overflow-wrap:anywhere]" data-testid="group-buy-pickup-note">
+                      {tOrder("line_note", { note: isolate(p.note) })}
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>

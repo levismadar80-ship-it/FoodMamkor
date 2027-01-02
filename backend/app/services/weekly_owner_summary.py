@@ -114,8 +114,9 @@ def worth_sending(n: WeeklyNumbers) -> bool:
 
 
 INSIGHTS_PATH = "/producer/dashboard/insights"
-# Products without a photo (25/12/2026, MEH-4823): the products editor.
-PRODUCTS_PATH = "/producer/dashboard/edit#profile-products"
+# Products without a photo (25/12/2026, MEH-4823): the list of them in
+# the products editor (components/dashboard/ProductPhotosPanel.jsx).
+PRODUCTS_PATH = "/producer/dashboard/edit#product-photos"
 UNSUBSCRIBE_PATH = "/unsubscribe/weekly"
 # MEH-3212: the RFC 8058 one-click target named in the List-Unsubscribe
 # header (routers/producer_me_weekly_summary.py). Reached through the
@@ -257,7 +258,7 @@ def build_email(m: SummaryEmail) -> tuple[str, str, str]:
     e = html_escape
     photos_html = (
         f"""\
-          <tr><td style="padding:0 22px 22px;text-align:right;font-size:15px;color:{TEXT};line-height:1.8;">
+          <tr><td style="padding:0 22px 22px;text-align:right;font-size:16px;color:{TEXT};line-height:1.8;">
             {e(photos)}<br>
             <a href="{e(m.products_url)}" style="color:{BRAND};text-decoration:underline;">{e(PHOTO_LINK_TEXT)}</a>
           </td></tr>
@@ -278,9 +279,9 @@ def build_email(m: SummaryEmail) -> tuple[str, str, str]:
         e(subject),
         "",
         f"""\
-          <tr><td style="padding:18px 22px 6px;text-align:right;font-size:15px;color:{TEXT};line-height:1.8;">
+          <tr><td style="padding:18px 22px 6px;text-align:right;font-size:16px;color:{TEXT};line-height:1.8;">
             {e(intro)}
-            <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:8px;font-size:15px;color:{TEXT};">{rows_html}</table>
+            <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:8px;font-size:16px;color:{TEXT};">{rows_html}</table>
           </td></tr>
           <tr><td style="padding:16px 22px 24px;text-align:center;">{button_table(m.insights_url, "לכל הנתונים")}</td></tr>
 {photos_html}""",
@@ -471,7 +472,7 @@ def send_weekly_summaries(db: Session, now: datetime | None = None) -> dict[str,
             if claimed:
                 try:
                     _unclaim(db, pid, now, cand.sent_at)
-                except Exception:  # noqa: BLE001
+                except Exception:
                     db.rollback()
                     logger.warning(
                         "[WEEKLY-SUMMARY] producer_id=%s claim not undone",

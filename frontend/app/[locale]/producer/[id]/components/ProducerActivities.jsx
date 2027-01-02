@@ -44,6 +44,7 @@ const GROUP_BUYS_PREVIEW = 2;
 // (MEH-3585 — the bag card uses it too); re-exported for the group-buy page.
 export { GroupBuyProgressMark, SEEDS_BESIDE_TEXT } from "@/components/ui/SeedProgressMark";
 import { GroupBuyProgressMark } from "@/components/ui/SeedProgressMark";
+import { distinctFrom } from "@/lib/distinct-text";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
@@ -93,7 +94,7 @@ function GroupBuyRow({ gb }) {
       trailing={<CaretLeft size={20} aria-hidden="true" className="text-primary shrink-0 mt-1 ltr:rotate-180" />}
       lines={
         <>
-          {gb.product_name && (
+          {distinctFrom(gb.product_name, gb.title) && (
             <p className="text-sm text-fg-muted" data-testid="group-buy-product-name" lang={hebrewLang(gb.product_name)}>{gb.product_name}</p>
           )}
           {/* MEH-3585: where / how the goods arrive — the first thing a member
@@ -104,7 +105,7 @@ function GroupBuyRow({ gb }) {
             return (
               <p key={kind} className="mt-0.5 flex items-start gap-1.5 text-sm text-fg-muted min-w-0" data-testid={`group-buy-row-${kind}`}>
                 <Icon size={16} aria-hidden="true" className="shrink-0 mt-0.5" />
-                <span className="line-clamp-2">{keepNumbersWhole(note)}</span>
+                <span className="line-clamp-2" lang={hebrewLang(note)}><bdi>{keepNumbersWhole(note)}</bdi></span>
               </p>
             );
           })}
@@ -160,13 +161,13 @@ export default function ProducerActivities({ producerId, events = [], experience
       .then((res) => {
         if (!cancelled) setGroupBuys(Array.isArray(res.data) ? res.data : []);
       })
-      .catch(() => {});
+      .catch(() => { /* no group buys shown; lib/api.js reported a 5xx */ });
     api
       .get(`/experiences?producer_id=${id}`)
       .then((res) => {
         if (!cancelled) setExperiences(Array.isArray(res.data) ? res.data : []);
       })
-      .catch(() => {});
+      .catch(() => { /* no experiences shown; lib/api.js reported a 5xx */ });
     return () => {
       cancelled = true;
     };
@@ -194,7 +195,7 @@ export default function ProducerActivities({ producerId, events = [], experience
           data-testid="producer-events"
         >
           <SectionHeading size="content" className="mb-4">{t("events.heading")}</SectionHeading>
-          <div className="border-t border-border">
+          <div className="md:border-t border-border">
             {entries.slice(0, eventsFold.shown).map((entry) => (
               <EventEntryRow key={`${entry.accent}-${entry.id}`} entry={entry} freeLabel={t("events.free")} />
             ))}

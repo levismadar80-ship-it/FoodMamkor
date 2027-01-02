@@ -109,11 +109,11 @@ describe("the order card", () => {
     expect(onChanged.mock.calls[0][0].paid_at).toBe(PAID_AT);
   });
 
-  it("a paid order: «✓ שולם» and undo, no badge, no reminder", async () => {
+  it("a paid order: «שולם» with a drawn check and undo, no badge, no reminder", async () => {
     const o = order({ paid_at: PAID_AT });
     api.post.mockResolvedValue({ data: { ...o, paid_at: null } });
     wrap(<ul><OrderCard order={o} onChanged={vi.fn()} /></ul>);
-    expect(screen.getByTestId("order-paid").textContent).toBe(`✓ ${T.paid}`);
+    expect(screen.getByTestId("order-paid").textContent.trim()).toBe(T.paid);
     expect(screen.queryByTestId("order-unpaid-badge")).toBeNull();
     expect(screen.queryByTestId("order-paid-remind")).toBeNull();
     fireEvent.click(screen.getByTestId("order-paid-undo"));
@@ -201,26 +201,27 @@ describe("the order card", () => {
 describe("the «לא שולמו» filter", () => {
   it("is hidden when nothing is owed", () => {
     wrap(<OrdersBoard orders={[order({ paid_at: PAID_AT }), order({ status: "pending" })]} onChanged={vi.fn()} />);
-    expect(screen.queryByTestId("orders-owed-filter")).toBeNull();
+    expect(screen.queryByTestId("orders-tab-owed")).toBeNull();
     expect(screen.getByRole("tablist")).toBeTruthy();
   });
 
-  it("one owed: counts 1, on shows that order only, off brings the tabs back", () => {
+  it("one owed: counts 1, on shows that order only, another chip brings its list back", () => {
     const one = owed({ customer_name: "חייבת אחת" });
     wrap(<OrdersBoard orders={[one, order({ status: "pending" }), order({ paid_at: PAID_AT })]} onChanged={vi.fn()} />);
-    const button = screen.getByTestId("orders-owed-filter");
+    const button = screen.getByTestId("orders-tab-owed");
     expect(button.textContent).toBe(T.filter.replace("{count}", "1"));
-    expect(button.getAttribute("aria-pressed")).toBe("false");
+    expect(button.getAttribute("aria-selected")).toBe("false");
     fireEvent.click(button);
     const list = screen.getByTestId("orders-owed-list");
     expect(within(list).getAllByTestId("order-card")).toHaveLength(1);
     expect(within(list).getByText("חייבת אחת")).toBeTruthy();
-    expect(screen.queryByRole("tablist")).toBeNull();
-    const pressed = screen.getByTestId("orders-owed-filter");
-    expect(pressed.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("orders-tab-confirmed").getAttribute("aria-selected")).toBe("false");
+    const pressed = screen.getByTestId("orders-tab-owed");
+    expect(pressed.getAttribute("aria-selected")).toBe("true");
     expect(pressed.textContent).toBe(T.filter.replace("{count}", "1"));
-    fireEvent.click(screen.getByTestId("orders-owed-filter"));
-    expect(screen.getByRole("tablist")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("orders-tab-confirmed"));
+    expect(screen.queryByTestId("orders-owed-list")).toBeNull();
+    expect(screen.getByTestId("orders-tab-owed").getAttribute("aria-selected")).toBe("false");
   });
 
   it("many owed across lists, none of the paid or open ones", () => {
@@ -234,7 +235,7 @@ describe("the «לא שולמו» filter", () => {
       order({ status: "cancelled" }),
     ];
     wrap(<OrdersBoard orders={orders} onChanged={vi.fn()} />);
-    fireEvent.click(screen.getByTestId("orders-owed-filter"));
+    fireEvent.click(screen.getByTestId("orders-tab-owed"));
     const shown = within(screen.getByTestId("orders-owed-list")).getAllByTestId("order-card");
     expect(shown.map((li) => li.getAttribute("data-status")).sort()).toEqual(["confirmed", "handed", "ready"]);
   });
@@ -242,7 +243,7 @@ describe("the «לא שולמו» filter", () => {
   it("the last owed order marked paid ends the filter", () => {
     const last = owed();
     const { rerender } = wrap(<OrdersBoard orders={[last]} onChanged={vi.fn()} />);
-    fireEvent.click(screen.getByTestId("orders-owed-filter"));
+    fireEvent.click(screen.getByTestId("orders-tab-owed"));
     expect(screen.getByTestId("orders-owed-list")).toBeTruthy();
     rerender(
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
@@ -250,8 +251,8 @@ describe("the «לא שולמו» filter", () => {
       </NextIntlClientProvider>,
     );
     expect(screen.queryByTestId("orders-owed-list")).toBeNull();
-    expect(screen.queryByTestId("orders-owed-filter")).toBeNull();
-    expect(screen.getByRole("tablist")).toBeTruthy();
+    expect(screen.queryByTestId("orders-tab-owed")).toBeNull();
+    expect(screen.getByTestId("orders-tab-confirmed").getAttribute("aria-selected")).toBe("true");
   });
 });
 

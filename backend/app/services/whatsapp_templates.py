@@ -77,7 +77,9 @@ _JOINERS = {"\u200d", "\ufe0f", "\ufe0e"}
 # Fields that hold a link, a button payload or a code: cut, they stop working,
 # so they are flattened but never shortened. A button field sits after the
 # body fields in every class, so it never fills a body {{n}}.
-UNCUT_FIELDS = frozenset({"link", "url_path", "payload", "cant_payload", "code"})
+UNCUT_FIELDS = frozenset(
+    {"link", "url_path", "payload", "cant_payload", "code", "page", "map_query"}
+)
 
 
 def _cut_whole(text: str, limit: int) -> str:
@@ -365,6 +367,31 @@ class FavoriteAlertHeV1(WhatsAppTemplate):
         ]
 
 
+class FavoriteAlertHeV2(FavoriteAlertHeV1):
+    """v1 with a quick-reply button that stops the updates of this one business
+    (MEH-4467). Before it, the only way out from WhatsApp was «הסר», which
+    stops order messages too. The tap comes back to the webhook as a `button`
+    message carrying `payload`, and routers/alerts.py stop_from_tap handles it.
+    Sent only once routers/alerts.py FAVORITE_STOP_LIVE is on.
+    """
+
+    name: ClassVar[str] = "favorite_alert_he_v2"
+    meta_category: ClassVar[str] = "MARKETING"  # sent for approval 30/12/2026
+    # Not a body parameter: the quick-reply button's payload, the alert row id.
+    payload: str
+
+    def to_components(self) -> list[dict[str, object]]:
+        return [
+            *super().to_components(),
+            {
+                "type": "button",
+                "sub_type": "quick_reply",
+                "index": 1,
+                "parameters": [{"type": "payload", "payload": self.payload}],
+            },
+        ]
+
+
 class KashrutExpiryReminderV2(WhatsAppTemplate):
     """MEH-1673: reminds a business owner ~30 days before her kashrut
     certificate expires, so the badge (and the MEH-1672 certificate display)
@@ -516,6 +543,28 @@ class ProductOrderWaitingV1(WhatsAppTemplate):
     link: str
 
 
+class ProductOrderReceivedV1(WhatsAppTemplate):
+    """To a buyer with no email on file: her order went out (MEH-4467).
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_received_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # asked for 28/12/2026
+    business_name: str
+    link: str
+
+
+class ProductOrderCustomReceivedV1(ProductOrderReceivedV1):
+    """ProductOrderReceivedV1 for a custom request, which has no price yet.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_custom_received_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # asked for 28/12/2026
+
+
 class ProductOrderConfirmedV1(WhatsAppTemplate):
     """To the buyer.
 
@@ -598,8 +647,21 @@ class ProductOrderChangeV2(WhatsAppTemplate):
     link: str
 
 
+class ProductOrderDeclinedV1(WhatsAppTemplate):
+    """To the buyer: the business declined, or did not answer in time.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_declined_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # as submitted 30/12/2026
+    business_name: str
+    link: str
+
+
 class ProductOrderClosedV1(WhatsAppTemplate):
-    """To the buyer: declined, cancelled by the business, or expired.
+    """To the buyer: cancelled, or the change went unanswered. Also what
+    follows ProductOrderDeclinedV1 when Meta refuses it.
 
     Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
     """

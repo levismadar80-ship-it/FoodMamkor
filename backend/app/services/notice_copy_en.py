@@ -13,7 +13,7 @@ Related:  notice_copy.py, app/data/site_languages.py, tests/test_english_notices
 History:  MEH-4467 (creation)
 """
 
-from app.services.advertising_mail import SUPPORT_REPLY_TO
+from app.services.email import SUPPORT_REPLY_TO
 from app.services.product_order_copy_en import DAYS
 
 __all__ = ["DAYS"]
@@ -40,6 +40,7 @@ CART_SUBJECT = "פרסומת (Ad): The order you started at {business} is still 
 CART_TITLE = "The order you started at {business} is still waiting"
 CART_LEAD = "You chose at {business}: {items}. The order hasn't been sent yet."
 CART_MORE = "{items} and {count} more"
+CART_ORDER_BY = "To get it on the nearest date, send the order by {day}, at {time}."
 CART_BUTTON = "Continue the order"
 CART_WHY = (
     "You got this email because you agreed to get advertising about an order "
@@ -47,7 +48,7 @@ CART_WHY = (
 )
 CART_STOP = "Stop advertising emails about orders you did not send"
 SENDER_LINE = (
-    "Sent by Mehamakor (Topaz Schnapp). "
+    "Sent by Mehamakor (Sapir Schnapp). "
     f"To contact us or unsubscribe: {SUPPORT_REPLY_TO}"
 )
 

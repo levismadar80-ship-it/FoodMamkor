@@ -56,7 +56,7 @@ env:NEXT_PUBLIC_SENTRY_DSN	sentry	browser error reports
 env:NEXT_PUBLIC_SENTRY_ENV	sentry	environment tag on error reports
 env:NEXT_PUBLIC_SITE_URL	none	our own site address
 env:NEXT_PUBLIC_SUPPORT_PHONE	none	our support number shown on the site
-env:NEXT_PUBLIC_TURNSTILE_SITE_KEY	cloudflare	loads the robot check in the browser when a public form is sent
+env:NEXT_PUBLIC_TURNSTILE_SITE_KEY	cloudflare	loads the robot check in the browser when a person fills in or sends a public form
 env:NEXT_RUNTIME	none	runtime name
 env:NODE_ENV	none	environment name
 env:OTP_TEST_CODE	none	test-only login code
@@ -117,6 +117,7 @@ host:appleid.apple.com	apple	Sign in with Apple
 host:appleid.cdn-apple.com	apple	Sign in with Apple script
 host:betterstack.com	none	public documentation for the uptime monitor user-agent; no outbound integration here
 host:bread.jpg	none	example file name in a field description
+host:bugs.webkit.org	none	a link in a comment to a Safari bug report; the site never calls it
 host:business.facebook.com	none	a link in the admin email about a stopped WhatsApp template
 host:business.google.com	none	a link to a business's Google profile
 host:c.bing.com	clarity	Clarity's collector, consent-gated
@@ -184,6 +185,7 @@ host:www.indexnow.org	none	a source link in the self-check guide; the visitor op
 host:www.instagram.com	none	links
 host:www.kolzchut.org.il	none	source links (exempt dealer, distance selling) in owner guides; the visitor opens them, nothing is sent
 host:www.linkedin.com	none	our own profile link (sameAs)
+host:www.nevo.co.il	none	a law cited in a code comment (how long books are kept); nothing is sent
 host:www.openmaptiles.org	none	the map's credit link (attribution text); the visitor opens it, nothing is sent
 host:www.openstreetmap.org	none	attribution link
 host:www.perplexity.ai	ai_clients	an AI assistant the user connects (OAuth redirect)
@@ -223,7 +225,6 @@ pip:anthropic	anthropic	Claude SDK
 pip:apscheduler	none	scheduled jobs
 pip:asgi-correlation-id	none	request ids
 pip:bcrypt	none	password hashing
-pip:bleach	none	HTML cleaning
 pip:boto3	cloudflare	S3 client used only for R2
 pip:cloudinary	cloudinary	Cloudinary SDK
 pip:fastapi	none	framework
@@ -232,6 +233,7 @@ pip:httpx	none	generic HTTP client; each outside host it calls has its own host:
 pip:joserfc	none	tokens
 pip:jsonschema-rs	none	validation
 pip:mcp	ai_clients	MCP servers that connected AI assistants call
+pip:openpyxl	none	reads an Excel product list on our server
 pip:phonenumberslite	none	phone number parsing (offline, no network; MEH-4449)
 pip:pillow	none	image processing on our server
 pip:psycopg2-binary	none	database driver

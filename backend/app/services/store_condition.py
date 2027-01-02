@@ -1,6 +1,7 @@
 """
 Module:   store_condition
-Purpose:  The SQL tests for "customers come to the main address", each also
+Purpose:  Whether visits are arranged first (visits_by_arrangement), and
+          the SQL tests for "customers come to the main address", each also
           scoped to a list of cities: a walk-in store with opening hours
           (MEH-4222), and site orders collected there (MEH-4786). Both are
           arms of the «איסוף עצמי» filter.
@@ -59,6 +60,12 @@ def on_site_condition() -> ColumnElement[bool]:
     )
 
 
+def visits_by_arrangement(producer: Any) -> bool:
+    """«איסוף או ביקור בתיאום מראש» counts only for a business with a place to
+    visit. Site twin: visitsByArrangement in frontend/lib/availability.js."""
+    return bool(producer.by_arrangement and producer.has_physical_location)
+
+
 def walk_in_store_condition(cities: list[str] | None = None) -> ColumnElement[bool]:
     """MEH-4222: the store arm of «איסוף עצמי». With `cities` (a delivery city
     or the map's city) the store must be in one of them — by Producer.city or
@@ -74,8 +81,8 @@ def home_pickup_condition(cities: list[str] | None = None) -> ColumnElement[bool
     scopes it like a walk-in store. Python twin:
     product_order_menu.attach_home_pickup (test_meh4786_order_pickup_filter)."""
     # Imported here: both modules import this one (through producer_listing).
-    from app.services.producer_listing import site_orders_condition  # noqa: PLC0415
-    from app.services.product_order_menu import home_pickup_clause  # noqa: PLC0415
+    from app.services.producer_listing import site_orders_condition
+    from app.services.product_order_menu import home_pickup_clause
 
     collected = (
         select(ProducerOrderSettings.producer_id)

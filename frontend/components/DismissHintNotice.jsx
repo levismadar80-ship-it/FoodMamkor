@@ -23,7 +23,7 @@ export default function DismissHintNotice({ text, onUndo, testId }) {
   return (
     <p role="status" className="mt-3 flex flex-wrap items-center gap-2 text-sm text-text" data-testid={testId}>
       {text}
-      <Pressable onClick={onUndo} data-focus="undo" className="min-h-touch px-1 text-primary underline underline-offset-2 focus-ring rounded">
+      <Pressable onClick={onUndo} data-focus="undo" className="min-h-touch px-1 text-primary text-link focus-ring rounded">
         {tUndo("undo")}
       </Pressable>
     </p>

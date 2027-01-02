@@ -33,7 +33,7 @@ COVERED: dict[str, str] = {
     "primary_cta": "איך יוצרים קשר עם בית עסק?",
     "discovery": "איך מוצאים בתי עסק קרובים",
     "social_signup": "Google/Apple",
-    "group_buys": "**מה זה קבוצת רכישה?**",
+    "group_buys": "מה זו קבוצת רכישה?",
     # Only while the pilot is on (routers/chat.py _rescue_knowledge).
     "rescue_bags": "**מה זה סל הפתעה?**",
     # MEH-3012: copy approved word for word by Sapir 12/11 («מאשרת הכל»).
@@ -111,6 +111,7 @@ NOT_FOR_CHAT: dict[str, str] = {
     "partner_stores": _ON_THE_PAGE,
     "standing_orders": _ON_THE_PAGE,
     "restock_alerts": _ON_THE_PAGE,
+    "cart_reminder": "an email customers get",
     "weekly_summary": "automatic emails to the owner",
     # MEH-4159: the badge carries its own explanation where it appears.
     "certificate_badges": _ON_THE_PAGE,

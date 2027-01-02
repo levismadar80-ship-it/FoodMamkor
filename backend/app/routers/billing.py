@@ -21,7 +21,7 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app import pricing
@@ -33,6 +33,7 @@ from app.rate_limit import limiter
 from app.schemas.billing import (
     BillingAccountOut,
     BillingNoticeOut,
+    BillingNoticesOut,
     BillingOverviewOut,
     BillingReceiptDetailsIn,
     BillingSignalsOut,
@@ -41,6 +42,7 @@ from app.schemas.billing import (
 )
 from app.services import (
     billing_notice,
+    billing_notice_reach,
     billing_receipt_details,
     billing_signals,
     billing_summary,
@@ -48,25 +50,12 @@ from app.services import (
     product_order_month,
 )
 from app.services.billing_statement import YEARLY_MONTHS, add_months
-from app.services.billing_summary import Month
 from app.services.capabilities import billing_state
 from app.services.producer_queries import get_producer_or_404
 from app.utils.clock import ISRAEL_TZ, israel_today
+from app.services.billing_month import _MONTH, _month
 
 router = APIRouter(tags=["billing"])
-
-_MONTH = Query(
-    None, pattern=r"^[0-9]{4}-[0-9]{2}$", description="YYYY-MM (Israel month)"
-)
-
-
-def _month(text: str | None) -> Month:
-    if text is None:
-        return Month.current()
-    try:
-        return Month.parse(text)
-    except ValueError:
-        raise HTTPException(status_code=422, detail="חודש לא תקין") from None
 
 
 @router.get("/producers/me/billing/summary", response_model=BillingSummaryOut)
@@ -262,6 +251,18 @@ def _notice_refusal(exc: Exception) -> HTTPException:
             ),
         )
     return HTTPException(status_code=409, detail=detail)
+
+
+@router.get("/admin/billing/notices", response_model=BillingNoticesOut)
+@limiter.limit("60/minute")
+def admin_billing_notices(
+    request: Request,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Every live business, with or without a booking: who was told about the
+    commission, who was not, and whose email did not arrive."""
+    return {"rows": billing_notice_reach.everyone(db)}
 
 
 @router.post(

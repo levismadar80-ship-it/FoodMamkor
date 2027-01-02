@@ -61,16 +61,16 @@ def _seed(db, producer, *, days_left=10, body="עדכון", ago=0):
 @pytest.fixture(autouse=True)
 def _no_alert_fanout(monkeypatch):
     sent = []
+    # Posted by day: at night and on Shabbat the alert waits (tested in
+    # test_meh4467_updates_reach.py), whatever hour the suite runs at.
+    monkeypatch.setattr(posts_svc, "alert_hold_until", lambda now: None)
     monkeypatch.setattr(
         posts_svc,
         "fire_new_post_alert",
         lambda bt, db, producer, post: sent.append(post.id),
     )
-    import app.routers.producer_posts as router_mod
-
     monkeypatch.setattr(
-        router_mod,
-        "fire_new_post_alert",
+        "app.services.producer_post_writes.fire_new_post_alert",
         lambda bt, db, producer, post: sent.append(post.id),
     )
     return sent

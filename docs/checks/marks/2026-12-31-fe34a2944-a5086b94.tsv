@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+site	האם האתר מספר על הכלים שלו: כל כלי בנפרד מול המסך שלו	text	2	passed	2026-12-31	fe34a29448	project-files:hidden-issues-3112/findings.md		נקרא בקוד: כל תווית מול הקובץ שלה, וטסט SiteClaimsEnforced. חלק מהמסכים נפתחו בסבב החלונות, לא כולם

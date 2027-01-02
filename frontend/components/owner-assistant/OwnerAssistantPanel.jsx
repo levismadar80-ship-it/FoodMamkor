@@ -26,6 +26,7 @@ import api from "@/lib/api";
 import IconButton from "@/components/ui/IconButton";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import InlineMessage from "@/components/ui/InlineMessage";
 import CollectionNotice from "@/components/CollectionNotice";
 import OwnerAssistantCard from "@/components/owner-assistant/OwnerAssistantCard";
 import OwnerAssistantChangeCard from "@/components/owner-assistant/OwnerAssistantChangeCard";
@@ -33,6 +34,7 @@ import OwnerAssistantText from "@/components/owner-assistant/OwnerAssistantText"
 import { announceOwnerPageUpdated } from "@/lib/owner-page-updated";
 import { trackEvent } from "@/lib/analytics";
 import { useBackClosesBelow } from "@/lib/use-back-closes";
+import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
 import { CHAT_INPUT_MAX } from "@/lib/business-chat"; // MEH-4443
 import { MAX_PHOTOS, photoReply, sendOwnerPhotos } from "@/lib/owner-photos";
 import {
@@ -68,6 +70,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
   const locale = useLocale();
   const tNotice = useTranslations("privacy.collection_notice");
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
+  const keyboard = useKeyboardRoom(true);
   const [input, setInput] = useState(draft.words);
   const [sending, setSending] = useState(false);
   // MEH-4013: what the wait line says — an answer, or photos being read.
@@ -117,7 +120,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
       // The review compares with the raw row (locations, contact fields); a
       // shape the schema rejects is not shown at all.
       if (live && OwnerProfile.safeParse(res.data).success) setProfile(res.data);
-    }).catch(() => {});
+    }).catch(() => { /* no profile: the cards compare with nothing; lib/api.js reported a 5xx */ });
     return () => { live = false; };
   }, [needsProfile, profile]);
 
@@ -246,9 +249,10 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
       aria-label={t("title")}
       data-testid="owner-assistant-panel"
       data-clarity-mask="true"
+      style={keyboard?.panel}
       className="vv-pin print:hidden fixed z-chat inset-x-0 bottom-0 md:inset-x-auto md:end-6 md:bottom-6 md:w-[400px] max-h-[85vh] md:max-h-[min(640px,85vh)] flex flex-col bg-background border border-border shadow-lg rounded-t-lg md:rounded-lg overflow-hidden"
     >
-      <div className="bg-primary text-white px-4 py-3 flex items-center justify-between gap-2">
+      <div className="bg-primary text-white px-4 py-1.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <Sparkle size={20} aria-hidden="true" className="shrink-0" />
           <span className="font-bold text-base truncate">{t("title")}</span>
@@ -256,12 +260,12 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
         <div className="flex items-center gap-1">
           {messages.length > 0 && (
             <IconButton label={t("new_chat")} onClick={() => { generation.current += 1; setError(""); onNewChat(); }}
-              className="p-2 rounded-full hover:bg-primary-dark focus-ring" data-testid="owner-assistant-new-chat">
-              <ArrowCounterClockwise size={18} weight="bold" aria-hidden="true" />
+              className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-primary-dark focus-ring" data-testid="owner-assistant-new-chat">
+              <ArrowCounterClockwise size={20} aria-hidden="true" />
             </IconButton>
           )}
-          <IconButton label={t("close")} onClick={onClose} className="p-2 rounded-full hover:bg-primary-dark focus-ring">
-            <X size={18} weight="bold" aria-hidden="true" />
+          <IconButton label={t("close")} onClick={onClose} className="-me-3 flex h-11 w-11 items-center justify-center rounded-full hover:bg-primary-dark focus-ring">
+            <X size={20} aria-hidden="true" />
           </IconButton>
         </div>
       </div>
@@ -285,7 +289,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
           </div>
         ))}
         {sending && <p className="text-sm text-fg-muted" data-testid="owner-assistant-typing">{t(waitLine.key, { count: waitLine.count })}</p>}
-        {error && <p role="status" className="text-xs text-danger-700 bg-danger-50 border border-danger-200 rounded-sm px-3 py-2">{error}</p>}
+        {error && <InlineMessage size="xs" variant="box" className="rounded-md px-3 py-2">{error}</InlineMessage>}
         {!sending && prompts.length > 0 && (
           <div className="flex flex-col gap-2 pt-1" data-testid="owner-assistant-prompts">
             {prompts.map((id) => (

@@ -50,7 +50,7 @@ def clock(monkeypatch):
         at = datetime(day.year, day.month, day.day, 8, tzinfo=timezone.utc)
         monkeypatch.setattr(billing_price_change, "utc_now", lambda: at)
         monkeypatch.setattr(billing_notice, "utc_now", lambda: at)
-        monkeypatch.setattr(billing_ledger, "_now", lambda: at)
+        monkeypatch.setattr(billing_ledger, "utc_now", lambda: at)
         for module in (billing_notice, billing_track, billing_ledger, billing_router):
             monkeypatch.setattr(module, "israel_today", lambda: day)
 
@@ -76,6 +76,8 @@ def announced(monkeypatch, clock, mail):
     monkeypatch.setitem(pricing.PRICE_LISTS, 3, NEW)
     monkeypatch.setattr(pricing, "PRICE_CHANGES_TO_ANNOUNCE", (3,))
     monkeypatch.setattr(pricing, "BILLING_NOTICES_OPEN", True)
+    monkeypatch.setattr("app.config.settings.resend_webhook_secret", "whsec_x")
+    monkeypatch.setattr(pricing, "CHARGING_FROM", date(2020, 1, 1))
     monkeypatch.setattr(pricing, "LAUNCH_OVER_FROM", date(2020, 1, 1))
 
 

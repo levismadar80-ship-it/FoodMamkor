@@ -182,8 +182,7 @@ describe("CertBadgesCard", () => {
     const photo = screen.getByTestId("certificates-cert-input");
     expect(screen.getByRole("combobox", { name: C.select_label })).toBeRequired();
     expect(photo).toBeRequired();
-    const note = screen.getByTestId("required-note");
-    expect(screen.getAllByText("*").filter((star) => !note.contains(star))).toHaveLength(2);
+    expect(screen.getAllByText("*")).toHaveLength(2);
     // Brackets around Latin and Hebrew together read backwards.
     expect(K.upload_label).not.toMatch(/[()/]/);
   });

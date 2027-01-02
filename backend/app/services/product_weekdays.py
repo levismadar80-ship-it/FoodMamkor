@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
 from app.models.models import Product
+from app.services.kashrut_claim_words import public_product_name
 from app.services.product_order_slots import israel_weekday
 from app.utils.clock import ISRAEL_TZ, israel_today
 from app.utils.weekdays import is_open
@@ -52,15 +53,15 @@ def refuse_closed_day(db: Session, product_ids: list[Any], start: datetime) -> N
     """409 with the product's name when a line is not made on the slot's day."""
     weekday = slot_weekday(start)
     rows = (
-        db.query(Product.id, Product.name, Product.available_weekdays)
+        db.query(Product.id, Product.available_weekdays)
         .filter(Product.id.in_(product_ids))
         .all()
     )
-    by_id = {pid: (name, mask) for pid, name, mask in rows}
+    by_id = {pid: mask for pid, mask in rows}
     # In the order of the lines, so the product named is always the same one.
     for pid in product_ids:
-        name, mask = by_id.get(pid, ("", None))
-        if not is_open(mask, weekday):
+        if not is_open(by_id.get(pid), weekday):
+            name = public_product_name(db.get(Product, pid))  # MEH-2572
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT, detail=day_closed_detail(name)
             )
@@ -96,17 +97,16 @@ def refuse_out_of_season(db: Session, product_ids: list[Any], start: datetime) -
     """409 with the product's name when the slot's Israel day is outside."""
     day = as_utc(start).astimezone(ISRAEL_TZ).date()
     rows = (
-        db.query(
-            Product.id, Product.name, Product.available_from, Product.available_until
-        )
+        db.query(Product.id, Product.available_from, Product.available_until)
         .filter(Product.id.in_(product_ids))
         .all()
     )
-    by_id = {pid: (name, first, last) for pid, name, first, last in rows}
+    by_id = {pid: (first, last) for pid, first, last in rows}
     # In the order of the lines, so the product named is always the same one.
     for pid in product_ids:
-        name, first, last = by_id.get(pid, ("", None, None))
+        first, last = by_id.get(pid, (None, None))
         if not in_season(first, last, day):
+            name = public_product_name(db.get(Product, pid))  # MEH-2572
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=out_of_season_detail(name, first, last),

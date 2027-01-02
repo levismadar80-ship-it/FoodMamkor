@@ -67,7 +67,7 @@ export default function AdminLicenceExpiry() {
         {rows.map((row) => (
           <li key={row.producer_id} className="flex items-center justify-between gap-3 text-sm py-2.5">
             <div className="min-w-0">
-              <p className="font-medium truncate own-direction">{row.name}</p>
+              <p className="font-medium break-words own-direction">{row.name}</p>
               <p className="text-xs text-muted">
                 {row.days_remaining === 0
                   ? t("today", { date: formatDate(row.expires_at, locale) })
@@ -77,7 +77,7 @@ export default function AdminLicenceExpiry() {
             <Link
               href={`/admin/producers/${row.producer_id}/edit`}
               aria-label={`${t("open")} ${row.name}`}
-              className="tap-area text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current whitespace-nowrap"
+              className="tap-area text-sm text-primary text-link whitespace-nowrap"
             >
               {t("open")}
             </Link>

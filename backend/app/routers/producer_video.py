@@ -1,15 +1,17 @@
 """
 Module:   routers/producer_video
-Purpose:  The business video (MEH-339): the owner sets or removes one link,
-          the admin approves, rejects, or removes it.
+Purpose:  The business video (MEH-339): the owner sets or removes one link and
+          it is on the page at once (Sapir 30/12/2026); the admin removes it,
+          and approves or rejects a link sent before that date.
 Touches:  producers.video_* columns; Resend (owner mail on approve / reject);
-          the admin morning digest (a new link to review).
+          the admin morning digest (a line with the link to remove it).
 Does NOT: fetch anything from YouTube or Meta (the nightly liveness job), parse
           links (services/producer_video.py), or decide what the public page
           shows (Producer.video in models.py).
 Related:  backend/app/schemas/producer_video.py,
           docs/STATE_MACHINES.md «Business video».
-History:  MEH-339 (creation, 04/12/2026).
+History:  MEH-339 (creation, 04/12/2026; no approval before it shows,
+          30/12/2026).
 """
 
 from __future__ import annotations
@@ -31,67 +33,29 @@ from app.schemas.producer_video import (
     AdminVideoRow,
     OwnerVideoOut,
     VideoLinkIn,
-    VideoOut,
     VideoRejectIn,
     VideoReviewIn,
 )
-from app.services import admin_digest
 from app.services.content_notifications import (
     notify_video_approved,
     notify_video_rejected,
 )
+from app.services.owner_notices import mail_owner_after, video_removed
 from app.services.producer_listing import is_live_owner_row
-from app.services.producer_video import ParsedVideo, parse_video_url, video_dict
-from app.utils.clock import utc_now
+from app.services.producer_video import ParsedVideo
+from app.services.producer_video_owner import (
+    _clear_pending,
+    _set_live,
+    _video_out,
+    drop_video,
+    owner_video_view,
+    send_video,
+)
+from app.services.producer_video_owner import parse_video_or_422
 
 log = logging.getLogger(__name__)
 
 router = APIRouter(tags=["producer-video"])
-
-
-def _video_out(provider: str | None, key: str | None) -> VideoOut | None:
-    data = video_dict(provider, key)
-    return VideoOut(**data) if data else None
-
-
-def owner_video_view(p: Producer) -> OwnerVideoOut:
-    live = None
-    if p.video_verified_at is not None:
-        live = _video_out(p.video_provider, p.video_id)  # type: ignore[arg-type]
-    return OwnerVideoOut(
-        live=live,
-        pending=_video_out(p.video_pending_provider, p.video_pending_id),  # type: ignore[arg-type]
-        pending_at=p.video_pending_at,
-        rejection_reason=p.video_rejection_reason,
-        status=str(p.video_status or "unchecked"),
-    )
-
-
-def parse_video_or_422(raw: str) -> ParsedVideo:
-    parsed = parse_video_url(raw)
-    if parsed is None:
-        raise HTTPException(
-            status_code=422,
-            detail=api_error_detail(
-                "video_link_unsupported",
-                "הקישור לא נראה כמו סרטון מיוטיוב, מאינסטגרם או מפייסבוק. צריך להדביק קישור לסרטון אחד.",
-            ),
-        )
-    return parsed
-
-
-def _set_live(p: Producer, parsed: ParsedVideo | None) -> None:
-    p.video_provider = parsed.provider if parsed else None  # type: ignore[assignment]
-    p.video_id = parsed.key if parsed else None  # type: ignore[assignment]
-    p.video_verified_at = utc_now() if parsed else None  # type: ignore[assignment]
-    p.video_status = "unchecked"  # type: ignore[assignment]
-    p.video_checked_at = None  # type: ignore[assignment]
-
-
-def _clear_pending(p: Producer) -> None:
-    p.video_pending_provider = None  # type: ignore[assignment]
-    p.video_pending_id = None  # type: ignore[assignment]
-    p.video_pending_at = None  # type: ignore[assignment]
 
 
 def _require_reviewed_pending(p: Producer, body: VideoReviewIn) -> None:
@@ -143,38 +107,8 @@ def set_my_video(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> OwnerVideoOut:
-    """The owner's new link waits for the admin; the live one stays meanwhile."""
+    """The owner's link is on the page at once and replaces the one there."""
     return send_video(db, user.producer_id, parse_video_or_422(body.url))
-
-
-def send_video(db: Session, producer_id: object, parsed: ParsedVideo) -> OwnerVideoOut:
-    """Also the owner's AI tools' save (services/mcp_owner_page_content.py)."""
-    p = get_producer_or_404(db, producer_id, lock=True)
-    p.video_rejection_reason = None  # type: ignore[assignment]
-    same_as_live = (
-        p.video_verified_at is not None
-        and str(p.video_provider) == parsed.provider
-        and str(p.video_id) == parsed.key
-    )
-    # MEH-4251 review: re-sending the link that already waits keeps its place
-    # in the queue and adds no second digest line.
-    same_as_pending = (
-        str(p.video_pending_provider) == parsed.provider
-        and str(p.video_pending_id) == parsed.key
-    )
-    if same_as_live:
-        _clear_pending(p)
-    elif not same_as_pending:
-        p.video_pending_provider = parsed.provider  # type: ignore[assignment]
-        p.video_pending_id = parsed.key  # type: ignore[assignment]
-        p.video_pending_at = utc_now()  # type: ignore[assignment]
-    db.commit()
-    if not same_as_live and not same_as_pending and not p.is_test:
-        try:
-            admin_digest.defer(admin_digest.APPROVE, f"סרטון חדש לאישור: {p.name}")
-        except Exception as e:  # noqa: BLE001 — fire-and-forget, logged
-            log.error("[VIDEO] digest line failed for %s: %s", p.id, e)
-    return owner_video_view(p)
 
 
 @router.delete("/producers/me/video", response_model=OwnerVideoOut)
@@ -186,15 +120,6 @@ def remove_my_video(
 ) -> OwnerVideoOut:
     """Removing needs no review: it can only take content off the page."""
     return drop_video(db, user.producer_id)
-
-
-def drop_video(db: Session, producer_id: object) -> OwnerVideoOut:
-    p = get_producer_or_404(db, producer_id, lock=True)
-    _set_live(p, None)
-    _clear_pending(p)
-    p.video_rejection_reason = None  # type: ignore[assignment]
-    db.commit()
-    return owner_video_view(p)
 
 
 # --- admin -----------------------------------------------------------------
@@ -299,13 +224,18 @@ def reject_video(  # noqa: PLR0913 — FastAPI-injected args
 def admin_remove_video(
     request: Request,
     producer_id: UUID,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> OwnerVideoOut:
     p = get_producer_or_404(db, producer_id, lock=True)
+    # A link that only waited for review never showed, so nothing came down.
+    was_live = owner_video_view(p).live is not None
     _set_live(p, None)
     _clear_pending(p)
     p.video_rejection_reason = None  # type: ignore[assignment]
     db.commit()
     log.info("[VIDEO] admin removed video for %s by %s", p.id, user.id)
+    if was_live:
+        mail_owner_after(db, background_tasks, p, video_removed(str(p.name)))
     return owner_video_view(p)

@@ -158,6 +158,14 @@ status = "active"
 set_in = []
 purpose = "Set to true by Claude Code in its cloud sessions; scripts/code_map.py installs its tool only there."
 
+[vars.CLAUDE_PROJECT_DIR]
+owner = "platform"
+integration = "claude-code"
+secret = false
+status = "active"
+set_in = []
+purpose = "Set by Claude Code itself when it runs a hook: the checkout folder. scripts/hooks/picture_guard.py reads it to find the repo; nobody sets it by hand (MEH-4467)."
+
 [vars.CLOUDINARY_API_KEY]
 owner = "api"
 integration = "cloudinary"
@@ -1278,6 +1286,22 @@ status = "active"
 set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
 purpose = "Webhook subscribe challenge token."
 
+[vars.GITHUB_RUN_ATTEMPT]
+owner = "platform"
+integration = "github"
+secret = false
+status = "active"
+set_in = []
+purpose = "Injected by the Actions runner; staging_health.py tells a first run of its post job from a re-run by it."
+
+[vars.RUN_URL]
+owner = "platform"
+integration = "github"
+secret = false
+status = "active"
+set_in = []
+purpose = "The address of the Actions run, written by the workflow itself (uptime.yml); read by scripts/ci/uptime_long_fault.py."
+
 [vars.GITHUB_RUN_ID]
 owner = "platform"
 integration = "github"
@@ -1317,6 +1341,14 @@ secret = false
 status = "active"
 set_in = []
 purpose = "Backup bucket (mehamakor-backups)."
+
+[vars.BYPASS_ORIGIN]
+owner = "ci"
+integration = "qa"
+secret = false
+status = "active"
+set_in = []
+purpose = "The staging address the iPhone simulator checks may send the Vercel bypass to (scripts/ios-sim, MEH-4467). ios-safari-check.yml writes it itself; nothing to set anywhere."
 
 [vars.BROWSERSTACK_USERNAME]
 owner = "ci"

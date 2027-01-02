@@ -16,7 +16,7 @@ const { api, push } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/api", () => ({ default: api }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
-vi.mock("@/lib/human-check", () => ({ humanCheck: vi.fn(async () => []), robotRefusal: () => null }));
+vi.mock("@/lib/human-check", () => ({ startHumanCheck: () => {}, humanCheck: vi.fn(async () => []), robotRefusal: () => null }));
 const session = vi.hoisted(() => ({ user: /** @type {any} */ (null) }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => session, useOptionalAuth: () => session }));
 vi.mock("@/i18n/navigation", async () => {
@@ -32,7 +32,8 @@ import CustomRequestSheet from "@/components/public/CustomRequestSheet";
 import OptionGroupEditor from "@/components/dashboard/options/OptionGroupEditor";
 import { CancelDialog, DeclineDialog, ProposeDialog } from "@/components/dashboard/orders/OrderDialogs";
 import { runSignOutCleanups } from "@/lib/sign-out-cleanup";
-import { forgetKeptDrafts, useKeptDraft } from "@/lib/use-kept-draft";
+import { forgetKeptDrafts } from "@/lib/kept-drafts";
+import { useKeptDraft } from "@/lib/use-kept-draft";
 import { blankDraft, draftFrom } from "@/lib/option-groups";
 
 /** @param {any} ui */
@@ -206,6 +207,38 @@ describe.each(WINDOWS)("%s", (_name, ui, field) => {
     close();
     show(ui());
     expect(field().value).toBe("מה שכתבתי");
+  });
+});
+
+// What was never saved can be saved from where she stands, also right after
+// she comes back to it.
+describe("the save row stays in reach while something is unsaved", () => {
+  const inReach = () => screen.getByTestId("submit-row").className.includes("sticky");
+
+  it.each(WINDOWS.filter(([name]) => ["event", "workshop", "recipe"].includes(name)))("%s: text kept from an earlier visit counts", (_name, ui, field) => {
+    show(ui());
+    expect(inReach()).toBe(false);
+    type(field(), "מה שכתבתי");
+    expect(inReach()).toBe(true);
+    close();
+    show(ui());
+    expect(inReach()).toBe(true);
+    type(field(), "");
+    expect(inReach()).toBe(false);
+  });
+
+  it("an event where only the weekly repeat was picked, also after coming back", () => {
+    show(<EventForm />);
+    fireEvent.click(screen.getByLabelText(he.events.form.repeat.label));
+    expect(inReach()).toBe(true);
+    close();
+    show(<EventForm />);
+    expect(inReach()).toBe(true);
+  });
+
+  it("a saved event that was only opened has nothing to save", () => {
+    show(<EventForm mode="edit" initial={{ id: "e1", title: "שוק", event_time: "10:00:00", city: "חיפה", price: 0 }} />);
+    expect(inReach()).toBe(false);
   });
 });
 

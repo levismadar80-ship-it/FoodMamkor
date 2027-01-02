@@ -66,6 +66,15 @@ describe("admin settings", () => {
     );
   });
 
+  it("the question before saving names the setting and its new value in Hebrew, not the stored key (MEH-4821)", async () => {
+    render(<AdminSettingsPage />);
+    await pick(FIELDS.holiday_purim, "pesach");
+    fireEvent.click(screen.getByText(he.admin.settings.save.submit));
+    const asked = screen.getByRole("dialog").textContent;
+    expect(asked).toContain(`${FIELDS.holiday_key_label}: ${FIELDS.holiday_pesach}`);
+    expect(asked).not.toMatch(/holiday_override|→/);
+  });
+
   it("a refused save says why and keeps the choice on screen", async () => {
     api.put.mockRejectedValue(CONFLICT);
     render(<AdminSettingsPage />);

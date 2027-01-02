@@ -42,7 +42,6 @@ from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.market import MARKET
 from app.models import (
     Event,
     Experience,
@@ -57,6 +56,7 @@ from app.data.site_languages import DEFAULT_LANGUAGE
 from app.services import billing_ledger, booking_copy
 from app.services.date_rules import has_started, is_over, is_under_way
 from app.services.email import send_email
+from app.services.experience_sessions import upcoming
 from app.services.group_buy_delist import cancel_live_group_buys, count_live_commits
 from app.services.registration_emails import (
     RegistrantEmail,
@@ -67,6 +67,7 @@ from app.services.registration_emails import (
     send_pickup_updated,
     send_registrant_method_changed,
     send_registrant_moved,
+    send_registrant_taken_down,
 )
 from app.services.product_order_actions import (  # MEH-3768
     count_unaccepted_orders,
@@ -84,8 +85,13 @@ from app.services.buyer_language import (
 from app.services.rescue_emails import send_delisted_cancel_email
 from app.utils.clock import israel_now, israel_today, utc_now
 from app.services.address_line import address_line  # MEH-3959
+from app.services.booking_still_true import cause_ref
+from app.services.course_meeting_changes import meeting_changes
 from app.services.producer_listing import is_business_row
+from app.services.signup_price import costs_money, price_each, price_text
 from app.services.social_post_queue import cancel_queued  # MEH-3327
+from app.constants import SIGNUP_ACTIVE_STATUSES
+from app.services.group_buy_delist import _not_own
 
 
 def _time_text(t: time | None) -> str:
@@ -112,7 +118,10 @@ def _experience_host_name(ex: Experience) -> str:
 
 
 def _message(
-    reg: Registration, item: Event | Experience, host_name: str
+    reg: Registration,
+    item: Event | Experience,
+    host_name: str,
+    locale: str | None = None,
 ) -> RegistrantEmail:
     place = (
         _event_place(item)
@@ -128,7 +137,7 @@ def _message(
     day, at = item.event_date, item.event_time
     if reg.session_date is not None:  # MEH-3441: the date she booked
         day, at, past_first = reg.session_date, reg.session_time, False
-    locale = buyer_locale(reg)
+    locale = locale or buyer_locale(reg)
     site = language_site_url(locale)
     return RegistrantEmail(
         title=item.title or "",  # type: ignore[arg-type]
@@ -142,6 +151,10 @@ def _message(
         item_url=f"{site}/{_kind_path(item)}/{item.id}",
         host_url=_host_url(item, site),
         locale=locale,
+        about=cause_ref("registration", reg.id),
+        price=price_each(item, locale),
+        # Not the waiting list: nobody pays for a place she does not have.
+        may_have_paid=bool(reg.status == "registered") and costs_money(item),
     )
 
 
@@ -164,7 +177,7 @@ def _kind_path(item: Event | Experience) -> str:
 
 
 # MEH-3314: a waitlisted visitor is told the item is off too.
-_ACTIVE_SIGNUP = ("registered", "waitlisted")
+_ACTIVE_SIGNUP = SIGNUP_ACTIVE_STATUSES
 
 
 def _not_past_date() -> Any:
@@ -226,10 +239,12 @@ def _cancel_and_queue(
         if not (_course_began(item) or is_under_way(item)):
             billing_ledger.void(
                 db,
-                kind="event_registration"
-                if reg.event_id
-                else "experience_registration",
+                kind=billing_ledger.kind_of(item),
                 source_id=reg.id,
+                item_date=reg.session_date or item.event_date,  # type: ignore[arg-type]  # void takes a date or None and either column may be NULL; mypy sees Column[date]
+                # A workshop that repeats is still live on the evening of its
+                # first day, and whoever came that morning had it.
+                started=billing_ledger.occasion_started(reg, item),
             )
         if reg.email:
             background_tasks.add_task(sender, reg.email, message, test_cause=test_cause)
@@ -290,11 +305,6 @@ def _upcoming_items(
         [e for e in events_query.all() if _signups_live(e)],
         [x for x in experiences_query.all() if _signups_live(x)],
     )
-
-
-def _not_own(producer: Producer) -> Any:
-    """A user outside ``producer`` — the people a delist mails as customers."""
-    return (User.producer_id.is_(None)) | (User.producer_id != producer.id)
 
 
 def count_open_bookings(db: Session, producer: Producer) -> int:
@@ -471,6 +481,7 @@ def send_owner_delisted(  # noqa: PLR0913 — one flag per line of the email (ME
     to: str,
     producer_name: str,
     *,
+    producer_id: Any,
     deleted: bool,
     cancelled_any: bool,
     test_cause: bool = False,
@@ -500,6 +511,11 @@ def send_owner_delisted(  # noqa: PLR0913 — one flag per line of the email (ME
     # MEH-3768 (copy: Sapir let Claude choose, 24/11).
     if orders_cancelled:
         lines.append("הזמנות שעוד לא אישרתם בוטלו, והלקוחות קיבלו על כך הודעה.")
+    # We cancelled it, so nobody told the business yet (MEH-4467).
+    if cancelled_any or orders_cancelled:
+        lines.append(
+            "אם כבר קיבלתם תשלום על משהו שבוטל, צריך להחזיר אותו באותה דרך שבה שולם."
+        )
     if orders_kept:
         lines.append(
             "הזמנות שכבר אישרתם נשארות בתוקף. צריך למסור אותן ללקוחות כרגיל, "
@@ -507,7 +523,14 @@ def send_owner_delisted(  # noqa: PLR0913 — one flag per line of the email (ME
         )
     lines.append(f"לשאלות אפשר לכתוב לנו: {contact}")
     body = "שלום,\n\n" + "\n".join(lines) + "\n\nבברכה,\nצוות מהמקור"
-    send_email(to, subject, body, test_cause=test_cause, kind="page_hidden")
+    send_email(
+        to,
+        subject,
+        body,
+        test_cause=test_cause,
+        kind="page_hidden",
+        about=cause_ref("producer", producer_id),
+    )
 
 
 def queue_owner_delisted(  # noqa: PLR0913 — the email's flags, passed through (MEH-3768)
@@ -525,6 +548,7 @@ def queue_owner_delisted(  # noqa: PLR0913 — the email's flags, passed through
             send_owner_delisted,
             email,
             str(producer.name or ""),
+            producer_id=producer.id,
             deleted=deleted,
             cancelled_any=cancelled_any,
             test_cause=bool(producer.is_test),
@@ -625,10 +649,13 @@ def cancel_item_signups(
     item: Event | Experience,
     background_tasks: BackgroundTasks,
     test_cause: bool,
+    *,
+    by_the_team: bool = False,
 ) -> int:
-    """The business cancelled or is deleting ``item``: cancel its active
-    sign-ups and mail each registrant. Before a delete — the cascade removes
-    the rows. A past item is left alone (nobody is waiting on it)."""
+    """The business cancelled or is deleting ``item``, or the team took it off
+    the site (``by_the_team``): cancel its active sign-ups and mail each
+    registrant. Before a delete — the cascade removes the rows. A past item is
+    left alone (nobody is waiting on it)."""
     if not _signups_live(item):
         return 0
     host_name = _host_name_for(item)
@@ -638,17 +665,14 @@ def cancel_item_signups(
     billing_ledger.void_item_registrations(
         db,
         item,
-        kind="event_registration"
-        if isinstance(item, Event)
-        else "experience_registration",
+        kind=billing_ledger.kind_of(item),
     )
     regs = [
         (r, item, host_name)
         for r in _active_registrations(db, _column_for(item), [item.id])
     ]
-    return _cancel_and_queue(
-        db, background_tasks, regs, send_registrant_cancelled, test_cause
-    )
+    sender = send_registrant_taken_down if by_the_team else send_registrant_cancelled
+    return _cancel_and_queue(db, background_tasks, regs, sender, test_cause)
 
 
 def cancel_session_signups(
@@ -670,7 +694,7 @@ def cancel_session_signups(
             db.query(Registration)
             .filter(
                 Registration.experience_id == ex.id,
-                Registration.status.in_(("registered", "waitlisted")),
+                Registration.status.in_(SIGNUP_ACTIVE_STATUSES),
                 or_(
                     *(
                         (Registration.session_date == d)
@@ -737,31 +761,6 @@ def notify_item_moved(  # noqa: PLR0913 — one walk, every email about an edit
     return len(regs)
 
 
-def _meeting_changes(
-    old: list[dict[str, Any]], new: list[dict[str, Any]], locale: str
-) -> tuple[tuple[str, ...], tuple[str, ...]]:
-    """MEH-4467: (the new list, the meetings that are off). As many meetings as
-    before → meeting 2 names what meeting 2 was; otherwise a new one is marked
-    «מפגש חדש» and the ones that went are listed."""
-    words = booking_words(locale)
-
-    def line(m: dict[str, Any]) -> str:
-        return f"{day_in(locale, date.fromisoformat(str(m['date'])))}, {m['time']}"
-
-    before, after = [line(m) for m in old], [line(m) for m in new]
-    if len(before) == len(after):
-        pairs = zip(before, after, strict=True)
-        return tuple(
-            a if a == b else words.SIGNUP_INSTEAD.format(new=a, old=b) for b, a in pairs
-        ), ()
-    return (
-        tuple(
-            x if x in before else words.COURSE_NEW_MEETING.format(when=x) for x in after
-        ),
-        tuple(x for x in before if x not in after),
-    )
-
-
 def notify_course_changed(  # noqa: PLR0913 — as notify_item_moved
     db: Session,
     item: Experience,
@@ -782,7 +781,7 @@ def notify_course_changed(  # noqa: PLR0913 — as notify_item_moved
     old = old_meetings
 
     def tell_of_meetings(to: str, m: RegistrantEmail, test_cause: bool) -> None:
-        meetings, dropped = _meeting_changes(old, new, m.locale)
+        meetings, dropped = meeting_changes(old, new, m.locale)
         send_registrant_course_changed(
             to, m, test_cause=test_cause, meetings=meetings, dropped=dropped
         )
@@ -792,9 +791,12 @@ def notify_course_changed(  # noqa: PLR0913 — as notify_item_moved
     )
 
 
-def registrant_message(reg: Registration, item: Event | Experience) -> RegistrantEmail:
-    """MEH-3312: the same plain values every registrant email carries."""
-    return _message(reg, item, _host_name_for(item))
+def registrant_message(
+    reg: Registration, item: Event | Experience, locale: str | None = None
+) -> RegistrantEmail:
+    """MEH-3312: the same plain values every registrant email carries, in her
+    language unless `locale` names one."""
+    return _message(reg, item, _host_name_for(item), locale)
 
 
 def is_test_item(item: Event | Experience) -> bool:
@@ -819,9 +821,9 @@ class ItemState(NamedTuple):
 
 
 def _regular_time(item: Event | Experience) -> str:
-    """ "" for an item with a date, or with a list of dates. Hebrew, or as the
+    """ "" for an item with a date, or with a list of dates still ahead. Hebrew, or as the
     business wrote it; `_regular_in` says it in the reader's language."""
-    if not isinstance(item, Experience) or item.sessions:
+    if not isinstance(item, Experience) or upcoming(item):
         return ""
     if item.by_arrangement:
         return booking_copy.BY_ARRANGEMENT
@@ -868,13 +870,6 @@ def _regular_in(when: str, words: ModuleType) -> str:
     return str(ours.get(when, when))
 
 
-def _price_in(price: Any, words: ModuleType) -> str:
-    if not price:
-        return str(words.FREE)
-    number = int(price) if price == int(price) else format(price, ".2f")
-    return f"{number} {MARKET.currency_symbol}"
-
-
 def _detail_changes(
     item: Event | Experience, before: ItemState, locale: str = DEFAULT_LANGUAGE
 ) -> tuple[tuple[str, str], ...]:
@@ -913,7 +908,7 @@ def _detail_changes(
         town = words_in(locale).town
         rows.append((words.PLACE, instead(town(now.place), town(old_place))))
     if None not in (now.price, before.price) and now.price != before.price:
-        prices = _price_in(now.price, words), _price_in(before.price, words)
+        prices = price_text(now.price, words), price_text(before.price, words)
         rows.append((words.PRICE, instead(*prices)))
     return tuple(rows)
 
@@ -925,9 +920,12 @@ def _date_reused(
 ) -> bool:
     """Last month's date, used again for a new one: whoever came to it is done.
     Not for a regular workshop, a course with a meeting ahead, or an event that
-    is still going on (its guests are told it moved)."""
+    is still going on (its guests are told it moved), and not for another hour on
+    the same day: that corrects the date, and whoever signed up is on it."""
     moved = (item.event_date, item.event_time) != (before.day, before.at)
     if not (moved and before.day and has_started(before.day, before.at)):
+        return False
+    if item.event_date == before.day:
         return False
     if before.under_way or before.when or _is_recurring(item):
         return False
@@ -960,6 +958,8 @@ def after_item_edit(  # noqa: PLR0913 — the state before the edit and the send
     gets one email about the edit: a new date or time; a course's new meetings;
     MEH-3310: leaving «site_form», her sign-up stands; MEH-4467: another place,
     price or regular time. Anything else sends nothing."""
+    # Before the cancel below: one edit may move the item and cancel it.
+    billing_ledger.item_edited(db, item, before.day, before.at, before.under_way)
     reused = _date_reused(item, before, old_meetings)
     if reused:
         _retire_past_signups(db, item)
@@ -973,8 +973,10 @@ def after_item_edit(  # noqa: PLR0913 — the state before the edit and the send
     sent = 0
     moved = (item.event_date, item.event_time) != (before.day, before.at)
     # A past item moved forward: its registrants were for the old, past date.
-    was_upcoming = before.under_way or (
-        bool(before.day) and not has_started(before.day, before.at)
+    # One whose hour was corrected on the day itself is ahead by the new hour.
+    was_upcoming = before.under_way or any(
+        day and day == before.day and not has_started(day, at)  # type: ignore[arg-type]  # `day and` comes first, so has_started gets a date; mypy cannot narrow a Column[date]
+        for day, at in ((before.day, before.at), (item.event_date, item.event_time))
     )
     arranged = isinstance(item, Experience) and bool(item.by_arrangement)
     if was_upcoming and item.event_date and item.event_date != before.day:
@@ -997,6 +999,10 @@ def after_item_edit(  # noqa: PLR0913 — the state before the edit and the send
     rest = True if sent or reused else None
     if before.method == "site_form" and item.registration_method != "site_form":
         sent += send(send_registrant_method_changed, own_dates=rest)
+        # Lazy: signup_closing reads this module's helpers.
+        from app.services.signup_closing import close_waiting_list
+
+        close_waiting_list(db, item, background_tasks)
     elif _detail_changes(item, before):
         sent += send(send_registrant_details_changed, own_dates=rest)
     return sent

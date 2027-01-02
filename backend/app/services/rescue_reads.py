@@ -19,6 +19,7 @@ History:  MEH-3541 (moved here unchanged from routers/rescue.py);
 """
 
 import math
+from collections import Counter
 from datetime import date, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -31,19 +32,27 @@ from app import pricing
 from app.api_errors import api_error_detail
 from app.config import settings
 from app.schemas.payment_link import prepay_link, shown_timing
+from app.services import capabilities  # MEH-3180
 from app.services.order_scope import ALL_ORDERS, OrderScope
 from app.services.prepay_refunds import bag_may_have_paid
 from app.data.cities import canonical_city
 from app.models.utc_datetime import as_utc
+from app.models.rescue import RESCUE_CONTENT_TAGS
 from app.models.models import (
     Producer,
     ProducerLocation,
     Product,
     RescueOffer,
     RescueOrder,
+    RescueReview,
     RescueTypicalItems,
 )
-from app.services.kashrut_claim_words import public_text  # MEH-2572
+from app.services.kashrut_claim_words import (  # MEH-2572
+    public_item_name,
+    public_item_text,
+    public_product_description,
+    public_text,
+)
 from app.services.listing_delivery_filters import _city_matches
 from app.services.producer_images import first_image  # MEH-3894
 from app.services.producer_listing import not_test_producer  # MEH-2952
@@ -188,6 +197,10 @@ def public_offers_query(
             RescueOffer.pickup_end > utc_now() + RESERVE_CLOSES_BEFORE_END,
             *public_business_clauses(),
             pilot_town_clause(ProducerLocation.city, pilot),
+            # MEH-3180: nor one of a business whose orders are stopped.
+            ProducerLocation.producer_id.notin_(capabilities.stopped_businesses())
+            if pricing.billing_is_on()
+            else true(),
             # MEH-4467: nor an item whose product was marked as alcohol since:
             # refuse_reservation refuses it.
             ~exists().where(
@@ -238,6 +251,7 @@ def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (ME
     city: str | None,
     lat: float | None,
     lng: float | None,
+    producer_id: UUID | None = None,
 ) -> list[dict[str, Any]]:
     """Today's bags that still have stock. Public — no auth.
 
@@ -262,6 +276,9 @@ def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (ME
         if not town_in_pilot(canonical, pilot):
             return []
         q = q.filter(_city_matches(ProducerLocation.city, city))
+
+    if producer_id:
+        q = q.filter(ProducerLocation.producer_id == producer_id)
 
     offers = q.order_by(RescueOffer.pickup_start.asc()).all()
 
@@ -356,11 +373,11 @@ def _public_row(
         "distance_km": distance,
         # MEH-4421: the single-item fields; all None for a bag. A product's own
         # photo and description stand in when the business added none.
-        "item_name": offer.item_name,
-        "item_description": offer.item_description
+        "item_name": public_item_name(producer, offer.item_name),
+        "item_description": public_item_text(producer, offer.item_description)
         # Capped like item_description (≤200): products.description is Text.
         or (
-            (_item_product(offer).description or "")[:200] or None
+            (public_product_description(_item_product(offer)) or "")[:200] or None
             if _item_product(offer)
             else None
         ),
@@ -430,7 +447,11 @@ def offer_detail(
     # cancelled even if stock remains, and a closed window beats stock.
     if offer.status == "cancelled":
         state = "cancelled"
-    elif offer.pickup_end <= utc_now() + RESERVE_CLOSES_BEFORE_END:
+    elif (
+        offer.pickup_end <= utc_now() + RESERVE_CLOSES_BEFORE_END
+        # MEH-3180: the business takes no new paid order.
+        or capabilities.orders_stopped(db, producer.id)
+    ):
         state = "ended"
     elif offer.qty_left < 1:
         state = "sold_out"
@@ -814,6 +835,41 @@ def business_offer_history(
             }
         )
     return rows
+
+
+def business_bag_ratings(db: Session, *, producer_id: Any) -> dict[str, Any]:
+    """Every rating of this business's bags whose buyer was told that the
+    business sees it (MEH-4467), as sums. A rating from before that text
+    (`owner_sees` false) is not counted: it was promised to stay with us.
+    What buyers wrote was in the bag comes as text: the latest ten."""
+    rows = (
+        db.query(
+            RescueReview.rating,
+            RescueReview.contents_tags,
+            RescueReview.contents_text,
+        )
+        .join(RescueOrder, RescueReview.order_id == RescueOrder.id)
+        .join(RescueOffer, RescueOrder.offer_id == RescueOffer.id)
+        .join(
+            ProducerLocation,
+            RescueOffer.producer_location_id == ProducerLocation.id,
+        )
+        .filter(
+            ProducerLocation.producer_id == producer_id,
+            RescueReview.owner_sees.is_(True),
+        )
+        .order_by(RescueReview.created_at.desc())
+        .all()
+    )
+    stars = Counter(rating for rating, _, _ in rows)
+    tags = Counter(tag for _, picked, _ in rows for tag in set(picked or ()))
+    return {
+        "count": len(rows),
+        "average": round(sum(r for r, _, _ in rows) / len(rows), 1) if rows else None,
+        "counts": {str(n): stars[n] for n in range(5, 0, -1)},
+        "contents": {tag: tags[tag] for tag in RESCUE_CONTENT_TAGS if tags[tag]},
+        "written": [text for _, _, text in rows if text][:10],
+    }
 
 
 def _order_numbers(orders: list[RescueOrder]) -> dict[str, Any]:

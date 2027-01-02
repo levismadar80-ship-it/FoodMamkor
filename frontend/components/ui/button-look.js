@@ -17,13 +17,15 @@ const VARIANT_CLASSES = {
   // `contact-look` (globals.css) turns the words light there.
   contact:
     "contact-look bg-[color-mix(in_srgb,theme(colors.green-300)_35%,rgb(var(--color-surface)))] hover:bg-[color-mix(in_srgb,theme(colors.green-300)_48%,rgb(var(--color-surface)))] active:bg-[color-mix(in_srgb,theme(colors.green-300)_56%,rgb(var(--color-surface)))] text-primary-dark border border-transparent",
+  // White with a thin line (Sapir 1/1/2027; beige before it, a green outline
+  // before that). `.quiet-fill` (app/globals.css) draws the fill and the line.
   outlined:
-    "bg-transparent hover:bg-primary/5 active:bg-primary/10 text-action-primary border border-action-primary",
+    "quiet-fill text-text border border-transparent",
   ghost:
     "bg-transparent hover:bg-primary/5 active:bg-primary/10 text-text border border-transparent",
   text:
     "bg-transparent text-primary hover:text-primary-dark active:text-primary-dark border border-transparent",
-  // 22/12/2026: a filled cream pill on a brand-green band (home «היכרות»).
+  // 22/12/2026: a filled cream pill on a brand-green band (the closing call).
   onDark:
     "bg-background hover:bg-background/90 active:bg-background/80 text-primary border border-transparent",
   // MEH-1687 phase 6: destructive actions (delete, reject, block). ADR-038 tokens.

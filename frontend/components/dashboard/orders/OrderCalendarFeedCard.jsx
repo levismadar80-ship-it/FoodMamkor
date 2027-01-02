@@ -16,43 +16,44 @@
  *           in iCal format»)
  */
 
+import ActionButton from "@/components/ui/ActionButton";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CalendarPlus, Copy } from "@phosphor-icons/react";
+import { CalendarBlank } from "@phosphor-icons/react";
 import ActionRow from "@/components/ui/ActionRow";
-import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
-import Heading from "@/components/ui/Heading";
+import CopyLine from "@/components/ui/CopyLine";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { copyText } from "@/lib/clipboard";
 import { showErrorToast } from "@/lib/errors";
 import { googleHref, webcalHref } from "@/lib/calendar-links";
 import { createFeed, deleteFeed, loadFeedState } from "@/lib/order-feed";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { showToast } from "@/lib/toast";
+import SettingRow from "./SettingRow";
 
 /** @param {{ url: string }} props */
 function FreshLink({ url }) {
   const t = useTranslations("dashboard.producer.orders.feed");
   const tCommon = useTranslations("common");
-  const copy = async () => {
-    if (await copyText(url)) showToast.success(t("copied"));
-  };
+  const tShare = useTranslations("share");
+  const tMessage = useTranslations("dashboard.producer.share_message");
   return (
     <div className="space-y-2" data-testid="orders-feed-link">
       <p className="text-sm font-semibold text-text">{t("link_label")}</p>
-      {/* The link is the key to her orders: Clarity records page text unless told not to (MEH-3962). */}
-      <p dir="ltr" className="[overflow-wrap:anywhere] rounded-md bg-background p-2 text-xs text-text" data-clarity-mask="true" data-testid="orders-feed-url">{url}</p>
+      <CopyLine
+        value={url}
+        testId="orders-feed"
+        labels={{ copy: t("copy"), copied: tShare("copied_toast"), copyFailed: tMessage("copy_failed") }}
+        // The toast says where to paste it, which the check mark cannot.
+        onCopied={() => showToast.success(t("copied"))}
+      />
       <ActionRow>
-        <Button variant="outlined" size="sm" onClick={copy} leadingIcon={<Copy size={18} aria-hidden="true" />} data-testid="orders-feed-copy">
-          {t("copy")}
-        </Button>
-        <Button variant="outlined" size="sm" onClick={() => window.open(googleHref(url), "_blank", "noopener")} leadingIcon={<CalendarPlus size={18} aria-hidden="true" />} data-testid="orders-feed-google">
+        <ActionButton action="calendar" onClick={() => window.open(googleHref(url), "_blank", "noopener")} data-testid="orders-feed-google">
           {tCommon("add_to_google_calendar")}
-        </Button>
-        <Button variant="outlined" size="sm" onClick={() => { window.location.href = webcalHref(url); }} leadingIcon={<CalendarPlus size={18} aria-hidden="true" />} data-testid="orders-feed-iphone">
+        </ActionButton>
+        <ActionButton action="calendar" onClick={() => { window.location.href = webcalHref(url); }} data-testid="orders-feed-iphone">
           {tCommon("add_to_iphone_calendar")}
-        </Button>
+        </ActionButton>
       </ActionRow>
       <p className="text-xs text-fg-muted">{t("private_note")}</p>
     </div>
@@ -112,8 +113,12 @@ export default function OrderCalendarFeedCard() {
   // The card appears once its state is known; a retry keeps it on screen.
   if (active === null && !failed && attempt === 0) return null;
   return (
-    <Card as="section" className="space-y-3" aria-labelledby="orders-feed-title" data-testid="orders-feed">
-      <Heading level={2} size={4} id="orders-feed-title">{t("title")}</Heading>
+    <SettingRow
+      icon={CalendarBlank}
+      title={t("title")}
+      state={active === null ? null : t(active ? "row_on" : "row_off")}
+      data-testid="orders-feed"
+    >
       <p className="text-sm text-fg-muted">{t("intro")}</p>
       {failed ? (
         <div className="space-y-2" data-testid="orders-feed-error">
@@ -128,6 +133,6 @@ export default function OrderCalendarFeedCard() {
       )}
       <p className="text-xs text-fg-muted">{t("sync_note")}</p>
       {question}
-    </Card>
+    </SettingRow>
   );
 }

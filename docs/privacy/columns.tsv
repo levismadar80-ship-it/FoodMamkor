@@ -66,6 +66,7 @@ alert_log.channel	technical	log of the alerts a user was sent
 alert_log.id	technical	log of the alerts a user was sent
 alert_log.post_id	technical	which update of the business the alert told about
 alert_log.producer_id	technical	log of the alerts a user was sent
+alert_log.push_fallback	technical	what the browser shows if WhatsApp refuses the alert later
 alert_log.sent_at	technical	log of the alerts a user was sent
 alert_log.user_id	technical	log of the alerts a user was sent
 alert_log.created_at	technical	log of the alerts a user was sent
@@ -73,6 +74,7 @@ alert_log.updated_at	technical	log of the alerts a user was sent
 billable_events.base_amount_agorot	business	a business's billable activity
 billable_events.created_at	business	a business's billable activity
 billable_events.fee_agorot	business	a business's billable activity
+billable_events.held_at	business	when a counted sign-up was fixed as one that took place; a time
 billable_events.id	business	a business's billable activity
 billable_events.item_date	business	the date of the event a counted booking was for
 billable_events.kind	business	a business's billable activity
@@ -81,10 +83,22 @@ billable_events.price_list_version	business	a business's billable activity
 billable_events.producer_id	business	a business's billable activity
 billable_events.producer_ref	business	a business's billable activity
 billable_events.quantity	business	a business's billable activity
+billable_events.refunded_agorot	business	how much of a booking the business gave back; no customer details
 billable_events.source_id	business	a business's billable activity
 billable_events.status	business	a business's billable activity
 billable_events.voided_at	business	a business's billable activity
 billable_events.updated_at	business	a business's billable activity
+billing_account_entries.amount_agorot	business	a movement in what a business owes the site: a charge, a payment or a credit
+billing_account_entries.created_at	business	a movement in what a business owes the site: a charge, a payment or a credit
+billing_account_entries.happened_on	business	a movement in what a business owes the site: a charge, a payment or a credit
+billing_account_entries.id	business	a movement in what a business owes the site: a charge, a payment or a credit
+billing_account_entries.kind	business	a movement in what a business owes the site: a charge, a payment or a credit
+billing_account_entries.producer_id	business	a movement in what a business owes the site: a charge, a payment or a credit
+billing_account_entries.producer_ref	business	a movement in what a business owes the site: a charge, a payment or a credit
+billing_account_entries.request_id	business	a movement in what a business owes the site: a charge, a payment or a credit
+billing_account_entries.source	business	what the movement is about; for a payment, its reference number, never an account, a phone or a card number
+billing_account_entries.updated_at	business	a movement in what a business owes the site: a charge, a payment or a credit
+billing_account_entries.way	business	how a business paid: card, Bit, bank transfer or other
 billing_adjustments.amount_agorot	business	a correction to a business's monthly statement and its reason
 billing_adjustments.answer	messages	free text a business or an admin wrote about a charge; it may name a customer
 billing_adjustments.answered_at	business	a correction to a business's monthly statement and its reason
@@ -95,10 +109,17 @@ billing_adjustments.kind	business	a correction to a business's monthly statement
 billing_adjustments.producer_id	business	a correction to a business's monthly statement and its reason
 billing_adjustments.producer_ref	business	a correction to a business's monthly statement and its reason
 billing_adjustments.reason	messages	free text a business or an admin wrote about a charge; it may name a customer
+billing_adjustments.refunded_agorot	business	how much a business says it gave back for one booking
 billing_adjustments.statement_id	business	a correction to a business's monthly statement and its reason
 billing_adjustments.status	business	a correction to a business's monthly statement and its reason
 billing_adjustments.updated_at	business	a correction to a business's monthly statement and its reason
+billing_last_letters.business	business	the name of a deleted page, to open its last monthly statement if that has to be sent again
+billing_last_letters.created_at	business	where the last monthly statement of a deleted page is sent again; deleted once it is settled, 90 days at most
+billing_last_letters.email	identity	where the last monthly statement of a deleted page is sent again; deleted once it is settled, 90 days at most
+billing_last_letters.statement_id	business	where the last monthly statement of a deleted page is sent again; deleted once it is settled, 90 days at most
+billing_last_letters.updated_at	business	where the last monthly statement of a deleted page is sent again; deleted once it is settled, 90 days at most
 billing_notices.about	business	a written billing notice sent to a business: which one and when, no address and no text
+billing_notices.bounces	business	how many times a billing notice came back; a number
 billing_notices.created_at	business	a written billing notice sent to a business: which one and when, no address and no text
 billing_notices.ends_on	business	a written billing notice sent to a business: which one and when, no address and no text
 billing_notices.id	business	a written billing notice sent to a business: which one and when, no address and no text
@@ -106,8 +127,29 @@ billing_notices.kind	business	a written billing notice sent to a business: which
 billing_notices.price_list_version	business	a written billing notice sent to a business: which one and when, no address and no text
 billing_notices.producer_id	business	a written billing notice sent to a business: which one and when, no address and no text
 billing_notices.producer_ref	business	a written billing notice sent to a business: which one and when, no address and no text
+billing_notices.resend_email_id	business	the mail service's id of a billing notice, to find whether it arrived; no address and no text
 billing_notices.sent_at	business	a written billing notice sent to a business: which one and when, no address and no text
+billing_notices.undelivered_at	business	when the mail service said that a billing notice did not arrive; no address and no text
 billing_notices.updated_at	business	a written billing notice sent to a business: which one and when, no address and no text
+billing_payment_requests.amount_agorot	business	a bill a business was sent: its sum, days and state
+billing_payment_requests.bounces	business	how many times a business's bill or its reminder came back; a number
+billing_payment_requests.charged_through_agorot	business	a bill a business was sent: its sum, days and state
+billing_payment_requests.created_at	business	a bill a business was sent: its sum, days and state
+billing_payment_requests.due_on	business	a bill a business was sent: its sum, days and state
+billing_payment_requests.id	business	a bill a business was sent: its sum, days and state
+billing_payment_requests.pay_url	business	the payment company's link for one bill; no card or account number
+billing_payment_requests.producer_id	business	a bill a business was sent: its sum, days and state
+billing_payment_requests.producer_ref	business	a bill a business was sent: its sum, days and state
+billing_payment_requests.provider	business	which payment company made the link
+billing_payment_requests.provider_ref	business	the payment company's id of the link
+billing_payment_requests.reminded_on	business	a bill a business was sent: its sum, days and state
+billing_payment_requests.reminder_email_id	business	the mail service's id of a bill reminder, to find whether it arrived; no address and no text
+billing_payment_requests.resend_email_id	business	the mail service's id of a bill, to find whether it arrived; no address and no text
+billing_payment_requests.sent_at	business	a bill a business was sent: its sum, days and state
+billing_payment_requests.statement_id	business	a bill a business was sent: its sum, days and state
+billing_payment_requests.status	business	a bill a business was sent: its sum, days and state
+billing_payment_requests.undelivered_at	business	when the mail service said that a bill or its reminder did not arrive; no address and no text
+billing_payment_requests.updated_at	business	a bill a business was sent: its sum, days and state
 billing_receipt_details.consent_version	business	a business's receipt details, and its consent to receipts by email
 billing_receipt_details.consented_at	business	a business's receipt details, and its consent to receipts by email
 billing_receipt_details.consented_by_user_id	identity	the account that agreed to receipts by email
@@ -142,6 +184,7 @@ billing_state_changes.to_state	business	the history of a business's billing stat
 billing_state_changes.updated_at	business	the history of a business's billing state
 billing_statements.adjustment_agorot	business	a business's monthly statement
 billing_statements.bookings	business	a business's monthly statement
+billing_statements.bounces	business	how many times a monthly statement came back; a number
 billing_statements.commission_agorot	business	a business's monthly statement
 billing_statements.created_at	business	a business's monthly statement
 billing_statements.dispute_until	business	a business's monthly statement
@@ -150,11 +193,13 @@ billing_statements.month	business	a business's monthly statement
 billing_statements.price_list_version	business	a business's monthly statement
 billing_statements.producer_id	business	a business's monthly statement
 billing_statements.producer_ref	business	a business's monthly statement
+billing_statements.resend_email_id	business	the mail service's id of a monthly statement, to find whether it arrived; no address and no text
 billing_statements.sent_at	business	a business's monthly statement
 billing_statements.status	business	a business's monthly statement
 billing_statements.subscription_fee_agorot	business	a business's monthly statement
 billing_statements.threshold_agorot	business	a business's monthly statement
 billing_statements.total_agorot	business	a business's monthly statement
+billing_statements.undelivered_at	business	when the mail service said that a monthly statement did not arrive; no address and no text
 billing_statements.updated_at	business	a business's monthly statement
 billing_statements.uses_joiner_month	business	a business's monthly statement
 billing_statements.value_agorot	business	a business's monthly statement
@@ -200,11 +245,14 @@ cities.lat	not-personal	list of towns
 cities.lng	not-personal	list of towns
 cities.name_he	not-personal	list of towns
 cities.updated_at	not-personal	list of towns
+contact_messages.answered_at	not-personal	when the admin marked the message as answered
 contact_messages.created_at	ugc	a message sent through the contact form
 contact_messages.email	ugc	a message sent through the contact form
 contact_messages.id	ugc	a message sent through the contact form
 contact_messages.message	ugc	a message sent through the contact form
 contact_messages.name	ugc	a message sent through the contact form
+contact_messages.producer_id	ugc	the business a report or a request for a link is about
+contact_messages.source	not-personal	which form the message came from
 contact_messages.updated_at	ugc	a message sent through the contact form
 delivery_areas.city	business	where a business delivers
 delivery_areas.delivery_day	business	where a business delivers
@@ -256,6 +304,7 @@ email_log.resend_email_id	messages	the log of an email we sent: its kind, when, 
 email_log.resent_at	messages	the log of an email we sent: its kind, when, whether it left and the account id; the address only as a keyed fingerprint and its domain, never the words; purged after 30 days and with the account (MEH-3404)
 email_log.updated_at	messages	the log of an email we sent: its kind, when, whether it left and the account id; the address only as a keyed fingerprint and its domain, never the words; purged after 30 days and with the account (MEH-3404)
 email_log.user_id	messages	the log of an email we sent: its kind, when, whether it left and the account id; the address only as a keyed fingerprint and its domain, never the words; purged after 30 days and with the account (MEH-3404)
+email_outbox.about	messages	an email we send; address and content are cleared once it is sent (email_outbox._clear), the row is purged after 30 days
 email_outbox.attempts	messages	an email we send; address and content are cleared once it is sent (email_outbox._clear), the row is purged after 30 days
 email_outbox.body	messages	an email we send; address and content are cleared once it is sent (email_outbox._clear), the row is purged after 30 days
 email_outbox.created_at	messages	an email we send; address and content are cleared once it is sent (email_outbox._clear), the row is purged after 30 days
@@ -323,8 +372,11 @@ experiences.registration_method	business	an experience or workshop a host publis
 experiences.registration_url	business	an experience or workshop a host publishes
 experiences.rejection_reason	business	an experience or workshop a host publishes
 experiences.requirements	business	an experience or workshop a host publishes
+experiences.included	business	an experience or workshop a host publishes
+experiences.allergens	business	an experience or workshop a host publishes
 experiences.sessions	business	an experience or workshop a host publishes
 experiences.course_meetings	business	an experience or workshop a host publishes
+experiences.min_notice_for	business	an experience or workshop a host publishes
 experiences.status	business	an experience or workshop a host publishes
 experiences.title	business	an experience or workshop a host publishes
 experiences.updated_at	business	an experience or workshop a host publishes
@@ -353,6 +405,7 @@ favorites.updated_at	cookies	a business a user saved
 group_buy_commits.created_at	orders	a user joining a group buy
 group_buy_commits.group_buy_id	orders	a user joining a group buy
 group_buy_commits.id	orders	a user joining a group buy
+group_buy_commits.note	orders	a user joining a group buy (what she wrote to the business)
 group_buy_commits.phone	orders	a user joining a group buy
 group_buy_commits.quantity	orders	a user joining a group buy
 group_buy_commits.user_id	orders	a user joining a group buy
@@ -494,6 +547,7 @@ newsletter_subscribers.created_at	identity	a newsletter subscriber's email
 newsletter_subscribers.email	identity	a newsletter subscriber's email
 newsletter_subscribers.id	identity	a newsletter subscriber's email
 newsletter_subscribers.updated_at	identity	a newsletter subscriber's email
+outbound_messages.alert_log_id	messages	which alert the message was
 outbound_messages.created_at	messages	a WhatsApp message we send: number and delivery state
 outbound_messages.error_code	messages	a WhatsApp message we send: number and delivery state
 outbound_messages.error_message	messages	a WhatsApp message we send: number and delivery state
@@ -533,6 +587,13 @@ phone_otp_tokens.phone	technical	a one-time code that verifies a business phone
 phone_otp_tokens.producer_id	technical	a one-time code that verifies a business phone
 phone_otp_tokens.used	technical	a one-time code that verifies a business phone
 phone_otp_tokens.updated_at	technical	a one-time code that verifies a business phone
+prep_done_marks.created_at	not-personal	which line of the prep list a business marked ready, and how many; a day, a hash of the line and a number, no person (MEH-4821)
+prep_done_marks.day	not-personal	which line of the prep list a business marked ready, and how many; a day, a hash of the line and a number, no person (MEH-4821)
+prep_done_marks.id	not-personal	which line of the prep list a business marked ready, and how many; a day, a hash of the line and a number, no person (MEH-4821)
+prep_done_marks.line_key	not-personal	which line of the prep list a business marked ready, and how many; a day, a hash of the line and a number, no person (MEH-4821)
+prep_done_marks.producer_id	not-personal	which line of the prep list a business marked ready, and how many; a day, a hash of the line and a number, no person (MEH-4821)
+prep_done_marks.qty	not-personal	which line of the prep list a business marked ready, and how many; a day, a hash of the line and a number, no person (MEH-4821)
+prep_done_marks.updated_at	not-personal	which line of the prep list a business marked ready, and how many; a day, a hash of the line and a number, no person (MEH-4821)
 producer_analytics_daily.day	not-personal	anonymous daily counts per business page
 producer_analytics_daily.id	not-personal	anonymous daily counts per business page
 producer_analytics_daily.producer_id	not-personal	anonymous daily counts per business page
@@ -629,6 +690,7 @@ producer_order_settings.punch_card_past_rewards	business	a business's order sett
 producer_order_settings.punch_card_reward	business	a business's order settings
 producer_order_settings.punch_card_started_at	business	a business's order settings
 producer_order_settings.punch_card_stopped_at	business	a business's order settings
+producer_order_settings.seller_address	business	the address the owner typed for «פרטי המוכר»; can be a home
 producer_order_windows.created_at	business	a business's order hours
 producer_order_windows.end_time	business	a business's order hours
 producer_order_windows.fulfilment	business	a business's order hours
@@ -650,6 +712,9 @@ producer_recipe_products.product_id	business	a recipe-to-product link
 producer_recipe_products.recipe_id	business	a recipe-to-product link
 producer_recipe_products.created_at	business	a recipe-to-product link
 producer_recipe_products.updated_at	business	a recipe-to-product link
+producer_posts.alert_due_at	business	when a follower alert held overnight goes out; deleted 90 days after the update expires (MEH-4467)
+producer_posts.alert_sent_at	business	when the morning job took that held alert; deleted 90 days after the update expires (MEH-4467)
+producer_posts.alert_told_nobody	business	true when nobody got the alert of the update; deleted 90 days after the update expires (MEH-4467)
 producer_posts.body	business	an update a business publishes on its page; deleted 90 days after it expires (MEH-4569)
 producer_posts.created_at	business	an update a business publishes on its page; deleted 90 days after it expires (MEH-4569)
 producer_posts.expires_at	business	an update a business publishes on its page; deleted 90 days after it expires (MEH-4569)
@@ -723,6 +788,8 @@ producers.availability_confirmed_at	business	a business page
 producers.availability_state	business	a business page
 producers.availability_status	business	a business page
 producers.avg_rating	business	a business page
+producers.changes_done_at	business	a business page
+producers.changes_reminder_sent_at	business	a business page
 producers.changes_requested_at	business	a business page
 producers.city	business	a business page
 producers.claim_link_sent_at	business	a business page
@@ -742,6 +809,7 @@ producers.delivery_days_min	business	a business page
 producers.delivery_excluded_cities	business	a business page
 producers.import_consented_at	business	when the owner confirmed the imported content is hers (MEH-3457), admin-only record
 producers.import_source_url	business	the business website the owner imported from at signup (MEH-3457), admin-only record
+producers.owner_joined_on	business	the first day the page had an owner
 producers.partner_stores	business	a business page (MEH-3977: other stores that sell its products)
 producers.sells_at_markets	business	a business page (MEH-4423: sells at a market stand)
 producers.delivery_fee	business	a business page
@@ -991,6 +1059,7 @@ products.order_qty_step	business	a product a business lists
 products.pairs_with	business	a product a business lists
 products.ships	business	a product a business lists
 products.contains_alcohol	business	a product a business lists
+products.alcohol_strong	business	a product a business lists
 products.description	business	a product a business lists
 products.gluten_detail	business	a product a business lists
 products.group_id	business	a product a business lists
@@ -1033,16 +1102,18 @@ registrations.event_id	registrations	a sign-up for an event or workshop
 registrations.experience_id	registrations	a sign-up for an event or workshop
 registrations.id	registrations	a sign-up for an event or workshop
 registrations.interest_notified_at	registrations	a sign-up for an event or workshop
+registrations.note	registrations	a sign-up for an event or workshop (what the visitor wrote to the business)
 registrations.name	registrations	a sign-up for an event or workshop
 registrations.party_size	registrations	a sign-up for an event or workshop
 registrations.phone	registrations	a sign-up for an event or workshop
 registrations.reminder_sent_at	registrations	a sign-up for an event or workshop
+registrations.review_requested_at	registrations	a sign-up for an event or workshop
 registrations.session_date	registrations	a sign-up for an event or workshop
 registrations.session_time	registrations	a sign-up for an event or workshop
 registrations.status	registrations	a sign-up for an event or workshop
 registrations.waitlist_offered_at	registrations	a sign-up for an event or workshop
 registrations.updated_at	registrations	a sign-up for an event or workshop
-reports.category	ugc	what a reporter chose as the kind of problem with a business (MEH-1266)
+reports.category	ugc	what a reporter chose as the kind of problem with a business or one item (MEH-1266, MEH-4821)
 reports.created_at	ugc	a user's report about a business
 reports.event_id	ugc	a user's report about one event of a business (MEH-4182)
 reports.experience_id	ugc	a user's report about one experience of a business (MEH-4182)
@@ -1097,9 +1168,11 @@ rescue_orders.status	orders	a surprise-bag reservation
 rescue_orders.user_id	orders	a surprise-bag reservation
 rescue_reviews.comment	ugc	a review of a surprise bag
 rescue_reviews.contents_tags	ugc	a review of a surprise bag
+rescue_reviews.contents_text	ugc	a review of a surprise bag
 rescue_reviews.created_at	ugc	a review of a surprise bag
 rescue_reviews.highlight_tags	ugc	a review of a surprise bag
 rescue_reviews.id	ugc	a review of a surprise bag
+rescue_reviews.owner_sees	ugc	a review of a surprise bag
 rescue_reviews.order_id	ugc	a review of a surprise bag
 rescue_reviews.photo_url	ugc	a review of a surprise bag
 rescue_reviews.rating	ugc	a review of a surprise bag
@@ -1156,6 +1229,7 @@ users.avatar_url	identity	a user account
 users.city	identity	a user account
 users.created_at	identity	a user account
 users.email	identity	a user account
+users.email_changed_at	technical	sign-in and security data of the account
 users.email_verified	identity	a user account
 users.email_verify_expires	technical	sign-in and security data of the account
 users.email_verify_token	technical	sign-in and security data of the account
@@ -1169,6 +1243,10 @@ users.locale	identity	the language of the site she last used while signed in (su
 users.name	identity	a user account
 users.password_changed_at	technical	sign-in and security data of the account
 users.password_hash	technical	sign-in and security data of the account
+users.pending_email	identity	a user account
+users.pending_email_expires	technical	sign-in and security data of the account
+users.pending_email_token	technical	sign-in and security data of the account
+users.pending_email_version	technical	sign-in and security data of the account
 users.phone	identity	a user account
 users.phone_verified_at	identity	a user account
 users.producer_id	identity	a user account
@@ -1334,6 +1412,7 @@ products.connection_id	business	a product a business lists: where it was synced 
 products.cost_materials_agorot	business	what one unit costs the business in materials and packaging; owner-only, never public
 products.cost_labour_agorot	business	what one unit of the owner's own work is worth to her; for a sole trader financial data about a person, so classed with the business's own data; owner-only, never public
 products.external_id	business	a product a business lists: where it was synced from (MEH-4422)
+products.publish_hold	business	a product a business lists: why a synced draft waits for the admin (MEH-4425)
 products.source_hash	business	a product a business lists: where it was synced from (MEH-4422)
 products.owner_edited_fields	business	a product a business lists: where it was synced from (MEH-4422)
 products.source_seen_at	business	a product a business lists: where it was synced from (MEH-4422)
@@ -1422,6 +1501,8 @@ social_posts.created_at	business	a post on Mehamakor's own Instagram/Facebook ab
 social_posts.updated_at	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
 social_posts.approved_at	not-personal	when the admin approved / when the publisher claimed a brand post (MEH-3324)
 social_posts.publish_started_at	not-personal	when the admin approved / when the publisher claimed a brand post (MEH-3324)
+social_posts.story_image_url	business	the story image of the same post: the page's photo, name, city, categories and Instagram handle of a business that consented (MEH-4467)
+social_posts.story_published_at	business	when that story went up (MEH-4467)
 producer_search_terms_monthly.producer_id	cookies	a search typed on the site, counted per business and month
 producer_search_terms_monthly.month	cookies	a search typed on the site, counted per business and month
 producer_search_terms_monthly.term	cookies	a search typed on the site, counted per business and month
@@ -1484,3 +1565,21 @@ newsletter_past_consents.given_at	identity	proof of what someone who left the ma
 newsletter_past_consents.ended_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
 newsletter_past_consents.created_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
 newsletter_past_consents.updated_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
+marketing_whatsapp_days.created_at	messages	which phone already got a marketing WhatsApp today
+marketing_whatsapp_days.day	messages	which phone already got a marketing WhatsApp today
+marketing_whatsapp_days.kind	messages	which phone already got a marketing WhatsApp today
+marketing_whatsapp_days.phone_hash	messages	keyed hash: which phone already got a marketing WhatsApp today
+marketing_whatsapp_days.updated_at	messages	which phone already got a marketing WhatsApp today
+waiting_alerts.alert_type	technical	a follower's alert that waits for a free morning
+waiting_alerts.content	technical	a follower's alert that waits for a free morning
+waiting_alerts.created_at	technical	a follower's alert that waits for a free morning
+waiting_alerts.id	technical	a follower's alert that waits for a free morning
+waiting_alerts.post_id	technical	a follower's alert that waits for a free morning
+waiting_alerts.producer_id	technical	a follower's alert that waits for a free morning
+waiting_alerts.updated_at	technical	a follower's alert that waits for a free morning
+waiting_alerts.user_id	technical	a follower's alert that waits for a free morning
+site_unanswered_topics_monthly.month	not-personal	monthly count of a fixed topic the chat could not answer about the site, no question text or person (MEH-4821)
+site_unanswered_topics_monthly.topic	not-personal	monthly count of a fixed topic the chat could not answer about the site, no question text or person (MEH-4821)
+site_unanswered_topics_monthly.asked	not-personal	monthly count of a fixed topic the chat could not answer about the site, no question text or person (MEH-4821)
+site_unanswered_topics_monthly.created_at	not-personal	monthly count of a fixed topic the chat could not answer about the site, no question text or person (MEH-4821)
+site_unanswered_topics_monthly.updated_at	not-personal	monthly count of a fixed topic the chat could not answer about the site, no question text or person (MEH-4821)

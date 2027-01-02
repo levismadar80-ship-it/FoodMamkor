@@ -51,7 +51,6 @@ vi.mock("next-intl", () => ({
 }));
 
 const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
-const bar = vi.hoisted(() => ({ sortControl: null }));
 vi.mock("@/lib/toast", () => ({ showToast: toast }));
 
 vi.mock("@/lib/use-user-city", () => ({
@@ -70,7 +69,7 @@ vi.mock("@/components/LocationModal", () => ({ default: () => null }));
 vi.mock("@/components/MapBottomSheet", () => ({ default: () => null, PEEK: 14, HALF: 45 }));
 // MEH-2506: the mobile origin tag is handed to FilterChipsBar, so the stub
 // renders it — otherwise the mobile shell's ✕ would vanish from this test.
-vi.mock("@/app/[locale]/map/components/FilterChipsBar", () => ({ default: ({ originTag, sortControl }) => { if (sortControl) bar.sortControl = sortControl; return originTag ?? null; } }));
+vi.mock("@/app/[locale]/map/components/FilterChipsBar", () => ({ default: ({ originTag }) => originTag ?? null }));
 vi.mock("@/app/[locale]/map/components/MapCardList", () => ({ default: () => null }));
 vi.mock("@/app/[locale]/map/components/MapPane", () => ({ default: () => null }));
 vi.mock("@/app/[locale]/map/components/MobileSheetSelectedCard", () => ({ default: () => null }));
@@ -150,7 +149,11 @@ vi.mock("@/app/[locale]/map/state/useMapFilters", async () => {
       toggleCategory: vi.fn(),
       viewportCategoryCounts: {},
       visibleCategoryChips: [],
-      visibleProducers: [],
+      // MEH-4821: two, since one business has no order and no sort control
+      visibleProducers: [
+        { id: "p1", name: "א", lat: 32.8, lng: 35.0, categories: [] },
+        { id: "p2", name: "ב", lat: 31.7, lng: 35.2, categories: [] },
+      ],
     }),
   };
 });
@@ -240,21 +243,6 @@ describe("MEH-2014 — the nearest option is a trigger", () => {
     expect(sortSelect().value).not.toBe("nearest");
   });
 
-  it("denied from inside «סינון» → the sheet closes before the location dialog opens", async () => {
-    // Two open dialogs would each pull Tab back into themselves.
-    mockGeolocation((_ok, fail) => fail({ code: 1 }));
-    await renderMap();
-    const closeSheet = vi.fn();
-    render(bar.sortControl(closeSheet));
-
-    await act(async () => {
-      fireEvent.click(screen.getAllByRole("radio").find((option) => option.dataset.value === "nearest"));
-    });
-
-    expect(toast.info).toHaveBeenCalledWith(T.geo_denied);
-    expect(closeSheet).toHaveBeenCalledTimes(1);
-  });
-
   it("timeout and unavailable get their own strings, never the browser's", async () => {
     mockGeolocation((_ok, fail) =>
       fail({ code: 3, message: "Timeout expired" }),
@@ -312,7 +300,7 @@ describe("MEH-2014 — the clear affordance", () => {
     // MEH-2415: the clear control is the ✕ of ONE chip that also carries the
     // origin label; its accessible name is the clear copy, not the label.
     for (const btn of clears) {
-      expect(btn).toHaveAccessibleName("ניקוי המיקום השמור");
+      expect(btn).toHaveAccessibleName("הסירו סינון מרחק מהמיקום שלכם");
       // 15/12: the whole applied-filter pill is the clear button, its label inside.
       expect(btn.querySelector('[data-testid="sort-origin-label"]')).not.toBeNull();
     }

@@ -96,7 +96,7 @@ describe("ConnectedAiAppsCard", () => {
     const [first] = await screen.findAllByTestId("connected-app-row");
     fireEvent.click(within(first).getByRole("button", { name: C.disconnect }));
     expect(within(first).getByText(tpl(C.confirm_prompt, { app: "Claude" }))).toBeTruthy();
-    fireEvent.click(within(first).getByRole("button", { name: he.settings.security.common.cancel }));
+    fireEvent.click(within(first).getByRole("button", { name: he.common.back }));
     expect(within(first).queryByText(tpl(C.confirm_prompt, { app: "Claude" }))).toBeNull();
     expect(api.delete).not.toHaveBeenCalled();
   });

@@ -56,6 +56,9 @@ OPENAPI = REPO / "backend" / "openapi.json"
 BASELINE = REPO / "scripts" / "checks" / "unwired-field-baseline.txt"
 BASELINE_REL = "scripts/checks/unwired-field-baseline.txt"
 SKIP_DIRS = {"node_modules", ".next", "out", "__tests__", "e2e", "generated", "scripts"}
+# Written from the backend's lists (scripts/server_lists.py): a field name there
+# is the server's own word, never proof that a screen sends it (MEH-4821).
+SERVER_LISTS = FRONTEND / "lib" / "server-lists.js"
 NEEDS_CARD = {"pending-ui", "unused"}
 NEEDS_FILE = {"sent-from", "on-purpose"}
 
@@ -94,6 +97,8 @@ def read_sources() -> dict[str, str]:
     """Path from the repo root → source without comments, tests left out."""
     out: dict[str, str] = {}
     for f in routes.source_files(FRONTEND, SKIP_DIRS):
+        if f == SERVER_LISTS:
+            continue
         text = f.read_text(encoding="utf-8", errors="replace")
         out[f.relative_to(REPO).as_posix()] = routes.strip_comments(text)
     return out

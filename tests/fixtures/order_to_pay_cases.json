@@ -1,0 +1,47 @@
+{
+  "_comment": "What a buyer pays in all: the final price of the products, else the estimate, plus the delivery. Read by tests/test_meh4821_one_calculation.py (to_pay_agorot) and frontend/__tests__/OneCalculationShared.test.js (toPayAgorot).",
+  "cases": [
+    {
+      "name": "pickup, an estimate",
+      "estimated_total_agorot": 5600,
+      "final_total_agorot": null,
+      "delivery_fee_agorot": null,
+      "to_pay": 5600
+    },
+    {
+      "name": "pickup, a final price",
+      "estimated_total_agorot": 5600,
+      "final_total_agorot": 6000,
+      "delivery_fee_agorot": null,
+      "to_pay": 6000
+    },
+    {
+      "name": "delivery, an estimate",
+      "estimated_total_agorot": 5600,
+      "final_total_agorot": null,
+      "delivery_fee_agorot": 2500,
+      "to_pay": 8100
+    },
+    {
+      "name": "delivery, a final price",
+      "estimated_total_agorot": 5600,
+      "final_total_agorot": 6000,
+      "delivery_fee_agorot": 2500,
+      "to_pay": 8500
+    },
+    {
+      "name": "free delivery",
+      "estimated_total_agorot": 5600,
+      "final_total_agorot": null,
+      "delivery_fee_agorot": 0,
+      "to_pay": 5600
+    },
+    {
+      "name": "a final price of zero is a price",
+      "estimated_total_agorot": 5600,
+      "final_total_agorot": 0,
+      "delivery_fee_agorot": 2500,
+      "to_pay": 2500
+    }
+  ]
+}

@@ -3,19 +3,19 @@
 
 import { useState } from "react";
 import HoursText from "@/components/HoursText";
-import { Envelope, Timer, WhatsappLogo } from "@phosphor-icons/react";
+import { EnvelopeSimple, Timer, WhatsappLogo } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { PrivacyNotice } from "@/app/[locale]/recommend/RecommendFormParts";
 import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Link from "@/components/ui/Link";
 import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
-import { humanCheck } from "@/lib/human-check"; // MEH-4467
+import { humanCheck, startHumanCheck } from "@/lib/human-check"; // MEH-4467
 import { detailToMessage } from "@/lib/errors";
 import { CONTACT_EMAIL } from "@/lib/env.client";
-import { env } from "@/lib/env";
-import { getWhatsAppChatHref } from "@/lib/utils";
+import { supportChatHref } from "@/lib/support-chat";
 import { validateEmail } from "@/lib/validators";
 import Button from "@/components/ui/Button";
 import DoneMessage from "@/components/ui/DoneMessage";
@@ -29,7 +29,10 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
-import RequiredNote from "@/components/ui/RequiredNote";
+import SHARED from "@/lib/server-form-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
+import MarkedText from "@/components/ui/MarkedText";
+import { useContactUs } from "@/components/ContactUsLink";
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */
@@ -45,10 +48,12 @@ const EMPTY_FORM = { name: "", email: "", message: "", topic: DEFAULT_CONTACT_TO
 
 export default function ContactClient() {
   const t = useTranslations("contact");
+  const contact = useContactUs();
   // MEH-1981: same namespace pair CategoryRequestModal.jsx:17-18 uses — one
   // privacy-link label site-wide, not a new string.
   const tNotice = useTranslations("privacy.collection_notice");
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
+  const chatHref = supportChatHref();
   const [form, setForm] = useState(EMPTY_FORM);
   // MEH-3112: a signed-in visitor finds her own name and email in place.
   const refillFromAccount = useAccountPrefill(setForm, CONTACT_PREFILL);
@@ -79,7 +84,7 @@ export default function ContactClient() {
   // approved required / email-invalid copy (registration.signup.*).
   const tField = useTranslations("registration.signup");
   const [fieldErrors, setFieldErrors] = useState(
-    /** @type {{ name?: string, email?: string, message?: string }} */ ({})
+    /** @type {{ name?: string, email?: boolean, message?: string }} */ ({})
   );
 
   // MEH-3191: editing a field clears its own error, so a fixed field stops
@@ -92,8 +97,7 @@ export default function ContactClient() {
   const validate = () => {
     const errs = {};
     if (!form.name.trim()) errs.name = tField("required");
-    if (!form.email.trim()) errs.email = tField("required");
-    else if (!validateEmail(form.email)) errs.email = tField("email_invalid");
+    if (!validateEmail(form.email)) errs.email = true;
     if (!form.message.trim()) errs.message = tField("required");
     return errs;
   };
@@ -154,7 +158,7 @@ export default function ContactClient() {
         <div className="md:bg-surface md:rounded-lg md:p-8 md:border md:border-border md:shadow-sm">
           {/* MEH-2827 (FinalContact): the standard page title, start-aligned. */}
           <PageTitle kind="page" className="mb-3 text-start">
-            {t("title")}
+            {contact.label}
           </PageTitle>
           {/* MEH-2571: the "3 business days" line that sat here repeated the
               response_sla row in the box below — said once now, in the box. */}
@@ -170,26 +174,26 @@ export default function ContactClient() {
                 Same copy as dashboard.producer.status.support; the dashboard
                 namespace is route-scoped (lib/client-messages.js), so /contact
                 carries its own keys. */}
-            <p className="flex items-center gap-2 flex-wrap mb-2">
+            {chatHref && <p className="flex items-center gap-2 flex-wrap mb-2">
               <WhatsappLogo size={16} weight="fill" className="text-[#25D366]" aria-hidden="true" />
               <ExternalLink
-                href={getWhatsAppChatHref(env.NEXT_PUBLIC_SUPPORT_PHONE || "972500000000")}
+                href={chatHref}
                 newTab
                 data-testid="contact-whatsapp"
                 // MEH-4821: 44px to a finger with nothing moved. The two lines are
                 // 28px apart, so this one grows up and the email line grows down.
-                className="relative before:absolute before:inset-x-0 before:-top-5 before:-bottom-1 before:content-[''] text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current font-medium"
+                className="relative before:absolute before:inset-x-0 before:-top-5 before:-bottom-1 before:content-[''] text-primary text-link font-medium"
               >
                 {t("whatsapp_label")}
               </ExternalLink>
               <span className="text-fg-muted"><HoursText text={t("whatsapp_hours")} /></span>
-            </p>
+            </p>}
             <p className="flex items-center gap-2 flex-wrap">
-              <Envelope size={16} className="text-primary" aria-hidden="true" />
+              <EnvelopeSimple size={16} className="text-primary" aria-hidden="true" />
               <span>{t("email_label")}</span>
               <ExternalLink
                 href={`mailto:${CONTACT_EMAIL}`}
-                className="relative before:absolute before:inset-x-0 before:-top-1 before:-bottom-5 before:content-[''] text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current font-medium"
+                className="relative before:absolute before:inset-x-0 before:-top-1 before:-bottom-5 before:content-[''] text-primary text-link font-medium"
                 dir="ltr"
               >
                 <EmailAddress email={CONTACT_EMAIL} />
@@ -201,12 +205,12 @@ export default function ContactClient() {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} data-chat-hide="" noValidate className="space-y-4">
-            <RequiredNote />
+          <form onSubmit={handleSubmit} onFocus={() => startHumanCheck("contact")} onChange={() => startHumanCheck("contact")} data-chat-hide="" noValidate className="space-y-4">
             {/* MEH-1145 Wave E2: plain labeled fields → ui/Input (canon 44px
                 boxed recipe; value/onChange/required pass through unchanged). */}
             <Input
               id="contact-name"
+              {...serverTextLimit(SHARED.field_max.ContactIn.name)}
               type="text"
               autoComplete="name"
               label={t("field_name_label")}
@@ -215,16 +219,14 @@ export default function ContactClient() {
               required
               error={fieldErrors.name}
             />
-            <Input
+            <EmailField
               id="contact-email"
-              type="email"
+              {...serverTextLimit(SHARED.field_max.ContactIn.email)}
               autoComplete="email"
-              label={t("field_email_label")}
               value={form.email}
               onChange={set("email")}
               required
-              dir="ltr"
-              error={fieldErrors.email}
+              invalid={!!fieldErrors.email}
             />
             <EmailTypoHint fieldId="contact-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
             {/* MEH-2832: topic select (moved from the /about form, MEH-1113).
@@ -256,6 +258,7 @@ export default function ContactClient() {
               </label>
               <Textarea inline size="md"
                 id="contact-message"
+                {...serverTextLimit(SHARED.field_max.ContactIn.message)}
                 value={form.message}
                 onChange={set("message")}
                 required
@@ -287,9 +290,9 @@ export default function ContactClient() {
                 <p>{errorMsg}</p>
                 <ExternalLink
                   href={mailtoHref}
-                  className="tap-area text-primary underline inline-block mt-2"
+                  className="tap-area text-primary font-semibold hover:underline inline-block mt-2"
                 >
-                  {t("open_mail_fallback")}
+                  <MarkedText mark="next">{t("open_mail_fallback")}</MarkedText>
                 </ExternalLink>
               </InlineMessage>
             )}

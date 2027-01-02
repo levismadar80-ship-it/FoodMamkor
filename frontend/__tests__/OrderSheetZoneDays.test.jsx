@@ -6,12 +6,13 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 
 vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: (url) => url === "/cities" ? Promise.resolve({ data: [] }) : Promise.reject(new Error("offline")) } }));
 
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
 import { PreviewModeProvider } from "@/lib/preview-mode";
-import { cityDays, cityMatchKey, deliverySlotsForCity, deliveryVariesByCity } from "@/lib/order-delivery-days";
+import { cityMatchKey } from "@/lib/city-key";
+import { cityDays, deliverySlotsForCity, deliveryVariesByCity } from "@/lib/order-delivery-days";
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
 const BREAD = "0a000000-0000-4000-8000-00000000000a";
@@ -60,16 +61,21 @@ describe("deliverySlotsForCity", () => {
     expect(cityDays([{ city: "קריית גת", zone_name: null, delivery_days: ["ראשון"] }], "קרית גת").days).toEqual(new Set([0]));
   });
 
-  it("asks the city first only when some area has a zone or days", () => {
-    expect(deliveryVariesByCity(AREAS)).toBe(true);
-    expect(deliveryVariesByCity([{ city: "עפולה", zone_name: null, delivery_days: [] }])).toBe(false);
-    expect(deliveryVariesByCity(null)).toBe(false);
+  it("asks the city first only when the city changes what can be picked", () => {
+    const one = (more) => [{ city: "עפולה", zone_name: null, delivery_days: [], ...more }];
+    expect(deliveryVariesByCity(AREAS, SLOTS)).toBe(true);
+    expect(deliveryVariesByCity(one(), SLOTS)).toBe(false);
+    expect(deliveryVariesByCity(null, SLOTS)).toBe(false);
+    expect(deliveryVariesByCity(one({ delivery_days: ["ראשון"] }), SLOTS)).toBe(true);
+    // MEH-4821: the page names the days of the shared hours for every city.
+    expect(deliveryVariesByCity(one({ delivery_days: ["ראשון", "שישי"] }), SLOTS)).toBe(false);
+    expect(deliveryVariesByCity(one({ order_cutoff_day: "חמישי", order_cutoff_time: "12:00" }), SLOTS)).toBe(true);
   });
 });
 
 const menu = () => ({
   producer_id: PRODUCER, min_order_agorot: null, cancel_cutoff_hours: 12, lead_time_hours: 0,
-  business_id_number: "512345678", products: [product], pickup_points: [], slots: SLOTS,
+  business_id_number: "512345679", products: [product], pickup_points: [], slots: SLOTS,
 });
 const options = () => [...screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]")].map((b) => b.getAttribute("data-value"));
 

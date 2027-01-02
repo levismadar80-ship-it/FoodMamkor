@@ -26,6 +26,7 @@ import { SaveBillingReceiptDetailsProducersMeBillingReceiptDetailsPostResponse a
 import { detailToMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
 import SHARED from "@/lib/server-constants.json";
+import FORM_SHARED from "@/lib/server-form-constants.json";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
 import ActionRow from "@/components/ui/ActionRow";
@@ -33,9 +34,9 @@ import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
 import Link from "@/components/ui/Link";
 import SectionHeading from "@/components/ui/SectionHeading";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 /** @typedef {import("@/components/producer/BillingTrackChoice").BillingAccount} BillingAccount */
 
@@ -43,7 +44,7 @@ const NAME_ID = "billing-receipt-name";
 const EMAIL_ID = "billing-receipt-email";
 const CONSENT_ID = "billing-receipt-consent";
 const CHANGE_ID = "billing-receipt-change";
-const MAX = SHARED.field_max.BillingReceiptDetailsIn;
+const MAX = FORM_SHARED.field_max.BillingReceiptDetailsIn;
 
 /** The server's rule (schemas.py _LETTER_REGEX): three Hebrew, Latin or Arabic letters. @param {string} name */
 const hasName = (name) => (name.match(/[\u05d0-\u05eaa-zA-Z\u0621-\u063f\u0641-\u064a\u066e\u066f\u0671-\u06d3]/g) ?? []).length >= 3;
@@ -52,6 +53,7 @@ const hasName = (name) => (name.match(/[\u05d0-\u05eaa-zA-Z\u0621-\u063f\u0641-\
 function DetailsForm({ details, onSaved, onCancel }) {
   const t = useTranslations("dashboard.producer.billing.receipts");
   const tReport = useTranslations("report");
+  const tForms = useTranslations("forms");
   const [name, setName] = useState(details?.payer_name ?? "");
   const [email, setEmail] = useState(details?.email ?? "");
   // Never ticked in advance: each save is a new consent.
@@ -60,7 +62,7 @@ function DetailsForm({ details, onSaved, onCancel }) {
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const missing = useMissingFields([
     { id: NAME_ID, problem: !hasName(name) && t("name_missing") },
-    { id: EMAIL_ID, problem: !validateEmail(email.trim()) && t("email_invalid") },
+    { id: EMAIL_ID, problem: !validateEmail(email.trim()) && tForms(email.trim() ? "missing.email_invalid" : "missing.email") },
     { id: CONSENT_ID, problem: !agreed && t("consent_missing") },
   ]);
   const consentProblem = missing.of(CONSENT_ID);
@@ -86,7 +88,6 @@ function DetailsForm({ details, onSaved, onCancel }) {
 
   return (
     <form onSubmit={save} noValidate data-testid="billing-receipt-form" className="space-y-4">
-      <RequiredNote />
       <p className="text-text">{t("intro")}</p>
       <Input
         id={NAME_ID}
@@ -98,11 +99,9 @@ function DetailsForm({ details, onSaved, onCancel }) {
         value={name}
         onChange={(/** @type {import("react").ChangeEvent<HTMLInputElement>} */ e) => setName(e.target.value)}
       />
-      <Input
+      <EmailField
+        autoComplete="email"
         id={EMAIL_ID}
-        type="email"
-        inputMode="email"
-        dir="ltr"
         required
         label={t("email")}
         helperText={t("email_hint")}
@@ -173,7 +172,7 @@ export default function BillingReceiptDetails({ account, onSaved }) {
         )}
       </div>
       {!open && (
-        <Button id={CHANGE_ID} variant="outlined" size="sm" className="mt-3" onClick={() => turn(true)}>{t("change")}</Button>
+        <Button id={CHANGE_ID} variant="text" size="sm" className="-ms-3 text-link" onClick={() => turn(true)}>{t("change")}</Button>
       )}
       {open && (
         <DetailsForm

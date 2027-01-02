@@ -1,4 +1,5 @@
 // @ts-check
+import MarkedText from "@/components/ui/MarkedText";
 import { Link } from "@/i18n/navigation";
 
 // MEH-1630 chunk 1 (decision 1): disc geometry per `size`. Class strings are
@@ -9,6 +10,13 @@ const CIRCLE_SIZES = {
   md: { disc: "w-20 h-20", icon: 32 },
   lg: { disc: "w-24 h-24", icon: 40 },
 };
+
+/** With no description the title keeps the room the description gives a button. */
+const titleGap = (description, control) => (!description && control ? "mb-6" : "mb-2");
+
+/** The way home leaves the page, so it has the arrow of every other way back.
+ * @param {string | undefined} href @param {import("react").ReactNode} label */
+const homeMarked = (href, label) => (href === "/" ? <MarkedText mark="back">{label}</MarkedText> : label);
 
 /** @param {{ icon?: import("react").ElementType, emoji?: string, title?: import("react").ReactNode, description?: import("react").ReactNode, ctaLabel?: import("react").ReactNode, ctaHref?: string, ctaOnClick?: (e: import("react").MouseEvent) => void, secondaryLabel?: import("react").ReactNode, secondaryHref?: string, example?: import("react").ReactNode, circle?: boolean, size?: "sm"|"md"|"lg", gated?: boolean, unblockLabel?: import("react").ReactNode, unblockHref?: string, headingLevel?: 2|3, quiet?: boolean, action?: import("react").ReactNode, compact?: boolean }} props */
 export default function EmptyState({
@@ -102,7 +110,7 @@ export default function EmptyState({
           {emoji}
         </p>
       ) : null}
-      <TitleTag className="font-headline-md text-2xl font-bold text-text mb-2">{title}</TitleTag>
+      <TitleTag className={`font-headline-md text-2xl font-bold text-text ${titleGap(description, action || showCta || showUnblockLink)}`}>{title}</TitleTag>
       {description && (
         <p className="text-base text-fg-muted max-w-xs mx-auto mb-6">{description}</p>
       )}
@@ -127,7 +135,7 @@ export default function EmptyState({
         // out of scope here, flagged rather than changed.
         <Link
           href={unblockHref}
-          className="min-h-touch min-w-touch inline-flex items-center justify-center text-sm font-medium text-primary underline underline-offset-2 hover:text-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm transition"
+          className="min-h-touch min-w-touch inline-flex items-center justify-center text-sm font-medium text-primary text-link hover:text-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm transition"
         >
           {unblockLabel}
         </Link>
@@ -139,7 +147,7 @@ export default function EmptyState({
               href={ctaHref}
               className="inline-block bg-primary text-white rounded-full px-6 py-3 text-sm font-medium hover:bg-primary-dark transition focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
-              {ctaLabel}
+              {homeMarked(ctaHref, ctaLabel)}
             </Link>
           ) : (
             <button
@@ -152,9 +160,9 @@ export default function EmptyState({
           {secondaryLabel && secondaryHref && (
             <Link
               href={secondaryHref}
-              className="inline-block border border-primary text-primary rounded-full px-6 py-3 text-sm font-medium hover:bg-green-50 transition"
+              className="inline-block border border-transparent quiet-fill text-text rounded-full px-6 py-3 text-sm font-medium transition"
             >
-              {secondaryLabel}
+              {homeMarked(secondaryHref, secondaryLabel)}
             </Link>
           )}
         </div>

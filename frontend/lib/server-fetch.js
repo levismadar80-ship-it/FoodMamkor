@@ -1,6 +1,7 @@
 // @ts-check
 import "server-only";
 import { asSiteServer } from "@/lib/site-server-headers";
+import { captureException } from "@/lib/sentry-capture";
 
 /**
  * Module:   server-fetch
@@ -14,7 +15,9 @@ import { asSiteServer } from "@/lib/site-server-headers";
  *           a build error.
  * Related:  app/[locale]/[slug]/page.js, app/[locale]/map/page.js,
  *           app/sitemap.js — the call-sites routed through serverFetch.
- * History:  MEH-977 (creation) — Vercel→Railway "fetch failed" resilience.
+ * History:  MEH-977 (creation) — Vercel→Railway "fetch failed" resilience;
+ *           MEH-4467: a read that fails for good is reported here, once, so
+ *           the callers falling back to null no longer hide it.
  */
 
 // MEH-977: Vercel→Railway server fetches intermittently throw
@@ -40,6 +43,59 @@ function isTransient(err) {
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * `work`, or the signal's own error the moment it aborts. Passing a signal to
+ * `fetch` is not enough: inside "use cache", Next refreshes a stored answer that
+ * went stale WITHOUT it (next/dist/server/lib/patch-fetch.js, doOriginalFetch
+ * with isStale), so a server that hung held the read for minutes and the build
+ * failed on /sitemap.xml (30/12/2026).
+ * @template T
+ * @param {Promise<T>} work
+ * @param {AbortSignal} signal
+ * @returns {Promise<T>}
+ */
+async function untilAborted(work, signal) {
+  let stop = () => {};
+  const aborted = new Promise((_resolve, reject) => {
+    stop = () => reject(signal.reason);
+    if (signal.aborted) stop();
+    else signal.addEventListener("abort", stop, { once: true });
+  });
+  try {
+    return await Promise.race([work, aborted]);
+  } finally {
+    signal.removeEventListener("abort", stop);
+  }
+}
+
+/**
+ * The caller's time limit covers the body too: headers can arrive and the rest hang.
+ * @param {Response} res
+ * @param {AbortSignal} signal
+ */
+function boundBody(res, signal) {
+  for (const read of /** @type {const} */ (["json", "text"])) {
+    const original = res[read];
+    if (typeof original === "function") res[read] = () => untilAborted(original.call(res), signal);
+  }
+  return res;
+}
+
+/**
+ * Every caller falls back to «nothing there» (null, an empty list), so this is
+ * the one place a read that failed for good is still known as a failure. A read
+ * its caller cancelled is not one. Only the first path segment goes out: later
+ * ones can hold a preview code or a token.
+ * @param {string|URL} url
+ * @param {AbortSignal | null | undefined} callerSignal
+ * @param {unknown} err
+ */
+function reportFailedRead(url, callerSignal, err) {
+  if (callerSignal?.aborted) return;
+  const first = new URL(String(url), "http://x").pathname.split("/")[1] ?? "";
+  captureException(err, { tags: { server_fetch: `/${first}` } });
 }
 
 /**
@@ -75,7 +131,8 @@ export async function serverFetch(
       const signal = init.signal
         ? AbortSignal.any([controller.signal, init.signal])
         : controller.signal;
-      return await fetch(url, { ...asSiteServer(url, init), signal });
+      const res = await untilAborted(fetch(url, { ...asSiteServer(url, init), signal }), signal);
+      return init.signal ? boundBody(res, init.signal) : res;
     } catch (err) {
       lastErr = err;
       // Only transient socket errors are worth retrying, and only if we have
@@ -85,6 +142,7 @@ export async function serverFetch(
         await sleep(backoffMs * 2 ** attempt);
         continue;
       }
+      reportFailedRead(url, init.signal, err);
       throw err;
     } finally {
       clearTimeout(timer);

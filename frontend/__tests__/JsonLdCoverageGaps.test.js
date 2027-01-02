@@ -13,7 +13,7 @@
  * Every node is also run through a small validity check: absolute https
  * URLs, ISO dates with an offset, and Google's required Event fields.
  */
-import { describe, it, expect } from "vitest";
+import { afterAll, beforeAll, describe, it, expect, vi } from "vitest";
 import {
   buildJsonLd,
   buildEventJsonLd,
@@ -21,6 +21,10 @@ import {
   buildOrganizerJsonLd,
   serializeJsonLd,
 } from "@/lib/seo";
+
+// The sample dates are in December 2026: an item whose day has passed offers no places.
+beforeAll(() => vi.useFakeTimers({ now: new Date("2026-12-01T09:00:00Z"), toFake: ["Date"] }));
+afterAll(() => vi.useRealTimers());
 
 const node = (ld, type) => ld["@graph"].find((n) => n["@type"] === type);
 
@@ -121,6 +125,12 @@ describe("event capacity (MEH-3348)", () => {
     const ev = node(buildEventJsonLd({ ...EVENT, max_participants: 40, spots_left: 0 }), "Event");
     expect(ev.remainingAttendeeCapacity).toBe(0);
     expect(ev.offers.availability).toBe("https://schema.org/SoldOut");
+  });
+
+  it("sign-up is closed (MEH-3180) → the places left are not offered", () => {
+    const ev = node(buildEventJsonLd({ ...EVENT, max_participants: 40, spots_left: 7, signup_closed: true }), "Event");
+    expect(ev).not.toHaveProperty("remainingAttendeeCapacity");
+    expect(ev.offers?.availability).not.toBe("https://schema.org/InStock");
   });
 
   it("no cap → no capacity or availability claim", () => {

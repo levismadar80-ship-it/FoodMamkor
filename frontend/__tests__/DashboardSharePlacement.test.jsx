@@ -117,10 +117,9 @@ describe("«שיתוף» — «הלינק שלי» first, with its share-gate (M
   it("approved + complete: the link card comes before the QR card", async () => {
     render(<SharePage />);
     const link = await screen.findByTestId("vanity-share");
-    await waitFor(() => expect(screen.queryByTestId("business-qr-card")).not.toBeNull());
-    const qr = screen.getByTestId("business-qr-card");
+    const qr = await screen.findByTestId("business-qr-card");
     expect(link.compareDocumentPosition(qr) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByText(/\/p\/arugot-noam/)).toBeInTheDocument();
+    expect(screen.getByTestId("vanity-copy")).toHaveAccessibleDescription(/\/p\/arugot-noam$/);
     expect(screen.queryByTestId("share-locked-hint")).toBeNull();
   });
 
@@ -207,7 +206,7 @@ describe("review of #4263 — the gates on the slug's new source", () => {
     expect(screen.queryByTestId("tools-share-tile")).toBeNull();
     // MEH-4031: the group stays for recipes, without the share tile.
     const reachLinks = within(screen.getByTestId("tools-group-reach")).queryAllByRole("link");
-    expect(reachLinks.map((a) => a.getAttribute("href"))).toEqual(["/producer/dashboard/recipes"]);
+    expect(reachLinks.map((a) => a.getAttribute("href"))).toEqual(["/producer/dashboard/reviews", "/producer/dashboard/recipes"]);
   });
 
   it("share page: a failed profile fetch says so instead of rendering nothing", async () => {

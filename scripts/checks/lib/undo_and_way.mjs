@@ -15,7 +15,7 @@
  *           sent, a key built at run time and a line that is not a toast are
  *           not read.
  * Related:  scripts/checks/undo-and-way-guard.sh (the entry point) ·
- *           frontend/lib/offer-undo.js · frontend/lib/use-ask-first.jsx.
+ *           frontend/lib/offer-undo.js · frontend/components/ui/use-ask-first.jsx.
  * History:  MEH-3135 (26/12/2026: 5 messages and 8 removals).
  *
  * ESCAPES
@@ -47,6 +47,7 @@ const ASKS = "asks first, in its own row or window";
 const TOGGLE = "the same button turns it back on";
 /** Removals looked at one by one on 26/12/2026 that need no undo. @type {Record<string, string>} */
 const JUDGED = {
+  "frontend/app/[locale]/admin/approvals/decisions.js": "sent only after its «ביטול» is gone (useUndoDelete in use-approval-queue.js)",
   "frontend/app/[locale]/admin/content/page.js": ASKS,
   "frontend/app/[locale]/admin/producers/use-admin-producers.js": ASKS,
   "frontend/app/[locale]/admin/reviews/page.jsx": ASKS,
@@ -55,6 +56,7 @@ const JUDGED = {
   "frontend/app/[locale]/favorites/FavoritesShare.jsx": ASKS,
   "frontend/app/[locale]/favorites/GuestFavorites.jsx": "drops a business that left the site; nobody pressed a remove button here",
   "frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx": ASKS,
+  "frontend/app/[locale]/map/components/VisitRoute.jsx": TOGGLE,
   "frontend/app/[locale]/map/state/useRouteRefresh.js": "drops a stop whose place closed, and says so",
   "frontend/app/[locale]/producer/dashboard/edit/cards/FaqCard.jsx": ASKS,
   "frontend/app/[locale]/producer/dashboard/edit/cards/VideoCard.jsx": ASKS,

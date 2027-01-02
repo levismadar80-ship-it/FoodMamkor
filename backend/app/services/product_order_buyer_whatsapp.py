@@ -24,22 +24,38 @@ from app.services import product_order_outbox as outbox
 from app.services import whatsapp_templates as wt
 from app.services.buyer_language import buyer_locale, words_in
 from app.services.order_destination_outbox import by_fulfilment
+from app.services.whatsapp_button_templates import ProductOrderTomorrowPickupV1
 from app.services.whatsapp_template_bodies import META_BODIES_BY_LANGUAGE
+from app.utils.clock import utc_now
 
 Templates = tuple[wt.WhatsAppTemplate, ...]
 
 
-def buyer_templates(
-    kind: str, order: ProductOrder, name: str, link: str, place: str | None
+def buyer_templates(  # noqa: PLR0913 — what a message is made of
+    kind: str,
+    order: ProductOrder,
+    name: str,
+    link: str,
+    place: str | None,
+    *,
+    not_approved: bool = False,
 ) -> Templates:
-    """The template to send, and after it the ones to fall back on."""
-    hebrew = _in_words(kind, order, name, link, place, words_in(DEFAULT_LANGUAGE))
+    """The template to send, and after it the ones to fall back on.
+
+    not_approved: a «closed» order the business declined or left unanswered
+    (product_order_closed.closed_variant); it was never approved, so it was not cancelled."""
+    declined = wt.ProductOrderDeclinedV1(business_name=name, link=link)
+    first = (declined,) if not_approved else ()
+    hebrew = (
+        *first,
+        *_in_words(kind, order, name, link, place, words_in(DEFAULT_LANGUAGE)),
+    )
     locale = buyer_locale(order)
     if locale == DEFAULT_LANGUAGE:
         return hebrew
     # A language with no text of its own for a template skips that template.
     held = META_BODIES_BY_LANGUAGE.get(locale, {})
-    hers = _in_words(kind, order, name, link, place, words_in(locale))
+    hers = (*first, *_in_words(kind, order, name, link, place, words_in(locale)))
     return (*(t.in_language(locale) for t in hers if t.name in held), *hebrew)
 
 
@@ -61,3 +77,15 @@ def _in_words(  # noqa: PLR0913 — what a message is made of
     elif isinstance(first, wt.ProductOrderTomorrowV3):
         rest = (v2,)
     return (first, *rest)
+
+
+def stamp_asked(order: ProductOrder, sent: wt.WhatsAppTemplate) -> None:
+    """A reminder with buttons went out: from now on the business's card says
+    «עוד לא ענו» until she taps (Sapir 16/12). Committed with the row."""
+    asks = (
+        wt.ProductOrderTomorrowV3,
+        wt.ProductOrderTomorrowV4,
+        ProductOrderTomorrowPickupV1,
+    )
+    if isinstance(sent, asks) and order.arrival_asked_at is None:
+        order.arrival_asked_at = utc_now()

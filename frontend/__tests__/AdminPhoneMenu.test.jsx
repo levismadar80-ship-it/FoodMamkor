@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, act, fireEvent } from "@testing-library/react";
 import { QUEUES } from "@/app/[locale]/admin/queues";
 
-const ZERO = Object.fromEntries(QUEUES.map((q) => [q.stat, 0]));
+const ZERO = Object.fromEntries(QUEUES.flatMap((q) => [q.stat, q.alsoStat]).filter(Boolean).map((key) => [key, 0]));
 const MORE_HREFS = [
   "/admin/users", "/admin/content", "/admin/copy", "/admin/outreach", "/admin/reviews",
   "/admin/analytics", "/admin/ai-visibility", "/admin/billing", "/admin/audit-log",
@@ -63,6 +63,14 @@ describe("admin phone menu", () => {
     expect(hrefs()).toEqual(["/admin", "/admin/producers", "/admin/reports", ...MORE_HREFS]);
   });
 
+  it("open: the rows' words start under the title, their padding is pulled out of the list", async () => {
+    await renderAt("/admin", ZERO);
+    await open();
+    const list = screen.getByTestId("admin-menu").querySelector("nav");
+    expect(list).toHaveClass("-mx-3");
+    expect(list.querySelector("a")).toHaveClass("px-3");
+  });
+
   it("open, every queue with items: all of them are listed", async () => {
     await renderAt("/admin", Object.fromEntries(QUEUES.map((q) => [q.stat, 3])));
     await open();
@@ -93,8 +101,21 @@ describe("admin phone menu", () => {
     await open();
     for (const path of ["/admin/users", "/admin"]) {
       nav.pathname = path;
-      await act(async () => rerender(<AdminLayout><div>page</div></AdminLayout>));
+      rerender(<AdminLayout><div>page</div></AdminLayout>);
       expect(screen.queryByTestId("admin-menu"), path).toBeNull();
     }
+  });
+
+  // The computer's side menu is longer than the screen: «חיוב» was marked but out of sight.
+  it("side menu: the row of the current screen is brought into view, also after a move", async () => {
+    const seen = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
+    seen.mockClear();
+    const shown = () => seen.mock.contexts.map((row) => row.getAttribute("href"));
+    const { rerender, AdminLayout } = await renderAt("/admin/billing", ZERO);
+    expect(shown()).toEqual(["/admin/billing"]);
+    nav.pathname = "/admin/help";
+    rerender(<AdminLayout><div>page</div></AdminLayout>);
+    expect(shown()).toEqual(["/admin/billing", "/admin/help"]);
+    seen.mockRestore();
   });
 });

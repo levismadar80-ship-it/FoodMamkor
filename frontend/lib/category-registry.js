@@ -5,14 +5,14 @@
  *           the map-PIN style (colour + pin glyph + the /map legend rows) AND
  *           the line-art glyph used on chips / register selector / home cards.
  *           Consolidates what was split across lib/map-categories.js (pin
- *           styles) and components/CategoryIcons.jsx (the name→glyph map).
+ *           styles) and components/icons/CategoryIcons.jsx (the name→glyph map).
  * Touches:  nothing (pure presentational data; no hooks, no I/O).
- * Does NOT: define the glyph SVG paths — those stay in components/CategoryIcons.jsx
+ * Does NOT: define the glyph SVG paths — those stay in components/icons/CategoryIcons.jsx
  *           (this module only references the components). Does NOT own the
  *           taxonomy (backend/seed_data.py) or the category list
  *           (lib/category-taxonomy.js) — a new category gets a row THERE and a
  *           glyph in CategoryIcons.jsx; its style here follows.
- * Related:  components/CategoryIcons.jsx (glyph components + CATEGORY_GLYPHS map),
+ * Related:  components/icons/CategoryIcons.jsx (glyph components + CATEGORY_GLYPHS map),
  *           components/MapComponent.jsx (styleForProducer → pin), app/[locale]/
  *           map/components/MapPane.jsx (CATEGORY_LEGEND → legend widget).
  * History:  MEH-1453 (creation — consolidated lib/map-categories.js + surfaced
@@ -39,7 +39,7 @@ import { Leaf } from "@phosphor-icons/react";
 // MEH-3076: glyphs are keyed by slug (CATEGORY_GLYPHS, next to their
 // components). MEH-4467: the name-keyed CATEGORY_ICONS view is gone — every
 // caller now holds a slug (a DB row, or a map chip's glyphSlug).
-import { CATEGORY_GLYPHS } from "@/components/CategoryIcons";
+import { CATEGORY_GLYPHS } from "@/components/icons/CategoryIcons";
 import { CATEGORY_GROUPS, CATEGORY_TAXONOMY, taxonomyEntry } from "./category-taxonomy";
 import { COLOR } from "./color-tokens";
 

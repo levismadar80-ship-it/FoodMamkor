@@ -39,6 +39,7 @@ from app.schemas.schemas import (
     EventCreate,
     EventFilters,
     EventCreatedOut,
+    EventMineOut,
     EventOut,
     EventUpdate,
 )
@@ -50,8 +51,12 @@ from app.services.producer_listing import (  # MEH-2952
 )
 from app.utils.clock import israel_today
 from app.services.event_feed import build_events_calendar
+from app.services.registration_waitlist import paid_stopped  # MEH-3180
 from app.services.event_views import _serialize, _serialize_many
+from app.services import create_once
+from app.services.registrations import owner_signup_rows
 from app.services.event_writes import (
+    created_before,
     _check_owner_text,
     create_event_for,
     update_event_row,
@@ -166,11 +171,11 @@ def events_calendar(
 # dashboard — includes inactive (canceled) events, unlike the public feed which
 # filters is_active. Mirrors GET /experiences/mine (experiences.py:141). Declared
 # BEFORE /events/{event_id} so "mine" isn't captured as a UUID path param.
-@router.get("/events/mine", response_model=list[EventOut])
+@router.get("/events/mine", response_model=list[EventMineOut])
 def list_my_events(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
-) -> list[EventOut]:
+) -> list[EventMineOut]:
     events = (
         db.query(Event)
         .options(joinedload(Event.producer))
@@ -178,7 +183,11 @@ def list_my_events(
         .order_by(Event.event_date.desc(), Event.event_time.desc())
         .all()
     )
-    return _serialize_many(db, events)
+    signups = owner_signup_rows(db, event_ids=[ev.id for ev in events])  # type: ignore[misc]
+    return [
+        EventMineOut(**out.model_dump(), **signups.get(out.id, {}))
+        for out in _serialize_many(db, events)
+    ]
 
 
 @router.get("/events/{event_id}", response_model=EventOut)
@@ -207,7 +216,9 @@ def get_event(
         is_owner = viewer is not None and viewer.producer_id == event.producer_id
         if not (is_admin or is_owner):
             raise HTTPException(status_code=404, detail="האירוע לא נמצא")
-    return _serialize(event)
+    out = _serialize(event)
+    out.signup_closed = paid_stopped(db, event)  # MEH-3180
+    return out
 
 
 @router.post("/events", response_model=EventCreatedOut, status_code=201)
@@ -221,16 +232,20 @@ def create_event(
 ) -> EventCreatedOut:
     if not user.producer_id:
         raise HTTPException(status_code=403, detail="הפעולה זמינה רק לחשבון של בית עסק")
+    once = create_once.look(request, db, Event, user.producer_id, Event.is_active)
+    if once.saved is not None:
+        return created_before(db, once)
     # MEH-4184: the owner's text gets the AI check (422 on REJECTED). Here and
     # not in create_event_for — the admin's on-behalf create shares that path.
     _check_owner_text(background_tasks, db, user, None, data.model_dump())
-    return create_event_for(
-        db,
-        user.producer_id,  # type: ignore[arg-type]
-        data,
-        actor=user,
-        background_tasks=background_tasks,
-    )
+    with once.naming(db):
+        return create_event_for(
+            db,
+            user.producer_id,  # type: ignore[arg-type]
+            data,
+            actor=user,
+            background_tasks=background_tasks,
+        )
 
 
 @router.put("/events/{event_id}", response_model=EventOut)

@@ -15,7 +15,8 @@ from app.limits import MAX_FAQS, MAX_LIVE_POSTS
 from app.models import Producer
 from app.models.producer_faqs import ProducerFaq
 from app.models.producer_posts import ProducerPost
-from app.routers import producer_posts, producer_video
+from app.services import producer_post_writes
+from app.services import producer_video_owner
 from app.services import approved_edit_moderation
 from app.utils.clock import utc_now
 from _test_meh3263_order_route__common import Shop
@@ -38,7 +39,7 @@ def s(setup, monkeypatch):  # noqa: F811
     monkeypatch.setattr(approved_edit_moderation, "moderate", moderate)
     setup.alerts = []
     monkeypatch.setattr(
-        producer_posts, "fire_new_post_alert", lambda *a: setup.alerts.append(a)
+        producer_post_writes, "fire_new_post_alert", lambda *a: setup.alerts.append(a)
     )
     return setup
 
@@ -250,33 +251,30 @@ def test_a_full_page_takes_no_more_updates(s):
 # --- the page video
 
 
-def test_a_video_waits_for_the_check_and_can_be_removed(s):
+def test_a_video_is_on_the_page_at_once_and_can_be_removed(s):
     preview, done = _do(s, "set_page_video", {"url": VIDEO + "&t=3"})
-    assert "checks a new video" in preview["effect"]
-    assert done["video"]["on_page"] is None
-    assert "dQw4w9WgXcQ" in done["video"]["waiting_for_check"]
-    _, done = _do(s, "set_page_video", {"remove": True})
+    assert "as soon as this is applied" in preview["effect"]
+    assert "goes live" in " ".join(preview["next_step"].split())
+    assert "dQw4w9WgXcQ" in done["video"]["on_page"]
     assert done["video"]["waiting_for_check"] is None
-    assert s.db.get(Producer, s.shop.producer.id).video_pending_id is None
+    _, done = _do(s, "set_page_video", {"remove": True})
+    assert done["video"]["on_page"] is None
+    assert s.db.get(Producer, s.shop.producer.id).video_id is None
 
 
 def test_the_video_preview_says_what_happens_to_the_others(s):
-    mine = s.db.query(Producer).filter_by(id=s.shop.producer.id)
     _do(s, "set_page_video", {"url": VIDEO})
-    again = _ok(s.call("set_page_video", {"url": VIDEO}))
-    assert "already waits" in again["effect"]
-    assert "goes live" not in "".join(again["next_step"].split("\n"))
-    other = _ok(s.call("set_page_video", {"url": VIDEO[:-1] + "A"}))
-    assert "replaces the one that waits" in other["effect"]
-    mine.update(
+    s.db.query(Producer).filter_by(id=s.shop.producer.id).update(
         {
-            "video_provider": "youtube",
-            "video_id": VIDEO[-11:],
-            "video_verified_at": utc_now(),
+            "video_pending_provider": "youtube",
             "video_pending_id": VIDEO[-11:-1] + "A",
+            "video_pending_at": utc_now(),
         }
     )
     s.db.commit()
+    other = _ok(s.call("set_page_video", {"url": VIDEO[:-1] + "B"}))
+    assert "replaces the video there now" in other["effect"]
+    assert "dropped" in other["effect"]
     preview, done = _do(s, "set_page_video", {"url": VIDEO})
     assert "already on her page" in preview["effect"] and "dropped" in preview["effect"]
     assert done["video"]["waiting_for_check"] is None
@@ -290,7 +288,7 @@ def test_a_video_approved_meanwhile_is_seen_under_the_lock(s):
         {"video_provider": "youtube", "video_id": VIDEO[-11:]},
         synchronize_session=False,
     )
-    producer_video.drop_video(s.db, producer.id)
+    producer_video_owner.drop_video(s.db, producer.id)
     s.db.expire_all()
     assert s.db.get(Producer, producer.id).video_id is None
 
@@ -332,6 +330,6 @@ def test_an_event_organizer_has_no_page_for_these(s):
     s.db.query(Producer).filter_by(id=s.shop.producer.id).update({"kind": "organizer"})
     s.db.commit()
     with pytest.raises(HTTPException):
-        producer_posts.updates_business(s.db, s.shop.owner)
+        producer_post_writes.updates_business(s.db, s.shop.owner)
     assert _error(s.call("save_faq", FAQ))
     assert _error(s.call("publish_update", {"text": "לחם"}))

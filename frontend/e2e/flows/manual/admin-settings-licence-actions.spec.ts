@@ -271,8 +271,8 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<{ items: () =
 const block = (page: Page) => page.locator("div").filter({ has: page.getByRole("heading", { name: "רשימת בדיקה לפני אישור", exact: true }) }).last();
 const labelInputs = (page: Page) => block(page).getByLabel("סעיף", { exact: true });
 const hintInputs = (page: Page) => block(page).getByLabel("הסבר (לא חובה)", { exact: true });
-const saveBtn = (page: Page) => block(page).getByRole("button", { name: /^(שמירת הרשימה|שומרת…)$/ });
-const savedMark = (page: Page) => block(page).getByText("נשמר ✓", { exact: true });
+const saveBtn = (page: Page) => block(page).getByRole("button", { name: /^(שמירת הרשימה|בשמירה…)$/ });
+const savedMark = (page: Page) => block(page).getByText("נשמר", { exact: true });
 const addBtn = (page: Page) => block(page).getByRole("button", { name: "הוספת סעיף" });
 const puts = (writes: Rec[], tail: string) => writes.filter((w) => w.method === "PUT" && w.url.endsWith(tail));
 const posts = (writes: Rec[], tail: string) => writes.filter((w) => w.method === "POST" && w.url.endsWith(tail));
@@ -336,7 +336,7 @@ test.describe("checklist editor — /admin/settings", () => {
   });
 
   // MT:MEH-1399:3 — «נשמר ✓» disappears the moment any field changes.
-  test("«נשמר ✓» disappears the moment a field is typed into", async ({ page }) => {
+  test("«נשמר» disappears the moment a field is typed into", async ({ page }) => {
     await stubAdmin(page);
     await openSettings(page);
     await saveBtn(page).click();
@@ -350,7 +350,7 @@ test.describe("checklist editor — /admin/settings", () => {
   });
 
   // MT:MEH-1399:4 — the same for the order arrows and for «הוספת סעיף».
-  test("«נשמר ✓» also disappears on an arrow and on «הוספת סעיף»", async ({ page }) => {
+  test("«נשמר» also disappears on an arrow and on «הוספת סעיף»", async ({ page }) => {
     await stubAdmin(page);
     await openSettings(page);
     await saveBtn(page).click();
@@ -476,7 +476,7 @@ test.describe("licence expiry — /admin/producers/[id]/edit", () => {
   const expiry = (page: Page) => page.getByLabel("תוקף רישיון (מהמסמך)");
   const number = (page: Page) => page.locator("#admin-producer-license");
   const toggle = (page: Page) => page.getByRole("button", { name: "יש לי רישיון ייצור ↓" });
-  const save = (page: Page) => page.getByRole("button", { name: "שמרו שינויים" });
+  const save = (page: Page) => page.getByRole("button", { name: "שמירת השינויים" });
 
   // MT:MEH-2072:1 — with a licence number the date field renders, with its hint. (D4: below, not beside.)
   test("a licensed business shows the expiry date field with its hint sentence", async ({ page }) => {

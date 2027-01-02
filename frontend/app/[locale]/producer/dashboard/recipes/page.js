@@ -22,11 +22,13 @@ import { Bread, Plus } from "@phosphor-icons/react";
 import EmptyState from "@/components/ui/EmptyState";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
+import { SkeletonList } from "@/components/Skeleton";
 import ListFirstLoad from "@/components/ui/ListFirstLoad";
 import RecipeForm from "@/components/RecipeForm";
 import RecipeStatusBadge from "@/components/RecipeStatusBadge";
 import ManageRowActions from "@/components/dashboard/ManageRowActions";
 import TeamNote from "@/components/dashboard/TeamNote";
+import NotLiveNote from "@/components/dashboard/NotLiveNote";
 // MEH-999: shared back link — one owner for target + arrow direction.
 import Button from "@/components/ui/Button";
 import DashboardPage from "@/components/ui/DashboardPage";
@@ -89,6 +91,7 @@ export default function ProducerRecipesPage() {
           button unmounts. */}
       {/* MEH-999: entered from the Tools tab, so back goes to Tools. */}
 
+      <NotLiveNote t={t} testId="recipes-pending-note" />
       {showForm && (
         <div className="mb-8">
           <RecipeForm
@@ -105,7 +108,9 @@ export default function ProducerRecipesPage() {
       )}
 
       {items === null ? (
-        <ListFirstLoad failed={Boolean(list.error) && !list.validating} onRetry={load} testId="manage-recipes-error" label={t("loading")} />
+        <ListFirstLoad failed={Boolean(list.error) && !list.validating} onRetry={load} testId="manage-recipes-error">
+          <SkeletonList count={4} label={t("loading")} className="py-4" />
+        </ListFirstLoad>
       ) : items.length === 0 ? (
         // MEH-996: empty state and the open create form are mutually
         // exclusive — never mounted together (settings/page.jsx precedent).
@@ -143,16 +148,25 @@ export default function ProducerRecipesPage() {
             >
               <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 mb-3">
                 <div className="flex-1 min-w-24">
-                  <Heading level={2} size={4} className="break-words">
-                    {r.title}
-                  </Heading>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Heading level={2} size={4} className="break-words">
+                      <bdi>{r.title}</bdi>
+                    </Heading>
+                    <RecipeStatusBadge status={r.moderation_status} live={!user.producer_status || user.producer_status === "approved"} />
+                  </div>
                   {r.description && (
                     <p className="text-xs text-fg-muted mt-0.5 line-clamp-2">
-                      {r.description}
+                      <bdi>{r.description}</bdi>
                     </p>
                   )}
                 </div>
-                <RecipeStatusBadge status={r.moderation_status} />
+                {/* 29/12/2026: the same place as on «האירועים שלי» and «הסדנאות והחוויות שלי». */}
+                <ManageRowActions
+                  t={tRow}
+                  title={r.title}
+                  editHref={`/producer/dashboard/recipes/${r.id}/edit`}
+                  onDelete={() => handleDelete(r.id)}
+                />
               </div>
 
               {/* MEH-1165 item 3: expectation line under the pending badge so
@@ -168,15 +182,6 @@ export default function ProducerRecipesPage() {
               {r.moderation_status === "rejected" && r.moderation_notes && (
                 <TeamNote kind="rejected" text={r.moderation_notes} className="mt-3" />
               )}
-
-              <div className="mt-3">
-                <ManageRowActions
-                  t={tRow}
-                  title={r.title}
-                  editHref={`/producer/dashboard/recipes/${r.id}/edit`}
-                  onDelete={() => handleDelete(r.id)}
-                />
-              </div>
             </Card>
           ))}
         </div>

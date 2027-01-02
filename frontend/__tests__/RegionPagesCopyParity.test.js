@@ -7,7 +7,7 @@ import { REGIONS } from "@/data/regions";
 /**
  * MEH-3334 — every region key has its `region_in` copy, in both locales.
  *
- * `data/regions.js` is the SoT for the region → cities mapping (MEH-1256), and
+ * `backend/app/data/regions.py` is the SoT for the region → cities mapping (MEH-1256), and
  * `lib/region-pages.js` derives REGION_KEYS straight off it. The category ×
  * region landing route then calls `t(`regions.${regionKey}`)` UNCONDITIONALLY
  * for the H1, the meta title, the meta description and every sibling chip

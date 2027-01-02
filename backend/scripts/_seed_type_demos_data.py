@@ -81,8 +81,8 @@ TYPE_BUSINESSES: list[dict[str, Any]] = [
                 "city": city,
                 "lat": lat,
                 "lng": lng,
-                "pickup_days": ["thursday"],
-                "order_cutoff_day": "wednesday",
+                "pickup_days": ["חמישי"],
+                "order_cutoff_day": "רביעי",
                 "order_cutoff_time": "20:00",
                 "pickup_note": "איסוף ביום חמישי בין 16:00 ל-19:00.",
             }
@@ -130,14 +130,30 @@ TYPE_BUSINESSES: list[dict[str, Any]] = [
         "short_description": "ביצי חופש מהבוקר, בדוכן בכניסה למשק.",
         "description": (
             "משק ביצים קטן במושב. הדוכן בכניסה פתוח בכל יום חוץ משבת, "
-            "והביצים נאספות באותו בוקר. פעם בחודש יש גם בשר טלה, רק בהזמנה "
+            "והביצים נאספות באותו בוקר. ביום שלישי יש סבב משלוחים באזור. פעם בחודש יש גם בשר טלה, רק בהזמנה "
             "מראש, ומודיעים לכל מי שהזמין באיזה יום לבוא."
         ),
         "images": [VEG, BEEF],
         "fields": {
             "opening_hours": "א'-ה' 08:00-18:00, ו' 08:00-13:00",
             "kosher": "כשר",
+            "offers_delivery": True,
         },
+        # From seven towns the page has the «do you deliver to me» box
+        # (lib/delivery-coverage.js); specs 26 and 81 open it on staging.
+        "delivery_areas": [
+            {"city": city, "min_order": 90, "delivery_day": "שלישי", "delivery_fee": 20}
+            for city in (
+                "אלעד",
+                "לוד",
+                "רמלה",
+                "יהוד-מונוסון",
+                "אור יהודה",
+                "ראש העין",
+                "פתח תקווה",
+                "מודיעין-מכבים-רעות",
+            )
+        ],
         "locations": [],
         "products": [
             (

@@ -28,6 +28,9 @@
  *           MEH-4474: `no-raw-color-style` (a colour in the style prop).
  *           MEH-4480: `dashboard-page-template`.
  *           27/12/2026 (MEH-4467): `no-side-stripe`.
+ *           30/12/2026 (MEH-4467): `no-label-pill`.
+ *           01/01/2027 (MEH-4821): `no-html-file`.
+ *           1/1/2027 (MEH-4821): `no-hand-look`.
  */
 
 /** Read a JSX attribute by name, or undefined. */
@@ -84,7 +87,7 @@ const inputOfType = (types) => (node) => {
   return types.has(literal(attr(node, "type")) || "");
 };
 
-const FIELD_TAGS = new Set(["input", "textarea", "select", "Input", "Textarea", "Select"]);
+const FIELD_TAGS = new Set(["input", "textarea", "select", "Input", "EmailField", "PhoneField", "Textarea", "Select"]);
 const LABEL_PROPS = ["label", "aria-label", "aria-labelledby"];
 
 function insideLabel(node) {
@@ -213,6 +216,43 @@ const noReadonlyOrDisabledInputs = {
           return;
         }
         if (alwaysTrue(attr(node, "disabled"))) context.report({ node, messageId: "off", data: { what: "permanently disabled" } });
+      },
+    };
+  },
+};
+
+// Refs MEH-4467: the current business name stood in a bordered box above the
+// real field and read as a second field (Sapir 30/12/2026). A box drawn like a
+// field, holding one stored value (`{profile?.name}`) and nothing else. A chip
+// is a <span>, a message is `{error}` or `{t(…)}`: neither is a stored value.
+const VALUE_TAGS = new Set(["p", "div", "bdi", "output", "dd"]);
+const BOXED = [/(?:^|[\s"'`])border(?=[\s"'`]|$)/, /(?:^|[\s"'`])rounded-(?:sm|md)(?=[\s"'`]|$)/, /(?:^|[\s"'`])px-[234](?=[\s"'`]|$)/];
+const onlyChild = (el) => {
+  const kids = el.children.filter((c) => !(c.type === "JSXText" && !c.value.trim()));
+  if (kids.length !== 1) return null;
+  return kids[0].type === "JSXElement" ? onlyChild(kids[0]) : kids[0];
+};
+const isStoredValue = (child) => {
+  if (child?.type !== "JSXExpressionContainer") return false;
+  const e = child.expression.type === "ChainExpression" ? child.expression.expression : child.expression;
+  return e.type === "MemberExpression";
+};
+const noValueInFieldBox = {
+  meta: {
+    type: "suggestion",
+    docs: { description: "A stored value in a box that looks like a field" },
+    schema: [],
+    messages: {
+      box: "A value in a bordered box reads as a field that can be typed in. Show it as plain text, with «שינוי» on its line when it can be changed (docs/DESIGN.md, «A value changed elsewhere»).",
+    },
+  },
+  create(context) {
+    return {
+      JSXElement(node) {
+        const cls = VALUE_TAGS.has(tagName(node.openingElement)) && attr(node.openingElement, "className");
+        if (!cls || !isStoredValue(onlyChild(node))) return;
+        const text = context.sourceCode.getText(cls.value);
+        if (BOXED.every((re) => re.test(text))) context.report({ node, messageId: "box" });
       },
     };
   },
@@ -347,6 +387,31 @@ const dashboardPageTemplate = {
   },
 };
 
+// A message in a tinted box, drawn by hand. Sapir 30/12: two notices of the
+// joining form had their words in different colours, each written on its own.
+const BOX_GROUND = /(?:^|[\s"'`])bg-(?:(?:green|warning|danger|success)-(?:50|100)|(?:primary|accent|error)\/\d+)(?=[\s"'`])/;
+const noHtmlNoticeBox = {
+  meta: {
+    type: "suggestion",
+    schema: [],
+    messages: {
+      hand: "A tinted message box made by hand. Use ui/Notice (tone info or warning) for a fact about the screen, ui/InlineMessage variant=\"box\" for what failed or succeeded.",
+    },
+  },
+  create(context) {
+    return {
+      JSXOpeningElement(node) {
+        const cls = ["div", "p", "section", "aside"].includes(tagName(node) || "") && attr(node, "className");
+        if (!cls) return;
+        const text = context.sourceCode.getText(cls);
+        if (BOX_GROUND.test(text) && /\brounded-(?:sm|md|lg)\b/.test(text) && /(?:^|[\s"'`])p[xy]?-\d/.test(text)) {
+          context.report({ node, messageId: "hand" });
+        }
+      },
+    };
+  },
+};
+
 // A state in a coloured pill, drawn by hand: a <span> that is a small round (or
 // md) label with a status colour, or with a colour picked from a list by status.
 // The colour list is recognised by name (STATUS_…, TONE_…, or a cls / colour /
@@ -405,17 +470,141 @@ const noSideStripe = {
   },
 };
 
+// A label in a bubble drawn by hand («המוצר המוביל», «שוק» above a title): each
+// one got a tint of its own, so the site had three looks for one thing. The one
+// look is ui/Badge, `soft` or `press` for a link (Sapir 30/12,
+// docs/DESIGN.md «Do's and Don'ts»).
+// Counted: a small round label with a light tint of a brand colour on a <span>,
+// <p>, <div> or <li>; and on any element, a link too, that stands right above a
+// title. Also the site's thin line around a small round label nobody can press: a line
+// says «press me», as on every chip and button here (Sapir 30/12; Carbon draws it
+// on clickable tags only). Left alone: what `no-html-status-pill` counts, a
+// filter or a button. Not seen: classes kept in a constant, and a pill drawn by
+// a component of its own above the title.
+const LABEL_TAGS = new Set(["span", "p", "div", "li"]);
+const BRAND_TINT = /(?:^|[\s"'`])bg-(?:(?:primary|accent|gold[\w-]*)\/\d+|green-(?:50|100))(?=[\s"'`]|$)/;
+const DRAWN_LINE = /(?:^|[\s"'`])border-border(?=[\s"'`]|$)/;
+const PILL_FILL = /(?:^|[\s"'`])bg-\S+/;
+const SMALL_TEXT = /\btext-(?:2?xs|compact)\b/;
+const TITLE_TAGS = new Set([...HEADINGS, "PageTitle", "SectionHeading", "Heading"]);
+
+/** The JSX element right after this one among its siblings, or null. */
+function nextElement(element) {
+  const siblings = element.parent?.children ?? [];
+  return siblings.slice(siblings.indexOf(element) + 1).find((n) => n.type === "JSXElement") ?? null;
+}
+
+const noLabelPill = {
+  meta: {
+    type: "suggestion",
+    schema: [],
+    messages: {
+      pill: "A label in a hand-made bubble. Use ui/Badge variant=\"soft\" (public/LeadMark under a product's name) or, when it is a link, public/KindLine; a state that changes is ui/StatePill.",
+      line: "A line around a label nobody can press makes it look like a button. Drop the frame (an icon and a word), or use ui/Badge variant=\"soft\".",
+    },
+  },
+  create(context) {
+    return {
+      JSXOpeningElement(node) {
+        const cls = attr(node, "className");
+        if (!cls) return;
+        const text = context.sourceCode.getText(cls);
+        if (!/\brounded-full\b/.test(text) || !/\bpx-/.test(text) || !SMALL_TEXT.test(text)) return;
+        const next = nextElement(node.parent);
+        const aboveTitle = PILL_FILL.test(text) && next && TITLE_TAGS.has(tagName(next.openingElement));
+        const label = LABEL_TAGS.has(tagName(node)) && BRAND_TINT.test(text) && !(tagName(node) === "span" && PILL_COLOR.test(text));
+        if (aboveTitle || label) context.report({ node, messageId: "pill" });
+        else if (LABEL_TAGS.has(tagName(node)) && DRAWN_LINE.test(text) && !attr(node, "onClick")) context.report({ node, messageId: "line" });
+      },
+    };
+  },
+};
+
+// 1/1/2027: every look-alike so far was found by eye, and then got a check of its
+// own (tiles, back links, photo picker). The day buttons of the order window
+// passed all of them: a new mix of classes is a copy of nothing. So the rule is
+// on the act: outside components/ui/ a thing people press does not draw its own
+// ground, frame or shadow. Corners alone are fine (the focus ring follows them),
+// and so are a divider on one side and a hover ground.
+// Not seen: classes that come from a prop, an import, a function call or a
+// reassigned variable, `<motion.button>`, and a box drawn on a <span> inside.
+const PRESSED = new Set(["Pressable", "Button", "button", "IconButton", "Link", "a", "ExternalLink", "label"]);
+// What a control shows only for a moment is not its look.
+const MOMENT = /^(group-|peer-)?(hover|focus|focus-visible|focus-within|active|disabled)(\/\w+)?$|^(print|forced-colors|motion-\w+)$/;
+const GROUND = /^(quiet-fill|shadow(-(?!none$).+)?|ring(-\d+)?|bg-(?!transparent$|none$|inherit$|current$|clip-|cover$|contain$|center$|top$|bottom$|left$|right$|no-repeat$).+)$/;
+const ALL_SIDES = /^border(-([1-9]|\[[\d.]+px\]))?$/;
+
+/** A ground, a shadow or a line on all sides; a line on one side is a divider. */
+function drawsBox(text) {
+  const classes = text
+    .split(/\s+/)
+    .map((c) => c.split(/:(?![^[]*\])/))
+    .filter((parts) => !parts.slice(0, -1).some((v) => MOMENT.test(v)))
+    .map((parts) => parts.at(-1).replace(/^!/, ""));
+  if (classes.some((c) => GROUND.test(c))) return true;
+  const framed = classes.some((c) => ALL_SIDES.test(c)) || (classes.includes("border-x") && classes.includes("border-y"));
+  return framed && !(classes.includes("border-transparent") && !classes.some((c) => /^border-[a-z]{3,}/.test(c) && c !== "border-transparent"));
+}
+
+/** Every piece of text a className can hold: both arms of a condition, and a const of the same file. */
+function classText(node, scope, seen = new Set()) {
+  if (!node || seen.has(node)) return "";
+  seen.add(node);
+  const of = (n) => classText(n, scope, seen);
+  switch (node.type) {
+    case "Literal": return typeof node.value === "string" ? node.value : "";
+    case "JSXExpressionContainer": return of(node.expression);
+    case "TemplateLiteral": return [...node.quasis.map((q) => q.value.cooked), ...node.expressions.map(of)].join(" ");
+    case "ConditionalExpression": return `${of(node.consequent)} ${of(node.alternate)}`;
+    case "LogicalExpression": return `${of(node.left)} ${of(node.right)}`;
+    case "BinaryExpression": return node.operator === "+" ? `${of(node.left)} ${of(node.right)}` : "";
+    case "ObjectExpression": return node.properties.map((p) => of(p.value)).join(" ");
+    // LOOK.on, LOOK[state]: any of the looks the table holds
+    case "MemberExpression": return of(node.object);
+    case "Identifier": {
+      for (let s = scope; s; s = s.upper) {
+        const found = s.set.get(node.name);
+        if (found) return of(found.defs[0]?.node?.init);
+      }
+      return "";
+    }
+    default: return "";
+  }
+}
+
+const noHandLook = {
+  meta: {
+    type: "suggestion",
+    docs: { description: "A button or link that a screen draws by itself (ground, frame or shadow)" },
+    schema: [],
+    messages: {
+      hand: "A screen does not draw its own button. Use ui/Button, ActionButton, PillChoice or ToggleChips, or buttonLook()/cardSurface(); a look that is missing is added in components/ui/ (docs/DESIGN.md «A screen does not draw a button»).",
+    },
+  },
+  create(context) {
+    return {
+      JSXOpeningElement(node) {
+        if (!PRESSED.has(tagName(node))) return;
+        const text = classText(attr(node, "className")?.value, context.sourceCode.getScope(node));
+        if (drawsBox(text)) context.report({ node, messageId: "hand" });
+      },
+    };
+  },
+};
+
 const plugin = {
   meta: { name: "design-system" },
   rules: {
     "no-hand-price": noHandPrice,
     "no-html-card": noHtmlCard,
+    "no-hand-look": noHandLook,
     "no-html-button": elementRule("A hand-written <button>", "ui/Button (IconButton for an icon-only control)", (n) => tagName(n) === "button"),
     "no-html-details": elementRule("A hand-written <details>", "FaqRow for a question and its answer, ui/DisclosureRow for any other row that opens", (n) => tagName(n) === "details"),
     "no-html-select": elementRule("A hand-written <select>", "ui/Select", (n) => tagName(n) === "select"),
     "no-html-textarea": elementRule("A hand-written <textarea>", "ui/Textarea", (n) => tagName(n) === "textarea"),
     "no-html-checkbox": elementRule("A hand-written checkbox <input>", "ui/Checkbox (ui/Switch for an on/off setting)", inputOfType(new Set(["checkbox"]))),
     "no-html-radio": elementRule("A hand-written radio <input>", "a shared radio group (none yet, MEH-3826) — keep the count from growing", inputOfType(new Set(["radio"]))),
+    "no-html-file": elementRule("A hand-written file <input>", "components/PhotoField (PhotoPickButton for the button alone); a customer's row of photos: ReviewPhotoPicker. A file the AI reads, a drop zone and the account photo keep their own, counted in the ratchet", inputOfType(new Set(["file"]))),
     "no-html-heading": elementRule("A hand-written <h1>–<h3>", "ui/PageTitle for the page's h1 (ui/PageHeader on a dashboard page), ui/SectionHeading for a section", (n) => HEADINGS.has(tagName(n))),
     "no-html-anchor": elementRule("A hand-written <a>", "ui/Link for a page of ours, ui/ExternalLink for another site, mailto: or tel: (codemod: scripts/codemods/external-link.mjs)", (n) => tagName(n) === "a"),
     "no-html-time": elementRule("A native time field (type=\"time\" or \"datetime-local\"), which shows AM/PM on an English phone", "ui/TimeOfDaySelect, or ui/DateTimeField for a date and a time", isClockField),
@@ -423,11 +612,14 @@ const plugin = {
     "no-html-table": elementRule("A hand-written <table>", "ui/DataTable: pass the column names and a <tbody>", (n) => tagName(n) === "table"),
     "no-placeholder-as-label": noPlaceholderAsLabel,
     "no-readonly-or-disabled-inputs": noReadonlyOrDisabledInputs,
+    "no-value-in-field-box": noValueInFieldBox,
     "no-raw-color-style": noRawColorStyle,
     "no-html-step-number": noHtmlStepNumber,
     "dashboard-page-template": dashboardPageTemplate,
     "no-html-status-pill": noHtmlStatusPill,
+    "no-html-notice-box": noHtmlNoticeBox,
     "no-side-stripe": noSideStripe,
+    "no-label-pill": noLabelPill,
   },
 };
 

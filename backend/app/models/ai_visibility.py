@@ -20,8 +20,11 @@ from app.database import Base
 from app.utils.clock import utc_now
 
 
+AI_VISIBILITY_RUN_STATUSES = ("running", "done", "failed")
+
+
 class AiVisibilityRun(Base):
-    """`status`: running → done | failed. `questions` is the list asked,
+    """`status`: AI_VISIBILITY_RUN_STATUSES, running → done | failed. `questions` is the list asked,
     `results` one record per question × model × repeat, `summary` what the
     owner's card shows. `gemini_calls` / `claude_calls` are real API calls
     made by this run; the monthly limits sum them (never an estimate)."""

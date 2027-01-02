@@ -9,7 +9,7 @@
  *           blurred) with one line on what to do. One button uploads them all.
  * Does NOT: check or change a photo (lib/photo-coach*.js), upload (the caller),
  *           or list photos with nothing to say about them — they just go up.
- * Related:  app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx
+ * Related:  components/dashboard/edit/cards/ImagesCard.jsx
  * History:  MEH-4817 (creation, 25/12/2026). Placement «inside the upload»
  *           chosen by Sapir; DoorDash and Wolt offer the same step.
  */
@@ -45,7 +45,7 @@ function Photo({ file, alt, chosen = false }) {
       {/* A local blob: next/image has nothing to optimise. object-contain:
           the whole photo shows, so a cut bar is seen to be gone. */}
       {url && (
-        // eslint-disable-next-line @next/next/no-img-element
+        // eslint-disable-next-line @next/next/no-img-element -- a local blob URL, nothing for next/image to optimise
         <img src={url} alt={alt} loading="lazy" decoding="async" className="h-full w-full object-contain" />
       )}
     </span>
@@ -117,9 +117,11 @@ function PhotoRow({ photo, number, useImproved, onPick, onDrop }) {
  *   photos: CheckedPhoto[],
  *   onUpload: (files: File[]) => void,
  *   onClose: () => void,
+ *   fallbackFocus?: () => HTMLElement | null,
  * }} props `photos` is every photo she picked; the ones with no issue are not listed.
+ *   `fallbackFocus` is the control that chose the photos.
  */
-export default function PhotoCoachDialog({ photos, onUpload, onClose }) {
+export default function PhotoCoachDialog({ photos, onUpload, onClose, fallbackFocus }) {
   const t = useTranslations("dashboard.producer.images.coach");
   const tDashboard = useTranslations("dashboard.producer");
   const titleId = useId();
@@ -140,7 +142,7 @@ export default function PhotoCoachDialog({ photos, onUpload, onClose }) {
     );
 
   return (
-    <Dialog onClose={onClose} labelledBy={titleId} mobileSheet closeOnBackdrop={false} testId="photo-coach">
+    <Dialog onClose={onClose} labelledBy={titleId} fallbackFocus={fallbackFocus} mobileSheet closeOnBackdrop={false} testId="photo-coach">
       <Heading level={2} size={3} id={titleId}>
         {t("title", { count })}
       </Heading>
@@ -167,7 +169,7 @@ export default function PhotoCoachDialog({ photos, onUpload, onClose }) {
           <Button onClick={upload} variant="primary" size="md" className="flex-1" data-autofocus>
             {t("upload", { count })}
           </Button>
-          <Button onClick={onClose} variant="secondary" size="md">
+          <Button onClick={onClose} variant="outlined" size="md">
             {tDashboard("manage_events.action_cancel")}
           </Button>
         </div>

@@ -20,32 +20,27 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import CollectionNotice from "@/components/CollectionNotice";
 import Dialog from "@/components/ui/Dialog";
-import ExternalLink from "@/components/ui/ExternalLink";
-import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Button from "@/components/ui/Button";
 import DoneMessage from "@/components/ui/DoneMessage";
-import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
 import Textarea from "@/components/ui/Textarea";
+import WindowHead from "@/components/ui/WindowHead";
+import FoodSafetyNote from "@/components/FoodSafetyNote";
 import RadioCard from "@/components/ui/RadioCard";
-import Pressable from "@/components/ui/Pressable";
+import ModalSendRow from "@/components/ModalSendRow";
 import api from "@/lib/api";
 import { REPORT_CATEGORIES, reportCategoryKey } from "@/lib/report-categories";
 import { detailToMessage } from "@/lib/errors";
-import { humanCheck, robotRefusal } from "@/lib/human-check";
+import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 
 const categoryId = (/** @type {string} */ c) => `business-report-${c}`;
 const FIRST_ID = categoryId(REPORT_CATEGORIES[0]);
 const LIMITS = SHARED.field_max.BusinessReportCreate;
-
-const phone = (/** @type {import("react").ReactNode} */ chunks) => (
-  <ExternalLink href="tel:*5400" dir="ltr" className="underline whitespace-nowrap">{chunks}</ExternalLink>
-);
 
 /** @param {{ producerId: string, onClose: () => void }} props */
 export default function BusinessReportDialog({ producerId, onClose }) {
@@ -92,15 +87,6 @@ export default function BusinessReportDialog({ producerId, onClose }) {
     }
   };
 
-  const cancel = () => {
-    forgetForm();
-    onClose();
-  };
-
-  const safetyNote = category === "food_safety" && (
-    <p className="text-sm text-text" data-testid="food-safety-note">{t.rich("food_safety_note", { phone })}</p>
-  );
-
   return (
     <Dialog labelledBy="report-dialog-title" size="sm" mobileSheet onClose={onClose}>
       {sent ? (
@@ -111,8 +97,8 @@ export default function BusinessReportDialog({ producerId, onClose }) {
           primary={{ label: t("success_close"), onClick: onClose }}
         />
       ) : (
-        <form noValidate onSubmit={handleSubmit} className="space-y-4">
-          <Heading level={2} size={3} id="report-dialog-title">{t("form_heading")}</Heading>
+        <form noValidate onSubmit={handleSubmit} onPointerDown={() => startHumanCheck("report")} onChange={() => startHumanCheck("report")} className="space-y-4">
+          <WindowHead id="report-dialog-title" title={t("form_heading")} onClose={onClose} closeLabel={t("success_close")} closeTestId="business-report-close" />
           <fieldset className="space-y-2" aria-describedby={missing.of(FIRST_ID) ? "business-report-category-error" : undefined}>
             <legend className="mb-2 text-sm font-medium text-text">{t("category_question")}</legend>
             {REPORT_CATEGORIES.map((c) => (
@@ -130,7 +116,7 @@ export default function BusinessReportDialog({ producerId, onClose }) {
               <InlineMessage size="xs" id="business-report-category-error">{missing.of(FIRST_ID)}</InlineMessage>
             )}
           </fieldset>
-          <div aria-live="polite">{safetyNote}</div>
+          <FoodSafetyNote category={category} />
           <Textarea
             id="business-report-reason"
             error={missing.of("business-report-reason")}
@@ -142,26 +128,19 @@ export default function BusinessReportDialog({ producerId, onClose }) {
             onChange={(/** @type {any} */ e) => setForm((old) => ({ ...old, reason: e.target.value }))}
             className="text-start resize-none"
           />
-          <Input
+          <EmailField
             size="sm"
             id="business-report-email"
             error={missing.of("business-report-email")}
-            type="email"
             label={tInfo("email_label")}
             autoComplete="email"
             maxLength={LIMITS.reporter_email}
             value={email}
             onChange={(/** @type {any} */ e) => setEmail(() => e.target.value)}
-            className="text-start"
           />
           <CollectionNotice message={tNotice("report")} linkLabel={tPrivacyLink("privacy_link")} testId="business-report-collection-notice" />
           {error && <InlineMessage>{error}</InlineMessage>}
-          <div className="flex flex-wrap gap-3">
-            <Button variant="danger" size="md" type="submit" loading={sending}>{t("submit")}</Button>
-            <Pressable type="button" onClick={cancel} className="text-muted hover:text-text min-h-touch min-w-touch">
-              {t("cancel")}
-            </Pressable>
-          </div>
+          <ModalSendRow t={tInfo} submitLabel={t("submit")} loading={sending} />
         </form>
       )}
     </Dialog>

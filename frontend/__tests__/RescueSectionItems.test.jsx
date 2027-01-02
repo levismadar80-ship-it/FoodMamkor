@@ -1,7 +1,7 @@
 // MEH-4421: the business-page block lists every own offer of one day — the bag
 // first, then the single items — and titles each item by its own name.
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 
 vi.mock("next-intl", () => ({
   useTranslations: (ns) => (key, vars) => {
@@ -34,6 +34,18 @@ import RescueSection from "@/components/rescue/RescueSection";
 const today = () => israelToday();
 
 describe("RescueSection with single items", () => {
+  it("a bag with no typical items has no title: the arrow stands beside the address, not on a row over it (MEH-4467)", async () => {
+    rows = [row({ id: "b1", date: today(), producer: { id: "p-1", location_address: "רחוב המייסדים 12", location_city: "זכרון יעקב" } })];
+    render(<RescueSection producer={{ id: "p-1" }} />);
+    const card = await screen.findByTestId("rescue-section-card");
+    expect(screen.queryByTestId("rescue-section-typical")).toBeNull();
+    // On a row of its own the arrow came first; beside the address it comes after it.
+    const address = screen.getByTestId("rescue-section-address");
+    const arrow = within(card).getByTestId("rescue-section-arrow");
+    expect(address).not.toContainElement(arrow);
+    expect(address.compareDocumentPosition(arrow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("shows the bag first, then each item named, with its reason", async () => {
     rows = [
       row({ id: "i1", date: today(), item_name: "עוגת גבינה", reason: "cancelled_order" }),

@@ -8,7 +8,7 @@ import he from "@/messages/he.json";
 
 const { auth, manual } = vi.hoisted(() => ({ auth: { user: null }, manual: { on: false } }));
 vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: vi.fn((url) => (url === "/cities" ? Promise.resolve({ data: ["חיפה"] }) : undefined)) } }));
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth, useAuth: () => auth }));
 vi.mock("@/lib/preview-mode", async (orig) => ({ ...(await orig()), useManualOrder: () => manual.on }));
 vi.mock("@/lib/use-user-city", async (orig) => ({ ...(await orig()), readUserCity: () => "חיפה" }));
@@ -27,7 +27,7 @@ const QUOTE = { subtotal_agorot: 5600, delivery_fee_agorot: 3000, total_agorot: 
 const NOW = Date.parse("2026-12-27T08:00:00Z");
 const at = (/** @type {number} */ hours) => new Date(NOW + hours * 3_600_000).toISOString();
 const MENU = {
-  producer_id: PRODUCER, min_order_agorot: null, cancel_cutoff_hours: 12, lead_time_hours: 0, business_id_number: "512345678",
+  producer_id: PRODUCER, min_order_agorot: null, cancel_cutoff_hours: 12, lead_time_hours: 0, business_id_number: "512345679",
   products: [{ id: BREAD, name: "חלה", image_url: null, price_min_agorot: 2800, price_max_agorot: 2800, price_unit: "unit", price_is_estimate: false, in_stock: true, contains_alcohol: false }],
   slots: ["pickup", "delivery"].map((fulfilment) => ({ start: at(48), end: at(49), fulfilment, alcohol_ok: true })),
 };
@@ -42,6 +42,11 @@ beforeEach(() => {
   forgetOrderDrafts();
   manual.on = false;
   auth.user = { id: "u1", name: "דנה לוי", phone: "0501234567", phone_verified: true };
+  // The city search answers as she types; the reminder offer has its own tests.
+  vi.mocked(api.get).mockImplementation(async (url, { params } = {}) => {
+    if (url === "/cities") return { data: [params.q] };
+    throw new Error(`not answered here: ${url}`);
+  });
   vi.mocked(api.post).mockReset().mockImplementation(async (url) =>
     ({ data: url === "/product-orders/quote" ? QUOTE : { id: "0c000000-0000-4000-8000-00000000000c", status_token: "t".repeat(43) } }));
 });

@@ -11,7 +11,11 @@ from __future__ import annotations
 import pytest
 
 from app.market import MARKETS
-from app.services import whatsapp_templates
+from app.services import (
+    whatsapp_button_bodies,
+    whatsapp_button_templates,
+    whatsapp_templates,
+)
 from app.services.whatsapp_template_bodies import (
     META_BODIES_BY_LANGUAGE,
     META_BUTTONS_BY_LANGUAGE,
@@ -26,19 +30,31 @@ from app.services.whatsapp_template_lint import (
 
 _CLASSES = {
     cls.name: cls
-    for cls in vars(whatsapp_templates).values()
+    for cls in (
+        *vars(whatsapp_templates).values(),
+        *vars(whatsapp_button_templates).values(),
+    )
     if isinstance(cls, type)
     and issubclass(cls, whatsapp_templates.WhatsAppTemplate)
     and getattr(cls, "name", None)
 }
-# Fields that fill a URL button, not the body (see each class's to_components).
+# Fields that fill a button or the map in the header, not the body (see each class's to_components).
 _BUTTON_ONLY_FIELDS = {
     "favorite_alert_he_v1": {"url_path"},
+    # MEH-4467: v1's link button plus the stop button's payload.
+    "favorite_alert_he_v2": {"url_path", "payload"},
     # MEH-4467: the quick-reply button's payload (the order id), not a body var.
     "product_order_tomorrow_v3": {"payload"},
     # MEH-4467: v4's two quick-reply buttons' payloads (arrive:/cant:).
     "product_order_tomorrow_v4": {"payload", "cant_payload"},
     "product_order_today_v1": {"payload", "cant_payload"},  # MEH-4772
+    # Every order text whose link is a button names its own, and the one with
+    # a map in the header names those too (MEH-4467).
+    **{
+        name: {*cls.button_fields, *cls.map_fields}
+        for name, cls in _CLASSES.items()
+        if issubclass(cls, whatsapp_button_templates.OrderButtonTemplate)
+    },
 }
 
 ROUND_1 = {
@@ -193,6 +209,18 @@ def test_a_button_does_not_repeat_the_text_above_it(language, name):
     assert bool(again) is (name in _SAID_TWICE), again
 
 
+@pytest.mark.parametrize("name", sorted(whatsapp_button_bodies.BODIES))
+def test_every_message_with_a_header_and_buttons_reads_clean(name):
+    """The same check as before a submission, on what the server holds."""
+    found = message_problems(
+        whatsapp_button_bodies.BODIES[name],
+        whatsapp_button_bodies.HEADERS[name],
+        whatsapp_button_bodies.FOOTER,
+        whatsapp_button_bodies.BUTTONS[name],
+    )
+    assert found == []
+
+
 GOOD = {
     "text": "האם תגיעו? ענו בכפתור למטה. אם המועד לא מתאים, בית העסק יחזור אליכם.",
     "header": "תזכורת: האיסוף מחר",
@@ -256,3 +284,9 @@ def test_the_same_news_about_her_own_request_passes():
         "אופן קבלה: {{3}}\nמועד: {{4}}\nנעדכן אתכם כאן כשתהיה תשובה."
     )
     assert message_problems(text, "הבקשה נשלחה", "צוות מהמקור", ("לפרטי הבקשה",)) == []
+
+
+def test_a_message_that_only_says_there_is_news_is_refused():
+    text = "פרסומת · אצל {{1}} יש עדכון חדש:\n\n{{2}}\n\nלכל הפרטים באתר:"
+    assert any("says nothing" in p for p in message_problems(text))
+    assert message_problems(text.replace("יש עדכון חדש", "השבוע")) == []

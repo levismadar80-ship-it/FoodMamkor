@@ -50,10 +50,14 @@ export function AppliedFiltersNote({ applied }) {
  * `note` (AppliedFiltersNote) is a sentence, so it goes on its own line below.
  * py-0.5 / -my-0.5: an overflow-x scroller also clips y, and the pills' focus
  * ring (ring-2) needs those 2px; ChipScrollRow keeps py-[3px] for the same reason.
- * @param {{ testId: string, note?: import("react").ReactNode, className?: string, children: import("react").ReactNode }} props */
-export function AppliedFiltersRow({ testId, note = null, className = "", children }) {
+ * `placeOnly`: the tags are said elsewhere, and the row keeps its height with
+ * nothing on it. DO NOT drop the row instead when a list's answer comes: all the
+ * controls under it jump up, and a tap already on its way hits nothing (issue 8593).
+ * @param {{ testId: string, placeOnly?: boolean, note?: import("react").ReactNode, className?: string, children: import("react").ReactNode }} props */
+export function AppliedFiltersRow({ testId, placeOnly = false, note = null, className = "", children }) {
+  const live = placeOnly ? { "aria-hidden": true, inert: true } : { "data-testid": testId, "aria-live": /** @type {const} */ ("polite") };
   return (
-    <div className={`[&:has(>div:empty)]:hidden ${className}`} data-testid={testId} aria-live="polite">
+    <div className={`[&:has(>div:empty)]:hidden ${placeOnly ? "invisible " : ""}${className}`} {...live}>
       <div className="flex items-center gap-1.5 empty:hidden max-md:-mx-4 max-md:-my-0.5 max-md:overflow-x-auto max-md:px-4 max-md:py-0.5 max-md:[&>*]:shrink-0 scrollbar-hide md:flex-wrap">
         {children}
       </div>

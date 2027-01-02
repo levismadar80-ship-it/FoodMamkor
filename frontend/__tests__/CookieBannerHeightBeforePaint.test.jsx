@@ -14,7 +14,7 @@
  */
 import { describe, it, expect, afterEach } from "vitest";
 import { renderToString } from "react-dom/server";
-import { render, cleanup } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import CookieBanner from "@/components/CookieBanner";
@@ -46,7 +46,6 @@ function parseServerHtml(bannerHeight) {
 }
 
 afterEach(() => {
-  cleanup();
   document.body.innerHTML = "";
   root.removeAttribute("data-cookie-answered");
   root.style.removeProperty("--cookie-banner-h");

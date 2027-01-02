@@ -4,10 +4,6 @@
       "text": "גלו",
       "approved": "on the live site in v1.5.50"
     },
-    "nav.add_business_short": {
-      "text": "הוסיפו עסק",
-      "approved": "on the live site in v1.5.50"
-    },
     "nav.map": {
       "text": "מפה",
       "approved": "on the live site in v1.5.50"
@@ -38,10 +34,6 @@
     },
     "nav.register": {
       "text": "הרשמה",
-      "approved": "on the live site in v1.5.50"
-    },
-    "nav.add_business": {
-      "text": "הוסיפו את העסק שלכם",
       "approved": "on the live site in v1.5.50"
     },
     "nav.business_question": {
@@ -76,24 +68,12 @@
       "text": "סגירת התפריט",
       "approved": "on the live site in v1.5.50"
     },
-    "nav.menu_open": {
-      "text": "פתיחת התפריט",
-      "approved": "on the live site in v1.5.50"
-    },
     "nav.lang_switch_to_en": {
       "text": "מעבר לאנגלית",
       "approved": "on the live site in v1.5.50"
     },
     "nav.lang_switch_to_he": {
       "text": "מעבר לעברית",
-      "approved": "on the live site in v1.5.50"
-    },
-    "nav.lang_he": {
-      "text": "עברית",
-      "approved": "on the live site in v1.5.50"
-    },
-    "nav.lang_en": {
-      "text": "EN",
       "approved": "on the live site in v1.5.50"
     },
     "nav.footer.events": {
@@ -173,8 +153,8 @@
       "approved": "on the live site in v1.5.50"
     },
     "nav.footer.contact": {
-      "text": "צרו קשר",
-      "approved": "on the live site in v1.5.50"
+      "text": "כתבו לנו",
+      "approved": "Sapir 01/01/2027: «מאשרת הכל», on «in the whole site it will say כתבו לנו when people turn to us» (MEH-4821)"
     },
     "nav.footer.recommend": {
       "text": "המליצו על בית עסק",
@@ -182,14 +162,6 @@
     },
     "nav.footer.how_it_works": {
       "text": "מה אפשר לעשות באתר",
-      "approved": "on the live site in v1.5.50"
-    },
-    "nav.footer.cta_pitch": {
-      "text": "יש לכם עסק מזון מקומי?",
-      "approved": "on the live site in v1.5.50"
-    },
-    "nav.footer.cta_subpitch": {
-      "text": "הצטרפו לקהילה הראשונה של בתי עסק מקומיים בישראל",
       "approved": "on the live site in v1.5.50"
     },
     "nav.footer.brand_aria": {
@@ -218,10 +190,6 @@
     },
     "nav.footer.nav_aria": {
       "text": "ניווט ראשי בפוטר",
-      "approved": "on the live site in v1.5.50"
-    },
-    "nav.footer.nav_heading": {
-      "text": "ניווט",
       "approved": "on the live site in v1.5.50"
     },
     "nav.footer.group_discover_heading": {
@@ -286,7 +254,7 @@
     },
     "nav.footer.help": {
       "text": "מרכז העזרה",
-      "approved": "Sapir 23/12/2026: the help page next to «צרו קשר» (note in Footer.jsx)"
+      "approved": "Sapir 23/12/2026: the help page next to the contact link (note in Footer.jsx)"
     },
     "nav.opportunities": {
       "text": "הזדמנויות",
@@ -508,7 +476,7 @@
     },
     {
       "item": "nav.footer.help -> /help",
-      "approved": "Sapir 23/12/2026: the help page next to «צרו קשר» (note in Footer.jsx)"
+      "approved": "Sapir 23/12/2026: the help page next to the contact link (note in Footer.jsx)"
     },
     {
       "item": "nav.footer.contact -> /contact",

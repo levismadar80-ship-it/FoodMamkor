@@ -3,7 +3,7 @@
 
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowRight, CheckCircle, Target, UserPlus } from "@phosphor-icons/react";
+import { CheckCircle, Target, UserPlus } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import DiscoveryBar from "@/components/DiscoveryBar";
 import { DISCOVERY_CHIP_ICON } from "@/components/ui/discovery-chip";
@@ -12,7 +12,7 @@ import HubShell from "@/components/HubShell";
 import api from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
-import { useScopedSearch } from "@/lib/use-scoped-search";
+import { useScopedSearch } from "@/components/use-scoped-search";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 // eslint-disable-next-line structural/saved-city-render -- the city dialog is closed until she taps
@@ -25,7 +25,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
 import GroupBuyListRow from "@/components/group-buy/GroupBuyListRow";
 import HubAlertHint from "@/components/HubAlertHint";
-import HostAddCta from "@/components/HostAddCta";
+import HostAddCta, { HostAddFooter } from "@/components/HostAddCta";
 import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
 import { SkeletonRows } from "@/components/Skeleton";
 import { useCityLabel } from "@/lib/place-names-context";
@@ -78,20 +78,22 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   // MEH-2233: the server's counts draw the first tabs; the effect still asks
   // for fresh ones, which replace them without a flicker.
   const [statusCounts, setStatusCounts] = useState(initialParsedCounts);
+  const statusChips = dropZeroChips({
+    chips: [
+      { key: "open", label: t("status_open"), icon: <UserPlus size={16} className={DISCOVERY_CHIP_ICON} /> },
+      { key: "funded", label: t("status_funded"), icon: <Target size={16} className={DISCOVERY_CHIP_ICON} /> },
+      { key: "fulfilled", label: t("status_fulfilled"), icon: <CheckCircle size={16} className={DISCOVERY_CHIP_ICON} /> },
+    ],
+    counts: statusCounts,
+    // «Open» is where the page starts, so the way back to it stays also
+    // when no group is open.
+    active: [statusFilter, "open"],
+  });
+  // MEH-4821: «פתוחות» alone is no choice, so then there is no row.
   const renderStatus = () => (
     <ChipScrollRow
       variant="toggle"
-      data-chip-gate="dropZeroChips" chips={dropZeroChips({
-        chips: [
-          { key: "open", label: t("status_open"), icon: <UserPlus size={16} className={DISCOVERY_CHIP_ICON} /> },
-          { key: "funded", label: t("status_funded"), icon: <Target size={16} className={DISCOVERY_CHIP_ICON} /> },
-          { key: "fulfilled", label: t("status_fulfilled"), icon: <CheckCircle size={16} className={DISCOVERY_CHIP_ICON} /> },
-        ],
-        counts: statusCounts,
-        // «Open» is where the page starts, so the way back to it stays also
-        // when no group is open.
-        active: [statusFilter, "open"],
-      })}
+      data-chip-gate="dropZeroChips" chips={statusChips}
       activeKeys={statusKeys}
       onChipClick={setStatusFilter}
     />
@@ -167,7 +169,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
               filter and it is on the row, on a phone too (Sapir 26/12). */}
           <DiscoveryBar phoneChips className="md:mb-1" testId="group-buys-bar"
             slots={{ chipRow: "max-md:-mx-4 max-md:px-4 max-md:mb-1" }}
-            chipRow={<div data-testid="group-buys-desktop-status">{renderStatus()}</div>} />
+            chipRow={statusChips.length > 1 && <div data-testid="group-buys-desktop-status">{renderStatus()}</div>} />
         </div>
         {city && (
           <div className="mb-2 flex flex-wrap gap-2" aria-live="polite" data-testid="group-buys-applied-scope">
@@ -207,10 +209,11 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
             <EmptyPageBusinesses kind="season" initial={initialBusinesses} />
           </div>
         ) : searchResults.length === 0 ? (
-          <OfferSearchNoMatch query={searchQuery} onClear={() => setSearchQuery("")} testId="group-buys-search-empty" />
+          <OfferSearchNoMatch query={searchQuery} kind="groups" testId="group-buys-search-empty"
+            onShowAll={() => { setSearchQuery(""); submitCity(""); }} />
         ) : (
           <>
-          <ul className="mt-4 border-t border-border" data-testid="group-buys-grid">
+          <ul className="mt-4 md:border-t border-border" data-testid="group-buys-grid">
             {searchResults.map((gb, index) => (
               <li key={gb.id}><GroupBuyListRow gb={gb} lead={index === 0} /></li>
             ))}
@@ -234,19 +237,11 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           the list loads or failed, for the same layout-shift reason as on
           /events (MEH-3809): drawn with the rows, it is inserted, not moved. */}
       {!loading && !error && (
-        <div className="max-w-7xl mx-auto px-4 pt-8 pb-4 flex justify-center empty:hidden" data-testid="group-buys-add-footer">
-          <HostAddCta
-            href="/producer/dashboard/group-buys"
-            guestHref={GROUP_BUYS_GUIDE_PATH}
-            variant="text"
-            size="sm"
-            testId="group-buys-add-cta"
-            className="min-w-0 hover:underline"
-            trailingIcon={<ArrowRight size={16} weight="bold" aria-hidden="true" className="rtl:rotate-180" />}
-          >
+        <HostAddFooter testId="group-buys-add-footer" businessOnly>
+          <HostAddCta href="/producer/dashboard/group-buys" guestHref={GROUP_BUYS_GUIDE_PATH} variant="outlined" size="sm" testId="group-buys-add-cta">
             {t("add_cta")}
           </HostAddCta>
-        </div>
+        </HostAddFooter>
       )}
     </div>
   );

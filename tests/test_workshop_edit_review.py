@@ -83,6 +83,7 @@ def test_the_whole_form_with_the_same_text_keeps_the_page_up(client, db, told):
         {"title": "כותרת חדשה לגמרי"},
         {"description": NEW_TEXT},
         {"requirements": "להביא סינר"},
+        {"included": "כל חומרי הגלם וקפה"},
         {"registration_url": "https://example.com/new"},
     ],
     ids=lambda b: next(iter(b)),

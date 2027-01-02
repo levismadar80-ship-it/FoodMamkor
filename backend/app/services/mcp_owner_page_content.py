@@ -27,9 +27,9 @@ from sqlalchemy.orm import Session
 from app.limits import MAX_LIVE_POSTS, enforce_cap
 from app.models.producer_faqs import FAQ_ANSWER_MAX, FAQ_QUESTION_MAX, ProducerFaq
 from app.models.producer_posts import POST_MAX_CHARS, ProducerPost
-from app.routers import producer_faqs as faq_routes
-from app.routers import producer_posts as post_routes
-from app.routers import producer_video as video_routes
+from app.services import producer_faq_writes
+from app.services import producer_post_writes
+from app.services import producer_video_owner
 from app.schemas.producer_faqs import ProducerFaqEditIn, ProducerFaqNewIn
 from app.schemas.producer_posts import POST_DURATION_DAYS, ProducerPostCreate
 from app.services import unanswered_topics
@@ -52,7 +52,9 @@ _VIDEO_TRIES = "10/minute"  # as the dashboard's own routes
 _ALERT = (
     "People who saved the business may get an alert about it, and an alert "
     "that went out cannot be taken back. Each person gets at most one such "
-    "alert a week from this business; another update only shows on the page."
+    "alert a week from this business; another update only shows on the page. "
+    "The alert of an update posted at night, on Shabbat or on a holiday goes out at 08:00 "
+    "Israel time after it; deleting the update before then cancels the alert."
 )
 
 
@@ -120,7 +122,9 @@ def tool_list_my_faqs(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 
 def _her_faq(ctx: Any, faq_id: UUID, *, lock: bool = False) -> ProducerFaq:
     with _refusals():
-        return faq_routes.own_faq(ctx.db, ctx.session.producer, faq_id, lock=lock)
+        return producer_faq_writes.own_faq(
+            ctx.db, ctx.session.producer, faq_id, lock=lock
+        )
 
 
 def _faq_bound(row: ProducerFaq) -> dict[str, Any]:
@@ -137,7 +141,7 @@ def tool_save_faq(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _require_write(ctx)
     _verified_email(ctx)
     with _refusals():
-        faq_routes.faq_business(ctx.db, ctx.session.user)
+        producer_faq_writes.faq_business(ctx.db, ctx.session.user)
     if arguments.get("faq_id") is None:
         return _new_faq(ctx, arguments)
     if "topic" in arguments:
@@ -171,7 +175,7 @@ def _new_faq(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         ctx,
         tool,
         "30/hour",
-        lambda tasks: faq_routes.check_faq_texts(
+        lambda tasks: producer_faq_writes.check_faq_texts(
             tasks, producer, ctx.session.user, new
         ),
     )
@@ -183,7 +187,7 @@ def _new_faq(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 
     def save(tasks: BackgroundTasks) -> ProducerFaq:
         tasks.tasks.extend(checked.tasks)
-        return faq_routes.add_faq(db, producer, new)
+        return producer_faq_writes.add_faq(db, producer, new)
 
     return _content_saved(action, faq=_faq_view(_apply(ctx, token, save), set()))
 
@@ -220,7 +224,7 @@ def _changed_faq(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
             ctx,
             tool,
             "30/hour",
-            lambda tasks: faq_routes.check_faq_texts(
+            lambda tasks: producer_faq_writes.check_faq_texts(
                 tasks, producer, ctx.session.user, edit
             ),
         )
@@ -232,7 +236,7 @@ def _changed_faq(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     def save(tasks: BackgroundTasks) -> ProducerFaq:
         tasks.tasks.extend(checked.tasks)
         if not same:
-            return faq_routes.edit_faq(db, producer, faq_id, edit)
+            return producer_faq_writes.edit_faq(db, producer, faq_id, edit)
         confirm_faq(db, producer.id, faq_id)
         return _her_faq(ctx, faq_id)
 
@@ -276,7 +280,7 @@ def _update_view(post: ProducerPost) -> dict[str, Any]:
 
 
 def _video_state(producer: Any) -> dict[str, Any]:
-    seen = video_routes.owner_video_view(producer)
+    seen = producer_video_owner.owner_video_view(producer)
     return {
         "on_page": seen.live.url if seen.live else None,
         "waiting_for_check": seen.pending.url if seen.pending else None,
@@ -305,7 +309,7 @@ def tool_publish_update(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     user, producer = ctx.session.user, ctx.session.producer
     tool = "publish_update"
     with _refusals():
-        post_routes.updates_business(db, user)
+        producer_post_writes.updates_business(db, user)
     new: ProducerPostCreate = _page_validated(
         ProducerPostCreate,
         {"body": arguments.get("text"), "days": arguments.get("days", 30)},
@@ -338,7 +342,7 @@ def tool_publish_update(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         tool,
         "20/hour",
         lambda tasks: verdicts.append(
-            post_routes.check_post_text(tasks, producer, user, new)
+            producer_post_writes.check_post_text(tasks, producer, user, new)
         ),
     )
     _lock_producer_updates(db, producer.id)
@@ -349,7 +353,7 @@ def tool_publish_update(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 
     def save(tasks: BackgroundTasks) -> ProducerPost:
         tasks.tasks.extend(checked.tasks)
-        return post_routes.add_post(db, producer, new, verdicts[0], tasks)
+        return producer_post_writes.add_post(db, producer, new, verdicts[0], tasks)
 
     return _content_saved(action, update=_update_view(_apply(ctx, token, save)))
 
@@ -362,7 +366,9 @@ def tool_delete_update(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     update_id = _content_id(arguments, "update_id", "list_my_updates")
     confirmed = _confirm_flag(arguments)
     with _refusals():
-        post = post_routes.own_post(db, ctx.session.producer, update_id, lock=confirmed)
+        post = producer_post_writes.own_post(
+            db, ctx.session.producer, update_id, lock=confirmed
+        )
     args = {"update_id": str(post.id)}
     before = _update_view(post)
     action = "Delete this update from her page for good (it cannot be undone)"
@@ -386,13 +392,9 @@ def _video_effect(parsed: Any, now: dict[str, Any]) -> str:
     if parsed.url == now["on_page"]:
         dropped = " The one that waits for a check is dropped." if waiting else ""
         return f"This video is already on her page and stays there.{dropped}"
-    if parsed.url == waiting:
-        return "This video already waits for Mehamakor's check; nothing changes."
-    replaced = " It replaces the one that waits for a check now." if waiting else ""
-    return (
-        "Mehamakor checks a new video before it is on the page. Until then the "
-        f"page stays as it is.{replaced}"
-    )
+    old = " It replaces the video there now." if now["on_page"] else ""
+    dropped = " The one that waits for a check is dropped." if waiting else ""
+    return f"The video is on her page as soon as this is applied.{old}{dropped}"
 
 
 def tool_set_page_video(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -412,9 +414,9 @@ def tool_set_page_video(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(url, str) or len(url) > MAX_URL_LENGTH:
             raise ToolInputError("url must be a link to one video")
         with _refusals():
-            parsed = video_routes.parse_video_or_422(url)
+            parsed = producer_video_owner.parse_video_or_422(url)
     args = {"url": parsed.url} if parsed else {"remove": True}
-    action = "Send a video for her page" if parsed else "Take the video off her page"
+    action = "Put a video on her page" if parsed else "Take the video off her page"
     confirmed = _confirm_flag(arguments)
     if confirmed:
         _lock_producer_updates(db, producer.id)
@@ -424,12 +426,6 @@ def tool_set_page_video(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     if not confirmed:
         preview = _page_preview(ctx, tool, action, args, before, args)
         preview["effect"] = _video_effect(parsed, before)
-        # Not the shared line: a new video does not go live when applied.
-        preview["next_step"] = (
-            "Tell the owner what is in effect, in her language. Only if she "
-            "says yes, call this tool again with the same arguments, "
-            "confirm=true and this confirm_token."
-        )
         return preview
     token = arguments.get("confirm_token")
     if not _page_token_ok(ctx, tool, args, before, token):
@@ -438,8 +434,8 @@ def tool_set_page_video(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 
     def save(_tasks: BackgroundTasks) -> Any:
         if parsed:
-            return video_routes.send_video(db, producer.id, parsed)
-        return video_routes.drop_video(db, producer.id)
+            return producer_video_owner.send_video(db, producer.id, parsed)
+        return producer_video_owner.drop_video(db, producer.id)
 
     _apply(ctx, token, save, attempts=(tool, _VIDEO_TRIES))
     db.refresh(producer)
@@ -559,9 +555,9 @@ PAGE_CONTENT_TOOLS: list[dict[str, Any]] = [
         "name": "set_page_video",
         "title": "Set or remove the page video",
         "description": (
-            "Send a link to one YouTube, Instagram or Facebook video for her "
-            "page (Mehamakor checks it first), or remove=true to take the "
-            "video off. Preview first, then confirm."
+            "Put one YouTube, Instagram or Facebook video on her page by its "
+            "link, or remove=true to take the video off. Preview first, then "
+            "confirm."
         ),
         "inputSchema": _write_schema(
             {

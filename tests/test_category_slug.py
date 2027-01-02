@@ -22,15 +22,8 @@ import sys
 import pytest
 
 from app.models.models import Category
-from app.services.category_slug import (
-    CATEGORY_GROUPS,
-    NAME_TO_SLUG,
-    SLUG_MAX,
-    bulk_slugs,
-    resolve_unique_slug,
-    slug_for_name,
-    transliterate,
-)
+from app.services.category_slug import CATEGORY_GROUPS, bulk_slugs, resolve_unique_slug
+from app.utils.hebrew_slug import NAME_TO_SLUG, SLUG_MAX, slug_for_name, transliterate
 
 # ── the three branches ───────────────────────────────────────────────────────
 
@@ -107,7 +100,7 @@ def test_sha1_fallback_is_stable_ACROSS_PROCESSES():
     Measured while writing the module: three `hash("!!!")` runs returned
     47676004 / 50954049 / 13075338.
     """
-    # Load the module BY FILE PATH rather than importing `app.services…`.
+    # Load the module BY FILE PATH rather than importing `app.utils…`.
     # The module imports only `hashlib` and `re` — it does not need the `app`
     # package — so a package import would drag FastAPI and SQLAlchemy into two
     # fresh interpreters for nothing. That is not merely slow: it is CPU
@@ -121,12 +114,12 @@ def test_sha1_fallback_is_stable_ACROSS_PROCESSES():
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
         "backend",
         "app",
-        "services",
-        "category_slug.py",
+        "utils",
+        "hebrew_slug.py",
     )
     code = (
         "import importlib.util as u;"
-        f"spec = u.spec_from_file_location('category_slug_child', {module_path!r});"
+        f"spec = u.spec_from_file_location('hebrew_slug_child', {module_path!r});"
         "mod = u.module_from_spec(spec); spec.loader.exec_module(mod);"
         "print(mod.slug_for_name('!!!'))"
     )
@@ -226,6 +219,32 @@ def test_category_groups_hold_every_category_the_repo_knows():
     }
 
 
+def _renames_since():
+    """(old, new) names of the seeded rows renamed after `a7c3e91d5f28`."""
+    import importlib.util
+    import pathlib
+
+    root = pathlib.Path(__file__).resolve().parent.parent
+    versions = root / "backend" / "alembic" / "versions"
+    path = next(versions.glob("*_c9e4a7d2f6b1_*.py"))
+    spec = importlib.util.spec_from_file_location("rev_c9e4a7d2f6b1", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return [(mod.OLD, mod.NEW)]
+
+
+def test_a_renamed_category_is_the_row_the_seed_inserts():
+    """The seed inserts by name. A name that differs from the revision's comes
+    back on the next boot as a second row, `herbs-2`."""
+    from seed_data import CATEGORIES
+
+    seeded = [name for name, _emoji in CATEGORIES]
+    for old, new in _renames_since():
+        assert new in seeded and old not in seeded
+        assert old not in NAME_TO_SLUG
+        assert slug_for_name(new) == "herbs"
+
+
 def test_fixed_table_matches_the_revision_copy():
     """Every entry in the SERVICE table must also appear in `a7c3e91d5f28`.
 
@@ -258,7 +277,9 @@ def test_fixed_table_matches_the_revision_copy():
     text = matches[0].read_text(encoding="utf-8")
     assert len(text) > 500, "revision file read back suspiciously short"
 
-    for name, slug in NAME_TO_SLUG.items():
+    renamed = {new: old for old, new in _renames_since()}
+    for current, slug in NAME_TO_SLUG.items():
+        name = renamed.get(current, current)
         assert name in text, f"{name!r} is in the service table but not in the revision"
         assert re.search(rf'["\']{re.escape(slug)}["\']', text), (
             f"slug {slug!r} is in the service table but not in the revision"
@@ -317,6 +338,8 @@ def test_admin_create_category_returns_409_not_500_when_the_slug_is_taken(db):
     # CONTROL: 400 would mean the NAME pre-check refused first and the commit
     # was never reached — the branch under test would be unexercised while the
     # assertion below still passed on a non-500.
-    assert resp.status_code != 400, "the name pre-check fired; the race was never reached"
+    assert resp.status_code != 400, (
+        "the name pre-check fired; the race was never reached"
+    )
     assert resp.status_code == 409, resp.text
     assert resp.json()["detail"]["code"] == "category_created_concurrently"

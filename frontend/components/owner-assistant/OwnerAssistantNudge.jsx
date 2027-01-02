@@ -32,12 +32,15 @@ export default function OwnerAssistantNudge({ producer, variant = "card" }) {
   if (!canHelp) return null;
   if (variant === "link") {
     return (
-      <p data-testid="owner-assistant-nudge" data-variant="link" className="mt-3 flex flex-wrap items-center gap-x-2 text-sm text-fg-muted">
-        <Sparkle size={16} aria-hidden="true" className="text-primary shrink-0" />
-        <span>{t("body")}</span>
-        <Button variant="text" size="sm" onClick={() => openOwnerAssistant("next_step")} className="!px-0 underline underline-offset-2">
-          {t("cta")}
-        </Button>
+      <p data-testid="owner-assistant-nudge" data-variant="link" className="mt-3 flex items-start sm:items-center gap-x-2 text-sm text-fg-muted">
+        <Sparkle size={16} aria-hidden="true" className="text-primary shrink-0 mt-0.5 sm:mt-0" />
+        {/* Only the sentence and its link may wrap: the icon stays beside them. */}
+        <span className="flex flex-wrap items-center gap-x-2">
+          <span>{t("body")}</span>
+          <Button variant="text" size="sm" onClick={() => openOwnerAssistant("next_step")} className="!px-0 text-link">
+            {t("cta")}
+          </Button>
+        </span>
       </p>
     );
   }
@@ -46,9 +49,8 @@ export default function OwnerAssistantNudge({ producer, variant = "card" }) {
       data-testid="owner-assistant-nudge"
       className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4"
     >
-      <Sparkle size={20} aria-hidden="true" className="text-primary shrink-0 hidden sm:block" />
       <p className="text-sm text-text flex-1">{t("body")}</p>
-      <Button variant="outlined" size="sm" onClick={() => openOwnerAssistant("next_step")} className="self-start sm:self-auto">
+      <Button variant="outlined" size="sm" leadingIcon={<Sparkle size={16} aria-hidden="true" />} onClick={() => openOwnerAssistant("next_step")} className="self-start sm:self-auto">
         {t("cta")}
       </Button>
     </section>

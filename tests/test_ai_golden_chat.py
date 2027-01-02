@@ -80,8 +80,10 @@ def test_the_guides_hold_the_answers_to_the_owner_questions() -> None:
 
 
 def test_down_replies_are_the_ones_the_chat_sends() -> None:
-    chat = (_PATH.parents[2] / "backend" / "app" / "routers" / "chat.py").read_text(
-        "utf-8"
+    app = _PATH.parents[2] / "backend" / "app"
+    chat = "".join(
+        (app / path).read_text("utf-8")
+        for path in ("routers/chat.py", "services/chat_shared.py")
     )
     for down in run.CHAT_IS_DOWN:
         assert f'"{down}' in chat

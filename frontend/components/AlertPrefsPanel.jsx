@@ -7,7 +7,7 @@
  */
 
 import { useEffect, useId, useState } from "react";
-import { ShoppingBagOpen, Bell, BellSlash, Check, Confetti, CookingPot, Handbag, Megaphone, Truck, ChatCircle, UsersThree } from "@phosphor-icons/react";
+import { ShoppingBagOpen, Bell, BellSlash, Check, Confetti, CookingPot, Handbag, Megaphone, Truck, UsersThree, WhatsappLogo } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { putFavoriteAlerts } from "@/lib/favorite-save";
@@ -22,7 +22,7 @@ import Heading from "@/components/ui/Heading";
 import Switch from "@/components/ui/Switch";
 import { SkeletonRows } from "@/components/Skeleton";
 import { rescueBagsEnabled } from "@/lib/rescue";
-import Input from "@/components/ui/Input";
+import PhoneField from "@/components/ui/PhoneField";
 import ListLoadError from "@/components/ui/ListLoadError";
 import Pressable from "@/components/ui/Pressable";
 
@@ -127,7 +127,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
   };
 
   const enablePush = async () => {
-    const push = await import("@/lib/push").catch(() => null);
+    const push = await import("@/lib/push").catch(() => /* null: the next line shows the generic error toast */ null);
     if (!push) {
       showToast.error(tError("generic"));
       return;
@@ -139,12 +139,16 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
       showToast.error(t("push_denied_toast"));
       return;
     }
-    setPushStatus("granted");
     const sub = await subscribeToPush();
-    if (sub) {
-      // Save subscription immediately so it persists on next save
-      setPrefs((p) => ({ ...p, _push_subscription: sub }));
+    if (!sub) {
+      // Allowed, but the browser's push service refused (lib/push.js reports
+      // why): nothing would be saved, so the button stays for another try.
+      showToast.error(tError("generic"));
+      return;
     }
+    setPushStatus("granted");
+    // Save subscription immediately so it persists on next save
+    setPrefs((p) => ({ ...p, _push_subscription: sub }));
   };
 
   const save = async (override) => {
@@ -158,6 +162,10 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
       if (!push_subscription && pushStatus === "granted") {
         const { subscribeToPush } = await import("@/lib/push");
         push_subscription = await subscribeToPush();
+        // Allowed in the browser but never stored here, and the push service
+        // refused again: the other choices still save, and the panel stops
+        // saying «פעיל» and offers the button.
+        if (!push_subscription && !prefs.has_push) setPushStatus("prompt");
       }
       await putFavoriteAlerts(producerId, {
         notify_new_event: effective.notify_new_event,
@@ -286,22 +294,16 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
       <div>
         <p className="text-xs font-semibold text-fg-muted mb-1">{t("group_how")}</p>
         <div className="space-y-2">
-          {toggleRow("whatsapp_opt_in", t("row_whatsapp_opt_in"), ChatCircle)}
+          {toggleRow("whatsapp_opt_in", t("row_whatsapp_opt_in"), WhatsappLogo)}
 
           {showPhoneField && (
             <div className="rounded-sm bg-primary/5 border border-primary/20 p-3 space-y-2">
-              <p className="text-xs text-text">{t("phone_required_prompt")}</p>
-              <Input
+              <PhoneField
                 size="sm"
-                type="tel"
                 autoComplete="tel"
                 value={phoneInput}
                 onChange={(e) => setPhoneInput(e.target.value)}
-                // MEH-1617: value moved to sweep_tail.alert_prefs.phone_placeholder.
-                placeholder={t("phone_placeholder")}
-                dir="ltr"
-                aria-label={t("phone_required_prompt")}
-                className="text-start"
+                label={t("phone_required_prompt")}
               />
               {/* MEH-1359: the save button is disabled until the phone is valid — say
                   why, so the greyed-out state isn't an unexplained dead end. */}

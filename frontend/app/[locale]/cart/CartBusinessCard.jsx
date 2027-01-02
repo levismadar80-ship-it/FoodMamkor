@@ -31,7 +31,8 @@
  *           design pass 22/12/2026
  */
 
-import { CaretLeft, Trash } from "@phosphor-icons/react";
+import { RowAction } from "@/components/ui/ActionButton";
+import { CaretLeft } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
@@ -40,9 +41,8 @@ import OrderSheetLines from "@/components/public/OrderSheetLines";
 import Button, { buttonLook } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import BusinessLogo from "@/components/BusinessLogo";
-import IconButton from "@/components/ui/IconButton";
 import ProductThumb from "@/components/ui/ProductThumb";
-import RollingAmount from "@/components/ui/RollingAmount";
+import OrderTotalRows from "@/components/public/OrderTotalRows";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { useOrderBusiness } from "@/app/[locale]/order/[id]/OrderBusinessLinks";
 import { GetOrderMenuProducersProducerIdOrderMenuGetResponse } from "@/lib/generated/api.zod";
@@ -57,8 +57,8 @@ import PrimaryContactButton from "@/components/PrimaryContactButton";
 import { getPrimaryContactHref } from "@/lib/contact-method";
 import MinOrderProgress from "@/components/public/MinOrderProgress";
 import { formatAgorot } from "@/lib/money";
-import { shekelsText } from "@/lib/product-orders";
 import { producerPath } from "@/lib/producer-path";
+import { currentOpener } from "@/lib/opener";
 import { useApi } from "@/lib/use-api";
 import CartClearDialog from "./CartClearDialog";
 
@@ -126,7 +126,7 @@ function focusLine(producerId, at) {
 /** @param {{ producerId: string, picks: Record<string, number> }} props */
 export default function CartBusinessCard({ producerId, picks }) {
   const t = useTranslations("cart");
-  const tUndo = useTranslations("common"); // one «ביטול» that undoes, as in DismissHintNotice
+  const tCommon = useTranslations("common"); // one «ביטול» that undoes, as in DismissHintNotice
   const tShare = useTranslations("share");
   const tError = useTranslations("error");
   const [storageFailed, setStorageFailed] = useState(false);
@@ -178,7 +178,7 @@ export default function CartBusinessCard({ producerId, picks }) {
       id: UNDO_ID,
       duration: UNDO_MS,
       action: {
-        label: tUndo("undo"),
+        label: tCommon("undo"),
         // This card may be gone by then (its last line was the one taken
         // out), so the undo reads the saved cart, not this render.
         onClick: () => {
@@ -187,7 +187,7 @@ export default function CartBusinessCard({ producerId, picks }) {
         },
       },
     });
-    if (document.activeElement?.closest(`[data-producer-id="${producerId}"]`)) focusLine(producerId, row);
+    if (currentOpener()?.closest(`[data-producer-id="${producerId}"]`)) focusLine(producerId, row);
   };
 
   return (
@@ -203,14 +203,7 @@ export default function CartBusinessCard({ producerId, picks }) {
         ) : (
           <BusinessName producer={producer} href={href} name={name} />
         )}
-        <IconButton
-          label={t("clear")}
-          onClick={() => setAsking(true)}
-          data-testid="cart-clear"
-          className="shrink-0 -me-2 w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:text-danger-600 focus-ring"
-        >
-          <Trash size={20} aria-hidden="true" />
-        </IconButton>
+        <RowAction action="delete" label={t("clear")} onClick={() => setAsking(true)} data-testid="cart-clear" />
       </div>
 
       {isLoading ? (
@@ -242,14 +235,18 @@ export default function CartBusinessCard({ producerId, picks }) {
       {closed && contactable && <div className="mt-3"><PrimaryContactButton producer={producer} /></div>}
 
       {storageFailed && <p role="status" className="mt-2 text-base text-fg-muted">{tError("generic")}</p>}
-      {usable && priced && <CartTotal total={priced.total} saving={priced.saving} estimate={priced.estimate} />}
+      {usable && priced && (
+        <dl className="mt-3 pt-3 space-y-1 border-t border-border">
+          <OrderTotalRows total={priced.total} saving={priced.saving} estimate={priced.estimate} totalTestId="cart-total" savingTestId="cart-deal-saving" />
+        </dl>
+      )}
       {menu && priced && usable && cartDelivers(menu, priced) && (
         <p className="mt-1 text-sm text-fg-muted" data-testid="cart-delivery-later">{t("delivery_fee_later")}</p>
       )}
       {usable && canContact && <div className="mt-3"><PrimaryContactButton producer={producer} /></div>}
       {usable && href && !canContact && (
         <Link href={noTimes ? href : openOrderPath(href)} className={`${buttonLook("primary", "md")} w-full mt-3`} data-testid="cart-continue">
-          {t(noTimes ? "to_business" : "continue")}
+          {noTimes ? t("to_business") : tCommon("continue_order")}
         </Link>
       )}
       {usable && businessLoading && <SkeletonBlock className="block h-11 w-full mt-3" />}
@@ -278,30 +275,5 @@ function BusinessName({ producer, href, name }) {
     </Link>
   ) : (
     <span className="flex-1 min-w-0 flex items-center gap-3 text-text">{face}</span>
-  );
-}
-
-/** «סה״כ» and the sum on one row, as the order sheet prints them; above
- * them what a quantity deal took off, so the lines add up. @param {{ total: number, saving: number, estimate: boolean }} props */
-function CartTotal({ total, saving, estimate }) {
-  const t = useTranslations("producer.detail.order_sheet");
-  const amount = shekelsText(total);
-  return (
-    <div className="mt-3 pt-3 border-t border-border">
-      {saving > 0 && (
-        <div className="mb-1 flex items-center justify-between gap-3 text-sm text-fg-muted" data-testid="cart-deal-saving">
-          <span>{t("deal_saving_label")}</span>
-          <span className="tabular-nums">
-            {t.rich("deal_saving_amount", { amount: shekelsText(saving), num: (chunks) => <bdi dir="ltr">{chunks}</bdi> })}
-          </span>
-        </div>
-      )}
-      <div className="flex items-center justify-between gap-3 font-semibold text-lg" data-testid="cart-total">
-        <span>{t("total_label")}</span>
-        <span className="tabular-nums">
-          <RollingAmount text={t(estimate ? "amount_estimate" : "amount", { amount })} amount={amount} />
-        </span>
-      </div>
-    </div>
   );
 }

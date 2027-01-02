@@ -124,6 +124,17 @@ export function runningSale(product, now) {
   return product.sale && Date.parse(String(product.sale.ends_at)) > now.getTime() ? product.sale : null;
 }
 
+/**
+ * What one size costs now: its sale price, its own, or null when it sells at
+ * the product's price.
+ * @param {any} product @param {any} size @param {Date} now
+ * @returns {number | null}
+ */
+export function sizeAgorotNow(product, size, now) {
+  const onSale = runningSale(product, now)?.sizes?.find((s) => s.id === size.id);
+  return onSale?.price_agorot ?? (typeof size.price_agorot === "number" ? size.price_agorot : null);
+}
+
 /** Whether the sale price is of the cheapest of several («מ-»). @param {any} product @param {Sale} sale */
 export function saleFrom(product, sale) {
   const inStock = variantsOf(product).filter((v) => v.in_stock).map((v) => v.id);
@@ -139,6 +150,28 @@ export function variantNamesLine(product) {
   return variantsOf(/** @type {any} */ (product))
     .map((/** @type {{ name: string }} */ v) => v.name)
     .join(" · ");
+}
+
+// The words alone, one space between them and around them, so «קטן» is not found
+// inside «קטנה», nor «5 ק״ג» inside «1.5 ק״ג». «6 יחידות» in the size's name is
+// «6 יח'» in what the business wrote.
+const words = (/** @type {string} */ text) =>
+  ` ${text.replace(/(יח)(?:ידות|['׳’])/g, "$1").replace(/(?![.,/]\d)[^\p{L}\p{N}]+/gu, " ").trim()} `;
+
+// The row cuts the description after two lines, about 30 letters each on a phone.
+const ROW_SHOWS = 60;
+
+/**
+ * That line in a list whose row already shows the description: empty when the
+ * description opens with the same sizes, so they are not said twice. Any size
+ * not said there in full, or said where the row is cut, keeps the line.
+ * @param {any} product
+ */
+export function rowVariantNames(product) {
+  const names = variantsOf(product).map((/** @type {{ name: string }} */ v) => words(v.name));
+  const said = words((product.description ?? "").slice(0, ROW_SHOWS));
+  const repeated = names.length > 0 && said.startsWith(names[0]) && names.every((name) => said.includes(name));
+  return repeated ? "" : variantNamesLine(product);
 }
 
 /**

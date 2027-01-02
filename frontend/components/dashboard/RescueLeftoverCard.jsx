@@ -13,6 +13,7 @@
  *           the screen to right under the code box: it is the last thing the
  *           business does in the day).
  */
+import ActionButton from "@/components/ui/ActionButton";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { RESCUE_CARD } from "@/components/dashboard/RescueTodayCard";
@@ -25,6 +26,7 @@ import Select from "@/components/ui/Select";
 import { leftoverGroupUrl } from "@/lib/rescue";
 import { shareOrCopyText } from "@/lib/share-link";
 import { showToast } from "@/lib/toast";
+import MarkedText from "@/components/ui/MarkedText";
 
 /**
  * @param {{
@@ -56,9 +58,9 @@ export default function RescueLeftoverCard({ total, donated, businessName, city 
       <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3">
         {/* Without the business name the text would carry an empty slot. */}
         {businessName && (
-          <Button onClick={share} data-testid="rescue-leftover-share" className="w-full">
+          <ActionButton action="share" variant="primary" size="md" onClick={share} data-testid="rescue-leftover-share" className="w-full">
             {tShare("trigger")}
-          </Button>
+          </ActionButton>
         )}
         <ExternalLink href={leftoverGroupUrl(city)} newTab data-testid="rescue-leftover-link" className={`${buttonLook("outlined")} ${businessName ? "" : "col-span-2"}`}>
           {t("leftover_link")}
@@ -67,8 +69,8 @@ export default function RescueLeftoverCard({ total, donated, businessName, city 
       <div className="border-t border-border pt-3">
         {donated > 0 ? (
           <p className="text-sm text-text" data-testid="rescue-leftover-done">
-            {t("leftover_done", { count: donated })}{" "}
-            <Pressable tapArea onClick={() => onDonated(0)} busy={busy} data-testid="rescue-leftover-undo" className="underline text-primary font-medium disabled:opacity-50">
+            <MarkedText mark="done">{t("leftover_done", { count: donated })}</MarkedText>{" "}
+            <Pressable tapArea onClick={() => onDonated(0)} busy={busy} data-testid="rescue-leftover-undo" className="text-link text-primary font-medium disabled:opacity-50">
               {tCommon("undo")}
             </Pressable>
           </p>

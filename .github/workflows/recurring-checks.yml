@@ -11,7 +11,7 @@ name: Recurring checks
 
 on:
   schedule:
-    - cron: "40 4 * * 1"       # weekly maintenance + traffic report reminder + checks tracker + pictures of our screens, Monday 06:40 Israel (winter)
+    - cron: "40 4 * * 1"       # weekly maintenance + traffic report reminder + checks tracker + slow tests + pictures of our screens, Monday 06:40 Israel (winter)
     - cron: "23 6 1 * *"       # monthly: MCP version + reminder issue
     - cron: "23 7 2 1,4,7,10 *" # quarterly reminder issue
     - cron: "13 8 * * 0"       # AI golden set on staging, Sunday 10:13 Israel (winter)
@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: "weekly | checks_tracker | traffic_report | site_pictures | monthly | quarterly | ai_golden | staging_data | mutation | ready_not_queued | api_fuzz | passive_scan | similar_code"
+        description: "weekly | checks_tracker | traffic_report | site_pictures | monthly | quarterly | ai_golden | staging_data | mutation | ready_not_queued | api_fuzz | passive_scan | similar_code | slow_tests"
         required: true
         default: weekly
 
@@ -105,13 +105,23 @@ jobs:
           bash scripts/checks/run-all.sh > "$RUNNER_TEMP/guards.txt" 2>&1
           guards=$?
           grep -E '^───── (WARN|FAIL)' "$RUNNER_TEMP/guards.txt" >> "$out"
+          # A broken run-all.sh with no WARN/FAIL line still says why.
+          if [ "$guards" != "0" ] && [ ! -s "$out" ]; then { echo "run-all.sh exit $guards, last lines:"; tail -40 "$RUNNER_TEMP/guards.txt"; } >> "$out"; fi
           python3 scripts/ops/recurring_checks_drift.py > "$RUNNER_TEMP/drift.txt" 2>&1
           drift=$?
           grep '^MISSING' "$RUNNER_TEMP/drift.txt" >> "$out"
           # Exit 2 = the drift check could not run (register or folder gone).
           if [ "$drift" -gt 1 ]; then { echo "drift check did not run (exit $drift):"; tail -20 "$RUNNER_TEMP/drift.txt"; } >> "$out"; fi
-          # A broken run-all.sh with no WARN/FAIL line still says why.
-          if [ "$guards" != "0" ] && [ ! -s "$out" ]; then { echo "run-all.sh exit $guards, last lines:"; tail -40 "$RUNNER_TEMP/guards.txt"; } >> "$out"; fi
+          # What runs out on a date: docs/ACCESS.md §9 (domains, tokens, yearly
+          # figures, API versions), its rows not looked at for 120 days, and
+          # folders kept «for now». A check that could not run says so.
+          # Then Meta's API versions, months before one is retired.
+          for check in "bash scripts/checks/expiry-register-check.sh" "bash scripts/checks/access-staleness.sh" "bash scripts/health/recheck-date-scan.sh" "python3 scripts/ops/graph_version_behind.py"; do
+            $check > "$RUNNER_TEMP/dates.txt" 2>&1
+            code=$?
+            if [ "$code" != "0" ]; then { echo "$check did not run (exit $code):"; tail -5 "$RUNNER_TEMP/dates.txt"; } >> "$out"; fi
+            grep -E '^(EXPIRY (WARN|UNKNOWN)|ACCESS STALE|RECHECK)' "$RUNNER_TEMP/dates.txt" >> "$out"
+          done
           if [ -s "$out" ] || [ "$guards" != "0" ]; then echo "found=1" >> "$GITHUB_OUTPUT"; fi
           cat "$out"
       - name: Open or update the issue
@@ -123,7 +133,7 @@ jobs:
             const report = fs.readFileSync(process.env.RUNNER_TEMP + '/report.txt', 'utf8');
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             await upsert(github, context, 'בדיקה שבועית: אזהרות בריפו',
-              ['שורות WARN ו-FAIL מ-`scripts/checks/run-all.sh`, ו-workflow מתוזמן בלי שורה ב-`docs/ops/recurring-checks.md`.', '', '```', report.slice(0, 60000), '```', '', `הריצה: ${run}`].join('\n'));
+              ['שורות WARN ו-FAIL מ-`scripts/checks/run-all.sh`, workflow מתוזמן בלי שורה ב-`docs/ops/recurring-checks.md`, ומה שפג או יפוג ב-60 הימים הקרובים לפי `docs/ACCESS.md` §9.', '', '```', report.slice(0, 60000), '```', '', `הריצה: ${run}`].join('\n'));
             async function upsert(github, context, title, body) {
               const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
               const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
@@ -212,6 +222,33 @@ jobs:
             const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
             if (existing) await github.rest.issues.update({ owner, repo, issue_number: existing.number, body });
             else await github.rest.issues.create({ owner, repo, title, body });
+
+  # MEH-4467 (Sapir 31/12): a test that takes more than half of its time limit
+  # gets a Linear card, before it times out on a slow runner. It reads the logs
+  # of runs that already happened, so it runs no test itself.
+  slow_tests:
+    permissions:
+      contents: read
+      actions: read
+    name: Tests close to their time limit
+    if: github.event.schedule == '40 4 * * 1' || inputs.job == 'slow_tests'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the last runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ops/slow_tests.py "$RUNNER_TEMP/slow.json"
+      - name: Open or update the cards
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          LINEAR_TEAM_ID: 58671ff4-d808-45a2-a09c-ccbd4a151cee
+          MAX_NEW: "15" # five tests, five jobs, and room for stopped schedules
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/ci/flaky-to-linear.mjs --entries "$RUNNER_TEMP/slow.json"
 
   # MEH-4733: the report needs judgement, so the clock only reminds. One open
   # issue: an unanswered week adds a comment. No figures here, the repo is public.
@@ -324,6 +361,12 @@ jobs:
       # MEH-4467: numbers against last month and the big files that change most.
       - name: Code quality report
         run: python3 scripts/ops/quality_report.py > "$RUNNER_TEMP/quality.md" 2> "$RUNNER_TEMP/quality.err" || cat "$RUNNER_TEMP/quality.err"
+      # Sapir 30/12/2026: types of bug that were fixed again although a check
+      # holds them. Reads merged PRs, writes no file.
+      - name: Bugs that came back
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/pr/bug-history.py --returned > "$RUNNER_TEMP/returned.md" 2> "$RUNNER_TEMP/returned.err" || cat "$RUNNER_TEMP/returned.err"
       # MEH-4407: links from our pages to other sites (scripts/link-check.mjs
       # crawls only our own).
       - name: Links to other sites
@@ -337,6 +380,7 @@ jobs:
             const fs = require('fs');
             const read = (name) => { try { return fs.readFileSync(`${process.env.RUNNER_TEMP}/${name}`, 'utf8').trim(); } catch (e) { return ''; } };
             const quality = read('quality.md') || `הדוח לא נוצר: ${read('quality.err') || 'בלי הודעת שגיאה'}`;
+            const returned = read('returned.md') || `הרשימה לא נוצרה: ${read('returned.err').slice(-1000) || 'בלי הודעת שגיאה'}`;
             const month = new Date().toISOString().slice(0, 7);
             await upsert(`בדיקות חודשיות עם AI — ${month}`, [
               'תזכורת חודשית. ספיר מחליטה מה מריצים החודש, כל בדיקה בשיחה אחת בחשבון הבית (workflow rule 49).',
@@ -358,6 +402,10 @@ jobs:
               '```',
               (read('links.txt') || 'הבדיקה לא רצה').slice(0, 15000),
               '```',
+              '',
+              '## סוגי תקלות שחזרו למרות שיש להם בדיקה',
+              '',
+              returned,
               '',
               '## איכות הקוד',
               '',
@@ -388,11 +436,20 @@ jobs:
     # Always GitHub-hosted, also in private mode: about 25 min a month of the
     # 2,000 included, and Sapir's PC (the private-mode runner) may be asleep.
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 45
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # MEH-4467: which laws the site relies on were amended. About 5 minutes, up
+      # to 30 when the site asks to slow down. It never costs the reminder.
+      - name: Laws the site relies on
+        run: timeout 1800 python3 -u scripts/ops/law_watch.py > "$RUNNER_TEMP/laws.txt" 2>&1 || true
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
+            let laws = '';
+            try { laws = require('fs').readFileSync(`${process.env.RUNNER_TEMP}/laws.txt`, 'utf8').trim(); } catch (e) {}
             const q = new Date().toISOString().slice(0, 7);
             const title = `בדיקה רבעונית: פרטיות, תקנון ונגישות — ${q}`;
             const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
@@ -405,6 +462,14 @@ jobs:
                 'שיחה אחת בחשבון הבית, עם הסקילים israeli-privacy-shield, israeli-ecommerce-compliance ו-israeli-accessibility-compliance.',
                 '',
                 'הוראות שלנו על אפליקציות אחרות: לפתוח כל אחת ולראות שהכפתורים עדיין נקראים ככה (MEH-4407). ב-`frontend/messages/he.json`: `story.canvas.owner.links` (וואטסאפ, אינסטגרם, גוגל), `google_profile` (פרופיל בגוגל), `screenshot_import.wolt_how` (וולט), ומדריך וואטסאפ לעסקים.',
+                '',
+                '## מה השתנה בחוקים שהאתר נשען עליהם',
+                '',
+                'NEW: קוראים את ה-PDF הרשמי ומחליטים אם משהו באתר צריך להשתנות. NOT CHECKED: הדף לא נקרא, פותחים אותו ביד. הרשימה לא רואה חוק חדש, הצעת חוק או הנחיה של רשות: אותם מחפשים ברשת, בעדכוני הלקוחות של משרדי עורכי דין (שיבולת, ברנע), ב-law.co.il ובאתרי הרשות להגנת הפרטיות והרשות להגנת הצרכן, ואז בודקים במקור הרשמי. בסוף מריצים `python scripts/ops/law_watch.py --accept` ב-PR.',
+                '',
+                '```',
+                (laws || 'הבדיקה לא רצה').slice(0, 15000),
+                '```',
                 '',
                 'כל פער נפתח כ-issue משלו. שינוי טקסט מחכה לאישור של ספיר, מילה במילה.',
               ].join('\n'),

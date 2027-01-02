@@ -129,6 +129,11 @@ PRICE_CHANGES_TO_ANNOUNCE: tuple[int, ...] = ()
 # Typed `str`, not Final: tests switch it on to prove the gate closes.
 BILLING_PHASE: str = "launch"
 BILLING_PHASES: Final = ("launch", "billing")
+# The first Israel day anyone is charged for. Set in the change that moves the
+# phase, to the day it goes live, and never moved later. A notice may run out before the
+# phase moves, and until then the site says that nothing is charged; None =
+# no day counts for anybody. tests/test_meh3180_charging_from.py.
+CHARGING_FROM: date | None = None
 
 # MEH-3180 stage 3: may the written notice of business terms §4 go out? It has to be
 # sent notice_days BEFORE the phase moves, so it has its own switch, and like
@@ -136,6 +141,32 @@ BILLING_PHASES: Final = ("launch", "billing")
 # change. False = the admin's button answers 409 and no email leaves. It stays
 # False while NOTICE_BLOCKERS, below, lists anything.
 BILLING_NOTICES_OPEN: bool = False
+
+# MEH-3180: may a business be asked to pay, and may the admin write down what it
+# paid (services/billing_payments.py)? False = no bill is opened and the
+# payment routes answer 409. The charges and credits of the running account
+# (services/billing_account.py) are written whenever a month closes, which
+# BILLING_NOTICES_OPEN holds.
+PAYMENT_REQUESTS_OPEN: bool = False
+# May a bill's payment link take Bit? The company must be able to
+# (services/billing_provider.py), but Tax Authority circular 24/2004, 2.5.3 lets a
+# receipt with a secured signature go by email for a card, a crossed cheque or a
+# bank transfer only, and whether Bit is a transfer is an open question to them
+# (29/12/2026). A Bit payment that arrived is written down by hand either way.
+BIT_BY_LINK: bool = False
+# A typing mistake, not a payment: far over any bill.
+MAX_PAYMENT_AGOROT: Final = 100_000 * AGOROT_PER_SHEKEL
+# The days a business has to pay, from the day its bill was sent (29/12/2026).
+# Not dispute_days: those run before the bill, from the monthly summary. The
+# sentence that names them to a business waits for Sapir.
+BILL_DUE_DAYS: Final = 14
+# Do new paid orders stop for a business that owes, UNPAID_SETTLE_DAYS after a
+# reminder (services/billing_debt.py; decided 29/12/2026)? Off, and it stays
+# off until business terms §4 «unpaid» says so: today they promise that a
+# business that owes keeps getting order requests
+# (tests/test_meh3180_debt_stop.py). A smaller debt than this never stops.
+DEBT_STOPS_ORDERS: bool = False
+DEBT_STOPS_FROM_AGOROT: Final = 20 * AGOROT_PER_SHEKEL
 
 # MEH-3180: does «סיכום החודש» tell a business how many orders it accepted and
 # then cancelled? Opens together with the charging (Sapir, 24/12/2026).
@@ -162,6 +193,11 @@ BUYER_REPORTS_OPEN: bool = False
 # every business is a launch joiner (business terms §4 «early»). Set once, with the date the
 # price page publishes price_change_notice_days ahead.
 LAUNCH_OVER_FROM: date | None = None
+# The day the price page began to show that date. The page shows it from this
+# day until the launch is over (frontend/lib/pricing.js launchEnd). Both are set
+# in the same change; tests/test_meh3180_launch_end.py holds the notice between
+# them and that the page has a sentence to show.
+LAUNCH_END_PUBLISHED_ON: date | None = None
 
 # MEH-3180: known holes that cost nothing while nothing is charged and must be
 # closed before the switch moves. A test keeps BILLING_PHASE at "launch" while
@@ -182,40 +218,15 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # (build_unmarked_email in services/billing_unmarked_orders.py) is a draft.
     # Remove this line only once Sapir approved its text.
     "owner-approves-the-unmarked-bags-and-groups-email",
-    # A past paid event / experience can be given a future date and then
-    # deleted; billing_ledger.void_item_registrations sees an upcoming item and
-    # voids sign-ups that did take place. The ledger row does not hold the
-    # item's date at sign-up, so the fix needs a column (billing stage).
-    "void-after-redate",
     # MEH-3413: promises in business terms §4 (frontend/messages/he.json
     # «terms_business.sections.pricing») that no code keeps yet. Each one is a promise
     # the switch would break the day it moves; remove a line only in the
     # change that builds it. Classified in tests/test_meh3413_terms11_enforcement.py.
-    # A booking cancelled after its month was closed (services/billing_month.py)
-    # leaves the ledger and not the charge: the money has to go back, and there
-    # is no refund yet. Example: a sign-up in March for a workshop in May.
-    "refund-of-a-booking-cancelled-after-the-close",
-    # §4 «small»: a charge under min_charge_agorot waits for the next month's.
-    # billing_statement.charge_due() computes it; no charge exists to use it.
-    "terms11-small-charge-joins-the-next",
     # §4 «refunded»: a refund the business reported within dispute_days comes
-    # off the booking's amount. No way to report one exists yet.
+    # off the booking's amount. The report takes the sum
+    # (services/billing_report.py report_booking) and the commission follows it;
+    # the business's own form has no field for it until Sapir words it.
     "terms11-refund-lowers-the-commission",
-    # §4 «trial»: trial_days without commission for a later joiner. Computed
-    # in services/billing_statement.py; nothing charges by it yet.
-    "terms11-trial-days",
-    # business terms §4 «cancel»: cancel any time; a yearly plan refunds the remaining full
-    # months. services/billing_statement.py computes both; no subscription
-    # flow exists.
-    "terms11-cancel-and-refund",
-    # A yearly plan whose year is over: nothing renews or closes its track, so
-    # the month after it would be charged at the rate without a subscription,
-    # which the business never approved (services/billing_statement.py).
-    "yearly-plan-ends-or-renews",
-    # §4 «launch»: nobody is charged without the notice. /admin/billing lists
-    # only the businesses with bookings this month, so the others have no
-    # button for it.
-    "terms11-notice-reaches-every-business",
     # §4 «receipts»: a receipt after every payment, by email with consent and
     # by post without it. The details and the consent are kept
     # (services/billing_receipt_details.py); nothing issues a receipt yet. A
@@ -224,34 +235,64 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     "terms11-receipt-after-every-payment",
     # §4 «unpaid»: a reminder before the paid tools close. No reminder exists.
     "terms11-unpaid-reminder",
-    # A business that did not approve takes no new paid order: every place that
-    # receives one refuses (capabilities.orders_stopped), and the shop list and
-    # the order menu hide the button. The pages of its paid events, workshops,
-    # group buys and surprise bags still show the form until it is pressed.
-    "customer-pages-hide-stopped-orders",
     # §4 «early»: the end of the launch period is published on the price page
-    # price_change_notice_days ahead. Nothing publishes or checks that date.
+    # price_change_notice_days ahead. The page shows LAUNCH_OVER_FROM from
+    # LAUNCH_END_PUBLISHED_ON, but the sentence around the date
+    # («pricing.page.early_ends» in frontend/messages) waits for Sapir's words,
+    # and the date is hers to set. The line goes when both are there.
     "terms11-launch-end-published",
-    # Who is a launch joiner is read from producers.created_at, and merging an
-    # admin's draft into an owner's page keeps the draft's date
-    # (services/draft_merge_policy.py DRAFT_KEEPS). After the launch ends that
-    # would give or take the reduced rate by the wrong date.
-    "launch-joiner-date-after-draft-merge",
-    # /privacy says the receipt details are kept seven years from the end of
-    # the tax year (billing_receipts in frontend/messages). Nothing deletes a
-    # row after that; the only delete is of a business never asked to pay
-    # (services/billing_receipt_details.py forget_unused).
-    "receipt-details-deleted-after-seven-years",
+    # /privacy says an address is kept only until the email leaves, and that a
+    # deleted account's details go at once (frontend/messages privacy). The
+    # last summary of a page that was deleted keeps its address for up to 90
+    # days (services/billing_closing.py ADDRESS_KEPT). The sentence is Sapir's.
+    "privacy-names-the-last-summary-address",
     # MEH-4843: business terms §4 «unpaid» names the surprise bag among what
     # closes only since TERMS_VERSION 2026-12v10. A business that
     # accepted an earlier version was never told: the written notice before
     # billing has to say it, or the business accepts the current terms first.
     "terms-bag-closing-not-accepted",
+    # Business terms §4 «nochoice», the price page (step3_body, sub_example,
+    # early_body), the chat's price_section (services/chat_site_knowledge.py)
+    # and the joiner_end email offer a choice of a subscription,
+    # and none is sold while SUBSCRIPTION_BLOCKERS is not empty. Either the
+    # sale opens or Sapir words them without it (29/12/2026).
+    "texts-offer-a-subscription-that-is-not-sold",
+    # The words of a bill and of its reminder (services/billing_bills.py
+    # BILL_WORDS, REMINDER_WORDS). Until Sapir approves them no bill leaves, so
+    # no day to pay runs. Remove this line only with both.
+    "owner-approves-the-bill-and-reminder-emails",
+    # The billing screen of a business says «עוד לא חויבתם» on a month that is
+    # already on its bill (frontend/messages/he.json dashboard.billing status
+    # `due`), and nothing there shows the bill or the balance. New words are
+    # Sapir's.
+    "owner-screen-says-not-charged-on-a-bill",
     # What a real charge can meet (a declined card, no answer, the same webhook
     # twice, a refund) has no test yet, and no run in the provider's sandbox.
     # tests/test_money_scenarios.py lists each one and keeps this line here
     # until all of them have a test.
     "charge-scenarios-tested-and-run-in-sandbox",
+)
+
+# MEH-3180: what is missing before a subscription can be SOLD. Charging starts
+# with the commission alone (29/12/2026), so these do not hold BILLING_PHASE.
+# While this lists anything, billing_track.offered_tracks() offers no
+# subscription and choose_track() refuses one; every other track is the
+# commission, which none of these lines touches. Remove a line only in the
+# change that builds it.
+SUBSCRIPTION_BLOCKERS: tuple[str, ...] = (
+    # business terms §4 «cancel»: cancel any time; a yearly plan refunds the remaining full
+    # months. services/billing_statement.py computes both; no subscription
+    # flow exists.
+    "terms11-cancel-and-refund",
+    # A yearly plan whose year is over: nothing renews or closes its track, so
+    # the month after it would be charged at the rate without a subscription,
+    # which the business never approved (services/billing_statement.py).
+    "yearly-plan-ends-or-renews",
+    # The track a business chose starts the day after its notice, and a month
+    # whose subscription starts before CHARGING_FROM is refused by the
+    # calculation (services/billing_statement.py _refuse_double_payment). The
+    # start has to follow the later of the two days.
+    "subscription-starts-before-charging-does",
 )
 
 # What the first written notice still lacks. It leaves notice_days BEFORE the
@@ -269,11 +310,11 @@ NOTICE_BLOCKERS: Final[tuple[str, ...]] = (
 # year it is in force. One row per year, never edited afterwards (MEH-3739):
 # the 2027 row must not change what December 2026 is measured against.
 # Source: the Tax Authority's VAT amounts table
-# (gov.il/he/pages/vat-rate-amount-new; 2026 read 21/11 and 23/12/2026, when
-# 2027 was not there yet). Every January add the new year's row, on or after
-# 1 January, with the amount from that table.
-# MEH-4406: nobody has to remember it. LEGACY(2027-01-31, MEH-4406): the
-# 2027 row is added here; from 1/2/2027 scripts/checks/legacy-expiry-check.sh
+# (gov.il/he/pages/vat-rate-amount-new; 2026 read 21/11 and 23/12/2026; 2027
+# read 1/1/2027, page updated 31/12/2026). Every January add the new year's
+# row, on or after 1 January, with the amount from that table.
+# MEH-4406: nobody has to remember it. LEGACY(2028-01-31, MEH-4406): the
+# 2028 row is added here; from 1/2/2028 scripts/checks/legacy-expiry-check.sh
 # fails CI until it does, and the new date moves the marker a year on.
 # The admin screen shows the year next to it, so a stale amount is visible.
 # frontend/lib/pricing-calculator.js holds the newest row for the pricing
@@ -282,6 +323,7 @@ NOTICE_BLOCKERS: Final[tuple[str, ...]] = (
 # A constant on purpose, not an env var (same reason as BILLING_PHASE).
 EXEMPT_DEALER_CEILINGS_AGOROT: Final[dict[int, int]] = {
     2026: 12_283_300,
+    2027: 12_449_300,
 }
 # The admin is warned at these shares of the ceiling, lowest first.
 EXEMPT_DEALER_ALERT_PERCENTS: Final[tuple[int, ...]] = (70, 90)
@@ -298,8 +340,22 @@ def exempt_dealer_ceiling(year: int) -> tuple[int, int]:
     return row, table[row]
 
 
+def joined_in_launch(joined_on: date, launch_over_from: date | None) -> bool:
+    """business terms §4 «early»: who gets the launch joiner's reduced rate.
+    The one rule: the charge (services/billing_statement.py) and what the admin
+    is told to expect (services/billing_summary.py) both ask here. None = the
+    launch still runs."""
+    return launch_over_from is None or joined_on < launch_over_from
+
+
 def billing_is_on() -> bool:
     return BILLING_PHASE == "billing"
+
+
+def payments_are_open() -> bool:
+    """May a business be asked for money? Never before the phase moves, so
+    every line of SWITCH_ON_BLOCKERS holds this too."""
+    return PAYMENT_REQUESTS_OPEN and billing_is_on()
 
 
 def price_list_on(day: date) -> PriceList:

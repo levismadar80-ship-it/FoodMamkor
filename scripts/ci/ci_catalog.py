@@ -331,19 +331,9 @@ def _cell(text: str) -> str:
 
 
 def render(wfs: list[Workflow], rows: dict[str, dict[str, str]]) -> str:
+    # No totals line, for the reason in render_test_layers.
     by_file = {w.file: w for w in wfs}
-    active = [f for f in by_file if rows.get(f, {}).get("state") == "active"]
-    on_pr = [f for f in active if any(e.name.startswith("pull_request") for e in by_file[f].events)]
-    scheduled = [f for f in active if any(e.crons for e in by_file[f].events)]
-    manual_only = [
-        f for f in active if {e.name for e in by_file[f].events} == {"workflow_dispatch"}
-    ]
-    off = [f for f in by_file if rows.get(f, {}).get("state") == "disabled_manually"]
-    out = [
-        f"{len(wfs)} workflows · {len(active)} פעילים · {len(off)} כבויים ב-GitHub · "
-        f"{len(on_pr)} רצים על PR · {len(scheduled)} מתוזמנים · {len(manual_only)} ידניים בלבד.",
-        "",
-    ]
+    out: list[str] = []
     for layer in LAYERS:
         files = [f for f in sorted(by_file) if rows.get(f, {}).get("layer") == layer]
         out.append(f"### {layer}")
@@ -421,7 +411,7 @@ def job_names(workflows_dir: Path = WORKFLOWS) -> set[str]:
     for p in workflows_dir.glob("*.y*ml"):
         for m in re.finditer(r"^    name:\s*(.+)$", p.read_text(encoding="utf-8"), re.M):
             raw = _unquote(_strip_comment(m.group(1)).strip())
-            names.add(re.sub(r"\s*\$\{\{.*?\}\}(/\$\{\{.*?\}\})?", "", raw).strip())
+            names.add(re.sub(r"\s*\$\{\{.*?\}\}(/(?:\d+|\$\{\{.*?\}\}))?", "", raw).strip())
     return names
 
 

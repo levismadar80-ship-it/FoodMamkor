@@ -31,6 +31,7 @@ import hashlib
 import hmac
 import json
 import logging
+import re
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -47,9 +48,12 @@ from app.models import FavoriteAlert, InboundMessage, User
 from app.models.models import OutboundMessage
 from app.rate_limit import limiter
 from app.services.whatsapp import send_text
-from app.services import order_destination_verify
+from app.services.alert_sends import resume_from_tap, stop_from_tap
+from app.services import alert_late_refusal, alert_reply, order_destination_verify
 from app.services import product_order_arrival
+from app.services import product_order_auto_answer
 from app.services import whatsapp_template_alerts
+from app.services.user_phone_verify import TAP_BODY
 from app.utils.db_worker import run_db_worker_anyio
 from app.utils.phone import canonical_il_msisdn
 from app.utils.clock import utc_now
@@ -387,8 +391,13 @@ def _process_messages(
             # MEH-1339: opt-out only on the FIRST persist — Meta redelivers
             # at-least-once, and "duplicate" means we already handled this id.
             _maybe_process_optout(db, message)
-            _maybe_verify_order_destination(db, message)
+            confirmed = _maybe_verify_order_destination(db, message)
             _maybe_confirm_arrival(db, message)
+            _maybe_stop_one_business(db, message)
+            # One answer to one message: the destination code has its own, and a
+            # question under an update is about that update.
+            if not confirmed and not _maybe_answer_alert_reply(db, message):
+                _maybe_answer_buyer(db, message)
         elif result == "duplicate":
             counters["duplicates"] += 1
         else:
@@ -413,6 +422,13 @@ _OPTOUT_CONFIRMATION = (
 )
 
 
+def _asks_to_stop(message: dict[str, Any]) -> bool:
+    if (message.get("type") or "") != "text":
+        return False
+    body = ((message.get("text") or {}).get("body") or "").strip()
+    return body.lower() in _OPTOUT_KEYWORDS
+
+
 def _maybe_process_optout(db: Session, message: dict[str, Any]) -> None:
     """MEH-1339: honor a WhatsApp "הסר" reply by turning off every
     `whatsapp_opt_in` flag for the sender.
@@ -426,10 +442,7 @@ def _maybe_process_optout(db: Session, message: dict[str, Any]) -> None:
     already saved by the caller.
     """
     try:
-        if (message.get("type") or "") != "text":
-            return
-        body = ((message.get("text") or {}).get("body") or "").strip()
-        if body.lower() not in _OPTOUT_KEYWORDS:
+        if not _asks_to_stop(message):
             return
 
         from_phone = message.get("from")
@@ -477,22 +490,32 @@ def _maybe_process_optout(db: Session, message: dict[str, Any]) -> None:
         logger.warning("[WEBHOOK] opt-out processing failed: %s", exc)
 
 
-def _maybe_verify_order_destination(db: Session, message: dict[str, Any]) -> None:
+def _maybe_verify_order_destination(db: Session, message: dict[str, Any]) -> bool:
     """MEH-4432: a staff member sends back the code that confirms their
-    number as an order destination (ADR-045). Fail-open like the opt-out:
-    the inbound row is already saved, and the webhook never 5xx's Meta."""
+    number as an order destination (ADR-045). True when it did (it is then
+    answered there). Fail-open like the opt-out: the inbound row is already
+    saved, and the webhook never 5xx's Meta."""
     try:
         if (message.get("type") or "") != "text":
-            return
+            return False
         body = (message.get("text") or {}).get("body") or ""
         # Same canonical form the destination address was stored in.
         canonical = canonical_il_msisdn(message.get("from"))
         if canonical is None:
-            return
-        order_destination_verify.match_inbound(db, canonical, str(body))
+            return False
+        matched = order_destination_verify.match_inbound(db, canonical, str(body))
+        if matched and re.match(order_destination_verify.CODE_ALONE, str(body)):
+            # The site answered it, so it does not wait on the screen «פניות».
+            # With a question beside the code, a person still has to answer.
+            db.query(InboundMessage).filter(
+                InboundMessage.meta_message_id == message.get("id")
+            ).update({InboundMessage.human_replied: True})
+            db.commit()
+        return matched
     except Exception as exc:  # noqa: BLE001 — webhook must never 5xx Meta
         db.rollback()
         logger.warning("[WEBHOOK] order destination verify failed: %s", exc)
+        return False
 
 
 def _maybe_confirm_arrival(db: Session, message: dict[str, Any]) -> None:
@@ -506,6 +529,55 @@ def _maybe_confirm_arrival(db: Session, message: dict[str, Any]) -> None:
     except Exception as exc:  # noqa: BLE001 — webhook must never 5xx Meta
         db.rollback()
         logger.warning("[WEBHOOK] arrival tap failed: %s", exc)
+
+
+def _maybe_answer_buyer(db: Session, message: dict[str, Any]) -> None:
+    """MEH-4467: a buyer with an open order wrote to us and not to the
+    business. Fail-open like the opt-out."""
+    try:
+        if _asks_to_stop(message):  # answered above
+            return
+        outcome = product_order_auto_answer.answer(db, message)
+        logger.info("[WEBHOOK] answer to a buyer: %s", outcome)
+    except Exception as exc:  # noqa: BLE001 — webhook must never 5xx Meta
+        db.rollback()
+        logger.warning("[WEBHOOK] answer to a buyer failed: %s", exc)
+
+
+def _maybe_stop_one_business(db: Session, message: dict[str, Any]) -> None:
+    """MEH-4467: a tap on the stop button of an update (favorite_alert_he_v2)
+    arrives as a `button` message, and a tap on the button of our answer that
+    takes it back as an `interactive` one. Fail-open like the opt-out."""
+    try:
+        handle = {"button": stop_from_tap, "interactive": resume_from_tap}.get(
+            str(message.get("type") or "")
+        )
+        if handle is None:
+            return
+        outcome = handle(db, message)
+        if outcome == "not_ours":
+            return
+        # REUSES: product_order_arrival.quiet_watchdog — a tap is not a
+        # question, so the after-hours auto-reply must not answer it.
+        product_order_arrival.quiet_watchdog(db, str(message.get("id") or ""))
+        db.commit()
+        logger.info("[WEBHOOK] stop-updates tap: %s", outcome)
+    except Exception as exc:  # noqa: BLE001 — webhook must never 5xx Meta
+        db.rollback()
+        logger.warning("[WEBHOOK] stop-updates tap failed: %s", exc)
+
+
+def _maybe_answer_alert_reply(db: Session, message: dict[str, Any]) -> bool:
+    """MEH-4467: her question to a business, written under its update. True when
+    it was answered. Fail-open."""
+    try:
+        if alert_reply.point_to_business(db, message) == "answered":
+            logger.info("[WEBHOOK] a reply to an update was pointed to its business")
+            return True
+    except Exception as exc:  # noqa: BLE001 — webhook must never 5xx Meta
+        db.rollback()
+        logger.warning("[WEBHOOK] alert reply failed: %s", exc)
+    return False
 
 
 def _persist_message(db: Session, message: dict[str, Any]) -> str:
@@ -529,6 +601,8 @@ def _persist_message(db: Session, message: dict[str, Any]) -> str:
 
     if msg_type == "text":
         body = (message.get("text") or {}).get("body") or ""
+    elif (message.get("interactive") or {}).get("button_reply"):
+        body = TAP_BODY  # a tap too: it never cancels an earlier «הסר»
     else:
         # Non-text types (image / video / audio / document / sticker /
         # location / contacts / interactive / reaction / button etc.) —
@@ -662,6 +736,8 @@ def _reconcile_status(
 
     if rowcount:
         counters["reconciled"] += 1
+        if update_payload["status"] == "failed":
+            alert_late_refusal.on_refused(db, wamid)
         return
 
     _log_zero_rowcount(db, wamid, status_obj, counters)

@@ -65,6 +65,8 @@ const show = async (account) => {
     </NextIntlClientProvider>,
   );
   await screen.findByTestId("billing-content");
+  // The saved details stand under the two lists, hidden until both have come.
+  await waitFor(() => expect(screen.queryByTestId("billing-history-loading")).toBeNull());
 };
 const nameField = () => screen.getByLabelText(words.name, { exact: false });
 const emailField = () => screen.getByLabelText(words.email, { exact: false });
@@ -91,7 +93,7 @@ describe("the receipt details", () => {
     expect(box()).not.toBeChecked();
     press(words.save);
     expect(screen.getByText(words.name_missing)).toBeInTheDocument();
-    expect(screen.getByText(words.email_invalid)).toBeInTheDocument();
+    expect(screen.getByText(he.forms.missing.email)).toBeInTheDocument();
     expect(screen.getByText(words.consent_missing)).toBeInTheDocument();
     expect(nameField()).toHaveFocus();
     fill("נועה לוי", "noa@example.com");

@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 // MEH-731: locale-stripping usePathname so isActive() matches the
 // non-prefixed NAV_HREFS ("/admin", …) under next-intl [locale] routing.
@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 // /login below keeps an English reader in English.
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { Link } from "@/i18n/navigation";
+import { localePrefix } from "@/i18n/languages";
 import {
   CaretDown,
   ChatsCircle,
@@ -30,7 +31,6 @@ import {
   Lock,
   SignOut,
   List,
-  X,
 } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useDashboardTitle } from "@/lib/use-dashboard-title";
@@ -38,6 +38,7 @@ import { useMarkedPath } from "@/lib/use-marked-path";
 import { useAuth } from "@/lib/auth-context";
 import { publicHome } from "@/lib/admin-host";
 import { isAdminRoute } from "@/lib/bottom-nav-routes";
+import { loginLinkFor } from "@/lib/safe-redirect";
 import EmptyState from "@/components/ui/EmptyState";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { AdminDashboardProvider, useAdminDashboard } from "./dashboard-data";
@@ -47,6 +48,7 @@ import { useEntryPlaceholderShown } from "@/lib/use-placeholder-shown";
 import BackLink from "@/components/ui/BackLink";
 import Pressable from "@/components/ui/Pressable";
 import Dialog from "@/components/ui/Dialog";
+import WindowHead from "@/components/ui/WindowHead";
 import { useStoredValue } from "@/lib/use-client-store";
 
 // MEH-3818: the longest the home's logout button waits for the counts (the
@@ -71,7 +73,8 @@ const readHeaderSlot = () => document.getElementById("admin-header-slot");
 // everything else is a burden") cuts it to what the job needs:
 //
 //   approvals — always: the home («מה מחכה לטיפול») and the businesses table,
-//               both carrying the pending-approval count.
+//               the table with the pending-approval count. The home has no
+//               number here: its own card counts everything that waits.
 //   queues    — the secondary moderation queues (admin/queues.js, ONE source
 //               shared with the home page). A queue is listed only while it
 //               has items; reports stay at 0 (safety signal, MEH-217 card).
@@ -86,7 +89,7 @@ const NAV_SECTIONS = [
   {
     key: "approvals",
     items: [
-      { href: "/admin", key: "dashboard", Icon: Gauge, stat: "pending_producers" },
+      { href: "/admin", key: "dashboard", Icon: Gauge, stat: "pending_producers", noNumber: true },
       { href: "/admin/producers", key: "producers", Icon: Storefront, stat: "pending_producers" },
     ],
   },
@@ -120,7 +123,7 @@ const NAV_SECTIONS = [
 
 // MEH-2070 (A-narrow) once marked every /admin screen except the approvals
 // queue as desktop-only, with a banner («המסך הזה זמין במחשב»). MEH-2426
-// removed both: every admin table is now one card per row below md
+// removed both: every admin table is now one card per row below lg
 // (globals.css .table-stack) and every /admin screen was measured at 375 with
 // no control off-screen, so the banner had become untrue — and it was the
 // first thing an admin saw above a queue she could not operate.
@@ -148,7 +151,8 @@ function AdminShell({ children }) {
   const markedPath = useMarkedPath(pathname, isAdminRoute);
   // MEH-4467 (WCAG 2.4.2): every admin screen is named by its own heading; they
   // all carried the home page's title.
-  useDashboardTitle(null, useLocale(), pathname, 0, true);
+  const locale = useLocale();
+  useDashboardTitle(null, locale, pathname, 0, true);
   // Per-queue counts for the sidebar badges + the queue filter. MEH-2359: the
   // whole `stats` object is kept — one number per queue (admin/queues.js), not
   // the old aggregate that summed six queues (incl. home_products, MEH-796)
@@ -176,9 +180,9 @@ function AdminShell({ children }) {
   // authenticated non-admin gets the in-app denied state below, NOT a bounce
   // through /login to "/" (LoginClient.jsx:89-91 replace()s an authenticated
   // visitor straight past the form). Only a genuinely unauthenticated visitor
-  // is redirected, and now with ?redirect= so she returns to her target.
-  // `pathname` is the locale-stripped one, which is what ?redirect= wants;
-  // the locale-aware router adds «/en» to /login itself.
+  // is redirected, and now with ?redirect= so she returns to her target: the
+  // tab and the filters are in the query, so it and the #anchor ride along, and
+  // «/en» too (REUSES: producer/dashboard/DashboardLayoutClient.jsx).
   // MEH-3172: a stored token whose /auth/me never answered is not "signed
   // out" — that state renders a retry below instead of the /login push.
   const isUnreachable = !loading && !user && authUnreachable;
@@ -187,8 +191,9 @@ function AdminShell({ children }) {
 
   useEffect(() => {
     if (!isUnauthenticated) return;
-    router.push(`/login?redirect=${encodeURIComponent(pathname)}`);
-  }, [isUnauthenticated, pathname, router]);
+    const { search, hash } = window.location;
+    router.push(loginLinkFor(pathname + search + hash, localePrefix(locale)));
+  }, [isUnauthenticated, pathname, router, locale]);
 
   // The phone menu sheet: holds the path it was opened on, so it is closed
   // again on the next page (a pick from it navigates) with no effect.
@@ -198,6 +203,13 @@ function AdminShell({ children }) {
   // does not find it open again.
   if (menuOpenOn !== null && menuOpenOn !== pathname) setMenuOpenOn(null);
   const menuOpen = menuOpenOn === pathname;
+  // The side menu is longer than a computer screen: the current screen's row
+  // («חיוב», low in «עוד») is brought into its view.
+  const sideNav = useRef(/** @type {HTMLElement | null} */ (null));
+  const drawn = !loading && !!user;
+  useEffect(() => {
+    if (drawn) sideNav.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+  }, [drawn, pathname]);
 
   // Phone (design review 24/12): one bar. The menu button is drawn into the
   // site header, beside the logo (`#admin-header-slot`, Header.jsx), instead of
@@ -243,6 +255,7 @@ function AdminShell({ children }) {
   const badgeCountFor = (item) => {
     if (!item.stat) return null;
     if (countsError) return item.stat === "pending_producers" ? COUNT_UNKNOWN : null;
+    if (item.noNumber) return null;
     const n = queueCount(stats, item);
     return n !== null && n > 0 ? n : null;
   };
@@ -301,7 +314,7 @@ function AdminShell({ children }) {
   };
 
   return (
-    // data-admin-root: every table element under it stacks below md by default
+    // data-admin-root: every table element under it stacks below lg by default
     // (globals.css, MEH-2426 / MEH-3531); `.table-keep` opts one out.
     // loader-instant: on the page the admin entered by, its placeholder takes
     // over from the BrandLoader above, if that one was seen.
@@ -314,7 +327,7 @@ function AdminShell({ children }) {
           <p className="font-headline-md text-xl text-text">{t("common.brand_admin")}</p>
           <p className="text-fg-muted text-xs mt-1">{user.name}</p>
         </div>
-        <nav className="flex-1 px-3 py-4 overflow-y-auto">
+        <nav data-own-scroll="" ref={sideNav} className="flex-1 px-3 py-4 overflow-y-auto">
           {NAV_SECTIONS.map((section) => {
             const items = itemsOf(section);
             const label = (
@@ -386,19 +399,9 @@ function AdminShell({ children }) {
       )}
       {menuOpen && (
         <Dialog onClose={() => setMenuOpenOn(null)} mobileSheet label={t("layout.menu")} testId="admin-menu">
-          <div className="flex items-center justify-between gap-3 pb-2">
-            <p className="text-base font-semibold text-text">{t("layout.menu")}</p>
-            <Pressable
-              type="button"
-              data-testid="admin-menu-close"
-              onClick={() => setMenuOpenOn(null)}
-              aria-label={t("common.close")}
-              className="flex h-11 w-11 items-center justify-center rounded-full text-fg-muted hover:text-text focus-ring"
-            >
-              <X size={20} aria-hidden="true" />
-            </Pressable>
-          </div>
-          <nav aria-label={t("layout.menu")}>
+          <WindowHead title={t("layout.menu")} onClose={() => setMenuOpenOn(null)} closeLabel={t("common.close")} closeTestId="admin-menu-close" className="pb-2" />
+          {/* The rows' own 12px inside is pulled out, so their words start under the title. */}
+          <nav aria-label={t("layout.menu")} className="-mx-3">
             {NAV_SECTIONS.map((section) => (
               <div key={section.key} className="space-y-1 pt-4 first:pt-0">
                 <p className="text-xs text-fg-muted px-3 pb-1">{t(`layout.nav_sections.${section.key}`)}</p>

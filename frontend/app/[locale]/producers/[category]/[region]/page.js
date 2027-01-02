@@ -27,6 +27,7 @@ import { fetchLandingCategories, fetchListing, landingMetadata } from "@/lib/lan
 import {
   REGION_KEYS,
   REGION_PAGE_MIN,
+  categoryPagePath,
   getRegion,
   regionCitiesQuery,
   regionPagePath,
@@ -36,6 +37,7 @@ import Heading from "@/components/ui/Heading";
 import { cardImagePriority } from "@/lib/card-image-priority";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
+import LandingCityButton from "@/components/landing/LandingCityButton";
 import PageTitle from "@/components/ui/PageTitle";
 import { LISTING_PAGE_SIZE } from "@/lib/listing-page-size";
 
@@ -169,10 +171,11 @@ export default async function RegionLandingPage({ params }) {
         items={[{ href: "/producers", label: t("breadcrumb_producers") }, { label: heading }]}
       />
 
-      <PageTitle kind="page">{heading}</PageTitle>
-      <BusinessListBar mapHref={`/map?category=${category.id}`} noFloatingMap className="mt-3">
+      <LandingCityButton regionName={t(`region_names.${regionKey}`)} categoryId={category.id} withoutRegion={categoryPagePath(categorySlug)} />
+      <PageTitle kind="tool">{categoryName}<span className="sr-only">{heading.replace(categoryName, "")}</span></PageTitle>
+      <BusinessListBar mapHref={`/map?category=${category.id}&region=${regionKey}`} noFloatingMap className="mt-3">
         <p className="text-base text-fg-muted max-md:text-sm" data-testid="region-count-line">
-          {t("count_line", { count: total })}
+          {t("count_line_in", { count: total, region_in: regionIn })}
         </p>
       </BusinessListBar>
 
@@ -183,6 +186,7 @@ export default async function RegionLandingPage({ params }) {
             key={producer.id}
             producer={producer}
             referrer="region-landing"
+            statedCategory={category.id}
             // MEH-2233: the LCP here is a first-row card photo.
             imagePriority={cardImagePriority(i)}
           />

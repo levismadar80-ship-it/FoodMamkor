@@ -297,8 +297,8 @@ class TestCreate:
         assert resp.status_code == 201
         saved = client.get(f"/group-buys/{resp.json()['id']}").json()
         assert saved["min_participants"] == 3
-        days = datetime.fromisoformat(saved["deadline"]).date() - utc_now().date()
-        assert days == timedelta(days=10)
+        ahead = datetime.fromisoformat(saved["deadline"]) - utc_now()
+        assert timedelta(days=9, hours=23) < ahead <= timedelta(days=10)
 
     def test_create_requires_auth(self, client, db):
         resp = client.post("/group-buys", json=_valid_create_payload())
@@ -571,6 +571,20 @@ class TestCommitLifecycle:
         assert body["status"] == "funded"
         assert body["commits_count"] == 1
 
+    def test_the_goal_counts_customers_not_units(self, client, db):
+        # The group-buy guide says it in these words (MEH-4821).
+        producer, _ = _producer_user(db)
+        gb = _make_group_buy(db, producer, min_participants=2)
+        statuses = []
+        for email, quantity in (("three@test.com", 3), ("one@test.com", 1)):
+            resp = client.post(
+                f"/group-buys/{gb.id}/commit",
+                json={"quantity": quantity},
+                headers=auth_header(make_user(db, email=email)),
+            )
+            statuses.append(resp.json()["status"])
+        assert statuses == ["open", "funded"]
+
     def test_commit_requires_auth(self, client, db):
         producer, _ = _producer_user(db)
         gb = _make_group_buy(db, producer)
@@ -709,9 +723,9 @@ class TestFullLifecycle:
     → a consumer cancels → drops below min → reverts to open.
 
     Chosen (Sapir, 22/07) over a Playwright E2E because the CI E2E job has no
-    authentication wired (localhost target → global-setup skips storageState;
-    DEMO_*/SMOKE_ADMIN secrets absent; only one seeded consumer; no-mocks rule)
-    — so a browser lifecycle spec cannot run green in CI without out-of-scope
+    authentication wired then (localhost target → global-setup skipped
+    storageState; no DEMO_* passwords; only one seeded consumer; no-mocks rule)
+    — so a browser lifecycle spec could not run green in CI without out-of-scope
     `.github/workflows` + secret changes (CC-deny, MEH-671). This backend test
     gives the same regression coverage — the MEH-1454 bug was a create-500 —
     and runs in the required CI pytest gate today.
@@ -807,7 +821,7 @@ class TestFundedNotificationPrivacy:
     def test_producer_body_has_no_contact_details_and_pins_content(self):
         sent = {}
 
-        def _capture(to, subject, body, html=None, test_cause=False, kind=None):
+        def _capture(to, subject, body, html=None, test_cause=False, kind=None, about=None):
             sent.update(to=to, subject=subject, body=body)
 
         with mock.patch(
@@ -831,7 +845,7 @@ class TestFundedNotificationPrivacy:
     def test_participant_body_has_no_contact_details_and_pins_content(self):
         sent = {}
 
-        def _capture(to, subject, body, html=None, test_cause=False, kind=None):
+        def _capture(to, subject, body, html=None, test_cause=False, kind=None, about=None):
             sent.update(to=to, subject=subject, body=body)
 
         with mock.patch(

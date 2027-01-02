@@ -12,13 +12,14 @@ import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useUserApi } from "@/lib/use-api";
 import { useAdminAction } from "@/lib/use-admin-action";
 import { useAdminList } from "@/lib/use-admin-list";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { showToast } from "@/lib/toast";
 import { detailToMessage } from "@/lib/errors";
 import { getWhatsAppHref, normalizePhone } from "@/lib/utils";
 import { telHref } from "@/lib/contact-method";
 import { instagramHandle, instagramUrl } from "@/lib/social-links";
 import Input from "@/components/ui/Input";
+import PhoneField from "@/components/ui/PhoneField";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import Pagination from "@/components/Pagination";
 import ActionRow from "@/components/ui/ActionRow";
@@ -35,6 +36,9 @@ import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import { SkeletonTable } from "@/components/Skeleton";
 import DataTable from "@/components/ui/DataTable";
+import SHARED from "@/lib/server-form-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
+import { OUTREACH_STATUSES } from "@/lib/server-lists";
 
 /**
  * /admin/outreach — manual lead pipeline (MEH-22).
@@ -58,8 +62,6 @@ import DataTable from "@/components/ui/DataTable";
  * t.raw(`outreach.wa_templates.${key}_body`) — raw is required to keep
  * literal {name}/{prefillUrl} placeholders for client-side replaceAll.
  */
-
-const STATUS_ORDER = ["new", "contacted", "replied", "registered", "declined"];
 
 // MEH-475: template metadata only — titles/bodies resolved at render
 // via next-intl. Bodies use t.raw() so {name} and {prefillUrl}
@@ -198,7 +200,7 @@ export default function AdminOutreachPage() {
           «סה"כ» clears the filter; declined («סירבה») gets a chip too, so every
           status stays reachable. */}
       <div className="flex flex-wrap gap-2" role="group" aria-label={t("outreach.columns.status")} data-testid="outreach-status-chips">
-        {[["all", t("outreach.metrics.total"), metrics.total], ...STATUS_ORDER.map((s) => [
+        {[["all", t("outreach.metrics.total"), metrics.total], ...OUTREACH_STATUSES.map((s) => [
           s,
           s === "declined" ? t(`outreach.status.${s}`) : t(`outreach.metrics.${s}`),
           metrics[s],
@@ -318,7 +320,7 @@ export default function AdminOutreachPage() {
                           {lead.suggested_by_email && (
                             <ExternalLink
                               href={`mailto:${lead.suggested_by_email}`}
-                              className="ms-2 inline-flex items-center min-h-touch md:min-h-8 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+                              className="ms-2 inline-flex items-center min-h-touch md:min-h-8 text-primary text-link"
                             >
                               {/* dir="ltr" on the address alone, so ms-2 stays the gap after the name (MEH-4605). */}
                               <bdi dir="ltr">{lead.suggested_by_email}</bdi>
@@ -333,7 +335,7 @@ export default function AdminOutreachPage() {
                         the stacked-card label keeps the RTL start side. */}
                     <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.phone")} data-empty={lead.phone ? undefined : ""}>
                       {lead.phone ? (
-                        <ExternalLink href={telHref(lead.phone) ?? undefined} dir="ltr" className="inline-flex items-center min-h-touch md:min-h-8 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
+                        <ExternalLink href={telHref(lead.phone) ?? undefined} dir="ltr" className="inline-flex items-center min-h-touch md:min-h-8 text-primary text-link">
                           {lead.phone}
                         </ExternalLink>
                       ) : (
@@ -346,7 +348,7 @@ export default function AdminOutreachPage() {
                           dir="ltr"
                           href={instagramUrl(lead.instagram)}
                           newTab
-                          className="inline-flex items-center min-h-touch md:min-h-8 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+                          className="inline-flex items-center min-h-touch md:min-h-8 text-primary text-link"
                         >
                           @{instagramHandle(lead.instagram)}
                         </ExternalLink>
@@ -362,7 +364,7 @@ export default function AdminOutreachPage() {
                         aria-label={t("outreach.columns.status")}
                         data-testid={`status-select-${lead.id}`}
                       >
-                        {STATUS_ORDER.map((s) => (
+                        {OUTREACH_STATUSES.map((s) => (
                           <option key={s} value={s}>
                             {t(`outreach.status.${s}`)}
                           </option>
@@ -373,6 +375,7 @@ export default function AdminOutreachPage() {
                       <div className="flex flex-wrap gap-1.5">
                         <Button variant="primary" size="sm"
                           type="button"
+                          className="whitespace-nowrap"
                           onClick={() => handleMintToken(lead.id)}
                           busy={isBusy(`mint:${lead.id}`)}
                           title={t("outreach.actions.prefill_title")}
@@ -610,6 +613,7 @@ function AddLeadModal({ onClose, onCreated }) {
           placeholder={t("outreach.modal_add.name_placeholder")}
           aria-label={t("outreach.modal_add.name_placeholder")}
           value={form.name}
+          {...serverTextLimit(SHARED.field_max.OutreachLeadCreate.name)}
           onChange={set("name")}
           required
         />
@@ -618,22 +622,22 @@ function AddLeadModal({ onClose, onCreated }) {
             placeholder={t("outreach.modal_add.city_placeholder")}
           aria-label={t("outreach.modal_add.city_placeholder")}
             value={form.city}
+            {...serverTextLimit(SHARED.field_max.OutreachLeadCreate.city)}
             onChange={set("city")}
           />
           <Input
             placeholder={t("outreach.modal_add.category_placeholder")}
           aria-label={t("outreach.modal_add.category_placeholder")}
             value={form.category}
+            {...serverTextLimit(SHARED.field_max.OutreachLeadCreate.category)}
             onChange={set("category")}
           />
         </div>
-        <Input
-          type="tel"
+        <PhoneField
           placeholder={t("outreach.modal_add.phone_placeholder")}
           aria-label={t("outreach.modal_add.phone_placeholder")}
           value={form.phone}
           onChange={set("phone")}
-          dir="ltr"
         />
         <Input
           placeholder={t("outreach.modal_add.instagram_placeholder")}
@@ -646,6 +650,7 @@ function AddLeadModal({ onClose, onCreated }) {
           placeholder={t("outreach.modal_add.website_placeholder")}
           aria-label={t("outreach.modal_add.website_placeholder")}
           value={form.website}
+          {...serverTextLimit(SHARED.field_max.OutreachLeadCreate.website)}
           onChange={set("website")}
           dir="ltr"
         />
@@ -653,6 +658,7 @@ function AddLeadModal({ onClose, onCreated }) {
           placeholder={t("outreach.modal_add.notes_placeholder")}
           aria-label={t("outreach.modal_add.notes_placeholder")}
           value={form.notes}
+          {...serverTextLimit(SHARED.field_max.OutreachLeadCreate.notes)}
           onChange={set("notes")}
           rows={2}
           className="w-full"
@@ -692,7 +698,7 @@ function ScriptModal({ onClose }) {
         <Button
           type="button"
           onClick={onClose}
-          variant="primary" size="sm" className="mt-4 w-full"
+          variant="outlined" size="sm" className="mt-4 w-full"
         >
           {t("outreach.modal_script.close")}
         </Button>
@@ -766,7 +772,7 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
             key={tpl.key}
             className="border border-border rounded-md p-3"
           >
-            <div className="flex flex-wrap items-center justify-between gap-x-2 mb-1">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-3">
               <Heading level={3} size={4} className="grow basis-24">{t(`outreach.wa_templates.${tpl.key}_title`)}</Heading>
               <div className="flex flex-wrap gap-2">
                 <Button

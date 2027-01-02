@@ -15,6 +15,7 @@ from __future__ import annotations
 import importlib
 import json
 import re
+from types import SimpleNamespace
 
 import pytest
 
@@ -63,12 +64,21 @@ SURFACES = [
         ),
     ),
     (
-        "app.routers.reviews",
+        "app.services.review_public_writes",
         "_get_ai_client",
         lambda m: m._moderate_review_body(INJECTION),
     ),
+    # MEH-1872: a name the AI approves is on the site at once.
+    (
+        "app.services.approved_edit_moderation",
+        "_get_client",
+        lambda m: m.name_reads_as_same_business(
+            SimpleNamespace(name="ישן", description="לחם", short_description=None),
+            INJECTION,
+        ),
+    ),
 ]
-IDS = ["experience", "recipe", "review"]
+IDS = ["experience", "recipe", "review", "business name"]
 
 
 def _run_twice(monkeypatch, module, getter, call):

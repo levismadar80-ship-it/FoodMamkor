@@ -196,9 +196,9 @@ class DeliveryAreaCreate(BaseModel):
         # 0 is legal and load-bearing — "משלוח חינם" to this area, distinct
         # from NULL ("inherit the producer's fee"). Only negatives rejected.
         if v < 0:
-            raise ValueError("עלות משלוח לא יכולה להיות שלילית")
+            raise ValueError("דמי משלוח לא יכולים להיות שליליים")
         if v > MAX_DELIVERY_MONEY:
-            raise ValueError("עלות משלוח גבוהה מדי")
+            raise ValueError("דמי משלוח גבוהים מדי")
         return v
 
     # MEH-3475: the minimum became typeable (owner + admin). Same INTEGER
@@ -318,7 +318,7 @@ class DeliveryZoneIn(BaseModel):
     @field_validator("delivery_fee")
     @classmethod
     def _fee(cls, v: int | None) -> int | None:
-        return _money(v, "עלות משלוח לא יכולה להיות שלילית", "עלות משלוח גבוהה מדי")
+        return _money(v, "דמי משלוח לא יכולים להיות שליליים", "דמי משלוח גבוהים מדי")
 
     @field_validator("free_delivery_above")
     @classmethod
@@ -513,21 +513,27 @@ class ProducerLocationOut(BaseModel):
         # MEH-3593 review: «הרצל 5, דלת אחורית» would publish the address an
         # approximate point withholds.
         if self.location_precision != "exact":
-            self.pickup_note = None
-            # MEH-4478 review: seating or a step-free entrance describe a
-            # public place; a home point (approximate) has none to declare,
-            # and a row that turned approximate keeps no stale list.
-            self.place_features = None
-            # MEH-4423: «משוער» used to change only the pin's style, and the
-            # exact coordinates of a home went out to every visitor (map
-            # centred at zoom 14, Waze button, JSON-LD geo). Coarsen to a
-            # ~1 km grid here, the one public shape; the business-level
-            # lat/lng is derived from this row (producer_out.py). The owner's
-            # editor reads OwnerLocationOut and keeps the exact values.
-            # Idempotent, so a re-validated dump stays on the same grid.
-            self.lat = round_coord(self.lat)
-            self.lng = round_coord(self.lng)
+            self.coarsen()
         return self
+
+    def coarsen(self) -> None:
+        """Publish this point as an area: also called by ProducerListOut for
+        the branch of a business that declares no place to visit."""
+        self.location_precision = "approximate"
+        self.pickup_note = None
+        # MEH-4478 review: seating or a step-free entrance describe a
+        # public place; a home point (approximate) has none to declare,
+        # and a row that turned approximate keeps no stale list.
+        self.place_features = None
+        # MEH-4423: «משוער» used to change only the pin's style, and the
+        # exact coordinates of a home went out to every visitor (map
+        # centred at zoom 14, Waze button, JSON-LD geo). Coarsen to a
+        # ~1 km grid here, the one public shape; the business-level
+        # lat/lng is derived from this row (producer_out.py). The owner's
+        # editor reads OwnerLocationOut and keeps the exact values.
+        # Idempotent, so a re-validated dump stays on the same grid.
+        self.lat = round_coord(self.lat)
+        self.lng = round_coord(self.lng)
 
 
 # MEH-1421 (MEH-1388 chunk 4a): shared enums — same value sets as the ORM CHECK
@@ -989,7 +995,10 @@ class ProductCreate(BaseModel):
     gluten_detail: AllergenDetailField | None = None  # MEH-3442
     nuts_detail: AllergenDetailField | None = None  # MEH-3442
     no_allergens: bool = False  # MEH-3445: «אין במוצר אלרגנים מהרשימה»
-    # MEH-4254: «על האריזה: בהשגחת X» — the body as printed + the stamp photo.
+    # MEH-3218: null = the name answers (app/alcohol_names.py).
+    contains_alcohol: bool | None = None
+    alcohol_strong: bool | None = None
+    # MEH-4254: «כשרות: X» — the body as printed + the stamp photo.
     # The review status is never the owner's (services/packaging_stamp.py).
     packaging_supervisor: PackagingSupervisorField | None = None
     packaging_stamp_url: str | None = Field(None, max_length=500)
@@ -1108,6 +1117,9 @@ class ProductUpdate(SeenMixin):
     # MEH-3445: exclude_unset → unsent stays put; null means false (the
     # column is NOT NULL). The router clears it while a code is stored.
     no_allergens: bool | None = None
+    # MEH-3218: unsent or null stays put (a rename into a drink marks it).
+    contains_alcohol: bool | None = None
+    alcohol_strong: bool | None = None
     # MEH-4254: exclude_unset → unsent stays put; null clears (and the stamp
     # leaves the page until both are filled again and admin approves).
     packaging_supervisor: PackagingSupervisorField | None = None
@@ -1246,6 +1258,8 @@ class ProductOut(BaseModel):
     gluten_detail: str | None = None  # MEH-3442
     nuts_detail: str | None = None  # MEH-3442
     no_allergens: bool = False  # MEH-3445
+    contains_alcohol: bool = False  # MEH-3218: a drink; the page shows the warning
+    alcohol_strong: bool = False  # above 15.5%, the other warning text
     # MEH-3618: Sunday = 1 … Saturday = 64; NULL = every day.
     available_weekdays: int | None = None
     # MEH-3932: days ahead it must be ordered; NULL = no product rule.
@@ -1263,6 +1277,9 @@ class ProductOut(BaseModel):
     variants: list[ProductVariantOut] = []
     # MEH-4572: add-on and removal groups, in the owner's order. Empty = none.
     option_groups: list[ProductOptionGroupOut] = []
+    # MEH-4821: «אזל», as the order menu shows it. Set for a business that takes
+    # orders on the site (services/product_search.py mark_sold_out); else False.
+    sold_out: bool = False
 
     @field_validator("option_groups", mode="before")
     @classmethod
@@ -1271,7 +1288,7 @@ class ProductOut(BaseModel):
 
     # MEH-3977: «מבית» — null unless the source is a live business.
     source_producer: ProductSourceOut | None = None
-    # MEH-4254: «על האריזה: בהשגחת X» — only once admin approved it; read from
+    # MEH-4254: «כשרות: X» — only once admin approved it; read from
     # Product.public_packaging_stamp. Never the business's kashrut badge.
     packaging_stamp: PackagingStampOut | None = Field(
         None, validation_alias="public_packaging_stamp"
@@ -1412,6 +1429,9 @@ class ProductDraftOut(BaseModel):
 class ProductDraftApproveRequest(BaseModel):
     # None = approve every draft of the business.
     product_ids: list[UUID] | None = Field(None, max_length=MAX_PRODUCTS)
+    # MEH-2359: `seen` of each product as the approval screen showed it
+    # (services/approval_queue.py). A caller that sends none is not checked.
+    seen: dict[UUID, str] | None = Field(None, max_length=MAX_PRODUCTS)
 
 
 class ProductDraftApproveResult(BaseModel):

@@ -12,16 +12,15 @@
  *           (what she marked sold out), and GET /producers/me/order-menu/preview
  *           (what still has a day this week), read only.
  * Does NOT: draw (feed-post-draw.js), pick products or build links
- *           (lib/share-post.js), or own navigator.share (lib/share-link.js,
- *           shareFile).
+ *           (lib/share-post.js), or hand the picture over (lib/share-picture.js).
  * Related:  components/producer/ShareKitSection.jsx (the only mount point);
  *           components/StoryCardCanvas.jsx (the 9:16 sibling).
  * History:  MEH-3330 (creation).
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import ActionButton from "@/components/ui/ActionButton";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { DownloadSimple, ShareNetwork } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import useCopied from "@/lib/use-copied";
 import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
@@ -30,7 +29,7 @@ import { orderProducts } from "@/lib/product-display-order";
 import { loadOwnerMenuPreview } from "@/lib/order-cart";
 import { loadProductsOrdering } from "@/lib/orderable-products";
 import { itemsLine, trackedLink, weekItems } from "@/lib/share-post";
-import { shareFile } from "@/lib/share-link";
+import { downloadPicture, sharePicture } from "@/lib/share-picture";
 import { showToast } from "@/lib/toast";
 import { notThisWeek } from "@/lib/weekly-menu-share";
 import ActionRow from "@/components/ui/ActionRow";
@@ -41,8 +40,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { Link } from "@/i18n/navigation";
 import { drawPost } from "./feed-post-draw";
 import CaptionPreview from "./CaptionPreview";
-import CopyLabel from "@/components/ui/CopyLabel";
-import Pressable from "@/components/ui/Pressable";
+import PillChoice from "@/components/ui/PillChoice";
 
 /** How far ahead a holiday offers its own moment (days). */
 const HOLIDAY_AHEAD_DAYS = 21;
@@ -153,36 +151,17 @@ function contentFor({ moment, products, pickedId, holidayName, from, t }) {
   };
 }
 
-/** @param {HTMLCanvasElement} canvas @returns {Promise<Blob|null>} */
-function canvasBlob(canvas) {
-  return new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/jpeg", 0.9));
-}
-
-/**
- * @param {{ producer: { slug?: string, id?: string, name?: string } }} props
- */
-function usePostActions({ producer }) {
-  const download = useCallback((/** @type {HTMLCanvasElement|null} */ canvas) => {
-    if (!canvas) return;
-    const a = document.createElement("a");
-    a.download = `${producer.slug || producer.id}-post.jpg`;
-    a.href = canvas.toDataURL("image/jpeg", 0.9);
-    a.click();
-  }, [producer.slug, producer.id]);
-
-  const share = useCallback(async (/** @type {HTMLCanvasElement|null} */ canvas, /** @type {string} */ caption, /** @type {string} */ tag) => {
-    if (!canvas) return;
-    const url = trackedLink(producer.slug || "", "share");
-    const blob = await canvasBlob(canvas);
-    const file = blob ? new File([blob], `${producer.slug || "post"}.jpg`, { type: "image/jpeg" }) : null;
-    // Sapir 22/12/2026: the link goes inside the text, before the tag line. A
-    // separate `url` is put last by apps that join the two, which left the tag
-    // between «בקישור:» and the link. A file share shows no link card anyway.
-    const outcome = file ? await shareFile({ file, text: `${caption}\n${url}\n${tag}` }) : "unavailable";
-    if (outcome === "unavailable") download(canvas);
-  }, [producer.slug, download]);
-
-  return { download, share };
+/** @param {{ slug?: string, id?: string }} producer */
+function postActions(producer) {
+  const name = `${producer.slug || producer.id}-post`;
+  // Sapir 22/12/2026: the link goes inside the text, before the tag line. A
+  // separate `url` is put last by apps that join the two, which left the tag
+  // between «בקישור:» and the link. A file share shows no link card anyway.
+  return {
+    download: (/** @type {HTMLCanvasElement|null} */ canvas) => downloadPicture(canvas, name),
+    share: (/** @type {HTMLCanvasElement|null} */ canvas, /** @type {string} */ caption, /** @type {string} */ tag) =>
+      sharePicture(canvas, { name, text: `${caption}\n${trackedLink(producer.slug || "", "share")}\n${tag}` }),
+  };
 }
 
 /** @param {{ t: (k: string) => string, failed: boolean, retry: () => void }} props */
@@ -198,32 +177,10 @@ function EmptyOrError({ t, failed, retry }) {
   return (
     <p data-testid="feed-post-empty" className="mt-3 text-sm text-fg-muted">
       {t("empty")}{" "}
-      <Link href="/producer/dashboard/edit#products" className="text-primary font-semibold underline">
+      <Link href="/producer/dashboard/edit#products" className="text-primary font-semibold text-link">
         {t("empty_cta")}
       </Link>
     </p>
-  );
-}
-
-/** @param {{ moments: {id: string, label: string}[], value: string, onChange: (id: string) => void, label: string }} props */
-function MomentChips({ moments, value, onChange, label }) {
-  return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2 mt-3" data-testid="feed-post-moments">
-      {moments.map((m) => (
-        <Pressable
-          key={m.id}
-          type="button"
-          aria-pressed={value === m.id}
-          data-testid={`feed-post-moment-${m.id}`}
-          onClick={() => onChange(m.id)}
-          className={`min-h-touch px-4 rounded-full text-sm border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-            value === m.id ? "bg-primary border-primary text-white" : "border-border text-text hover:border-primary"
-          }`}
-        >
-          {m.label}
-        </Pressable>
-      ))}
-    </div>
   );
 }
 
@@ -247,7 +204,7 @@ export default function FeedPostCanvas({ producer }) {
   const [rendered, setRendered] = useState(false);
   const { copy: copyIt, copied } = useCopied({ ms: COPIED_MS });
   const canvasRef = useRef(/** @type {HTMLCanvasElement|null} */ (null));
-  const { download, share } = usePostActions({ producer });
+  const { download, share } = postActions(producer);
 
   const content = useMemo(
     () => (products && products.length ? contentFor({ moment, products, pickedId, holidayName, from, t }) : null),
@@ -286,7 +243,16 @@ export default function FeedPostCanvas({ producer }) {
         <EmptyOrError t={t} failed={failed} retry={retry} />
       ) : (
         <>
-          <MomentChips moments={moments} value={moment} onChange={setMoment} label={t("moments_label")} />
+          <div className="mt-3">
+            <PillChoice
+              hideLabel
+              label={t("moments_label")}
+              value={moment}
+              options={moments.map((m) => ({ value: m.id, label: m.label }))}
+              onChange={setMoment}
+              testId="feed-post-moments"
+            />
+          </div>
           {moment === "new" && products.length > 1 && (
             <div className="mt-3 max-w-xs">
               <Select
@@ -317,15 +283,21 @@ export default function FeedPostCanvas({ producer }) {
             )}
           </div>
           <ActionRow className="mt-3">
-            <Button variant="primary" size="sm" disabled={!rendered} leadingIcon={<ShareNetwork size={16} aria-hidden="true" />} onClick={() => share(canvasRef.current, content.caption, tag)} data-testid="feed-post-share">
+            <ActionButton
+              action="share"
+              variant="primary"
+              disabled={!rendered}
+              onClick={() => share(canvasRef.current, content.caption, tag)}
+              data-testid="feed-post-share"
+            >
               {t("share")}
-            </Button>
-            <Button variant="outlined" size="sm" disabled={!rendered} leadingIcon={<DownloadSimple size={16} aria-hidden="true" />} onClick={() => download(canvasRef.current)} data-testid="feed-post-download">
+            </ActionButton>
+            <ActionButton action="download" disabled={!rendered} onClick={() => download(canvasRef.current)} data-testid="feed-post-download">
               {t("download")}
-            </Button>
-            <Button variant="outlined" size="sm" onClick={copy} data-testid="feed-post-copy">
-              <CopyLabel copied={copied} label={t("copy")} copiedLabel={t("copied")} />
-            </Button>
+            </ActionButton>
+            <ActionButton action="copy" done={copied} onClick={copy} data-testid="feed-post-copy">
+              {copied ? t("copied") : t("copy")}
+            </ActionButton>
           </ActionRow>
           <CaptionPreview dir="rtl" data-testid="feed-post-caption" className="mt-3" text={`${content.caption}\n${link}\n${tag}`} />
         </>

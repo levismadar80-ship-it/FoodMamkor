@@ -314,7 +314,7 @@ class TestUnsubscribe:
     def test_other_scope_token_rejected(self, client, db):
         # A newsletter unsubscribe token is signed with the same key; only
         # the scope claim keeps it from deleting a waitlist row.
-        from app.routers.marketing import create_unsubscribe_token as newsletter_token
+        from app.services.unsubscribe_links import create_unsubscribe_token as newsletter_token
 
         p = make_producer(db)
         entry = svc.add_entry(db, p, email="x@example.com", city="חיפה", user=None)
@@ -366,7 +366,7 @@ class TestTrigger:
             lambda db_, producer_id, cities: calls.append((producer_id, list(cities))),
         )
         monkeypatch.setattr(
-            "app.routers.alerts.fire_alerts",
+            "app.services.alert_sends.fire_alerts",
             lambda db_, producer_id, kind, content, cities: alerts.append(
                 (producer_id, kind, list(cities))
             ),

@@ -29,30 +29,34 @@ from typing import Any
 from uuid import UUID
 
 import structlog
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
-from sqlalchemy.orm import Session
-
 from app.api_errors import api_error_detail
 from app.auth import require_admin
 from app.database import get_db
 from app.limits import MAX_PRODUCTS
 from app.models import Favorite, Producer, ProducerReview, ProductOrder, User
 from app.rate_limit import limiter
-from app.routers.admin import admin_delete_producer
 from app.schemas.schemas import (
     AdminIdentityMatchesOut,
     AdminIdentityMatchOut,
     OwnedMergeOut,
     OwnedMergeRequest,
 )
-from app.services import admin_audit, admin_passkey, product_lead_days
+from app.services import (
+    admin_audit,
+    admin_passkey,
+    billing_account,
+    billing_track,
+    product_lead_days,
+)
 from app.services import owned_merge_policy as policy
+from app.services.business_delete import delete_business
 from app.services.business_identity import mask_email, matches_for_producer
 from app.services.draft_merge_emails import (
     MergedPage,
     send_keep_owner_merged,
     send_other_owner_merged,
 )
+from app.services.producer_queries import get_producer_or_404
 from app.services.product_order_guards import (
     has_open_orders,
     refuse_delete_with_open_orders,
@@ -61,7 +65,8 @@ from app.services.review_conflicts import (
     recompute_after_owner_unlinked,
     reviewed_by_owners_of,
 )
-from app.services.producer_queries import get_producer_or_404
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from sqlalchemy.orm import Session
 
 logger = structlog.get_logger("mehamakor.admin_owned_merge")
 
@@ -106,7 +111,7 @@ REFUSALS: dict[str, dict[str, Any]] = {
     ),
     "merge_too_many_rows": api_error_detail(
         "merge_too_many_rows",
-        "אחרי האיחוד יהיו בעמוד יותר אירועים, רכישות קבוצתיות או מתכונים מהמותר",
+        "אחרי האיחוד יהיו בעמוד יותר אירועים, קבוצות רכישה או מתכונים מהמותר",
     ),
     "merge_too_many_products": api_error_detail(
         "merge_too_many_products",
@@ -199,7 +204,9 @@ def _was_live(db: Session, other: Producer) -> bool:
     for model in (ProducerReview, Favorite, ProductOrder):
         if db.query(model.producer_id).filter(model.producer_id == other.id).first():
             return True
-    return False
+    # MEH-3180: so is a booking or a charge. Its account belongs to its own
+    # owner, whom the merge unlinks first: nobody would be told what it owes.
+    return billing_account.was_billed(db, other.id)
 
 
 @router.get(
@@ -286,6 +293,12 @@ def merge_owned_into_this(  # noqa: PLR0913 — request + path + body + three Fa
         moved = policy.move_owned_rows(
             db, keep, other, delivery=delivery, pickup=pickup
         )
+    if other_owners or other.owner_joined_on is not None:
+        # MEH-3180: one business, and it joined when its first page did. A page
+        # nobody ever took does not count.
+        joined: Any = min(billing_track.joined_on(keep), billing_track.joined_on(other))
+        keep.owner_joined_on = joined
+        db.flush()
     policy.repoint_sources(db, keep_id, other_id)
     # Unlink the other page's accounts HERE, before the delete: with them still
     # linked, delist_business mails each one «your business was deleted»
@@ -309,7 +322,7 @@ def merge_owned_into_this(  # noqa: PLR0913 — request + path + body + three Fa
     other_name = str(db.query(Producer.name).filter(Producer.id == other_id).scalar())
 
     # Commits the merge together with the delete (one transaction).
-    admin_delete_producer(other_id, background_tasks, user, db)
+    delete_business(other_id, background_tasks, db)
     recompute_after_owner_unlinked(db, reviewed)
     admin_audit.note(
         user,

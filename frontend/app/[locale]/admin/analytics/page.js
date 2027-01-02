@@ -8,6 +8,7 @@ import api from "@/lib/api";
 import { SkeletonTiles } from "@/components/Skeleton";
 import AdminRescueMetrics from "@/components/admin/AdminRescueMetrics";
 import AdminSearchMisses from "@/components/admin/AdminSearchMisses";
+import AdminAssistantMisses from "@/components/admin/AdminAssistantMisses";
 import AdminAgentUsage from "@/components/admin/AdminAgentUsage";
 import AdminLiquidity from "@/components/admin/AdminLiquidity";
 import AdminProductDiscounts from "@/components/admin/AdminProductDiscounts";
@@ -16,6 +17,7 @@ import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
+import ProgressBar from "@/components/ui/ProgressBar";
 
 export default function AdminAnalyticsPage() {
   const t = useTranslations("admin");
@@ -118,7 +120,7 @@ export default function AdminAnalyticsPage() {
             <span className="flex items-center gap-1"><span className="inline-block w-3 h-0.5 bg-primary"></span>{t("analytics.legend_producers")}</span>
             <span className="flex items-center gap-1"><span className="inline-block w-3 border-t-2 border-dashed border-accent"></span>{t("analytics.legend_users")}</span>
           </div>
-          <svg viewBox={`0 0 ${W} ${H + 20}`} className="w-full">
+          <svg viewBox={`0 0 ${W} ${H + 32}`} className="w-full">
             <path d={path("producers")} className="fill-none stroke-primary" strokeWidth="2" />
             {/* MEH-2554: both series were #2e6853 — the legend promised two lines the
                 eye could not tell apart. Users = accent + dashed, so the split
@@ -126,8 +128,10 @@ export default function AdminAnalyticsPage() {
             <path d={path("users")} className="fill-none stroke-accent" strokeWidth="2" strokeDasharray="5 4" />
             {months.map((m, i) => {
               const x = pad + i * stepX;
+              // The zero line is at H. The text is up to 20 units high, so its baseline
+              // stands 26 under the line; at 16 the line ran through the months.
               return (
-                <text key={m.month} x={x} y={H + 16} className="text-xl md:text-xs" textAnchor="middle" fill="rgb(var(--ink-muted))">
+                <text key={m.month} x={x} y={H + 26} className="text-xl md:text-xs" textAnchor="middle" fill="rgb(var(--ink-muted))">
                   {m.month.slice(5)}
                 </text>
               );
@@ -148,12 +152,7 @@ export default function AdminAnalyticsPage() {
                     <span>{c.name}</span>
                     <span className="text-muted">{c.count}</span>
                   </div>
-                  <div className="bg-border rounded-full h-2">
-                    <div
-                      className="bg-primary rounded-full h-2 transition-[width]"
-                      style={{ width: `${(c.count / maxCat) * 100}%` }}
-                    />
-                  </div>
+                  <ProgressBar share={c.count / maxCat} />
                 </li>
               ))}
             </ul>
@@ -200,6 +199,9 @@ export default function AdminAnalyticsPage() {
 
       {/* MEH-4098: searches with no result, so missing words and businesses show. */}
       <AdminSearchMisses rows={data.search_misses || []} />
+
+      {/* MEH-4821: what people asked the site assistant and it could not answer. */}
+      <AdminAssistantMisses rows={data.assistant_misses || []} />
 
       {/* Refs MEH-2109 (07/12): AI assistants calling the site, before more is built for them. */}
       <AdminAgentUsage usage={data.agent_usage} />

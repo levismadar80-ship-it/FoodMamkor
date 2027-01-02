@@ -28,7 +28,11 @@ from sqlalchemy.orm import Session
 
 from app.models.models import RESCUE_MAX_QTY_PER_OFFER, ProducerLocation, RescueOffer
 from app.models.models import RescueOrder
-from app.routers.rescue import _offer_for_update, cancel_offer_for, create_offer_for
+from app.services.rescue_offer_writes import (
+    _offer_for_update,
+    cancel_offer_for,
+    create_offer_for,
+)
 from app.schemas.rescue import RescueOfferCreate
 from app.schemas.rescue_schedule import MAX_AGOROT
 from app.services.capabilities import bags_open
@@ -43,7 +47,11 @@ from app.services.mcp_owner_page_writes import _known_page_args, _page_preview
 from app.services.mcp_owner_page_writes import _page_token_ok, _page_validated
 from app.services.mcp_owner_page_writes import _require_write, _stale
 from app.services.producer_me_writes import _lock_producer_updates
-from app.services.rescue_reads import business_offers_today, rescue_bags_enabled
+from app.services.rescue_reads import (
+    business_bag_ratings,
+    business_offers_today,
+    rescue_bags_enabled,
+)
 from app.utils.clock import israel_today
 
 _RESCUE_URL = "producer/dashboard/rescue"
@@ -115,8 +123,12 @@ def tool_list_my_rescue_bags(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
         raise ToolInputError("list_my_rescue_bags takes no arguments")
     _require(ctx, "business:read")
     _flag_gate()
+    ratings = business_bag_ratings(ctx.db, producer_id=ctx.session.producer.id)
+    # Buyers' own words were promised to the business alone, not to its AI app.
+    del ratings["written"]
     return {
         "rescue_bags": _todays_bags(ctx),
+        "bag_ratings": ratings,
         "dashboard_url": site_url(_RESCUE_URL),
     }
 
@@ -257,8 +269,8 @@ def tool_cancel_rescue_bag(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
     bound = _cancel_bound(db, offer)
     action = (
         f"Cancel the bags of {offer.date.isoformat()} "
-        f"({bound['reserved']} reserved; each is emailed, and anyone who "
-        "paid gets the refund mail)"
+        f"({bound['reserved']} reserved; each is emailed. Mehamakor holds no "
+        "money: you return it to anyone who already paid)"
     )
     if not _confirm_flag(arguments):
         return _page_preview(
@@ -311,7 +323,9 @@ RESCUE_TOOLS: list[dict[str, Any]] = [
         "description": (
             "Her rescue bags for today and tomorrow, at every pickup point: how "
             "many were published, how many are left, the pickup window and "
-            "each bag_id. Who reserved is shown only in the dashboard."
+            "each bag_id. Also how buyers rated her bags so far: the average, "
+            "the stars and what was in the bags, without names. Who reserved "
+            "is shown only in the dashboard."
         ),
         "inputSchema": {
             "type": "object",

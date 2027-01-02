@@ -23,7 +23,7 @@ import { requiresProducerLicense, hasLicenseFormatWarning } from "@/lib/license-
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 
 // ============================================================
 // MEH-1258: producer-facing license-number editor — closes the "נשאר להשלים:
@@ -108,7 +108,6 @@ export function LicenseCard({ profile, onSave, reportDirty = () => {} }) {
       <p className="text-xs text-fg-muted mb-3">{t("where")}</p>
       <Input
         type="text"
-        dir="ltr"
         inputMode="numeric"
         maxLength={SHARED.field_max.ProducerUpdate.producer_license_number}
         label={t("field_label")}
@@ -137,7 +136,7 @@ export function LicenseCard({ profile, onSave, reportDirty = () => {} }) {
       <Button
         onClick={handleSave}
         disabled={saving || !dirty}
-        variant="primary" size="sm" className="mt-4"
+        variant="primary" size="sm" className="mt-4 w-full sm:w-auto"
       >
         {saving ? t("saving") : t("save_cta")}
       </Button>

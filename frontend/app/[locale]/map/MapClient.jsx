@@ -8,12 +8,10 @@ import { useTranslations } from "next-intl";
 import { MapPin, MapPinLine, Rows } from "@phosphor-icons/react";
 
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
-import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
-import OrderDateRow from "@/components/OrderDateRow";
 import { WhenPill } from "@/components/WhenFilter";
 import { byDateMatch } from "@/lib/date-match";
 import LocationModal from "@/components/LocationModalLazy";
-import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
+import HomeFulfillmentChoice from "@/components/HomeFulfillmentChoice";
 import MapBottomSheet, { HALF, PEEK } from "@/components/MapBottomSheet";
 import { haversineKm } from "@/lib/distance";
 import { defaultsForKeys } from "@/lib/filter-taxonomy";
@@ -44,6 +42,7 @@ import NearMePill from "./components/NearMePill";
 import { useFirstVisitHints } from "./state/useFirstVisitHints";
 import { sortProducers, useMapFilters } from "./state/useMapFilters";
 import { useMapSync } from "./state/useMapSync";
+import { useOriginAfterPaint } from "./state/useOriginAfterPaint";
 import { useProducersFeed } from "./state/useProducersFeed";
 import { MARKET } from "@/lib/site-region";
 import DiscoverySort from "@/components/DiscoverySort";
@@ -53,6 +52,7 @@ import { useCityLabel } from "@/lib/place-names-context";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { PIN_CLEARANCE, mapCover } from "@/lib/map-focus-pan";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
+import { hasOrder } from "@/lib/producers-sort";
 
 const EMPTY_DISCOVERY_SCOPE = readDiscoveryScope(null);
 
@@ -117,10 +117,10 @@ const MOBILE_BANNER_RESERVE = "var(--map-banner-reserve)";
  * docs/REFACTOR_PLAN.md §File 1 ("Implementation note").
  */
 /**
- * @param {{ initialChipGate?: {counts: Record<string, number>, complete: boolean} | null }} props
+ * @param {{ initialChipGate?: {counts: Record<string, number>, complete: boolean} | null, regionNames?: Record<string, string> }} props
  *   MEH-4109: the server's counts for the count-gated chips (lib/chip-gate-ssr.js).
  */
-export default function MapPage({ initialChipGate = null }) {
+export default function MapPage({ initialChipGate = null, regionNames = {} }) {
   // MEH-473: i18n Wave 3.
   const t = useTranslations();
   const cityLabel = useCityLabel();
@@ -484,7 +484,7 @@ export default function MapPage({ initialChipGate = null }) {
   // It is a trigger now. The request is in-context, never on page load
   // (Lighthouse geolocation-on-start), and every failure names the manual way.
   const handleSortChange = useCallback(
-    async (value, closeSheet) => {
+    async (value) => {
       if (value !== "nearest" || userLoc) {
         setSortBy(value);
         return;
@@ -509,9 +509,7 @@ export default function MapPage({ initialChipGate = null }) {
         else showToast.info(msgs[fix.error] ?? t("map.client.sort.geo_unknown"));
         // Denial is the one failure with an alternative available right now,
         // so offer it — the same fallback handleGpsClick uses.
-        // The sheet closes first: two open dialogs would fight over focus.
         if (fix.error === "denied") {
-          closeSheet?.();
           setGeoDenied(true);
           setLocationModalOpen(true);
         }
@@ -525,11 +523,10 @@ export default function MapPage({ initialChipGate = null }) {
     [userLoc, t]
   );
 
-  // The /producers sort (DiscoverySort): beside the count on desktop, at the
-  // top of «סינון» on the phone shell, as on /producers (MEH-3080).
-  const renderSort = (testId, inSheet = false, closeSheet = undefined) => (
-    <DiscoverySort testId={testId} inSheet={inSheet} value={effectiveSort}
-      onChange={(value) => handleSortChange(value, closeSheet)} distanceValue="nearest"
+  // The /producers sort (DiscoverySort), beside the count in both shells.
+  const renderSort = (testId) => (
+    <DiscoverySort testId={testId} value={effectiveSort}
+      onChange={handleSortChange} distanceValue="nearest"
       ratingEnabled={ratingSortEnabled} pending={geoSortPending}
       className="-my-2.5" textClassName="text-sm" />
   );
@@ -666,15 +663,14 @@ export default function MapPage({ initialChipGate = null }) {
           // MEH-2415: ONE removable chip (pin · origin · ✕) instead of two loose
           // text runs. On mobile there is no sort select beside it, so the old
           // label + underlined "clear" line read as stray text (Sapir 27/10).
-          // The chip is the Google Maps / Airbnb active-location pattern. The
-          // ✕'s accessible name is the existing clear_location string — no new
-          // copy. MEH-2506: the ✕ alone keeps 44px via -my-3, and
+          // The chip is the Google Maps / Airbnb active-location pattern. Its
+          // accessible name is the pill's own «remove {label}», so it contains
+          // the visible words (WCAG 2.5.3). MEH-2506: the ✕ alone keeps 44px via -my-3, and
           // FilterChipsBar's origin row (mt-3 mb-1) is what keeps that hit area
           // clear.
           <span data-testid="sort-origin-chip" className="inline-flex max-w-full min-w-0">
             <AppliedFilterPill label={originLabel} onRemove={handleClearLocation}
               testId="clear-user-location" labelTestId="sort-origin-label"
-              accessibleLabel={t("map.client.sort.clear_location")}
               leading={<MapPin size={14} weight="bold" aria-hidden="true" className="shrink-0" />} />
           </span>
         )}
@@ -698,7 +694,7 @@ export default function MapPage({ initialChipGate = null }) {
     filters.setActiveCategoryNames(null);
     filters.setCommittedBounds(null);
     filters.setCityFilter("");
-    filters.updateDiscovery({ city: "", intent: "", days: [], text: "", orderDate: "", categoryIds: [] }, true);
+    filters.updateDiscovery({ city: "", region: "", intent: "", days: [], text: "", orderDate: "", categoryIds: [] }, true);
   };
 
   // MEH-2506 / MEH-2769: each shell passes its origin tag in, so it shares one row
@@ -717,7 +713,7 @@ export default function MapPage({ initialChipGate = null }) {
   const hasMapOnlyAxis = Object.keys(filters.chipState).some((key) =>
     filters.chipState[key] === true && FILTER_AXES[key]?.surfaces?.includes("map")
     && !FILTER_AXES[key]?.surfaces?.includes("producers"));
-  const scopedList = !hasMapOnlyAxis && !filters.committedBounds
+  const scopedList = !hasMapOnlyAxis && !filters.committedBounds && !discovery.region
     && (filters.urlCity || discovery.text || discovery.orderDate || matchingCategoryIds.length > 0 || filters.activeAttributeCount > 0);
   // A hand-drawn map area or map-only layer cannot be copied to the
   // directory. Keep the text anyway and label the link as a plain list.
@@ -742,12 +738,14 @@ export default function MapPage({ initialChipGate = null }) {
   );
   const matchingListLink = listHref && <DiscoveryMapLink
     href={listHref} view="list" label={t(scopedList ? "map.applied.open_matching_list" : "map.applied.list_view")} testId="map-matching-list" />;
-  const visibleScopePills = Boolean(filters.urlCity || discovery.days.length || discovery.text || discovery.orderDate) && <>
+  const visibleScopePills = Boolean(filters.urlCity || discovery.region || discovery.days.length || discovery.text || discovery.orderDate) && <>
     {/* MEH-3080 review 15/12: a plain city is named by the city control (row /
         header), which also clears it; only a delivery scope adds information. */}
     {filters.urlCity && scopedDelivery && <AppliedFilterPill
       label={t("home.search.delivery_scope", { city: cityLabel(filters.urlCity) })}
       testId="map-active-city" onRemove={() => filters.handleCityFilter("")} />}
+    {discovery.region && !filters.urlCity && <AppliedFilterPill label={regionNames[discovery.region] ?? ""}
+      testId="map-active-region" onRemove={() => filters.updateDiscovery({ region: "" })} />}
     {discovery.days.length > 0 && <AppliedFilterPill label={discovery.days.join(" · ")}
       testId="map-active-days" onRemove={() => filters.updateDiscovery({ days: [] })} />}
     {discovery.text && <AppliedFilterPill label={discovery.text}
@@ -766,7 +764,7 @@ export default function MapPage({ initialChipGate = null }) {
       clearSheetFilters={filters.clearSheetFilters}
       resultCount={filters.visibleProducers.length}
       // MEH-4239: the server cannot count «this area» or the legend's switches, so a list cut by them has no numbers.
-      listParams={filters.committedBounds || filters.activeCategoryNames !== null ? null : filters.buildParams()}
+      listParams={filters.committedBounds || discovery.region || filters.activeCategoryNames !== null ? null : filters.buildParams()}
       activeFilterTags={filters.activeFilterTags}
       resetAllFilters={filters.resetAllFilters}
       cityFilter={filters.cityFilter}
@@ -779,21 +777,19 @@ export default function MapPage({ initialChipGate = null }) {
       onSearch={(text) => filters.updateDiscovery({ text: text.trim().slice(0, 200) })}
       scopeLabel={discovery.days.length ? discovery.days.join(" · ") : undefined}
       scopeDetails={scopeDetails}
-      whenOn={Boolean(discovery.orderDate)}
-      whenFilter={<OrderDateRow value={discovery.orderDate} showTitle={false}
-        onChange={(date) => filters.updateDiscovery({ orderDate: date, days: [] })} />}
-      sortControl={singleRow ? (closeSheet) => renderSort("map-sort-select-sheet", true, closeSheet) : null}
+      day={discovery.orderDate}
+      onDay={(date) => filters.updateDiscovery({ orderDate: date, days: [] })}
       matchingListLink={matchingListLink}
       // On a phone the sheet carries the way back, except in the states that
       // give its line to a message.
       listLinkOnPhone={!feed.loading && (cityZero || (filters.visibleProducers.length === 0 && Boolean(feed.loadError || filters.hasActiveFilters)))}
-      mobileCitySearch={singleRow ? (closeSheet) => (
-        <DiscoveryLocationFilters showHeading city={filters.urlCity} savedCity={userCity}
-          cityInputId="map-city-search-mobile" fieldTestId="map-location-filters"
-          onSelectCity={handleCitySearchSubmit}
-          onClearCity={filters.urlCity ? () => filters.handleCityFilter("") : undefined}
-          onRequestNearMe={() => { closeSheet(); handleGoToMyLocation(); }} />
-      ) : null}
+      place={singleRow ? {
+        showHeading: true, city: filters.urlCity, savedCity: userCity,
+        cityInputId: "map-city-search-mobile", fieldTestId: "map-location-filters",
+        onSelectCity: handleCitySearchSubmit,
+        onClearCity: filters.urlCity ? () => filters.handleCityFilter("") : undefined,
+        onRequestNearMe: handleGoToMyLocation,
+      } : null}
     />
   );
 
@@ -858,8 +854,8 @@ export default function MapPage({ initialChipGate = null }) {
   // Already visible → no pan. Reduced motion → the same move, unanimated.
   // The move goes through the map API's panBy, which flags it as ours, so it
   // never raises «חפשו באזור זה» (a raw map.panBy would).
-  // A card tap flies the map to the business (focusProducer, 250ms + a 1.2s
-  // flyTo / fitBounds). Measured mid-flight the offset is arbitrary, and our
+  // A card tap flies the map to the business (focusProducer, a 1.2s flyTo /
+  // fitBounds, right after this effect has begun to listen). Measured mid-flight the offset is arbitrary, and our
   // pan's moveend would consume the fly's programmatic flag so the fly's own
   // moveend raised the banner. So: if the map is moving when the sheet has
   // settled, measure and pan once that move has ended.
@@ -932,7 +928,7 @@ export default function MapPage({ initialChipGate = null }) {
     return () => window.clearTimeout(timer);
     // Only a snap change scrolls: picking a row while the sheet is open must
     // leave the list still (the MEH-1243 tap-again-to-open gesture).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a snap change scrolls the list, a pick with the sheet open must not (MEH-1243)
   }, [sheetSnap]);
 
   const mapPane = (
@@ -996,10 +992,13 @@ export default function MapPage({ initialChipGate = null }) {
   // distance to the city centroid" is what sortProducers already produces.
   const listSource = cityZero ? feed.catalogSnapshot : filters.visibleProducers;
 
+  const listed = useOriginAfterPaint(effectiveSort, userLoc);
   const sortedProducers = useMemo(
-    () => byDateMatch(sortProducers(listSource, effectiveSort, userLoc)),
-    [listSource, effectiveSort, userLoc],
+    () => byDateMatch(sortProducers(listSource, listed.sort, listed.origin)),
+    [listSource, listed.sort, listed.origin],
   );
+
+  const sortable = hasOrder(sortedProducers.length, [feed.loading, geoSortPending]);
 
   const cardList = (
     <MapCardList
@@ -1060,7 +1059,7 @@ export default function MapPage({ initialChipGate = null }) {
               scroll container's top edge. The control keeps -my-2.5 (compact count
               row); without top padding overflow-y-auto clipped the ring (the row is
               this container's top-flush child). */}
-          <div className="flex-1 overflow-y-auto px-4 pt-3.5 pb-4">
+          <div data-own-scroll="" className="flex-1 overflow-y-auto px-4 pt-3.5 pb-4">
             <div className="flex items-start justify-between mb-3">
               {/* MEH-826: locked count copy + "near you · {region}" subhead under it */}
               <div>
@@ -1095,7 +1094,7 @@ export default function MapPage({ initialChipGate = null }) {
                   is the AA tap floor and -my-2.5 keeps the count row compact
                   (MEH-825 pattern). Keyboard focus uses a ring (box-shadow),
                   NOT text-decoration — underline is unreliable on native <select>. */}
-              {renderSort("map-sort-select")}
+              {sortable && renderSort("map-sort-select")}
             </div>
             {/* MEH-2014: announces the pending state for screen readers, which
                 cannot see the greyed <select>. The visible way out (the origin
@@ -1203,6 +1202,7 @@ export default function MapPage({ initialChipGate = null }) {
             empty "0" state before the first /producers response lands. */}
         <MapBottomSheet
           listHref={switchListHref}
+          sort={sortable && renderSort("map-sort-select-sheet")}
           snap={hints.sheetSnap}
           onSnapChange={hints.setSheetSnap}
           // MEH-2639: in the city-zero state the row below the count is the
@@ -1221,7 +1221,8 @@ export default function MapPage({ initialChipGate = null }) {
           {/* MEH-3198: the peek row above already shows the error + «נסו שוב»;
               the list inside the sheet must not repeat them. Nor the
               actions, which the picked card has (Sapir 26/12). */}
-          {cloneElement(cardList, { onRetry: null, pickedPanel: false })}
+          {/* filtered: the sheet's first line already offers «כל בתי העסק». */}
+          {cloneElement(cardList, { onRetry: null, pickedPanel: false, filtered: false })}
         </MapBottomSheet>
       </div>
 

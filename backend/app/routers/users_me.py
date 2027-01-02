@@ -8,21 +8,8 @@ MEH-460 Pkg 2: Pydantic schemas live in app.schemas.schemas per ADR-006 R1.
 """
 
 import asyncio
+from datetime import datetime, timezone
 from typing import cast
-from datetime import datetime, timedelta, timezone
-
-from fastapi import (
-    APIRouter,
-    BackgroundTasks,
-    Depends,
-    HTTPException,
-    Request,
-    Response,
-    status,
-)
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
-from sqlalchemy.orm.attributes import flag_modified
 
 from app.auth import (
     generate_fingerprint,
@@ -32,6 +19,19 @@ from app.auth import (
 from app.database import get_db
 from app.models import User
 from app.rate_limit import limiter
+from app.schemas.schemas import (
+    EmailStatusOut,
+    PasswordChange,
+    ProfileUpdate,
+    UserOut,
+    UserPhoneOtpConfirmIn,
+)
+from app.services import (  # MEH-3425
+    email_change,
+    email_change_guard,
+    owner_passkey,
+    user_phone_verify,
+)
 
 # MEH-306: cookie-issuance helpers live in routers/auth.py because login /
 # register / OAuth all share them. change_password needs the same helpers
@@ -44,41 +44,40 @@ from app.services.account_guards import (  # MEH-3104, MEH-3248
     is_owner_address,
     is_super_admin,
 )
-from app.services import email_change_guard  # MEH-3425
-from app.services.signup_race import user_by_email  # Refs MEH-4259
-from app.services.email_failure_digest import email_undeliverable  # Refs MEH-4259
-from app.routers.auth import (
-    me_out,
-    _commit_and_refresh,
-    _set_fingerprint_cookie,
-    _set_refresh_cookie,
+from app.services.auth_emails import (
+    send_password_changed_notice,
+    send_verify_email,
 )
-from app.schemas.schemas import (
-    EmailStatusOut,
-    PasswordChange,
-    ProfileUpdate,
-    UserOut,
-    UserPhoneOtpConfirmIn,
-)
-from app.services import one_time_secret, owner_passkey, user_phone_verify
 from app.services.business_identity import (  # MEH-4077
     alert_after_edit,
     snapshot_before_edit,
-)
-from app.utils.phone import canonical_il_msisdn
-from app.services.auth_emails import (
-    send_email_changed_notice,
-    send_password_changed_notice,
-    send_verify_email,
 )
 from app.services.buyer_language import (  # MEH-4467
     SiteLocale,
     known_language,
     page_language,
 )
+from app.services.email_failure_digest import email_undeliverable  # Refs MEH-4259
+from app.services.login_session import (
+    _commit_and_refresh,
+    _set_fingerprint_cookie,
+    _set_refresh_cookie,
+    me_out,
+)
 from app.services.password_policy import validate_password
-from app.utils.clock import utc_now
+from app.services.signup_race import user_by_email  # Refs MEH-4259
 from app.utils.db_worker import run_db_worker_for_session
+from app.utils.phone import canonical_il_msisdn
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+    status,
+)
+from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/users/me", tags=["users"])
 
@@ -86,32 +85,24 @@ router = APIRouter(prefix="/users/me", tags=["users"])
 def _change_email(
     db: Session, user: User, new_email: str, current_password: str | None
 ) -> str | None:
-    """Move the account to `new_email`. Returns the raw verify token to mail
-    when the address really changed, None when it did not. Only the token's
-    hash is stored (one_time_secret), so the caller cannot read it back.
-
-    MEH-3095: `email_verified` vouches for the address, not for the account.
-    Keeping it across a change let a verified account move to an address nobody
-    proved and keep every verified-only action. A new token also kills any link
-    still pending for the old address.
+    """Write down the move to `new_email`. Returns the raw token to mail to it,
+    None when the address is the one the account has: she stays, so a change
+    that waits is dropped. The link does the move (services/email_change.py).
     """
     # Refs MEH-4259: a change of letter case only is no change (one address).
     if new_email.strip().lower() == (user.email or "").strip().lower():
+        email_change.forget_move(user)
         return None
     # An account that signs in with Google or Apple keeps the provider's
     # address (the settings page already says so). The OAuth sign-in falls back
     # to matching by email, so an OAuth account parked on someone else's
     # address would catch that person's first sign-in.
     if user.google_id or user.apple_id:
-        raise HTTPException(
-            status_code=400, detail="אי אפשר לשנות את כתובת המייל בחשבון הזה."
-        )
+        raise HTTPException(status_code=400, detail=email_change.FIXED_DETAIL)
     # MEH-3104: the protected owner account is matched by exact email
     # (services/account_guards.is_super_admin); moving it would drop the protection.
     if is_super_admin(user):
-        raise HTTPException(
-            status_code=400, detail="אי אפשר לשנות את כתובת המייל בחשבון הזה."
-        )
+        raise HTTPException(status_code=400, detail=email_change.FIXED_DETAIL)
     # MEH-3104: a session alone is not enough to move the account. Without
     # this, a stolen session could change the address, ask for a password
     # reset there and take the account. MEH-3425: wrong passwords are capped
@@ -126,58 +117,8 @@ def _change_email(
     # Refs MEH-4467: the owner's address is what makes the owner account, so
     # nobody moves onto it, also when no account holds it yet.
     if (existing and existing.id != user.id) or is_owner_address(new_email):
-        raise HTTPException(status_code=409, detail="המייל כבר בשימוש")
-    user.email = new_email  # type: ignore[assignment]
-    user.email_verified = False  # type: ignore[assignment]
-    # Write it even when it was already False here: the old address's link may
-    # have been used since this request read the row (MEH-4467).
-    flag_modified(user, "email_verified")
-    raw_token, stored = one_time_secret.new_token()
-    user.email_verify_token = stored  # type: ignore[assignment]
-    user.email_verify_expires = utc_now() + timedelta(hours=24)  # type: ignore[assignment]
-    # MEH-3104: a reset link mailed to the old address must not outlive it.
-    user.reset_token = None  # type: ignore[assignment]
-    user.reset_token_expires_at = None  # type: ignore[assignment]
-    # Also one asked for since this request read the row (MEH-4467).
-    flag_modified(user, "reset_token")
-    flag_modified(user, "reset_token_expires_at")
-    # MEH-3425: sign every other device out, as logout-all does. The caller's
-    # device gets fresh cookies in update_profile and recovers via refresh.
-    user.token_version = (user.token_version or 1) + 1  # type: ignore[assignment]
-    return raw_token
-
-
-def _queue_email_change_mails(
-    background_tasks: BackgroundTasks,
-    user: User,
-    old_email: str,
-    verify_token: str,
-    language: str,
-) -> None:
-    """After the commit, off the request path.
-
-    The verify link goes to the NEW address only (MEH-3095). The OLD address
-    gets a notice (MEH-3104), so a takeover is not silent.
-    """
-    test_cause = bool(user.is_test)
-    # The notice is queued FIRST: tasks run in order, so a failure in the
-    # verify mail can never skip the warning to the old address.
-    background_tasks.add_task(
-        send_email_changed_notice,
-        old_email,
-        user.email,  # type: ignore[arg-type]
-        test_cause=test_cause,
-        locale=language,
-    )
-    if user.email_verify_token:
-        background_tasks.add_task(
-            send_verify_email,
-            user.email,  # type: ignore[arg-type]
-            user.name,  # type: ignore[arg-type]
-            verify_token,
-            test_cause=test_cause,
-            locale=language,
-        )
+        raise HTTPException(status_code=409, detail=email_change.TAKEN_DETAIL)
+    return email_change.ask_move(user, new_email)
 
 
 def _set_phone(db: Session, user: User, phone: str | None) -> None:
@@ -192,11 +133,10 @@ def _set_phone(db: Session, user: User, phone: str | None) -> None:
 
 @router.patch("", response_model=UserOut)
 @limiter.limit("10/hour")
-def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added response for the cookie re-arm
+def update_profile(  # noqa: PLR0913 — FastAPI-injected
     request: Request,
     data: ProfileUpdate,
     background_tasks: BackgroundTasks,
-    response: Response,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     locale: SiteLocale = None,
@@ -205,9 +145,8 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
 
     - Name is trimmed and must be non-empty.
     - Email uniqueness is re-checked; collisions are rejected with 409.
-    - MEH-3095: a changed email is an unproved one. The account goes back to
-      unverified and a fresh link is mailed to the NEW address.
-    - MEH-3104: the OLD address gets a notice that the address changed.
+    - A new email waits: a link goes to it, and the account moves only when
+      that link is used (Refs MEH-4467, services/email_change.py).
     """
     # MEH-375: snapshot avatar BEFORE mutation so we can destroy the
     # prior Cloudinary asset AFTER db.commit succeeds.
@@ -225,7 +164,7 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
     # a value that sanitizes away, so `name: "   "` is a 422 from the schema —
     # louder than the old handler-side check, and it can no longer be swallowed.
     sent = data.model_fields_set
-    email_changed: str | None = None  # the raw verify token when it changed
+    verify_token: str | None = None  # the raw one, when a new address was asked for
 
     if "name" in sent and data.name is not None:
         user.name = data.name  # type: ignore[assignment]
@@ -238,32 +177,24 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
     if data.city is not None:
         user.city = data.city.strip() or None  # type: ignore[assignment]
 
-    # MEH-4077: a business's identity includes its accounts' phone and email,
-    # so an owner changing either can make it match another business.
+    # MEH-4077: a business's identity includes its accounts' phone, so an owner
+    # changing it can make it match another business (the email: auth.py, when
+    # its link is used).
     identity_before = snapshot_before_edit(
         db,
         user.producer_id,  # type: ignore[arg-type]
-        "phone" in sent or data.email is not None,
+        "phone" in sent,
     )
 
     if "phone" in sent:
         _set_phone(db, user, data.phone)
 
-    old_email = str(user.email)
     if data.email is not None:
-        email_changed = _change_email(
+        verify_token = _change_email(
             db, user, data.email.lower(), data.current_password
         )
 
-    try:
-        db.commit()
-    except IntegrityError:
-        # Two changes to one address at once: the unique index decides, and
-        # the loser gets the same 409 as the check above, not a 500.
-        db.rollback()
-        if not email_changed:
-            raise
-        raise HTTPException(status_code=409, detail="המייל כבר בשימוש")
+    db.commit()
     db.refresh(user)
     alert_after_edit(
         db,
@@ -273,14 +204,17 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
         bool(user.is_test),
     )
 
-    if email_changed:
-        _queue_email_change_mails(
-            background_tasks, user, old_email, email_changed, page_language(locale)
+    if verify_token:
+        # After the commit, off the request path, to the NEW address only.
+        background_tasks.add_task(
+            send_verify_email,
+            user.pending_email,
+            user.name,  # type: ignore[arg-type]
+            verify_token,
+            test_cause=bool(user.is_test),
+            locale=page_language(locale),
+            moving=True,
         )
-        # MEH-3425: token_version moved, so re-arm THIS device only (the
-        # change_password / logout-all pattern); other devices get 401.
-        _set_refresh_cookie(response, user)
-        _set_fingerprint_cookie(response, generate_fingerprint())
 
     # MEH-375: post-commit destroy of a removed avatar. External-cleanup
     # rule: destroy only after commit so a constraint failure leaves DB and
@@ -400,7 +334,7 @@ def send_user_phone_otp(
     request: Request,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> dict[str, str]:
+) -> dict[str, str | bool]:
     """Send a 6-digit WhatsApp code to the user's own phone.
 
     Caps live in the service (3/user/day, 3/phone/day); this limit is the
@@ -411,8 +345,8 @@ def send_user_phone_otp(
     # Local import: producer_me_review imports a large router graph; the
     # helpers are shared on purpose (one WhatsApp OTP template, one test-mode
     # gate), not copied.
-    from app.routers.producer_me import OTP_NOT_SENT
-    from app.routers.producer_me_review import (
+    from app.services.phone_code_send import (
+        OTP_NOT_SENT,
         _otp_test_code_for,
         _send_whatsapp_otp,
     )
@@ -422,7 +356,7 @@ def send_user_phone_otp(
     if decision.outcome == "no_phone":
         raise HTTPException(status_code=400, detail=_NO_PHONE)
     if decision.outcome == "already_verified":
-        return {"detail": "הטלפון כבר מאומת"}
+        return {"detail": "הטלפון כבר מאומת", "verified": True}
     if decision.outcome == "capped":
         raise HTTPException(status_code=429, detail=_TOO_MANY)
     if decision.outcome == "opted_out":

@@ -15,6 +15,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import ProducerDashboardPage from "@/app/[locale]/producer/dashboard/page";
 
+// The support number is a setting; without it the sheet has no WhatsApp row (MEH-4467).
+vi.mock("@/lib/env", () => ({ env: { NEXT_PUBLIC_SUPPORT_PHONE: "972501112233" } }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const { userRef, producerRef } = vi.hoisted(() => ({
@@ -36,7 +38,12 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("next/link", () => ({
   default: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()), // an icon the screen gains later is the real one
+  PaperPlaneTilt: () => <span />,
+  ArrowLeft: (p) => <span {...p} />,
+  ArrowRight: (p) => <span {...p} />,
+  Check: (p) => <span {...p} />,
   BookOpenText: (p) => <span {...p} />,
   ChatText: (p) => <span {...p} />,
   CheckCircle: (p) => <span {...p} />,
@@ -56,7 +63,7 @@ vi.mock("@phosphor-icons/react", () => ({
 }));
 vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
 vi.mock("@/components/PhoneVerifyCard", () => ({ default: () => null }));
-vi.mock("@/components/ProfileCompletenessCard", () => ({ default: () => null }));
+vi.mock("@/components/ProfileCompletenessCard", () => ({ default: () => null, draftIsReady: () => false }));
 vi.mock("@/lib/holidays", () => ({ getUpcomingHoliday: () => null }));
 // MEH-1687 D: the holiday hint renders HolidayIcon (Phosphor names this file's icon mock lacks).
 vi.mock("@/components/HolidayIcon", () => ({ default: () => null }));

@@ -158,6 +158,17 @@
         ]
       },
       {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 10,
+            "_comment": "MEH-4467 picture guard (Sapir 28/12): a session that takes page pictures with its own script must first run 'node scripts/qa/screens.mjs check' (which pages already have a current picture). Exit 2 = block. Fail-open.",
+            "command": "command -v python3 >/dev/null 2>&1 || exit 0; G=\"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}/scripts/hooks/picture_guard.py\"; [ -f \"$G\" ] || exit 0; python3 \"$G\""
+          }
+        ]
+      },
+      {
         "matcher": "Agent|Task",
         "hooks": [
           {

@@ -286,10 +286,10 @@ def test_one_crashing_row_does_not_stop_the_batch(db, provider, monkeypatch):
     _queue_one(db, to="b@example.com")
     real = outbox._handle
 
-    def _handle(row, now):
+    def _handle(session, row, now):
         if row.id == first.id:
             raise RuntimeError("boom")
-        return real(row, now)
+        return real(session, row, now)
 
     monkeypatch.setattr(outbox, "_handle", _handle)
     assert outbox.dispatch_due(db) == 2
@@ -309,7 +309,7 @@ def test_one_crashing_row_does_not_stop_the_batch(db, provider, monkeypatch):
 def test_a_row_that_keeps_crashing_closes_after_five_tries(db, provider, monkeypatch):
     row = _queue_one(db)
     monkeypatch.setattr(
-        outbox, "_handle", lambda r, now: (_ for _ in ()).throw(RuntimeError("boom"))
+        outbox, "_handle", lambda *_: (_ for _ in ()).throw(RuntimeError("boom"))
     )
     when = utc_now()
     for _ in range(outbox.MAX_ATTEMPTS):
@@ -523,13 +523,11 @@ def test_if_the_email_cannot_be_queued_the_signup_is_still_kept(
     def _boom(*a, **k):
         raise RuntimeError("queue down")
 
-    import app.routers.registrations as reg_router
 
     reported = []
-    monkeypatch.setattr(reg_router, "enqueue_email", _boom)
+    monkeypatch.setattr("app.services.signup_writes.enqueue_email", _boom)
     monkeypatch.setattr(
-        reg_router,
-        "capture_background_exception",
+        "app.services.signup_writes.capture_background_exception",
         lambda exc, task: reported.append(task),
     )
     r = client.post(f"/events/{ev.id}/registrations", json=_signup())

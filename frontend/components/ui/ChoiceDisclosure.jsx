@@ -102,6 +102,9 @@ export default function ChoiceDisclosure(props) {
         <Pressable
           ref={rowRef}
           id={id}
+          // The question, then the row's own text: «טלפון» alone does not say
+          // what it answers, and an empty row had no name at all.
+          aria-labelledby={`${legendId} ${id}`}
           aria-expanded={open}
           aria-controls={panelId}
           aria-describedby={error ? errorId : undefined}
@@ -117,7 +120,7 @@ export default function ChoiceDisclosure(props) {
             </span>
             {summary?.hint && !open && <span className="block text-xs text-fg-muted mt-0.5">{summary.hint}</span>}
           </span>
-          {summary && !open && <span className="shrink-0 text-sm font-medium text-primary underline underline-offset-4">{t("change")}</span>}
+          {summary && !open && <span className="shrink-0 text-sm font-medium text-primary text-link">{t("change")}</span>}
           {(!summary || open) && (
             <CaretDown size={16} aria-hidden="true" className={`shrink-0 text-primary transition-transform ${open ? "rotate-180" : ""}`} />
           )}

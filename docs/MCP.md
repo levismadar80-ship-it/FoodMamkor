@@ -3,8 +3,9 @@
 Mehamakor answers AI assistants directly: an assistant that speaks the
 [Model Context Protocol](https://modelcontextprotocol.io/) can search the
 approved businesses, read one business, and find their upcoming events,
-experiences, open group buys, rescue bags and recipes. Every answer carries the
-page URL on mehamakor.co.il. Read-only, no login, no personal data beyond what the
+experiences, open group buys, rescue bags and recipes. Every answer about a
+business carries the page URL on mehamakor.co.il. `get_site_info` answers about the
+site itself. Read-only, no login, no personal data beyond what the
 business page already shows. Card: MEH-2109.
 
 ## Connecting
@@ -37,6 +38,7 @@ business page already shows. Card: MEH-2109.
 | `search_recipes` | `query` (title, description, ingredients), `business` (a slug), `limit` | published, approved recipes of a live business: title, **url**, description, ingredients, times, servings, the business |
 | `get_order_menu` | `slug` | `takes_orders` (false = the business takes no orders on the site; nothing else is shown). When true: products with **id**, `sold_from` / `sold_until` when sold only between dates (MEH-4881), `min_order_qty` / `order_qty_step` (the fewest units one order takes, all sizes together, and its multiples: `send_order` refuses others), `goes_with` (ids of products on this menu the business suggests with it), price in shekels (range and unit), sizes (variants, each with its id and price), add-on groups of a dish (`option_groups`: name, how many to pick, each option with its **id**, price and price per size, MEH-4572), stock, lead days, serving hours of a dish's menu group (`serve_hours`, start and end on the Israel clock: the dish takes only a time that starts inside them, MEH-4572; none for a business that agrees the hour later); the next free pickup and delivery slots (≤ 40, Israel time, with the pickup point or delivery zone); pickup points; minimum order; cancel cutoff; **can_order_now** (false when no pickup or delivery time is open) and **why_not** (the reason, and what is left); **custom_request_days_ahead** (a number when the business takes personal requests on its page, MEH-4390, which need no open time; this server cannot send one yet); the facts sending refuses on (MEH-4620): **day_orders** (the latest hour a same-day order is taken), **lead_time_hours**, **made_on_days** (weekdays a product is made), **contains_alcohol** per product and **alcohol_ok** (whether the business may sell it to her). The same menu the order sheet on the business page reads (`services/product_order_menu_view.py`) |
 | `quote_order` | `slug`, `items[]` (`product_id`, optional `variant_id`, optional `option_ids` — one id per unit, ≤ 40, MEH-4572 — `qty`), `fulfilment` (`pickup` / `delivery`), `delivery_city` (required for delivery) | goods, delivery fee and total in shekels, add-ons included, and whether the total is an estimate (a weighed product). `cart_url`: the business page with this cart filled (`?cart=<product>[~<variant>]:<qty>,…`, read by `frontend/lib/order-link.js`), where the buyer picks the time and sends. Refuses in Hebrew what the order route would refuse: a product gone or out of stock, a dish whose add-on picks break a group's rule, below the minimum, a city outside the delivery zones (`services/product_order_quote.py`, the same function `POST /product-orders/quote` runs) |
+| `get_site_info` | `topic` (`business_prices`, `business_guides`, `customer_questions`, `activity_questions`, `business_questions`), `guide` (a key, only with `business_guides`) | what Mehamakor says about itself (MEH-4821): the price list in force as sentences, the questions and answers of the help pages with a few that no page has (`chat_answers.json`), or the guides for business owners (a list, or the text of one), each with the page's `url`. The site assistant reads the same files (`backend/app/services/chat_site_knowledge.py`), so the two give one answer. Surprise-bag questions, prices and the guide about them appear only while the bags are open; the guides about orders and about getting paid name them always, as their pages do |
 
 Every search answers `total`, `returned`, `results[]` and `more_results_url`
 (the site's own list page; for recipes, which have no list page, the business
@@ -383,7 +385,8 @@ there; add it to the list by hand (a new parameter of a list route is caught).
   `/llms.txt` lists, and each business (`/<slug>.md`) have a twin too
   (`frontend/lib/agent-twins.js`). Since 22/12 a business twin carries the
   facts its page shows (`frontend/lib/business-twin-facts.js`, MEH-4735): status,
-  contact, hours, delivery and pickup, payment, products with prices; the same
+  a kashrut certificate in force, contact, hours, delivery and pickup, payment,
+  products with prices; the same
   fields are withheld as in `mcp_business_out.py`. A `.md` path with no twin answers 404 with a
   Markdown body.
 - **Content negotiation (09/12).** A page URL itself answers Markdown when the
@@ -465,10 +468,10 @@ asks. The public server above is untouched and stays anonymous.
 | `list_my_faqs` | `business:read` | her questions and answers, which are old enough to go over, and the topics customers asked the chat that her page does not answer |
 | `save_faq` | `business:write` | add a pair, change one, or (faq_id alone) say an old answer is still right. The dashboard's own AI check and cap; the check runs before the lock |
 | `delete_faq` | `business:write` | delete a pair for good |
-| `list_my_updates` | `business:read` | the updates on her page now, and the page video with its check |
+| `list_my_updates` | `business:read` | the updates on her page now, and the page video |
 | `publish_update` | `business:write` | post an update for 7, 30 or 90 days, through the dashboard's save: AI check, cap, and the alert to people who saved the business (the preview says so). No photo |
 | `delete_update` | `business:write` | take an update down for good |
-| `set_page_video` | `business:write` | send a video link, which waits for the admin's check, or take the video off |
+| `set_page_video` | `business:write` | put a video on the page by its link, at once, or take it off |
 | `list_my_sections` | `business:read` | the sections her products are arranged in, each with its products in the page's order, and the products in no section |
 | `save_sections` | `business:write` | the whole ordered list of sections: add, rename, reorder, hours, delete. A section left out without being named in `remove` is refused, so none vanishes by mistake. New names pass the dashboard's AI check |
 | `arrange_products` | `business:write` | move products to a section or out of one, or put them first on the page |
@@ -487,13 +490,13 @@ asks. The public server above is untouched and stays anonymous.
 | `update_event` | `business:write` | change one event, or cancel it (`is_active=false`, people who signed up are told) or bring it back. No photo, no delete |
 | `list_my_workshops` | `business:read` | her workshops with review status, dates, sign-ups and each `workshop_id` |
 | `create_workshop` | `business:write` | add a workshop through the dashboard's submit path: Mehamakor's check runs, an approved one goes up at once, otherwise it waits for review. No photo, no home address |
-| `update_workshop` | `business:write` | change, reschedule (`sessions`) or cancel one workshop through the dashboard's update path. A change to its text or details is checked again (the preview says so); dates, counts and cancelling are not. No photo, no address, no course meetings, no delete |
+| `update_workshop` | `business:write` | change, reschedule (`sessions`) or cancel one workshop through the dashboard's update path. A change to its text or details is checked again (the preview says so); dates, price, allergens, counts and cancelling are not. No photo, no address, no course meetings, no delete |
 | `list_my_group_buys` | `business:read` | her group buys, every status, with how many joined, units ordered and each `group_buy_id` |
 | `create_group_buy` | `business:write` | open a group buy through the dashboard's create path (`create_group_buy_for`): same caps, price rule, AI text check and follower alert. No price tiers, bulk price or pickup branch |
-| `set_group_buy_status` | `business:write` | cancel an open or funded group buy (participants emailed, payments refunded) or mark a funded one handed over, through `change_group_buy_status`. The token binds the status and the number who joined |
+| `set_group_buy_status` | `business:write` | cancel an open or funded group buy (participants emailed; the business itself returns money to anyone who paid) or mark a funded one handed over, through `change_group_buy_status`. The token binds the status and the number who joined |
 | `list_my_rescue_bags` | `business:read` | her bags for today and tomorrow at every pickup point (published, left, leftover), each with `bag_id`; no buyer is named |
 | `create_rescue_bag` | `business:write` | publish a surprise bag or one item for today or tomorrow at one pickup point, prices in shekels, through `create_offer_for` (the pilot and paid-tool gates, the AI check of an item's text, the new-bag alert). A photo stays in the dashboard |
-| `cancel_rescue_bag` | `business:write` | cancel a bag offer and its open reservations (buyers emailed, refund mail for paid ones) through `cancel_offer_for`. The token binds the status and how many were reserved |
+| `cancel_rescue_bag` | `business:write` | cancel a bag offer and its open reservations (buyers emailed, who paid is refunded by the business itself, not by the site) through `cancel_offer_for`. The token binds the status and how many were reserved |
 | `list_my_recipes` | `business:read` | her recipes with text, times, servings, linked products, check status, whether shown and the page link, each with `recipe_id` |
 | `create_recipe` | `business:write` | add a recipe (no photo) through `create_recipe_for`: the cap, her own published products only, the AI check (on the page at once if it passes, else the admin queue) |
 | `update_recipe` | `business:write` | change named fields through `update_recipe_for`; a changed text is checked again. The token binds the recipe as she saw it |

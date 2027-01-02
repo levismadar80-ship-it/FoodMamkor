@@ -39,9 +39,15 @@ GROUP_GOAL_SUBJECT = "The group buy “{title}” reached its goal"
 GROUP_GOAL_BODY = (
     "Hello,\n\n"
     "The group buy you joined, “{title}”, reached its goal.\n"
+    "{price}"
     "To arrange your order, contact {business}.\n\n"
     "{pickup}\nYour order in the group: {group_url}\n"
     "{business_page}\n{seller}" + _END
+)
+
+GROUP_UNIT_PRICE = "Price per unit: {price}.\n"
+GROUP_UNIT_PRICE_NOW = (
+    "Price per unit right now: {price}. The final price is set when joining closes.\n"
 )
 
 GROUP_JOINED_SUBJECT = "You joined the group buy “{title}”"
@@ -95,6 +101,22 @@ GROUP_PLACE_BODY = (
     "Join the group: {group_url}\n\n" + _END
 )
 
+GROUP_LIST_CLOSED_SUBJECT = "The waiting list for the group buy “{title}” is closed"
+GROUP_LIST_CLOSED_OFF = (
+    "The group buy “{title}” from {business} is not going ahead, "
+    "so its waiting list is closed.\n\n"
+)
+GROUP_LIST_CLOSED_FULL = (
+    "Joining the group buy “{title}” from {business} has closed, "
+    "so its waiting list is closed too.\n\n"
+)
+GROUP_LIST_CLOSED_BODY = "Hello,\n\n{why}{other_groups}" + _END
+
+GROUP_LEFT_SUBJECT = "You left the group buy “{title}”"
+GROUP_LEFT_BODY = (
+    "Hello,\n\nYou left the group buy “{title}” from {business}.\n{refund}" + _END
+)
+
 GROUP_PICKUP_SUBJECT = "The pickup time in the group buy “{title}” was updated"
 GROUP_PICKUP_REMOVED = (
     "The business removed the pickup time of the group buy “{title}”. "
@@ -104,7 +126,12 @@ GROUP_PICKUP_SET = "The business set a pickup time for the group buy “{title}�
 GROUP_PICKUP_MOVED = (
     "The business changed the pickup time of the group buy “{title}”.\n"
 )
-GROUP_PICKUP_BODY = "Hello,\n\n{news}{facts}\nThe group's page: {group_url}\n\n" + _END
+GROUP_PICKUP_IF_NOT = (
+    "If the new time doesn't suit you, contact the business directly.\n"
+)
+GROUP_PICKUP_BODY = (
+    "Hello,\n\n{news}{facts}{if_not}\nThe group's page: {group_url}\n\n" + _END
+)
 
 GROUP_ALLERGENS_SUBJECT = "The allergens of “{title}” were updated"
 GROUP_ALLERGENS_BODY = (
@@ -118,8 +145,11 @@ GROUP_REMINDER_SUBJECT = "Pickup reminder: “{title}”"
 GROUP_REMINDER_BODY = (
     "Hello,\n\n"
     "A reminder: the pickup of the group buy “{title}” from {business} is coming up.\n\n"
-    "{pickup}The group's page: {group_url}\n\n" + _END
+    "{order}{pickup}The group's page: {group_url}\n\n" + _END
 )
+GROUP_YOUR_ORDER = "Your order: {order}.\n"
+GROUP_ONE_UNIT = "1 unit"
+GROUP_UNITS = "{count} units"
 
 GROUP_BELOW_SUBJECT = "The group buy “{title}” dropped below its goal"
 GROUP_BELOW_SOMEONE_LEFT = "Someone left the group buy “{title}” from {business}"
@@ -252,6 +282,10 @@ SIGNUP_DELISTED = (
     "The business {host} is no longer listed on Mehamakor, so your sign-up for "
     "“{title}”{on_day} was cancelled."
 )
+WORKSHOP_TAKEN_DOWN = (
+    "The workshop “{title}”{on_day} is no longer listed on Mehamakor, so your "
+    "sign-up was cancelled."
+)
 ITEM_CANCELLED_SUBJECT = "“{title}” was cancelled"
 ITEM_CANCELLED = (
     "{host} cancelled “{title}”{planned_for}, so your sign-up was cancelled. "
@@ -275,12 +309,32 @@ COURSE_SIGNUP_STANDS = "Your sign-up for the course still stands."
 ITEM_TOMORROW_SUBJECT = "Reminder: “{title}” is tomorrow"
 ITEM_TOMORROW = "See you tomorrow at “{title}”."
 
+HOW_WAS_IT_SUBJECT = "How was “{title}”?"
+HOW_WAS_IT = "You signed up for “{title}” by {host}."
+REVIEW_HELPS = (
+    "A short review helps others choose, and tells the business what you liked."
+)
+WRITE_REVIEW = "Write a review"
+
 SIGNUP_VALID_SUBJECT = "Your sign-up for “{title}” still stands"
 SIGNUPS_MOVED_AWAY = (
     "Sign-ups for “{title}” with {host} are no longer made through Mehamakor."
 )
 SIGNUP_VALID = (
     "Your sign-up still stands, and the business sees it in its sign-up list."
+)
+
+
+WAITLIST_CLOSED_SUBJECT = "The waiting list for “{title}” is closed"
+WAITLIST_CLOSED = (
+    "Sign-ups for “{title}” no longer go through Mehamakor, "
+    "so we can't tell you if a place opens up. "
+    "You can ask the business directly."
+)
+
+SIGNUP_CANCELLED_SUBJECT = "Your sign-up for “{title}” is cancelled"
+SIGNUP_CANCELLED = (
+    "Your sign-up for “{title}”{on_day} is cancelled. There's no need to come."
 )
 
 ITEM_DETAILS_SUBJECT = "The details of “{title}” changed"
@@ -290,6 +344,8 @@ SIGNUP_STANDS_OR_CANCEL = (
 )
 PRICE = "Price"
 HOUR = "Time"
+PRICE_EACH = "Price per person"
+PAY_THE_HOST = "Payment goes straight to the business."
 FREE = "Free"
 BY_ARRANGEMENT = "By arrangement with the business"
 REGULAR_MEETING = "Regular meeting"
@@ -299,6 +355,28 @@ WAITLIST_JOINED = (
     "There are no spots right now. If a spot opens up, we'll email the first people "
     "on the list a sign-up link."
 )
+
+# The same address signs up again: what stands, and how to change it.
+REPEAT_SUBJECT = "You're already signed up for “{title}”"
+REPEAT_WAITING_SUBJECT = "You're already on the waitlist for “{title}”"
+REPEAT_KEPT = (
+    "We got another request to sign up with this email address. "
+    "Your earlier sign-up still stands and nothing changed."
+)
+REPEAT_NOTED = (
+    "We got another request to sign up with this email address. "
+    "Your earlier sign-up still stands, and the note you wrote was added to it."
+)
+HOW_MANY_PEOPLE = "Number of people"
+REPEAT_CHANGE = (
+    "To change the number of people, cancel the sign-up and sign up again. "
+    "Note that cancelling frees your spot for others."
+)
+REPEAT_WAITING_CHANGE = (
+    "To change the number of people, leave the waitlist and join again. "
+    "You'll then be at the end of the list."
+)
+
 PLACE_FREED_SUBJECT = "A spot opened up at “{title}”"
 PLACE_FREED = "It's with {host}."
 PLACE_FREED_NOT_HELD = (

@@ -18,7 +18,7 @@ vi.mock("next-intl", () => ({
 
 // The day-row picker has its own tests (LocationHoursField.test.jsx). Here it
 // only has to hand a value up, the way the real one does after a touch.
-vi.mock("@/app/[locale]/producer/dashboard/edit/LocationHoursField", () => ({
+vi.mock("@/components/dashboard/edit/LocationHoursField", () => ({
   default: ({ value, onChange }) => (
     <div data-testid="hours-field" data-value={value}>
       <button type="button" data-testid="hours-field-change" onClick={() => onChange("Sun 08:00-14:00")}>
@@ -27,7 +27,7 @@ vi.mock("@/app/[locale]/producer/dashboard/edit/LocationHoursField", () => ({
     </div>
   ),
 }));
-vi.mock("@/app/[locale]/producer/dashboard/edit/OrderWindowEditor", () => ({
+vi.mock("@/components/dashboard/edit/OrderWindowEditor", () => ({
   default: () => <div data-testid="order-window-editor" />,
 }));
 vi.mock("@/app/[locale]/producer/dashboard/edit/SpecialHoursEditor", () => ({
@@ -57,6 +57,24 @@ function mount(over = {}) {
 beforeEach(() => {
   apiMock.put.mockClear();
   apiMock.put.mockImplementation(() => Promise.resolve({ data: {} }));
+});
+
+describe("«שעות» card — before the owner's own list of places is here (MEH-4467)", () => {
+  // As GET /producers/me sends them: no id. Saving such a row went to /locations/undefined.
+  const PUBLIC = { ...LOC_A, id: undefined };
+
+  it("nothing to type into yet, and then the rows", () => {
+    const { update } = mount({ locations: [PUBLIC] });
+    expect(screen.queryByTestId("hours-field")).toBeNull();
+    update({ locations: [LOC_A] });
+    expect(screen.getByTestId("hours-field")).toBeInTheDocument();
+  });
+
+  it("the list could not be read: said, with a way to ask again", () => {
+    const { onHoursSaved } = mount({ locations: [PUBLIC], locationsFailed: true });
+    fireEvent.click(screen.getByTestId("hours-locations-error-retry"));
+    expect(onHoursSaved).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("«שעות» card — sections", () => {

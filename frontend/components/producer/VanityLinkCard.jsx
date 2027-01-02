@@ -13,22 +13,24 @@
  *           «שיתוף», next to the QR card); MEH-4386 (titled «החנות של העסק»
  *           with one line under it, the same for every business since MEH-4467);
  *           MEH-4459 (a «?» next to the title says why sharing the link
- *           helps, with Google's own explanation as the source).
+ *           helps, with Google's own explanation as the source); MEH-4467
+ *           (copying is the icon at the end of the link, Sapir 30/12; shown
+ *           without https://, copied whole).
  */
 
+import ActionButton from "@/components/ui/ActionButton";
 import { useTranslations } from "next-intl";
 import { SITE_URL } from "@/lib/env";
 import { shareOrCopy } from "@/lib/share-link";
-import useCopied from "@/lib/use-copied";
+import { copyText } from "@/lib/clipboard";
 import { showToast } from "@/lib/toast";
 import { Question } from "@phosphor-icons/react";
 import Popover from "@/components/ui/Popover";
 import Card from "@/components/ui/Card";
 import Link from "@/components/ui/Link";
 import IconButton from "@/components/ui/IconButton";
-import CopyLabel from "@/components/ui/CopyLabel";
-import ActionRow from "@/components/ui/ActionRow";
-import Button from "@/components/ui/Button";
+import CopyButton from "@/components/ui/CopyButton";
+import { LinkText } from "@/components/ui/CopyLine";
 
 // MEH-4459: the source the «?» cites. Google's own page, in Hebrew where
 // Google has a translation (it falls back to English otherwise).
@@ -39,22 +41,19 @@ const GOOGLE_HOW_SEARCH_WORKS =
 export default function VanityLinkCard({ slug }) {
   const t = useTranslations("dashboard.producer.vanity_link");
   const url = `${SITE_URL}/p/${slug}`;
-  const { copy: copyIt, copied } = useCopied();
-
-  // MEH-3064: a failed copy says so — this one used to do nothing at all
-  // (no catch: an unhandled rejection and a dead button).
+  // Shown without the scheme so it fits one line of a phone; copied whole.
+  const shown = url.replace(/^https?:\/\//, "");
   const tFollowers = useTranslations("sweep_tail.followers");
-  const copy = () => {
-    copyIt(url).then((ok) => {
-      if (!ok) showToast.error(tFollowers("share_error"));
-    });
-  };
+  const tShare = useTranslations("share");
 
   // MEH-2827 PR 8: «שתפו» opens the phone's own share sheet — Instagram
   // stories matter most to food businesses and are reachable only there. The
   // existing message rides as text, the link only as `url`. No sheet (most
-  // desktops) → the same copy as the button beside it.
-  const tShare = useTranslations("share");
+  // desktops) → a copy, and a toast that says so (MEH-3064: a failed one too).
+  const copy = async () => {
+    if (await copyText(url)) showToast.success(tFollowers("share_toast"));
+    else showToast.error(tFollowers("share_error"));
+  };
   // MEH-2884: the same helper the insights followers card uses.
   const share = () =>
     shareOrCopy({ url, text: t("wa_text_template", { url: "" }).trim(), copy });
@@ -68,26 +67,21 @@ export default function VanityLinkCard({ slug }) {
       <p data-testid="vanity-hint" className="text-sm text-fg-muted leading-relaxed mb-3">
         {t("hint")}
       </p>
-      <div className="flex items-center gap-2 bg-green-50 rounded-md px-3 py-2 mb-3">
-        <span className="text-sm text-primary font-mono flex-1 truncate" dir="ltr">{url}</span>
+      <div className="mb-3 flex flex-wrap items-center gap-1 rounded-md bg-green-50 ps-3">
+        <span id="vanity-url" className="min-w-0 flex-1 py-2 text-sm text-primary [overflow-wrap:anywhere]" dir="ltr"><LinkText url={shown} /></span>
+        <CopyButton
+          value={url}
+          testId="vanity"
+          describedBy="vanity-url"
+          variant="ghost"
+          iconOnly
+          className="min-w-touch shrink-0"
+          labels={{ copy: t("copy_cta"), copied: t("copied"), copyFailed: tFollowers("share_error") }}
+        />
       </div>
-      <ActionRow>
-        <Button
-          onClick={copy}
-          data-testid="vanity-copy"
-          variant="outlined" size="sm"
-        >
-          <CopyLabel copied={copied} label={t("copy_cta")} copiedLabel={t("copied")} />
-        </Button>
-        <Button
-          type="button"
-          onClick={share}
-          data-testid="vanity-share"
-          size="sm"
-        >
-          {tShare("trigger")}
-        </Button>
-      </ActionRow>
+      <ActionButton action="share" variant="primary" onClick={share} className="w-full sm:w-auto" data-testid="vanity-share">
+        {tShare("trigger")}
+      </ActionButton>
     </Card>
   );
 }

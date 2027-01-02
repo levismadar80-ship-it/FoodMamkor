@@ -47,6 +47,7 @@ vi.mock("next/link", () => ({
   default: ({ children, href }) => <a href={href}>{children}</a>,
 }));
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowsDownUp: () => null, // MEH-4821: «מיון» (ui/SortSelect.jsx)
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   ShoppingBagOpen: () => null,
   Basket: () => null,
@@ -96,7 +97,7 @@ vi.mock("@phosphor-icons/react", () => ({
   DropSlash: (p) => <span {...p} />,
   FlowerTulip: (p) => <span {...p} />,
 }));
-vi.mock("@/components/CategoryIcons", () => {
+vi.mock("@/components/icons/CategoryIcons", () => {
   const Glyph = (p) => <span {...p} />;
   return {
     CATEGORY_GLYPHS: {},
@@ -162,8 +163,8 @@ const apiGet = vi.fn(() =>
 vi.mock("@/lib/api", () => ({ default: { get: (...a) => apiGet(...a) } }));
 
 const BASE_PROPS = {
-  initialItems: [{ id: "1", categories: [] }],
-  initialTotal: 1,
+  initialItems: [{ id: "1", categories: [] }, { id: "2", categories: [] }],
+  initialTotal: 2,
   initialPage: 1,
   totalPages: 1,
   perPage: 24,

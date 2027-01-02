@@ -24,12 +24,13 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import PillChoice from "@/components/ui/PillChoice";
 import ShareMessageActions from "@/components/ShareMessageActions";
+import { useChoices } from "@/lib/choice-lists";
+import { MESSAGE_CHANNEL } from "@/lib/owner-choice-lists";
 import { SITE_URL } from "@/lib/env";
 import { errorMessage } from "@/lib/errors";
 import { addDestination, BACKUP_STEP } from "@/lib/order-destinations";
 import { orderGroups, scopeBody } from "@/lib/order-scope";
-import SHARED from "@/lib/server-constants.json";
-import RequiredNote from "@/components/ui/RequiredNote";
+import SHARED from "@/lib/server-form-constants.json";
 
 import OrderScopeSelect from "./OrderScopeSelect";
 import OrderSendWhenSelect from "./OrderSendWhenSelect";
@@ -78,7 +79,6 @@ export default function OrderDestinationForm({ groups = orderGroups({}), onAdded
   const t = useTranslations("dashboard.producer.orders.destinations");
   const tError = useTranslations("error");
   const tOrders = useTranslations("dashboard.producer.orders");
-  const tChannel = useTranslations("dashboard.producer.orders.customer_messages.channels");
   const [channel, setChannel] = useState(/** @type {"whatsapp" | "email"} */ ("whatsapp"));
   const [address, setAddress] = useState("");
   const [label, setLabel] = useState("");
@@ -101,14 +101,14 @@ export default function OrderDestinationForm({ groups = orderGroups({}), onAdded
 
   return (
     <form onSubmit={submit} className="space-y-3 rounded-md border border-border p-3" data-testid="destinations-form">
-      <RequiredNote />
       <p className="text-sm text-fg-muted">{t("form.duty")}</p>
       <PillChoice
+        layout="tiles"
         label={t("form.channel")}
         value={channel}
         onChange={(v) => { setChannel(v === "email" ? "email" : "whatsapp"); setAddress(""); }}
         testId="destinations-channel"
-        options={[{ value: "whatsapp", label: tChannel("whatsapp") }, { value: "email", label: tChannel("email") }]}
+        options={useChoices(MESSAGE_CHANNEL)}
       />
       <Input
         type={wa ? "tel" : "email"}

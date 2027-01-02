@@ -39,24 +39,26 @@ from app.services.product_order_copy import (
     FULFILMENT as _FULFILMENT,
     ORDER_NEWS,
     WAITING_SUBJECT,
-    _no_links,  # noqa: PLC2701
+    _no_links,
 )
 from app.services.product_order_facts import (
     _day,
     _delivery_address_line,
-    _ends,
     _fulfilment_text,
     _hhmm,
     _hours_text,
     _phone_text,
-    _to_pay,
     _when_day,
     business_link,
     items_block,
     wa_param,
 )
-from app.services.product_order_news import starts_at as _starts
+from app.services.product_order_handover import agreed_end, agreed_start
+from app.services.product_order_paid import to_pay_agorot
 from app.services.product_order_paid import cancelled_by_us
+from app.services.product_order_whatsapp_buttons import (
+    buyer_cancelled_buttons,
+)
 from app.utils.money import shekels_text
 
 REMIND_BUSINESS_AFTER_HOURS = 4
@@ -131,7 +133,7 @@ def new_order(order: ProductOrder, place: str | None, repeat: int) -> Text:
     if order.is_custom:
         return _custom_request(order)
     customer, link = _customer(order), business_link()
-    total = shekels_text(_to_pay(order))
+    total = shekels_text(to_pay_agorot(order))
     template = wt.ProductOrderNewV1(
         customer_name=customer,
         count=str(sum(int(line.qty) for line in order.items)),
@@ -139,8 +141,8 @@ def new_order(order: ProductOrder, place: str | None, repeat: int) -> Text:
         # MEH-4157: which of her pickup places, as confirmed/ready do.
         fulfilment=_fulfilment_text(order, place),
         day=_when_day(order),
-        starts=_hhmm(_starts(order)),
-        ends=_hhmm(_ends(order)),
+        starts=_hhmm(agreed_start(order)),
+        ends=_hhmm(agreed_end(order)),
         link=link,
     )
     # Email-structure doc 13/12 (Sapir approved «לבנות»): one opening
@@ -228,7 +230,7 @@ def _nameless_details(order: ProductOrder) -> str:
     anything she typed here (product_order_privacy.erase_buyer_details)."""
     if order.customer_phone:
         return ""
-    total, unit = _to_pay(order), MARKET.currency_symbol
+    total, unit = to_pay_agorot(order), MARKET.currency_symbol
     line = f"סה״כ: {shekels_text(total)} {unit}\n" if total else ""
     return items_block(order, BUSINESS_ITEMS_HEADING) + line
 
@@ -240,4 +242,6 @@ def buyer_cancelled(order: ProductOrder, _place: str | None, _repeat: int) -> Te
         f"{_day(order.slot_start)} {_hours_text(order)} "
         f"בוטלה {by}.\n{_nameless_details(order)}לפרטי ההזמנה: {business_link()}"
     )
-    return _email_only(BUYER_CANCELLED_SUBJECT, body)
+    # By WhatsApp only when the customer cancelled herself: the text says so.
+    template = buyer_cancelled_buttons(order, _no_links(_customer(order)))
+    return template, BUYER_CANCELLED_SUBJECT, body

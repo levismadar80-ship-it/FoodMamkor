@@ -74,7 +74,7 @@ def test_admin_draft_product_drops_details(client, db):
 
 def test_approved_business_edit_is_ai_checked(client, db):
     user, _ = _approved_owner(db)
-    with patch(MODERATE, return_value="APPROVED"), patch("app.routers.alerts.fire_alerts"):
+    with patch(MODERATE, return_value="APPROVED"), patch("app.services.alert_sends.fire_alerts"):
         pid = _product(client, user, allergens=["gluten"]).json()["id"]
     with patch(MODERATE, return_value="APPROVED") as ai, patch(NOTIFY):
         r = client.put(f"/producers/me/products/{pid}", json={"gluten_detail": "כוסמין"}, headers=auth_header(user))

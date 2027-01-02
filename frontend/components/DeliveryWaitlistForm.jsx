@@ -7,12 +7,13 @@ import { useTranslations } from "next-intl";
 
 import api from "@/lib/api";
 import { refusalText } from "@/lib/errors";
-import { humanCheck, robotRefusal } from "@/lib/human-check";
+import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import { JoinDeliveryWaitlistProducersProducerIdDeliveryWaitlistPostResponse as WaitlistOut } from "@/lib/generated/api.zod";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import EmailField from "@/components/ui/EmailField";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
@@ -163,7 +164,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
           onClick={() => setPhase("open")}
           data-testid="delivery-waitlist-cta"
           aria-describedby={describedBy}
-          className="inline-flex w-full items-center justify-center gap-1.5 min-h-touch sm:w-auto rounded-full border border-primary/20 bg-surface px-3 text-sm font-medium text-primary transition hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary"
+          className="inline-flex w-full items-center justify-center gap-1.5 min-h-touch sm:w-auto rounded-full border border-transparent quiet-fill px-3 text-sm font-medium text-text transition focus-visible:ring-2 focus-visible:ring-primary"
         >
           <BellRinging
             size={16}
@@ -181,6 +182,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
   return (
     <form
       onSubmit={submit}
+      onChange={() => startHumanCheck("delivery_waitlist")}
       className="basis-full"
       data-testid="delivery-waitlist"
       data-phase={phase}
@@ -211,19 +213,15 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
       </div>
       {/* MEH-3123: the typo hint sits under the FIELD. */}
       <div className="flex flex-col gap-1">
-        <input
+        <EmailField
           id={inputId}
-          type="email"
+          aria-label={t("email_label")}
           required
           autoComplete="email"
-          inputMode="email"
           value={email}
+          onFocus={() => startHumanCheck("delivery_waitlist")}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder={t("email_placeholder")}
           data-testid="delivery-waitlist-email"
-          /* MEH-976 pattern: plaintext bidi so a Hebrew placeholder reads RTL
-             and the typed Latin address LTR, without flipping the field. */
-          className="w-full min-h-touch rounded-full border border-control bg-surface px-4 text-sm [unicode-bidi:plaintext] focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         />
         <EmailTypoHint fieldId={inputId} value={email} onAccept={setEmail} className="ps-4" />
       </div>

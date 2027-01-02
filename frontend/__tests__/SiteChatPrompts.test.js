@@ -6,7 +6,12 @@ import { rootClientMessages } from "@/lib/client-messages";
 import he from "@/messages/he.json";
 import en from "@/messages/en.json";
 
-const knowledge = readFileSync(join(process.cwd(), "../backend/app/routers/chat.py"), "utf8");
+const read = (file) => readFileSync(join(process.cwd(), "../backend/app", file), "utf8");
+const knowledge = ["services/chat_shared.py", "services/chat_site_knowledge.py"].map(read).join("\n");
+// MEH-4821: the written answers and the help page's are data files.
+const answers = ["chat_answers.json", "chat_faq.json"].flatMap((file) => JSON.parse(read(`data/${file}`)).items);
+// Answered by a question of the help page that is worded another way.
+const ANSWERED_BY = { approval_time: "business.time", group_buy: "groupBuys.what" };
 
 const words = (messages, id) => sitePromptKey(id).split(".").reduce((node, key) => node?.[key], messages);
 
@@ -18,7 +23,7 @@ describe("the site assistant's suggested questions", () => {
 
   it("fits the page, and a similar address is not mistaken for it", () => {
     expect(siteChatPrompts("/group-buys/7")[0]).toBe("group_buy");
-    expect(siteChatPrompts("/join")[0]).toBe("register");
+    expect(siteChatPrompts("/join/pricing")[0]).toBe("business_cost");
     expect(siteChatPrompts("/eventsfoo")).toBe(siteChatPrompts("/"));
   });
 
@@ -32,9 +37,14 @@ describe("the site assistant's suggested questions", () => {
   });
 
   it("only offers what the assistant can answer", () => {
-    for (const id of SITE_PROMPT_IDS) {
-      if (he.chat.answers[id]) continue; // answered from the messages file
-      expect(knowledge, id).toContain(`**${words(he, id).replace(/\?$/, "")}`);
-    }
+    const answered = (id) => {
+      const question = words(he, id).replace(/\?$/, "");
+      return (
+        Boolean(he.chat.answers[id]) || // answered from the messages file
+        answers.some((item) => item.id === ANSWERED_BY[id] || item.q.replace(/\?$/, "") === question) ||
+        knowledge.includes(`**${question}`)
+      );
+    };
+    expect(SITE_PROMPT_IDS.filter((id) => !answered(id))).toEqual([]);
   });
 });

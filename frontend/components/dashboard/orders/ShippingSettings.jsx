@@ -30,7 +30,6 @@ import Select from "@/components/ui/Select";
 import { pageTransit, shippingGap } from "@/lib/order-delivery-terms";
 import { sumDigits } from "@/lib/utils";
 import { MARKET } from "@/lib/site-region";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 // Within the server's 1..14 (SHIPPING_TRANSIT_DAYS_MAX); empty = not said.
 const TRANSIT_CHOICES = [1, 2, 3, 4, 5, 7, 10, 14];
@@ -63,11 +62,10 @@ export default function ShippingSettings({ form, set, shared, page }) {
           ) : null}
           {shared ? null : (
             <>
-              <RequiredNote />
-              <Input id={`${uid}fee`} label={t("shipping_fee")} startAdornment={MARKET.currencySymbol} inputMode="decimal" dir="ltr" required
+              <Input id={`${uid}fee`} label={t("shipping_fee")} startAdornment={MARKET.currencySymbol} inputMode="decimal" required
                 name="shipping_fee" autoComplete="off" placeholder="30"
                 value={form.shippingFee} onChange={(e) => set({ shippingFee: e.target.value })} data-testid="orders-shipping-fee" />
-              <Input id={`${uid}free`} label={t("shipping_free_above")} startAdornment={MARKET.currencySymbol} inputMode="decimal" dir="ltr"
+              <Input id={`${uid}free`} label={t("shipping_free_above")} startAdornment={MARKET.currencySymbol} inputMode="decimal"
                 name="shipping_free_above" autoComplete="off" placeholder="250"
                 value={form.shippingFreeAbove} onChange={(e) => set({ shippingFreeAbove: e.target.value })} data-testid="orders-shipping-free" />
             </>

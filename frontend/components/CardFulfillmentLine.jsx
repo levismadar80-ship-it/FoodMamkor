@@ -15,6 +15,7 @@
  *           «משלוחים בלבד» as the fact line; MEH-4222 one shared line;
  *           28/12/2026 the delivery minimum; one line for each (Sapir).
  */
+import { visitsByArrangement } from "@/lib/availability";
 import { Fragment } from "react";
 import { CalendarBlank, Globe, Storefront } from "@phosphor-icons/react";
 import { BrandSeedGlyph } from "@/components/icons/BrandSeedGlyph";
@@ -22,16 +23,11 @@ import { fulfillmentTags } from "@/lib/fulfillment-tags";
 import { resolveDeliveryMinimum } from "@/lib/delivery-fee";
 import { contactHref, orderFormOnWebsite } from "@/lib/contact-method";
 import { formatPrice } from "@/lib/utils";
+import { AMOUNT_SENTINEL, splitAroundAmount } from "@/lib/amount-sentinel";
 
 // MEH-1678: bidi-safe amount interpolation — the amount sits INSIDE a Hebrew
 // sentence ("משלוח: {amount}"), so it gets an isolated span in the page's own
 // direction. Not <bdi>: a price has no letters, so it would read left-to-right.
-const AMOUNT_SENTINEL = "\u0000";
-/** @param {string} text */
-function splitAroundAmount(text) {
-  const [before, after = ""] = text.split(AMOUNT_SENTINEL);
-  return { before, after };
-}
 
 /** @param {{ t: (key: string, values?: object) => string, freeAbove: { unit: string, value: number } }} props */
 function FreeAboveText({ t, freeAbove }) {
@@ -118,7 +114,7 @@ export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbo
       delivers: !!p.delivers,
       offersPickup: !!p.offers_pickup,
       storeWithHours: !!p.sells_on_site,
-      byArrangement: !!p.by_arrangement && p.has_physical_location !== false,
+      byArrangement: visitsByArrangement(p),
       partnerStores: Array.isArray(p.partner_stores) && p.partner_stores.length > 0,
       nationwide,
     },
@@ -164,7 +160,7 @@ export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbo
           ))}
         </p>
       ) : (
-        <span aria-hidden="true" className="block text-xs leading-5">{"\u00a0"}</span>
+        <span aria-hidden="true" data-blank-line="" className="block text-xs leading-5">{"\u00a0"}</span>
       )}
       {externalOrderLabel && (
         <p

@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 
 from app.limits import MAX_PRODUCT_GROUPS, MAX_PRODUCTS
 from app.models import Product
-from app.routers.product_organize import check_group_names
+from app.services.product_group_names import check_group_names
 from app.schemas.product_organize import (
     MAX_GROUP_NAME,
     GroupMoveIn,
@@ -57,9 +57,7 @@ def _page_products(ctx: Any) -> list[Any]:
             Product.is_draft.is_(False),
             not_owner_removed(),
         )
-        .order_by(
-            Product.position.asc().nullslast(), Product.name.asc(), Product.id.asc()
-        )
+        .order_by(*Product.shop_order())
         # Read again after the lock: a session may hold them from before it.
         .populate_existing()
         .all()

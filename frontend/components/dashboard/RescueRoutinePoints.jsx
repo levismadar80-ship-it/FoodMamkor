@@ -14,6 +14,7 @@ import { useTranslations } from "next-intl";
 import { useDaysText } from "@/components/dashboard/RescueRoutineList";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
+import Notice from "@/components/ui/Notice";
 import { placeOf, pointId } from "@/lib/rescue-routine";
 
 const names = (/** @type {any[]} */ rows) => rows.map(placeOf).join(", ");
@@ -29,7 +30,7 @@ export default function RescueRoutinePoints({ rows, origin, ticked, onTicked, pl
       <div className="flex min-h-touch items-center justify-between gap-3">
         <p id={id} className="text-sm text-text font-medium">{t("points_label")}</p>
         {ticked.length < rows.length && (
-          <Button variant="text" size="sm" onClick={() => onTicked(rows.map(pointId))} data-testid="rescue-schedule-points-all" className="underline">{t("points_all")}</Button>
+          <Button variant="text" size="sm" onClick={() => onTicked(rows.map(pointId))} data-testid="rescue-schedule-points-all" className="text-link">{t("points_all")}</Button>
         )}
       </div>
       <ul>
@@ -59,5 +60,5 @@ export default function RescueRoutinePoints({ rows, origin, ticked, onTicked, pl
 
 /** @param {{ testId: string, children: import("react").ReactNode }} props */
 function Warning({ testId, children }) {
-  return <p role="status" className="rounded-md border border-warning-200 bg-warning-50 px-3 py-2 text-sm text-text" data-testid={testId}>{children}</p>;
+  return <Notice as="p" tone="warning" role="status" data-testid={testId}>{children}</Notice>;
 }

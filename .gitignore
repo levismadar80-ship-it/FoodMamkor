@@ -27,6 +27,8 @@ backend/mutants-run.log
 # Playwright test artifacts (generated when run from repo root)
 test-results/
 playwright-report/
+# playwright --shard writes it (the iPhone core job runs in two halves)
+blob-report/
 htmlcov/
 
 # Local autonomy infrastructure
@@ -91,6 +93,11 @@ tests/screenshots/
 # MEH-3693: built from the code by frontend/scripts/build-copy-screens.mjs on
 # npm install / dev / build — never committed, so it cannot go stale on a branch.
 frontend/lib/copy-screens.json
+
+# Legal, compliance and account papers live in a private Drive folder (docs/legal/README.md)
+/docs/legal/*
+!/docs/legal/README.md
+/docs/compliance/
 
 # MEH-4467: a report over every route and test, so nearly every PR changed it and
 # conflicted with the next one. Built when someone wants it, never committed:

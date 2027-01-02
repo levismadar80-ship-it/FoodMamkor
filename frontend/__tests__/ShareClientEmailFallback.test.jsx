@@ -17,6 +17,7 @@ const { SHARE_MESSAGE, SITE, FALLBACK_TOAST } = vi.hoisted(() => ({
 }));
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   useTranslations: () => {
     const flat = {
       h1: "שתפו את מהמקור",
@@ -40,11 +41,13 @@ vi.mock("next-intl", () => ({
   },
 }));
 
-vi.mock("@phosphor-icons/react", () => {
+vi.mock("@phosphor-icons/react", async (importOriginal) => {
   const Stub = (props) => <span {...props} />;
   return {
+  ...(await importOriginal()),
     WhatsappLogo: Stub,
     LinkSimple: Stub,
+    Copy: Stub, // MEH-4821
     ShareNetwork: Stub,
     EnvelopeSimple: Stub,
     Check: Stub,

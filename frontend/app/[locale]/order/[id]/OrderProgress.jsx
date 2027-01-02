@@ -21,6 +21,24 @@ import { useTranslations } from "next-intl";
 
 import { PROGRESS_STEPS, progressStep, progressSteps } from "@/lib/buyer-order";
 
+/** The dot of a step, by its state. */
+const DOT_CLASS = {
+  done: "border-primary bg-primary text-white",
+  current: "border-primary bg-surface",
+  todo: "border-border bg-surface",
+};
+const DOT_MARK = {
+  done: <Check size={14} weight="bold" />,
+  current: <span className="h-2.5 w-2.5 rounded-full bg-primary" />,
+  todo: null,
+};
+
+/** A step that is done stays «done» also when the order stands on it. */
+const stepState = (/** @type {boolean} */ done, /** @type {boolean} */ current) => {
+  if (done) return "done";
+  return current ? "current" : "todo";
+};
+
 /** @param {{ status: string, fulfilment?: string, seen?: boolean, dotRef?: import("react").Ref<HTMLSpanElement> }} props
  *   dotRef: the current step's dot, where the page plays the flower of an order just sent.
  *   seen: the business's board showed it (MEH-4858). */
@@ -46,13 +64,14 @@ export default function OrderProgress({ status, fulfilment, seen = false, dotRef
       {steps.map((key, i) => {
         const done = i < at || (i === at && key === "handed");
         const current = i === at;
+        const state = stepState(done, current);
         return (
           <li
             key={key}
             className="relative flex flex-1 flex-col items-center gap-1 text-center"
             aria-current={current ? "step" : undefined}
             data-testid={`order-progress-${key}`}
-            data-state={done ? "done" : current ? "current" : "todo"}
+            data-state={state}
           >
             {/* The line to the previous step, behind the dots. It fills from
                 that step to this one when the order moves on while the page
@@ -63,7 +82,7 @@ export default function OrderProgress({ status, fulfilment, seen = false, dotRef
                 className="absolute top-3 end-1/2 h-0.5 w-full -translate-y-1/2 bg-border"
               >
                 <span
-                  className="block h-full origin-right ltr:origin-left bg-primary motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out"
+                  className="block h-full origin-right ltr:origin-left bg-primary motion-safe:transition-transform motion-safe:duration-base motion-safe:ease-quart"
                   style={{ transform: `scaleX(${i <= at ? 1 : 0})` }}
                   data-testid={`order-progress-line-${key}`}
                 />
@@ -72,11 +91,11 @@ export default function OrderProgress({ status, fulfilment, seen = false, dotRef
             <span
               ref={current ? dotRef : undefined}
               aria-hidden="true"
-              className={`relative z-10 flex h-6 w-6 items-center justify-center rounded-full border-2 motion-safe:transition-colors motion-safe:duration-300 ${
-                done ? "border-primary bg-primary text-white" : current ? "border-primary bg-surface" : "border-border bg-surface"
+              className={`relative z-10 flex h-6 w-6 items-center justify-center rounded-full border-2 motion-safe:transition-colors motion-safe:duration-fast ${
+                DOT_CLASS[state]
               }`}
             >
-              {done ? <Check size={14} weight="bold" /> : current ? <span className="h-2.5 w-2.5 rounded-full bg-primary" /> : null}
+              {DOT_MARK[state]}
             </span>
             <span className={`text-compact ${current ? "font-semibold text-text" : done ? "text-text" : "text-fg-muted"}`}>
               {key === "sent" ? t("sent") : tStatus(key)}

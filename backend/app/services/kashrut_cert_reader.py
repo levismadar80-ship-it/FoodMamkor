@@ -33,8 +33,9 @@ from urllib.parse import urlparse
 
 import httpx
 
+from app.services.ai_client import log_stopped
 from app.config import AI_MENU_MIN_MAX_TOKENS, AI_MENU_MODEL
-from app.services import ai_budget
+from app.services import ai_budget, business_photos
 from app.services.moderation_common import make_anthropic_client
 from app.services.kashrut_cert_proxy import ALLOWED_CERT_HOSTS, MAX_CERT_BYTES
 
@@ -120,6 +121,10 @@ def fetch_cert_image(cert_url: str) -> tuple[str, bytes] | None:
 
     The same SSRF rules as the public proxy (kashrut_cert_proxy): Cloudinary
     only, no redirects, a size cap enforced while streaming."""
+    if business_photos.business_photo_id(
+        cert_url
+    ):  # MEH-4225: read from our own bucket
+        return business_photos.read_photo(cert_url)
     parsed = urlparse(cert_url)
     if parsed.scheme != "https" or parsed.hostname not in ALLOWED_CERT_HOSTS:
         return None
@@ -131,12 +136,10 @@ def fetch_cert_image(cert_url: str) -> tuple[str, bytes] | None:
         with httpx.stream(
             "GET", safe_url, timeout=15.0, follow_redirects=False
         ) as upstream:
-            if upstream.status_code != 200:
-                return None
             media_type = (
                 upstream.headers.get("content-type", "").split(";")[0].strip().lower()
             )
-            if media_type not in _VISION_TYPES:
+            if upstream.status_code != 200 or media_type not in _VISION_TYPES:
                 return None
             body = bytearray()
             for chunk in upstream.iter_bytes():
@@ -222,7 +225,7 @@ def read_certificate(
         logger.warning("[kashrut-cert] read failed: %s", type(exc).__name__)
         return None
     if response.stop_reason != "end_turn":
-        logger.warning("[kashrut-cert] read stopped: %s", response.stop_reason)
+        log_stopped("kashrut-cert read", response.stop_reason)
         return None
     text = next(
         (b.text for b in response.content if getattr(b, "type", "") == "text"), ""

@@ -20,6 +20,7 @@
  * History:  MEH-4467 (creation; mockup approved by Sapir 24/12/2026).
  */
 
+import { AddButton } from "@/components/ui/ActionButton";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -46,6 +47,7 @@ import Card from "@/components/ui/Card";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
 import SectionHeading from "@/components/ui/SectionHeading";
+import Notice from "@/components/ui/Notice";
 
 const NOT_FOR_THIS_ACCOUNT = [403, 404];
 /** The server keeps a ticket 5 minutes; a little less, so the device never makes a passkey for a dead one. */
@@ -107,7 +109,7 @@ function DeviceRow({ row, method, onOpen, onRemoved, onGone }) {
       // she signed out while it was on its way: then the new session ends too.
       // eslint-disable-next-line no-restricted-syntax -- after a tap, and nothing on screen depends on it
       if (localStorage.getItem("token")) localStorage.setItem("token", data.access_token);
-      else api.post("/auth/logout").catch(() => {});
+      else api.post("/auth/logout").catch(() => { /* she had signed out already: a failed logout leaves only a server row that expires */ });
       onRemoved(row);
     } catch (err) {
       // Removed already, from another device: the list says what is left.
@@ -146,8 +148,9 @@ function DeviceRow({ row, method, onOpen, onRemoved, onGone }) {
         )}
       </div>
       {open && method && (
-        <div className="mt-3 rounded-md bg-warning-50 border border-warning-200 p-4 space-y-3">
-          <p className="text-sm text-warning-800 font-medium">{t("remove_prompt", { name })}</p>
+        <Notice tone="warning" className="mt-3">
+          <div className="space-y-3">
+          <p className="text-sm text-text font-medium">{t("remove_prompt", { name })}</p>
           <IdentityProof
             id={`owner-passkey-remove-${row.id}`}
             method={method}
@@ -162,7 +165,8 @@ function DeviceRow({ row, method, onOpen, onRemoved, onGone }) {
             busy={busy}
             error={error}
           />
-        </div>
+          </div>
+        </Notice>
       )}
     </li>
   );
@@ -242,18 +246,15 @@ function AddDevice({ method, onAdded, onAlreadyHere, onOpen }) {
   let body;
   if (!open) {
     body = (
-      <Button
-        variant="outlined"
-        size="sm"
-        aria-expanded={false}
-        data-testid="owner-passkey-add"
+      <AddButton
+        aria-expanded={false} data-testid="owner-passkey-add"
         onClick={() => {
           onOpen();
           setOpen(true);
         }}
       >
         {t("add")}
-      </Button>
+      </AddButton>
     );
   } else if (ceremony) {
     // The device's window closed, or a Google / Apple popup came first: the
@@ -379,7 +380,7 @@ function AddArea({ supported, method, ...rest }) {
     return (
       <p className="text-sm text-fg-muted" data-testid="owner-passkey-no-proof">
         {t("no_proof")}{" "}
-        <Link href="/forgot-password" className="text-primary underline underline-offset-[5px]">{t("no_proof_cta")}</Link>
+        <Link href="/forgot-password" className="text-primary text-link">{t("no_proof_cta")}</Link>
       </p>
     );
   }

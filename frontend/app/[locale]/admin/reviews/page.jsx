@@ -98,7 +98,7 @@ function ReviewBody({ text, rowId, t }) {
           aria-expanded={expanded}
           aria-controls={bodyId}
           data-testid="review-body-toggle"
-          className="tap-area mt-1 text-xs text-fg-muted underline underline-offset-2 hover:text-text transition-colors rounded focus-visible:ring-2 focus-visible:ring-primary"
+          className="tap-area mt-1 text-xs text-fg-muted text-link hover:text-text transition-colors rounded focus-visible:ring-2 focus-visible:ring-primary"
         >
           {expanded ? t("reviews.collapse") : t("reviews.expand")}
         </Pressable>
@@ -345,7 +345,7 @@ export default function AdminReviewsPage() {
                     <td className="px-4 py-3 font-medium" data-cell="primary">{r.producer_name || "—"}</td>
                     <td className="px-4 py-3 text-muted" data-label={t("reviews.columns.user")} data-line="full">
                       {/* A phone: name and email on one line, a long address whole on its own. */}
-                      <div className="max-md:flex max-md:flex-wrap max-md:items-baseline max-md:gap-x-2">
+                      <div className="max-lg:flex max-lg:flex-wrap max-lg:items-baseline max-lg:gap-x-2">
                         <div className="min-w-0 [overflow-wrap:anywhere]">{r.user_name || "—"}</div>
                         {r.user_email && (
                           <div dir="ltr" className="min-w-0 text-xs text-muted text-end [overflow-wrap:anywhere]">
@@ -363,7 +363,7 @@ export default function AdminReviewsPage() {
                         {r.stars}
                       </span>
                     </td>
-                    <td className="px-4 py-3 md:max-w-md" data-label={t("reviews.columns.content")} data-line="full">
+                    <td className="px-4 py-3 lg:max-w-md" data-label={t("reviews.columns.content")} data-line="full">
                       {r.is_hidden && (
                         <span
                           data-testid="review-hidden-tag"
@@ -425,7 +425,7 @@ export default function AdminReviewsPage() {
                         : "—"}
                     </td>
                     <td className="px-4 py-3" data-cell="actions" data-line="full">
-                      <div className="flex flex-wrap md:flex-col items-start gap-2">
+                      <div className="flex flex-wrap lg:flex-col items-start gap-2">
                         <PrivateName id={`hide-${r.id}`}>{t(r.is_hidden ? "reviews.unhide_aria" : "reviews.hide_aria", { user: r.user_name || t("reviews.default_user") })}</PrivateName>
                         <Pressable
                           type="button"

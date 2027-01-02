@@ -26,11 +26,14 @@ from sqlalchemy.orm import Session
 from app.models.models import Producer
 from app.models.product_orders import ProductOrder
 from app.models.utc_datetime import as_utc
+from app.schemas.payment_link import prepay_link
 from app.services import product_order_copy
 from app.services import product_order_facts as facts
 from app.services import product_order_outbox as outbox
 from app.services import whatsapp_templates as wt
+from app.services import whatsapp_button_bodies as button_bodies
 from app.services.hour_ranges import text_ranges_ltr
+from app.services.product_order_whatsapp_buttons import with_buttons
 from app.services.review_invite import review_invite_url
 from app.services.whatsapp_template_bodies import META_BODIES, META_BUTTONS
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
@@ -38,12 +41,15 @@ from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 # The order every preview is filled with: pickup tomorrow 10:00–12:00, 120 ₪.
 SAMPLE_ORDER_ID = UUID("00000000-0000-4000-8000-000000000000")
 SAMPLE_TOTAL_AGOROT = 12000
+SAMPLE_ITEMS = "2 × חלה"
+SAMPLE_PICKUP_CODE = "1234"
 _SAMPLE_START = time(10, 0)
 _SAMPLE_HOURS = 2
 
 # The buyer WhatsApps, in the order an order meets them. Each kind is one the
 # outbox sends (outbox._buyer_template raises on any other).
 WHATSAPP_KINDS = (
+    "received",  # MEH-4467: a buyer with no email on file
     "confirmed",
     "day_before",
     "day_of",
@@ -68,8 +74,10 @@ def _sample_order(producer_id: object = None) -> ProductOrder:
         # No status: only product_order_state assigns one (the MEH-3263 probe).
         producer_id=producer_id,
         fulfilment="pickup",
+        pickup_code=SAMPLE_PICKUP_CODE,
         slot_start=start,
         slot_end=start + timedelta(hours=_SAMPLE_HOURS),
+        expires_at=start - timedelta(hours=_SAMPLE_HOURS),
         estimated_total_agorot=SAMPLE_TOTAL_AGOROT,
         delivery_fee_agorot=0,
         idempotency_key=str(SAMPLE_ORDER_ID),
@@ -102,12 +110,28 @@ def _render(template: wt.WhatsAppTemplate) -> str:
     body = META_BODIES[template.name]
     for number, field in enumerate(type(template).model_fields, start=1):
         body = body.replace("{{" + str(number) + "}}", str(getattr(template, field)))
-    # The quick-reply buttons (v3 / v4) show under the text, in their order.
-    buttons = META_BUTTONS.get(template.name, ())
+    if template.name in button_bodies.BODIES:
+        header = button_bodies.HEADERS[template.name]  # empty when it is a map
+        parts = (header, body, button_bodies.FOOTER)
+        body = "\n".join(part for part in parts if part)
+    # The buttons show under the text, in their order.
+    buttons = {**META_BUTTONS, **button_bodies.BUTTONS}.get(template.name, ())
     return body + "".join(f"\n[{button}]" for button in buttons)
 
 
+def _first_choice_text(
+    db: Session, order: ProductOrder, producer: Producer, usual: wt.WhatsAppTemplate
+) -> str:
+    """The text a buyer gets first, buttons included once they are on."""
+    first = with_buttons(db, order, producer, (usual,), sample=True)[0]
+    if "items" in type(first).model_fields:  # the sample order has no items
+        first = first.model_copy(update={"items": SAMPLE_ITEMS})
+    return _render(first)
+
+
 def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
+    from app.services.product_order_views import prepay_timing  # import cycle
+
     order = _sample_order(producer.id)
     place = _preview_place(db, producer)
     # MEH-4034: the same flattening the sender applies (product_order_facts.wa_param)
@@ -117,14 +141,17 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
         {
             "kind": kind,
             "channel": "whatsapp",
-            "text": _render(
-                outbox._buyer_template(  # noqa: SLF001
+            "text": _first_choice_text(
+                db,
+                order,
+                producer,
+                outbox._buyer_template(
                     kind,
                     order,
                     name,
                     link,
                     place if outbox.KINDS[kind].names_place else None,
-                )
+                ),
             ),
         }
         for kind in WHATSAPP_KINDS
@@ -141,7 +168,10 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
     # MEH-4066: the «נשלחה» email a buyer with an account gets, by the
     # sender's own builder.
     # The owner reads it on a page, not through the email frame.
-    seller = product_order_copy.SELLER_LINE_NO_NUMBER.format(name=name, city="")
+    seller = (
+        product_order_copy.RETURN_TERMS
+        + product_order_copy.SELLER_LINE_NO_NUMBER.format(name=name, city="")
+    )
     received = text_ranges_ltr(outbox.received_body(order, name, link))
     # MEH-4467: a buyer with an account gets the confirmation by email as well.
     confirmed = text_ranges_ltr(
@@ -151,14 +181,17 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
             seller,
             facts.order_facts(order, place),
             _preview_cancel(db, order),
+            # The sample has no status, so pays_all_ahead cannot be asked.
+            pay_ahead=prepay_link(producer.payment_info) is not None
+            and prepay_timing(producer.payment_info) == "advance",
         )
     )
     after = next(i for i, row in enumerate(rows) if row["kind"] == "confirmed") + 1
     rows.insert(
         after, {"kind": "confirmed_email", "channel": "email", "text": confirmed}
     )
-    # First in the list: it is the first message the buyer gets.
-    rows.insert(0, {"kind": "received", "channel": "email", "text": received})
+    # Beside the WhatsApp a buyer with no email gets instead, which is first.
+    rows.insert(1, {"kind": "received", "channel": "email", "text": received})
     # MEH-4345: «מוכנה» and «בוטלה» go by WhatsApp only. Their emails
     # (ready_email, closed_email) go out only when the WhatsApp cannot reach
     # the buyer, so the preview does not list them as messages she gets.

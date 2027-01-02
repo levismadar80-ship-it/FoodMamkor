@@ -47,7 +47,7 @@ function ShotTile({ shot, busy, live, onDecide }) {
     <li className="w-40 shrink-0 space-y-2" data-testid="testimonial-queue-shot">
       {/* The admin must read the screenshot at full size to see a name or a face. */}
       <Link href={shot.url} variant="muted" target="_blank" rel="noopener noreferrer" aria-label={t("open_full")} className="block rounded-md">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- an admin preview Cloudinary already sized; next/image would resize it a second time */}
         <img src={optimizeCloudinary(shot.url, { width: 320 })} alt="" className="w-40 h-56 object-contain rounded-md border border-border bg-surface" />
       </Link>
       {live ? (

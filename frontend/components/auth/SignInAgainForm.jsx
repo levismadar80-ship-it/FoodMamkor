@@ -19,14 +19,14 @@ import { OAuthTermsLine, OrDivider } from "@/components/OAuthTermsLine";
 import PasskeyRecoveryPanel from "@/components/PasskeyRecoveryPanel";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
 import PasswordField from "@/components/ui/PasswordField";
 import { PasskeyStepRequired, useAuth } from "@/lib/auth-context";
 import { env } from "@/lib/env";
 import { formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { oauthTermsKey } from "@/lib/oauth-terms-key";
 import { validateEmail } from "@/lib/validators";
-import RequiredNote from "@/components/ui/RequiredNote";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 const google = Boolean(env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
 const apple = Boolean(env.NEXT_PUBLIC_APPLE_CLIENT_ID);
@@ -34,14 +34,17 @@ const apple = Boolean(env.NEXT_PUBLIC_APPLE_CLIENT_ID);
 export default function SignInAgainForm() {
   const t = useTranslations("auth.login");
   const tError = useTranslations("error");
+  // Full key name: this window opens on any page, and the root ships only
+  // these words of `forms` (lib/client-messages.js).
+  const tRoot = useTranslations();
   const { login, passkeyTicket } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {{ text: string, blocked: boolean } | null} */ (null));
-  const emailError = tried && !validateEmail(email) ? t("email_invalid") : undefined;
-  const passwordError = tried && !password ? t("password_required") : undefined;
+  const emailInvalid = tried && !validateEmail(email);
+  const passwordError = tried && !password ? tRoot("forms.missing.password") : undefined;
 
   /** @param {string} text @param {unknown} [err] */
   const failed = (text, err) => setError({ text, blocked: isBlockedAccountError(err) });
@@ -90,14 +93,10 @@ export default function SignInAgainForm() {
         </>
       )}
       <form onSubmit={submit} noValidate className="grid gap-4">
-        <RequiredNote />
-        <Input
+        <EmailField
           id="again-email"
           name="email"
-          type="email"
-          dir="ltr"
-          label={t("email_label")}
-          error={emailError}
+          invalid={emailInvalid}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="username"
@@ -118,7 +117,8 @@ export default function SignInAgainForm() {
         <Link
           href="/forgot-password"
           target="_blank"
-          className="tap-area justify-self-start text-sm font-medium text-primary underline underline-offset-4"
+          aria-describedby={NEW_WINDOW_ID}
+          className="tap-area justify-self-start text-sm font-medium text-primary text-link"
         >
           {t("forgot_password")}
         </Link>

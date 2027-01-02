@@ -97,11 +97,17 @@ function FavoriteCardWrapper({ fav, open, onToggle, onClose }) {
         // at 200% text (bell ≈145px on a 166px card) it stops 8px before the
         // heart: card − start inset − heart − end inset − 8px gap = 100% − 58px
         // on a phone (8+34+8+8), 100% − 76px from sm (12+44+12+8). Below that
-        // width the label truncates; the accessible name keeps the full text.
-        className="tap-area absolute top-2 start-2 sm:top-3 sm:start-3 max-w-[calc(100%-58px)] sm:max-w-[calc(100%-76px)] h-[34px] sm:h-11 px-2.5 sm:px-3 gap-1 flex items-center justify-center rounded-full bg-background/90 hover:bg-background text-primary transition z-10"
+        // width the bell gives way, then the label truncates; the accessible name
+        // keeps the full text.
+        className="tap-area absolute top-2 start-2 sm:top-3 sm:start-3 max-w-[calc(100%-58px)] sm:max-w-[calc(100%-76px)] h-[34px] sm:h-11 px-2.5 sm:px-3 flex items-center justify-center rounded-full bg-background/90 hover:bg-background text-primary transition z-10"
       >
-        <Bell size={18} weight={open ? "fill" : "regular"} aria-hidden="true" className="shrink-0" />
-        <span className="text-xs font-medium min-w-0 truncate">{t("bell_label")}</span>
+        {/* With no room for both, the bell gives way and the word stays whole:
+            the word drops to a second line and the box shows its last one
+            (as the pin does in CardWords.jsx). «עדכונים» was cut at 200% text. */}
+        <span className="flex h-[max(1lh,18px)] min-w-0 flex-wrap content-end items-center justify-center gap-x-1 overflow-hidden text-xs font-medium">
+          <Bell size={18} weight={open ? "fill" : "regular"} aria-hidden="true" className="shrink-0" />
+          <span className="max-w-full truncate">{t("bell_label")}</span>
+        </span>
       </Pressable>
       {open && (
         // MEH-1359: out of flow. Mobile → fixed bottom-sheet above BottomNav
@@ -159,6 +165,9 @@ function TypeEmpty({ text }) {
     </div>
   );
 }
+
+/** Up to this many saved items the headings alone are enough to find one. */
+const FILTER_FROM = 8;
 
 export default function FavoritesClient() {
   const t = useTranslations("favorites");
@@ -293,7 +302,7 @@ export default function FavoritesClient() {
     );
     // cacheTick is the subscription's signal: isFavorited reads module state,
     // so nothing else here changes when a heart is tapped.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- cacheTick stands for isFavorited, which reads module state
   }, [favorites, cacheKnownIds, cacheTick]);
 
   // MEH-2560: the same contract for saved items, through saved-cache — a heart
@@ -319,7 +328,7 @@ export default function FavoritesClient() {
       experiences: saved.experiences.filter(keep("experience")),
     };
     // savedTick: isSaved reads module state (see cacheTick above).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- savedTick stands for isSaved, which reads module state
   }, [saved, savedTick]);
 
   const { upcomingEvents, upcomingExperiences, past } = useMemo(
@@ -365,20 +374,6 @@ export default function FavoritesClient() {
   function renderBusinesses() {
     return (
       <>
-          {/* MEH-1628: the bell is the sentence's grammatical object, so it is
-              interpolated INTO the string via t.rich — not a sibling glyph and
-              never an emoji character (Emoji LOCK v2). The sibling <Bell> that
-              used to sit before the text is gone: exactly one bell renders.
-              REUSES: frontend/app/[locale]/admin/help/page.jsx:86 (t.rich).
-              Block (not flex) so the sentence wraps around the icon at 375px —
-              flex would make the two text runs unbreakable siblings. */}
-          <p className="text-xs text-fg-muted mb-4">
-            {t.rich("list_alerts_hint", {
-              icon: () => (
-                <Bell size={14} aria-hidden="true" className="inline align-text-bottom" />
-              ),
-            })}
-          </p>
           {/* MEH-1203: grid parity with /producers (ProducersClient.jsx:489) —
               2 cols mobile · 3 at lg · 4 at xl, same gap-3/md:gap-6. The old
               1/md:2/lg:3 grid rendered one near-full-width card per row. */}
@@ -411,7 +406,7 @@ export default function FavoritesClient() {
 
   function renderEvents(rows, tab) {
     return (
-      <div className="border-t border-border">
+      <div className="md:border-t border-border">
         {rows.map((row) => (
           <EventEntryRow key={row.id} entry={toEventEntry(row, tab, tList, today)} freeLabel={tList("free")} />
         ))}
@@ -437,7 +432,7 @@ export default function FavoritesClient() {
         <SectionHeading id="favorites-h-past" size="tool" className="text-fg-muted mb-4">
           {t("past_heading")}
         </SectionHeading>
-        <div className="border-t border-border opacity-80">
+        <div className="md:border-t border-border opacity-80">
           {items.map(({ kind, row }) => (
             <EventEntryRow key={`${kind}:${row.id}`} entry={{ ...toEventEntry(row, kind, tList, today), noPlaces: false, fewPlaces: null, nearDay: null }} freeLabel={tList("free")} />
           ))}
@@ -476,7 +471,7 @@ export default function FavoritesClient() {
           -mt-1.5 puts the title at the height of the sibling pages. */}
       <div className="-mt-1.5 mb-6 flex min-h-touch items-center justify-between gap-3">
         <PageTitle kind="tool">{t("title")}</PageTitle>
-        {!loading && !loadError && <FavoritesShare count={visibleFavorites.length} />}
+        {!loading && !savedLoading && !loadError && visibleFavorites.length === 0 && <FavoritesShare count={0} />}
       </div>
 
       {authLoading || loading || savedLoading ? (
@@ -501,9 +496,10 @@ export default function FavoritesClient() {
         <>
           {/* MEH-2560: one chip per type, each with its count. MEH-3174: only
               types that hold something (shownFilters above). */}
+          {(counts.all > FILTER_FROM || filter !== "all") && (
           <ChipScrollRow
             variant="category"
-            className="mb-6"
+            className="-mx-4 mb-4 bg-background px-4 py-2 [@media(min-height:500px)]:sticky top-[var(--chrome-top,82px)] z-20"
             data-chip-gate="dropZeroChips"
             chips={shownFilters.map((key) => ({
               key,
@@ -513,7 +509,7 @@ export default function FavoritesClient() {
                   {/* A count the saved half could not load would read as a false
                       «0» — hide it until a retry succeeds. */}
                   {(key === "businesses" || !savedError) && (
-                    <span className="numeric text-xs opacity-70" data-testid={`favorites-count-${key}`}>
+                    <span className="numeric text-xs font-normal" data-testid={`favorites-count-${key}`}>
                       {counts[key]}
                     </span>
                   )}
@@ -523,6 +519,7 @@ export default function FavoritesClient() {
             activeKey={filter}
             onChipClick={setFilter}
           />
+          )}
           {filter === "all" ? (
             <div className="space-y-10">
               {/** @type {Array<[string, import("react").ReactNode]>} */ ([
@@ -534,9 +531,12 @@ export default function FavoritesClient() {
                 .filter(([, body]) => body)
                 .map(([key, body]) => (
                   <section key={key} aria-labelledby={`favorites-h-${key}`} data-testid={`favorites-section-${key}`}>
-                    <SectionHeading id={`favorites-h-${key}`} size="tool" className="mb-4">
-                      {t(`filter_${key}`)}
-                    </SectionHeading>
+                    <div className="mb-3 flex min-h-touch items-center justify-between gap-3">
+                      <SectionHeading id={`favorites-h-${key}`} size="tool">
+                        {t(`filter_${key}`)}
+                      </SectionHeading>
+                      {key === "businesses" && <FavoritesShare count={visibleFavorites.length} />}
+                    </div>
                     {body}
                   </section>
                 ))}
@@ -544,7 +544,15 @@ export default function FavoritesClient() {
               {renderPast(past)}
             </div>
           ) : filter === "businesses" ? (
-            visibleFavorites.length > 0 ? renderBusinesses() : renderBusinessesEmpty()
+            visibleFavorites.length > 0 ? (
+              <>
+                <div className="mb-3 flex min-h-touch items-center justify-between gap-3">
+                  <SectionHeading size="tool">{t("filter_businesses")}</SectionHeading>
+                  <FavoritesShare count={visibleFavorites.length} />
+                </div>
+                {renderBusinesses()}
+              </>
+            ) : renderBusinessesEmpty()
           ) : savedError ? (
             renderSavedError()
           ) : counts[filter] === 0 ? (

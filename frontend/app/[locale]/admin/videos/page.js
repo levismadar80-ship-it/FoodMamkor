@@ -3,7 +3,8 @@
 
 /**
  * Module:   admin/videos/page
- * Purpose:  The video review queue (MEH-339): each business's new link beside
+ * Purpose:  The videos sent before 30/12/2026, when a new link stopped waiting
+ *           for approval (Sapir). MEH-339: each business's waiting link beside
  *           the one on its page now, a player to check it plays, a short
  *           checklist, approve or reject with a reason.
  * Touches:  GET /admin/videos/pending; POST /admin/producers/{id}/video/approve
@@ -34,8 +35,9 @@ import { youtubeEmbedSrc } from "@/components/VideoChip";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import AdminEmpty from "@/components/admin/AdminEmpty";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 /** @param {any} data */
 function parseQueue(data) {
@@ -62,7 +64,7 @@ function VideoPreview({ video, title }) {
   }
   return (
     // eslint-disable-next-line design-system/no-html-anchor -- the business's Instagram / Facebook video, outside the site
-    <a href={video.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="tap-area text-primary underline [overflow-wrap:anywhere] text-sm">
+    <a href={video.url} target="_blank" aria-describedby={NEW_WINDOW_ID} rel="noopener noreferrer" dir="ltr" className="inline-flex items-center min-h-touch text-primary text-link [overflow-wrap:anywhere] text-sm">
       {video.url}
     </a>
   );
@@ -117,7 +119,7 @@ function VideoRow({ row, onDone }) {
           <p className="text-sm font-semibold text-fg-muted">{t("live_label")}</p>
           {row.live ? (
             // eslint-disable-next-line design-system/no-html-anchor -- the video on the page now, outside the site
-            <a href={row.live.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="tap-area text-primary underline [overflow-wrap:anywhere] text-sm">
+            <a href={row.live.url} target="_blank" aria-describedby={NEW_WINDOW_ID} rel="noopener noreferrer" dir="ltr" className="inline-flex items-center min-h-touch text-primary text-link [overflow-wrap:anywhere] text-sm">
               {row.live.url}
             </a>
           ) : (
@@ -125,11 +127,6 @@ function VideoRow({ row, onDone }) {
           )}
         </div>
       </div>
-      <ul className="text-sm list-disc ps-5 space-y-0.5" data-testid="video-checklist">
-        <li>{t("check_owner")}</li>
-        <li>{t("check_people")}</li>
-        <li>{t("check_plays")}</li>
-      </ul>
       <Textarea
         id={reasonId}
         label={t("reason_label")}
@@ -181,6 +178,13 @@ export default function AdminVideosPage() {
         <AdminEmpty testId="video-queue-empty">
           {t("empty")}
         </AdminEmpty>
+      )}
+      {rows.length > 0 && (
+        <ul className="text-sm list-disc ps-5 space-y-0.5" data-testid="video-checklist">
+          <li>{t("check_owner")}</li>
+          <li>{t("check_people")}</li>
+          <li>{t("check_plays")}</li>
+        </ul>
       )}
       <AdminPagedList rows={rows} className="space-y-6">
         {(shown) =>

@@ -440,15 +440,20 @@ BUSINESS = ("draft", "pending", "approved", "rejected", "inactive")
 # The row lock is not asked for: an admin's decision reads and does not lock, on
 # purpose (MEH-2007, MEH-2908; app/api_errors.py refuse_if_decided_since).
 BUSINESS_DOORS = {
-    "approve": dict.fromkeys(BUSINESS[1:], ("approved", ["producer_approved"])),
+    # A page that is already on the site: a second press tells her nothing.
+    "approve": {
+        **dict.fromkeys(BUSINESS[1:], ("approved", ["producer_approved"])),
+        "approved": ("approved", []),
+    },
     "reject": dict.fromkeys(BUSINESS[1:], ("rejected", ["producer_rejected"])),
-    # Un-pausing is not an approval: no «ברוכים הבאים» again (MEH-769).
+    # Un-pausing is not an approval: no «ברוכים הבאים» again (MEH-769), one line
+    # that the page is back (MEH-4467).
     "toggle-status": {
         "approved": ("inactive", ["page_hidden"]),
-        "inactive": ("approved", []),
+        "inactive": ("approved", ["page_back"]),
     },
     "submit-for-review": {"draft": ("pending", ["submission_received"])},
-    "request-review": {"pending": ("pending", []), "rejected": ("pending", [])},
+    "request-review": {"pending": ("pending", []), "rejected": ("pending", ["submission_received"])},
 }
 
 
@@ -552,14 +557,17 @@ HELD_ELSEWHERE = {
     "product_order_state.reopen_no_show": "test_undo_no_show",
     "user_deletion.release_reserved_bags": "test_meh2871_state_combinations",
 }
-# Rows of another kind: billing, sign-ups, catalog links, social posts, a business's offer line.
+# Rows of another kind: billing, sign-ups, catalog links, social posts, a business's offer line,
+# requests for a kashrut badge (test_two_decisions_at_once).
 OTHER_ROWS = """
-    ai_visibility_runner.running_run billing_ledger.void_reported billing_month._fill_statement
-    billing_month.close_summaries billing_report.lower_statement
+    admin_kashrut.approve_kashrut_request admin_kashrut.reject_kashrut_request
+    ai_visibility_runner.running_run billing_ledger.void_reported billing_month.fill_statement
+    billing_month.told billing_closing._forgive billing_objection.answer_objection
+    billing_month.close_summaries billing_report.lower_statement billing_report.accept_open
     booking_cancellations._cancel_and_queue booking_cancellations._retire_past_signups
     catalog_connections.revoke_catalog_connection
-    catalog_connections.run_catalog_connection oauth_server.__init__
-    producer_me_writes._sync_active_offer registrations._signup_row social_publisher.close_stuck
+    catalog_connections.run_catalog_connection catalog_daily._update_one oauth_server.__init__
+    producer_me_writes._sync_active_offer signup_writes._signup_row social_publisher.close_stuck
 """.split()
 
 

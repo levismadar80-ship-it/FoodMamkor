@@ -23,30 +23,37 @@ History:  14/12/2026 (creation: product results in search, Sapir's buying-gaps
 from __future__ import annotations
 
 from collections import Counter
+from dataclasses import dataclass
+from datetime import datetime
+from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import and_, func, not_, or_, select
-from sqlalchemy.orm import Session, joinedload, lazyload, selectinload
+from sqlalchemy.orm import Query, Session, joinedload, lazyload, selectinload
 
 from app.models import Producer, Product, ProductVariant
 from app.models.product_orders import WEIGHED_PRICE_UNITS
 from app.services import (
-    product_multi_buy,
     product_options,
-    product_sale,
     product_variants,
 )
+from app.services.kashrut_claim_words import public_product_name  # MEH-2572
+from app.models import product_prices
 from app.services.natural_search import (
     TAG_KINDS,
     Group,
     ParsedQuery,
     filter_condition,
+    free_of_words,
+    product_free_of,
     product_tag_condition,
 )
 from app.services.producer_listing import is_business
 from app.services.product_order_menu import attach_takes_site_orders_list
+from app.services.product_price_order import compare_agorot_sql
 from app.utils.clock import utc_now
 from app.utils.hebrew_search import token_patterns
+from app.utils.money import AGOROT_PER_SHEKEL
 from app.utils.sql import LIKE_ESCAPE
 
 # A results page shows a few products, not a catalogue: the magazine feel
@@ -62,6 +69,14 @@ CARD_PRODUCTS = 2
 CARD_CANDIDATES = 10
 # Rows read before the per-business cap thins them.
 _READ_FACTOR = 4
+
+
+class ProductSort(StrEnum):
+    """How the results page orders its product cards."""
+
+    best_match = "best_match"
+    price_asc = "price_asc"
+    price_desc = "price_desc"
 
 
 def token_conditions(tokens: list[str], columns: list[Any]) -> list[Any]:
@@ -84,7 +99,10 @@ def token_conditions(tokens: list[str], columns: list[Any]) -> list[Any]:
 
 def _product_tag_filter(group: Group) -> Any:
     """MEH-4342 — a diet / allergen-free word on a product hit: the product
-    carries the tag, OR its name / description says the words."""
+    carries the tag, OR its name / description says so (the claim «ללא X»
+    written together, MEH-4467; the word itself for vegan / vegetarian)."""
+    if free_of_words(group) is not None:
+        return product_free_of(group)
     columns = [Product.name, Product.description]
     text = and_(*token_conditions(list(group.words), columns))
     if group.alt:
@@ -93,14 +111,13 @@ def _product_tag_filter(group: Group) -> Any:
     return text if tag is None else or_(tag, text)
 
 
-def matching_products(
-    db: Session, parsed: ParsedQuery, q_clean: str, limit: int
-) -> list[Product]:
-    """Public products whose name or description holds the product words.
+def _product_matches_query(db: Session, parsed: ParsedQuery) -> Query[Product] | None:
+    """Public products whose name or description holds the product words, or
+    None when the search has no word about a product.
 
     MEH-4095: the city / delivery words filter the business («שמן זית אשדוד»
     → olive oil from a business in or delivering to Ashdod). No product words
-    and no diet / allergen word (MEH-4342) → no products.
+    and no diet / allergen word (MEH-4342) → None.
     The business ids come from a derived table, not a plain IN (SELECT …): the
     condition carries EXISTS subqueries on Product, which a subquery inside a
     query FROM Product would auto-correlate away (SQLAlchemy "returned no FROM
@@ -108,7 +125,7 @@ def matching_products(
     """
     tag_filters = [_product_tag_filter(g) for g in parsed.groups if g.kind in TAG_KINDS]
     if not (parsed.text_words or tag_filters):
-        return []
+        return None
     business_cond = filter_condition(db, parsed)
     business_ids = (
         db.query(Producer.id).filter(is_business(), business_cond).subquery()
@@ -117,12 +134,6 @@ def matching_products(
     )
     query = (
         db.query(Product)
-        .options(
-            joinedload(Product.producer),
-            # Read by is_in_stock / can_add_as_is: two queries, not two per hit.
-            selectinload(Product.variants),
-            selectinload(Product.option_links),
-        )
         .join(Producer, Producer.id == Product.producer_id)
         .filter(is_business())  # MEH-2459
         # Not a draft (MEH-2312), not hidden (MEH-3926), season not over.
@@ -136,19 +147,42 @@ def matching_products(
     )
     if business_ids is not None:
         query = query.filter(Product.producer_id.in_(select(business_ids.c.id)))
-    # Exact name first, then products whose NAME holds every word, then the
-    # ones that match only in the description: on 14/12 «גבינה» on production
-    # put picnic boxes («…ארבעה מאפי גבינה…» in the description) beside cheeses.
-    # With no product words (a diet word alone) there is no name rule: a
-    # constant sort key renders as `ORDER BY false`, which PostgreSQL rejects
-    # («non-integer constant in ORDER BY»); SQLite accepts it.
+    return query
+
+
+def _best_match_order(parsed: ParsedQuery, q_clean: str) -> list[Any]:
+    """Exact name first, then products whose NAME holds every word, then the
+    ones that match only in the description: on 14/12 «גבינה» on production
+    put picnic boxes («…ארבעה מאפי גבינה…» in the description) beside cheeses.
+    With no product words (a diet word alone) there is no name rule: a
+    constant sort key renders as `ORDER BY false`, which PostgreSQL rejects
+    («non-integer constant in ORDER BY»); SQLite accepts it."""
     order: list[Any] = [Product.name != q_clean]
     if parsed.text_words:
         order.append(
             not_(and_(*token_conditions(list(parsed.text_words), [Product.name])))
         )
     order.append(Product.name.asc())
-    return query.order_by(*order).limit(limit).all()
+    return order
+
+
+# Read by is_in_stock / can_add_as_is: two queries, not two per hit.
+_CARD_LOADS = (
+    joinedload(Product.producer),
+    selectinload(Product.variants),
+    selectinload(Product.option_links),
+)
+
+
+def matching_products(
+    db: Session, parsed: ParsedQuery, q_clean: str, limit: int
+) -> list[Product]:
+    """The first `limit` matches, the closest to the words first."""
+    query = _product_matches_query(db, parsed)
+    if query is None:
+        return []
+    order = _best_match_order(parsed, q_clean)
+    return query.options(*_CARD_LOADS).order_by(*order).limit(limit).all()
 
 
 def spread_over_businesses(rows: list[Product], limit: int) -> list[Product]:
@@ -165,10 +199,63 @@ def spread_over_businesses(rows: list[Product], limit: int) -> list[Product]:
     return out
 
 
-def is_in_stock(product: Product) -> bool:
-    """False = «אזל»: the rule of the business page's order menu
-    (services/product_order_menu_view.py)."""
-    return product_variants.has_stock(product) and product_options.orderable(product)
+@dataclass(frozen=True)
+class PriceChoice:
+    """The order a visitor asked for, and the ceiling in shekels."""
+
+    sort: ProductSort = ProductSort.best_match
+    up_to: int | None = None
+
+    @property
+    def asked(self) -> bool:
+        return self.sort is not ProductSort.best_match or self.up_to is not None
+
+
+def products_by_price(
+    query: Query[Product],
+    best_match: list[Any],
+    choice: PriceChoice,
+    limit: int,
+    now: datetime,
+) -> list[Product]:
+    """The first `limit` rows up to the ceiling, in the order asked, at most
+    PER_BUSINESS of one business. No price: last in both directions, and never
+    under a ceiling. Equal prices stand by the best match.
+
+    The database prices, orders and caps every match, so an extreme price is
+    found wherever its name stands, and only the page's rows are read."""
+    price = compare_agorot_sql(now)
+    order = [*best_match, Product.id]
+    if choice.sort is ProductSort.price_asc:
+        order.insert(0, price.asc().nulls_last())
+    elif choice.sort is ProductSort.price_desc:
+        order.insert(0, price.desc().nulls_last())
+    if choice.up_to is not None:
+        query = query.filter(price <= choice.up_to * AGOROT_PER_SHEKEL)
+    ranked = query.with_entities(
+        Product.id,
+        func.row_number().over(order_by=order).label("place"),
+        func.row_number()
+        .over(partition_by=Product.producer_id, order_by=order)
+        .label("place_in_business"),
+    ).subquery()
+    return (
+        query.session.query(Product)
+        .options(*_CARD_LOADS)
+        .join(ranked, ranked.c.id == Product.id)
+        .filter(ranked.c.place_in_business <= PER_BUSINESS)
+        .order_by(ranked.c.place)
+        .limit(limit)
+        .all()
+    )
+
+
+def mark_sold_out(shown: list[Any], rows: list[Product]) -> None:
+    """Set `sold_out` on the page's products (ProductOut) of a business that
+    takes orders on the site, by the rule of its order menu."""
+    gone = {row.id for row in rows if not product_options.is_in_stock(row)}
+    for product in shown:
+        product.sold_out = product.id in gone
 
 
 def can_add_as_is(product: Product, business_takes_orders: bool) -> bool:
@@ -189,30 +276,59 @@ def can_add_as_is(product: Product, business_takes_orders: bool) -> bool:
         and not product.contains_alcohol
         and product.price_unit not in WEIGHED_PRICE_UNITS
         and product_variants.has_stock(product)
-        and not product_variants.variants_of(product)
-        and not product_options.dish_groups(product)
+        and not product_prices.variants_of(product)
+        and not product_prices.dish_groups(product)
     )
 
 
+def _card_rows(  # noqa: PLR0913 — the search, its order and one moment
+    db: Session,
+    parsed: ParsedQuery,
+    q_clean: str,
+    limit: int,
+    by_price: PriceChoice,
+    now: datetime,
+) -> list[Product] | None:
+    """The products of the cards; None when the words match no product."""
+    if not by_price.asked:
+        rows = matching_products(db, parsed, q_clean, limit * _READ_FACTOR)
+        return spread_over_businesses(rows, limit) if rows else None
+    query = _product_matches_query(db, parsed)
+    if query is None:
+        return None
+    best_match = _best_match_order(parsed, q_clean)
+    rows = products_by_price(query, best_match, by_price, limit, now)
+    if not rows and query.first() is None:
+        return None
+    return rows
+
+
 def product_cards(
-    db: Session, parsed: ParsedQuery, q_clean: str, limit: int = CARDS_MAX
-) -> list[dict[str, Any]]:
-    """The product cards of the results page, spread over the businesses."""
-    rows = matching_products(db, parsed, q_clean, limit * _READ_FACTOR)
-    rows = spread_over_businesses(rows, limit)
+    db: Session,
+    parsed: ParsedQuery,
+    q_clean: str,
+    limit: int = CARDS_MAX,
+    by_price: PriceChoice = PriceChoice(),
+) -> list[dict[str, Any]] | None:
+    """The product cards of the results page, spread over the businesses.
+    None when no product matches the words at all; [] when some do, but none
+    is priced up to `up_to`."""
+    now = utc_now()  # one moment for the order, the sale and the deal
+    rows = _card_rows(db, parsed, q_clean, limit, by_price, now)
+    if rows is None:
+        return None
     if not rows:
         return []
     producers = list({r.producer_id: r.producer for r in rows if r.producer}.values())
     attach_takes_site_orders_list(producers, db)
     takes = {p.id for p in producers if getattr(p, "takes_site_orders", False)}
     cards = []
-    now = utc_now()  # one moment for the sale and the deal
     for product in rows:
         producer = product.producer
         cards.append(
             {
                 "id": product.id,
-                "name": product.name,
+                "name": public_product_name(product),  # MEH-2572
                 "image_url": product.image_url,
                 "price_min": product.price_min,
                 "price_max": product.price_max,
@@ -226,11 +342,11 @@ def product_cards(
                 "producer_city": producer.city if producer else None,
                 "can_add": can_add_as_is(product, product.producer_id in takes),
                 # A one-tap add is charged the sale price: the card shows it.
-                "sale": product_sale.public_sale(product, now),
+                "sale": product_prices.public_sale(product, now),
                 # «3 ב-100»: the cart and the order apply it, so the card says it.
-                "multi_buy": product_multi_buy.public_deal(product, now),
-                "qty_discounts": product_multi_buy.public_steps(product, now),
-                "in_stock": is_in_stock(product),
+                "multi_buy": product_prices.public_deal(product, now),
+                "qty_discounts": product_prices.public_steps(product, now),
+                "in_stock": product_options.is_in_stock(product),
             }
         )
     return cards
@@ -239,8 +355,22 @@ def product_cards(
 def _has_price_to_show(product: Product) -> bool:
     """Its own price, or that of a size that can still be bought."""
     return bool(product.price_min) or any(
-        v.in_stock and v.price_agorot is not None for v in product.variants
+        v.in_stock and v.price_agorot is not None  # guard-ok: one size's own stock
+        for v in product.variants
     )
+
+
+def _photo_product(product: Product, now: datetime) -> dict[str, Any]:
+    """A CardProductOut, with the name a customer may read (MEH-2572)."""
+    return {
+        "name": public_product_name(product),
+        "image_url": product.image_url,
+        "price_min": product.price_min,  # guard-ok: the sale is beside it
+        "price_max": product.price_max,  # guard-ok: the sale is beside it
+        "price_unit": product.price_unit,
+        "variants": product.variants,
+        "sale": product_prices.public_sale(product, now),
+    }
 
 
 def card_photo_products(db: Session) -> list[dict[str, Any]]:
@@ -258,12 +388,7 @@ def card_photo_products(db: Session) -> list[dict[str, Any]]:
         )
         .exists()
     )
-    owners_order = (
-        Product.position.is_(None),
-        Product.position,
-        Product.created_at,
-        Product.id,
-    )
+    owners_order = Product.shop_order()
     ranked = (
         select(
             Product.id,
@@ -275,7 +400,7 @@ def card_photo_products(db: Session) -> list[dict[str, Any]]:
         .filter(is_business())  # MEH-2459
         .filter(Product.is_draft.is_(False))  # MEH-2312
         .filter(Product.hidden_by_admin_at.is_(None))  # MEH-3926
-        .filter(Product.in_stock.is_(True))
+        .filter(product_variants.has_stock_clause())
         .filter(Product.image_url.isnot(None), Product.image_url != "")
         .filter(or_(Product.price_min > 0, priced_variant))
         .subquery()
@@ -284,7 +409,7 @@ def card_photo_products(db: Session) -> list[dict[str, Any]]:
         db.query(Product)
         .options(
             selectinload(Product.variants),
-            lazyload(Product.option_links),
+            selectinload(Product.option_links),  # is_in_stock reads them
             lazyload(Product.source_producer),
         )
         .join(ranked, ranked.c.id == Product.id)
@@ -297,12 +422,16 @@ def card_photo_products(db: Session) -> list[dict[str, Any]]:
         picked = chosen.setdefault(row.producer_id, [])
         if (
             len(picked) < CARD_PRODUCTS
-            and product_variants.has_stock(row)
+            and product_options.is_in_stock(row)
             and _has_price_to_show(row)
         ):
             picked.append(row)
+    now = utc_now()  # one moment for every sale
     return [
-        {"producer_id": producer_id, "products": products}
+        {
+            "producer_id": producer_id,
+            "products": [_photo_product(p, now) for p in products],
+        }
         for producer_id, products in chosen.items()
         if products
     ]

@@ -44,7 +44,6 @@ History:  MEH-2646 (creation, chunk 2/4 of the rescue-bags pilot MEH-2643);
 
 from datetime import date
 from typing import Any
-import logging
 from uuid import UUID
 
 from fastapi import (
@@ -66,7 +65,7 @@ from app.auth import (
     require_verified_email,
     require_verified_producer,
 )
-from app.database import get_db
+from app.database import get_db, rollback_or_log
 from app.models.models import (
     Producer,
     RescueOffer,
@@ -75,12 +74,13 @@ from app.models.models import (
     User,
 )
 from app.rate_limit import limiter, public_read_key
-from app.routers.reviews import (  # MEH-4242: one review writer
+from app.services.review_public_writes import (
     bag_review_goes_public,
     review_from_rescue_bag,
 )
 from app.services import approved_edit_moderation  # MEH-4242
 from app.services import capabilities  # MEH-3179 · MEH-3180
+from app.services import create_once
 from app.schemas.rescue import (
     RescueNoShowStateOut,
     RescueOfferCreate,
@@ -112,16 +112,13 @@ from app.schemas.rescue_schedule import (  # MEH-3703
 from app.sentry import capture_background_exception
 from app.services.rescue_business_emails import (
     queue_business_refund_email,
-    queue_business_reservation_email,
+    queue_business_release_email,
 )
 from app.services.edit_conflict import merge_whole  # MEH-3625
 from app.services.producer_me_writes import _lock_producer_updates
 from app.services.rescue_notify import (  # MEH-3537
-    RescueClock,
     queue_business_cancel_emails,
     queue_cancel_email,
-    queue_new_rescue_alert,
-    queue_reservation_email,
 )
 from app.services.rescue_routine_writes import (  # MEH-3537
     RoutineCall,
@@ -147,11 +144,12 @@ from app.services.seller_details import (  # MEH-4467
     seller_details,
 )
 from app.utils.clock import israel_today, utc_now
-from app.services.image_ownership import assert_own_new_images  # MEH-3247
+from app.services.image_ownership import (  # MEH-3247
+    assert_own_person_photo,
+)
 from app.services.people_photos import REVIEWS  # MEH-4839
 from app.services.rescue_payment import (  # MEH-3897
     paid_open_order_ids,
-    queue_paid_refunds,
     set_paid,
 )
 from app.services.booking_cancellations import tell_bag_allergens_changed  # MEH-4467
@@ -163,7 +161,6 @@ from app.services.rescue_writes import (  # MEH-3554
     clear_block,
     created_order_payload,
     hand_over,
-    publish_offer,
     record_donated,
     record_no_show,
     reserve,
@@ -186,8 +183,15 @@ from app.services.rescue_reads import (  # MEH-3541
     rescue_cities,
     typical_items,
 )
+from app.services.rescue_offer_writes import (
+    _offer_for_update,
+    _refund_paid_after_cancel,
+    cancel_offer_for,
+    create_offer_for,
+    logger,
+    mail_reservation,
+)
 
-logger = logging.getLogger(__name__)
 
 # RESERVE_CLOSES_BEFORE_END lives in services/rescue_reads.py since MEH-3541
 # (the list reads it there); the reserve guard reads it in
@@ -204,37 +208,6 @@ me_router = APIRouter(tags=["rescue"])
 # numbers; imported above and re-exported here for the tests.
 # BLOCKED_DETAIL and the pickup-code retry live in services/rescue_writes.py
 # since MEH-3554, with the write routes' state changes.
-
-
-def _offer_for_update(db: Session, offer_id: UUID) -> RescueOffer:
-    """Load the offer with its row locked.
-
-    MEH-773, via group_buys.py:238-258: without the lock two reservations can
-    both read `qty_left = 1` and both decrement, overselling the bag. The
-    `0 <= qty_left <= qty_total` CHECK then turns the loser into a failed
-    transaction instead of negative stock — the lock is what makes it a clean
-    409 instead.
-
-    populate_existing() (MEH-2865 review): the offer is usually already in the
-    session — `_order_or_404` loaded `order.offer` before the lock — and
-    without it the query takes the lock but hands back that cached object, so
-    `qty_left` is the value from BEFORE the lock. cancel_order then put bags
-    back on top of a stale count. Same trap as auth.py's "DO NOT drop
-    populate_existing()".
-    """
-    offer = (
-        db.query(RescueOffer)
-        .filter(RescueOffer.id == offer_id)
-        .with_for_update()
-        .populate_existing()
-        .first()
-    )
-    if not offer:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=api_error_detail("rescue_bag_not_found", "הסל לא נמצא"),
-        )
-    return offer
 
 
 @router.post(
@@ -261,53 +234,12 @@ def create_offer(
     when ORDERS are accepted, not when the door shuts. Validating against it
     would enforce the wrong rule convincingly. MEH-2646 carries the decision.
     """
-    return create_offer_for(db, current_user, body, background_tasks)
-
-
-def create_offer_for(
-    db: Session,
-    current_user: User,
-    body: RescueOfferCreate,
-    background_tasks: BackgroundTasks,
-    *,
-    dry_run: bool = False,
-) -> RescueOffer:
-    """The create route's work after its gates, shared with the owner MCP tool
-    (services/mcp_owner_rescue.py): image ownership, the AI check of an item's
-    text, the insert and the new-bag alert. The caller runs the flag and
-    capability gates first. `dry_run`: every check but the AI one, no commit;
-    the caller rolls back (services/mcp_confirm_token.py)."""
-    # MEH-4421: an item's photo must be the caller's own upload (MEH-3247),
-    # as on every route that stores an image.
-    assert_own_new_images(current_user, body.item_image_url)
-    # MEH-4421 · MEH-4242: an item's name and description print on public
-    # pages, so they get the AI check of every other public text, before
-    # anything is written. A bag sends neither, so it costs no AI call.
-    if not dry_run and (body.item_name or body.item_description):
-        owner = db.get(Producer, current_user.producer_id)
-        approved_edit_moderation.check_item(
-            background_tasks,
-            owner,
-            None,
-            body.model_dump(include={"item_name", "item_description"}),
-            "rescue_item",
-            bool(current_user.is_test or (owner is not None and owner.is_test)),
-        )
-    offer, producer = publish_offer(
-        db,
-        user=current_user,
-        body=body,
-        today=israel_today(),
-        in_pilot=city_in_pilot,
-        dry_run=dry_run,
-    )
-    if dry_run:
-        return offer
-    # MEH-3537: what gets queued lives in services/rescue_notify.py.
-    queue_new_rescue_alert(
-        background_tasks, db, producer, offer, RescueClock(israel_today(), utc_now())
-    )
-    return offer
+    active = RescueOffer.status == "active"
+    once = create_once.look(request, db, RescueOffer, current_user.producer_id, active)
+    if once.saved is not None:
+        return once.saved
+    with once.naming(db):
+        return create_offer_for(db, current_user, body, background_tasks)
 
 
 @router.get(
@@ -316,11 +248,13 @@ def create_offer_for(
     dependencies=[Depends(require_rescue_enabled)],
 )
 @limiter.limit("120/minute", key_func=public_read_key)
-def list_offers(
+def list_offers(  # noqa: PLR0913 — query params are the route's contract
     request: Request,
     city: str | None = Query(default=None),
     lat: float | None = Query(default=None, ge=-90, le=90),
     lng: float | None = Query(default=None, ge=-180, le=180),
+    # MEH-4467: the bag page lists the same business's other bags.
+    producer_id: UUID | None = Query(default=None),
     db: Session = Depends(get_db),
 ) -> list[RescueOfferPublicOut] | list[dict[str, Any]]:
     """Today's and tomorrow's bags that still have stock (MEH-3702). Public.
@@ -330,7 +264,13 @@ def list_offers(
     """
     pilot = rescue_cities()
     return public_offers(
-        db, today=israel_today(), pilot=pilot, city=city, lat=lat, lng=lng
+        db,
+        today=israel_today(),
+        pilot=pilot,
+        city=city,
+        lat=lat,
+        lng=lng,
+        producer_id=producer_id,
     )
 
 
@@ -417,40 +357,6 @@ def cancel_offer(
     return cancel_offer_for(db, current_user, offer_id, background_tasks)
 
 
-def cancel_offer_for(
-    db: Session, current_user: User, offer_id: UUID, background_tasks: BackgroundTasks
-) -> RescueOffer:
-    """The cancel route's work, shared with the owner MCP tool: cancel the
-    offer and its open reservations, email the buyers, refund mail for paid."""
-    paid_ids = paid_open_order_ids(db, offer_id)
-    offer, buyer_ids = cancel_whole_offer(
-        db, user=current_user, offer_id=offer_id, lock=_offer_for_update
-    )
-    try:
-        queue_business_cancel_emails(
-            background_tasks, db, offer, buyer_ids, israel_today()
-        )
-    except Exception as exc:  # the cancel is committed; a mail never undoes it
-        capture_background_exception(exc, task="rescue_business_cancel_email")
-    _refund_paid_after_cancel(background_tasks, db, offer, paid_ids)
-    return offer
-
-
-def _refund_paid_after_cancel(
-    background_tasks: BackgroundTasks, db: Session, offer: RescueOffer, ids: list[UUID]
-) -> None:
-    """MEH-3897: the orders read as paid before a whole-offer cancel that are
-    now cancelled get the owners' refund email (queue_paid_refunds)."""
-    if not ids:
-        return
-    orders = (
-        db.query(RescueOrder)
-        .filter(RescueOrder.id.in_(ids), RescueOrder.status == "cancelled")
-        .all()
-    )
-    queue_paid_refunds(background_tasks, db, {offer.id: offer}, orders)
-
-
 @router.get(
     "/orders/mine",
     response_model=list[RescueMyOrderOut],
@@ -503,32 +409,6 @@ def list_my_reservation_history(
     return my_reservation_history(db, user_id=current_user.id)
 
 
-def mail_reservation(
-    background_tasks: BackgroundTasks,
-    db: Session,
-    user: User,
-    offer: RescueOffer,
-    order: RescueOrder,
-) -> None:
-    """Queue the two emails of a committed reservation; never raises."""
-    # The reservation is committed. Nothing about preparing the email may turn
-    # it into a 500: the buyer would read that as "not reserved" and retry.
-    try:
-        queue_reservation_email(
-            background_tasks,
-            user,
-            offer,
-            order,
-            RescueClock(israel_today(), utc_now()),
-        )
-        queue_business_reservation_email(  # MEH-3313
-            background_tasks, db, offer, order, today=israel_today()
-        )
-    except Exception as exc:  # noqa: BLE001 — fail-open by design (MEH-2715)
-        capture_background_exception(exc, task="rescue_reservation_email")
-        logger.error("rescue reservation email not queued: %s", type(exc).__name__)
-
-
 @router.post(
     "/orders",
     response_model=RescueOrderCreatedOut,
@@ -545,9 +425,20 @@ def create_order(
     db: Session = Depends(get_db),
 ) -> RescueOrderCreatedOut | dict[str, object]:
     """Reserve bags and get the 4-digit code read out at the counter."""
-    order, offer = reserve(
-        db, user=current_user, body=body, today=israel_today(), lock=_offer_for_update
+    # A second bag is allowed, so only the browser's key says «the same tap».
+    once = create_once.look(
+        request, db, RescueOrder, current_user.id, RescueOrder.status == "reserved"
     )
+    if once.saved is not None:
+        return created_order_payload(once.saved, once.saved.offer)
+    with once.naming(db):
+        order, offer = reserve(
+            db,
+            user=current_user,
+            body=body,
+            today=israel_today(),
+            lock=_offer_for_update,
+        )
     mail_reservation(background_tasks, db, current_user, offer, order)
     return created_order_payload(order, offer)
 
@@ -598,16 +489,6 @@ def mark_paid(
     response_model=RescueHandedOut,
     dependencies=[Depends(require_rescue_enabled)],
 )
-# MEH-3709: the old spelling, kept so a browser still on the previous frontend
-# bundle keeps working through the release. Hidden from the OpenAPI contract;
-# MEH-3711 removes it once the new frontend has been on production a week.
-@router.post(
-    "/orders/{order_id}/no_show",
-    response_model=RescueHandedOut,
-    dependencies=[Depends(require_rescue_enabled)],
-    include_in_schema=False,
-    deprecated=True,
-)
 @limiter.limit("60/minute")
 def mark_no_show(  # noqa: PLR0913 — FastAPI-injected; MEH-3226 added background_tasks
     request: Request,
@@ -632,6 +513,7 @@ def mark_no_show(  # noqa: PLR0913 — FastAPI-injected; MEH-3226 added backgrou
         )
     except Exception as exc:  # noqa: BLE001 — fail-open, like the MEH-2715 email
         capture_background_exception(exc, task="rescue_no_show_email")
+        rollback_or_log(db, "rescue_no_show_email")
     return order
 
 
@@ -658,14 +540,18 @@ def cancel_order(
         queue_cancel_email(background_tasks, current_user, offer, order)
     except Exception as exc:  # noqa: BLE001 — fail-open, as the reservation email
         capture_background_exception(exc, task="rescue_cancel_email")
+        rollback_or_log(db, "rescue_cancel_email")
         logger.error("rescue cancel email not queued: %s", type(exc).__name__)
     # MEH-3895: a prepaid bag — the business is told what to return.
     try:
-        queue_business_refund_email(
+        # MEH-4467: nothing was paid ahead, so it only hears the bag is free.
+        if not queue_business_refund_email(
             background_tasks, db, offer, order, by_customer=True
-        )
+        ):
+            queue_business_release_email(background_tasks, db, offer, order)
     except Exception as exc:  # noqa: BLE001 — fail-open, same reason as above
         capture_background_exception(exc, task="rescue_refund_email")
+        rollback_or_log(db, "rescue_refund_email")
         logger.error("rescue refund email not queued: %s", type(exc).__name__)
     return order
 
@@ -693,7 +579,7 @@ def create_review(  # noqa: PLR0913 — all 6 args are FastAPI-injected; MEH-424
     about the bag. The 409 comes first, so a second rating of the same bag
     never reaches the business review."""
     order = reviewable_order(db, user=current_user, order_id=order_id)
-    assert_own_new_images(current_user, body.photo_url, kind=REVIEWS)  # MEH-3247
+    assert_own_person_photo(current_user, body.photo_url, REVIEWS)  # MEH-3247
     if order.review is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -1062,6 +948,7 @@ def skip_my_day(  # noqa: PLR0913 — FastAPI-injected; the cancel needs backgro
             )
         except Exception as exc:  # the cancel is committed; a mail never undoes it
             capture_background_exception(exc, task="rescue_business_cancel_email")
+            rollback_or_log(db, "rescue_business_cancel_email")
         _refund_paid_after_cancel(background_tasks, db, offer, paid_ids)
     db.refresh(location)
     return schedule_row(db, location, call)

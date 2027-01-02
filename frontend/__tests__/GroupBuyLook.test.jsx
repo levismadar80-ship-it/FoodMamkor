@@ -188,7 +188,7 @@ describe("group-buy page", () => {
     api.get.mockResolvedValue({ data: { ...GB, producer_image_url: null } });
     render(<GroupBuyDetailClient id="gb-1" />);
     await screen.findByRole("heading", { level: 1, name: "שק קמח כוסמין" }); // MEH-2857: the title is also the last breadcrumb crumb
-    expect(screen.queryByTestId("group-buy-hero")).toBeNull();
+    expect(screen.queryByTestId("group-buy-cover")).toBeNull();
     expect(screen.queryByTestId("group-buy-image-missing")).toBeNull();
   });
 });

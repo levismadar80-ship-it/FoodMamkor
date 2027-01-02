@@ -243,12 +243,15 @@ test.describe("manual › map z-index token system + UI bugfixes", () => {
     await expect(cardOf(shell, picked), "the picked business is exactly one list row").toHaveCount(1);
     // Fully in view, to the pixel: `toBeInViewport({ ratio: 1 })` demanded an
     // exact 1.0 and at 390×664 the row's box is fractional — measured 0.998
-    // (0.2px) after the scroll, which no eye sees (MEH-3486).
-    const vh = page.viewportSize()!.height;
+    // (0.2px) after the scroll, which no eye sees (MEH-3486). In view means
+    // inside the list's own window: against the screen, a row that was half
+    // under the bottom navigation passed on every phone but the shortest. The
+    // picked row's frame is drawn 2px outside its box, so flush is still cut.
     await expect.poll(async () => {
       const r = await box(cardOf(shell, picked));
-      return r.y >= -1 && r.y + r.height <= vh + 1;
-    }, "its row is brought fully into view").toBe(true);
+      const list = await box(shell.getByTestId("map-sheet-content"));
+      return r.y >= list.y - 1 && r.y + r.height <= list.y + list.height - 4;
+    }, "its row is brought fully into view, with its frame").toBe(true);
     await expect(shell.getByTestId("map-legend-toggle")).toBeHidden();
     // MT:z:a2 — the attribution rides the HALF edge: its bottom sits at
     // `container bottom − sheet height − 6px` (the MEH-1365 rule), and it
@@ -266,8 +269,8 @@ test.describe("manual › map z-index token system + UI bugfixes", () => {
     expect(await hitTestIsSelf(pill), "near-me is painted above the sheet").toBe(true);
     await pill.click();
     await expect.poll(() => geoCalls(page)).toBe(1);
-    // MEH-1430: mobile sheet has no X — close via «לא עכשיו».
-    await locationModal(page).getByRole("button", { name: LOC.skip, exact: true }).click();
+    // The X closes the sheet (MEH-3080 removed «ביטול»).
+    await locationModal(page).getByRole("button", { name: LOC.close_aria, exact: true }).click();
 
     const content = shell.getByTestId("map-sheet-content");
     await content.evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: "auto" }));
@@ -697,10 +700,10 @@ test("mobile: keyword, exact category and delivery days survive list → map →
   await page.goto(`/producers?${query}`);
   await expect.poll(() => catalog.seen.some(matches)).toBe(true);
   const beforeMap = catalog.seen.length;
-  // The phone's way to the map is «מפה» above the list, which carries the filters.
-  await expect(page.getByTestId("list-view-map")).toHaveAttribute("href", /\/map\?/);
-  await expect(page.getByTestId("list-view-map")).toBeInViewport();
-  await page.getByTestId("list-view-map").click();
+  // The phone's way to the map is «מפה» in the bottom bar, which carries the filters.
+  await expect(page.getByTestId("bottom-nav").getByRole("link", { name: "מפה" })).toHaveAttribute("href", /\/map\?/);
+  await expect(page.getByTestId("bottom-nav").getByRole("link", { name: "מפה" })).toBeInViewport();
+  await page.getByTestId("bottom-nav").getByRole("link", { name: "מפה" }).click();
   // The header reads the same on both pages, so without this the reload below
   // can reload the list the click was still leaving.
   await expect.poll(() => new URL(page.url()).pathname).toMatch(/\/map$/);
@@ -711,7 +714,7 @@ test("mobile: keyword, exact category and delivery days survive list → map →
   await page.reload();
   await expect.poll(() => catalog.seen.slice(beforeReload).some(matches)).toBe(true);
   const beforeList = catalog.seen.length;
-  await page.getByTestId("map-bottom-sheet").locator('[data-view-option="two"]').click();
+  await page.getByTestId("map-bottom-sheet").getByTestId("list-view-toggle").click();
   await expect.poll(() => new URL(page.url()).pathname).toMatch(/\/producers$/);
   await expect.poll(() => catalog.seen.slice(beforeList).some(matches)).toBe(true);
 });
@@ -750,13 +753,13 @@ test("mobile: applied delivery stays visible across list and map, then can be re
   const delivery = page.getByTestId("producers-active-filter-has_delivery");
   await expect(delivery).toBeVisible();
   await expect.poll(() => catalog.seen.some((url) => url.searchParams.get("has_delivery") === "true")).toBe(true);
-  // The phone's way to the map is «מפה» above the list, which carries the filters.
-  await expect(page.getByTestId("list-view-map")).toHaveAttribute("href", /\/map\?/);
-  await expect(page.getByTestId("list-view-map")).toBeInViewport();
-  await page.getByTestId("list-view-map").click();
+  // The phone's way to the map is «מפה» in the bottom bar, which carries the filters.
+  await expect(page.getByTestId("bottom-nav").getByRole("link", { name: "מפה" })).toHaveAttribute("href", /\/map\?/);
+  await expect(page.getByTestId("bottom-nav").getByRole("link", { name: "מפה" })).toBeInViewport();
+  await page.getByTestId("bottom-nav").getByRole("link", { name: "מפה" }).click();
   const activeOnMap = page.locator('[data-testid="map-active-filter-tag"][data-filter-key="has_delivery"]').filter({ visible: true });
   await expect(activeOnMap).toHaveCount(1);
-  await page.getByTestId("map-bottom-sheet").locator('[data-view-option="two"]').click();
+  await page.getByTestId("map-bottom-sheet").getByTestId("list-view-toggle").click();
   await expect(delivery).toBeVisible();
   await page.reload();
   await expect(delivery).toBeVisible();

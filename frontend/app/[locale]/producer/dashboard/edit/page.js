@@ -50,16 +50,13 @@ import CityName from "@/components/i18n/CityName";
 import { BADGE_CONFIG } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { CHANNEL_ICONS } from "@/lib/channel-icons"; // MEH-1158: header previews
-// ArrowRight — the "back to all sections" arrow, as in ui/BackLink: it points
-// back in Hebrew, and ltr:rotate-180 turns it for English.
 // (X dropped — unused since MEH-1157 moved BioPanelCard to cards.jsx.
 //  MapPin dropped MEH-2058 — its only use was the deleted "location" header preview.)
-import {
-  Warning,
-  ArrowRight,
-} from "@phosphor-icons/react";
+import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { hasWorkshops } from "@/lib/submission-gate"; // MEH-4467
+import { infoRowsOf } from "@/app/[locale]/producer/[id]/lib/info-rows";
+import useIsraelToday from "@/lib/use-israel-today";
 import { useAuth } from "@/lib/auth-context";
 import EditAccordionCard, {
   EditAccordionKindContext,
@@ -72,7 +69,7 @@ import Heading from "@/components/ui/Heading";
 import ProductsSection from "@/components/ProductsSection";
 import PageFillPanel from "@/components/PageFillPanel"; // MEH-3483
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
-import LocationsEditor from "./LocationsEditor";
+import LocationsEditor from "@/components/dashboard/edit/LocationsEditor";
 import GoogleProfileHubTile from "@/components/dashboard/google-profile/GoogleProfileHubTile";
 import { DescriptionCard, OwnerStoryCard, CategoriesCard, ImagesCard, LogoCard, VideoCard, PricingCard, DeliveryCard, LicenseCard, KashrutCard, SupervisorCard, CertBadgesCard, BusinessNameCard, ViewOnPageLink } from "./cards";
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
@@ -87,7 +84,7 @@ import ReservistOwnedCard from "./ReservistOwnedCard";
 import HoursCard from "./HoursCard";
 // MEH-2264: per-date overrides above the weekly window (own file, same reason).
 // MEH-3035 chunk 2: «איך משלמים לעסק?» (producers.payment_info).
-import PaymentInfoEditor from "./PaymentInfoEditor";
+import PaymentInfoEditor from "@/components/dashboard/edit/PaymentInfoEditor";
 import { paymentAnswer } from "@/lib/payment-info";
 import { upcomingSpecialCount } from "@/lib/special-hours";
 import { hasLiveKashrutBadge, kashrutLapsed } from "@/lib/kashrut-lapsed"; // MEH-2572
@@ -103,6 +100,7 @@ import { resolveStoreHours } from "@/lib/hours";
 // GROUP_MEMBERS stays here because it drives the hub's completion count.
 import {
   ANCHOR_TO_KEY,
+  PRODUCT_PHOTOS_HASH,
   KEY_TO_ANCHOR,
   KEY_TO_GROUP,
   OPEN_KEY_FOR,
@@ -111,13 +109,16 @@ import { CustomQuestionsCard } from "./cards/CustomQuestionsCard";
 import { FaqCard } from "./cards/FaqCard"; // MEH-3506
 import { autoOpenKeyFor } from "@/lib/edit-auto-open"; // MEH-3762
 import { ContactChannelsCard, METHOD_FIELD } from "./cards/ContactChannelsCard";
+import BackLink from "@/components/ui/BackLink";
 import Pressable from "@/components/ui/Pressable";
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import useTextOffers from "@/hooks/useTextOffers"; // MEH-2572
 import { discountSharePage } from "@/lib/discount-share"; // MEH-4896
+import useReloadCards, { withLiveLocations } from "@/hooks/useReloadCards"; // MEH-2572
 import { useLatestRef } from "@/lib/use-latest-ref";
 import ProfileNotReady from "./ProfileNotReady";
 import { scrollBehavior } from "@/lib/reduced-motion";
+import MarkedText from "@/components/ui/MarkedText";
 
 // MEH-1408: hub-and-spoke group layer OVER the existing accordion. The card
 // keys and anchor contract above are UNCHANGED — this only assigns each card to
@@ -208,29 +209,6 @@ export default function ProducerDashboardEditPage() {
   );
 }
 
-/** The business as the page shows it: places she moved since it was read.
- * @param {any} profile @param {any[] | null} liveLocations */
-const withLiveLocations = (profile, liveLocations) => profile && { ...profile, locations: liveLocations ?? profile.locations };
-
-/**
- * Reads the business again. Whether a card holds unsaved typing is read when
- * the answer lands, so what she typed meanwhile is not reseeded (MEH-2572).
- * @param {{ anyDirty: boolean, setProfile: Function, setLiveLocations: Function, setFillKey: Function }} setters
- * @returns {(onReseed?: () => void) => Promise<void>}
- */
-function useReloadCards({ anyDirty, setProfile, setLiveLocations, setFillKey }) {
-  const dirtyNow = useRef(false);
-  useEffect(() => { dirtyNow.current = anyDirty; }, [anyDirty]);
-  return (onReseed) =>
-    api.get("/producers/me").then((r) => {
-      setProfile(r.data);
-      setLiveLocations(null);
-      if (dirtyNow.current) return;
-      onReseed?.();
-      setFillKey((/** @type {number} */ k) => k + 1);
-    }, () => {});
-}
-
 function EditPageInner() {
   const router = useRouter();
   const pathname = usePathname();
@@ -253,6 +231,7 @@ function EditPageInner() {
   const tName = useTranslations("dashboard.producer.name_change");
   const tProducts = useTranslations("settings.products");
   const tLoc = useTranslations("settings.locations");
+  const today = useIsraelToday();
   const tStands = useTranslations("market_stands"); // MEH-4423
   const { user, loading: authLoading } = useAuth();
   const [profile, setProfile] = useState(null);
@@ -309,7 +288,9 @@ function EditPageInner() {
   const [productsCount, setProductsCount] = useState(null);
   // MEH-2937: LocationsEditor reports its live list here (null until it loads).
   const [liveLocations, setLiveLocations] = useState(null);
+  const [locationsFailed, setLocationsFailed] = useState(false);
   const [locationsRefresh, setLocationsRefresh] = useState(0); // MEH-3790
+  const rereadLocations = () => setLocationsRefresh((n) => n + 1);
 
   // MEH-2207: the LIVE primary contact channel, as selected in the contact
   // card's form — not the saved value. Seeded from the profile so the notice
@@ -331,6 +312,7 @@ function EditPageInner() {
   // MEH-3483: bumped after «ספרו לנו על העסק» saves, so every card reseeds.
   const [fillKey, setFillKey] = useState(0);
   const [productsKey, setProductsKey] = useState(0);
+  const [photosAsked, setPhotosAsked] = useState(false); // MEH-4467: came by #product-photos
   const reportDirty = useCallback((key, isDirty) => {
     setDirtyMap((m) =>
       Boolean(m[key]) === Boolean(isDirty) ? m : { ...m, [key]: isDirty }
@@ -373,7 +355,7 @@ function EditPageInner() {
 
   // MEH-3902: the dashboard assistant saved fields — read the business again,
   // as the «ספרו לנו על העסק» panel's onSaved does below.
-  const reloadCards = useReloadCards({ anyDirty, setProfile, setLiveLocations, setFillKey });
+  const reloadCards = useReloadCards({ anyDirty, setProfile, rereadLocations, setFillKey });
   useOwnerPageUpdated(() => { reloadCards(); });
   // Here, above the cards' key, so the offers outlive the reseed an accept makes.
   const textOffers = useTextOffers(withLiveLocations(profile, liveLocations), reloadCards);
@@ -394,7 +376,7 @@ function EditPageInner() {
         if (err?.response?.status === 401) {
           router.push("/login");
         } else {
-          setProfile(null);
+          // The open cards, and what is typed in them, stay on a later failed read.
           setLoadFailed(true);
         }
       });
@@ -422,6 +404,7 @@ function EditPageInner() {
       followedHashRef.current = window.location.hash;
       const key = ANCHOR_TO_KEY[window.location.hash.replace(/^#/, "")];
       if (!key) return;
+      if (window.location.hash === PRODUCT_PHOTOS_HASH) setPhotosAsked(true);
       const g = KEY_TO_GROUP[key];
       // MEH-2460: a deep link into a group an organizer never sees (#products,
       // #license) stays on the hub — no hidden group in the URL, no openKey on
@@ -508,6 +491,8 @@ function EditPageInner() {
   // MEH-2937: the live list from LocationsEditor, else the mount-time profile.
   const currentLocations = liveLocations ?? profile.locations ?? [];
   const locationCount = currentLocations.length;
+  // The page's own gate: a link to a part the page does not draw leads nowhere.
+  const onPage = new Set(infoRowsOf({ ...profile, locations: currentLocations }, today).map((row) => row.id));
   const nextStepKey =
     (profile.images?.length ?? 0) === 0
       ? "images"
@@ -548,7 +533,7 @@ function EditPageInner() {
   // on file; the number itself stays inside the open card only, so MEH-1258's
   // "never the full number in the collapsed header" still holds.
   const licenseRaw = (profile.producer_license_number || "").trim();
-  const licenseSummary = licenseRaw ? t("license.summary_present") : "";
+  const licenseSummary = licenseRaw ? <MarkedText mark="done">{t("license.summary_present")}</MarkedText> : null;
   // MEH-1173: the MEH-532 seed description is not a real description — no
   // preview for it, matching the summary + next-step marker.
   const realDescription =
@@ -593,7 +578,7 @@ function EditPageInner() {
     // price, and chips under it said them again (MEH-4467).
     // MEH-1258: never the full number in the collapsed header (it scrolls
     // past shoulders/screenshots); the open card shows it. MEH-2430: the chip
-    // says "רישיון ✓" instead of a masked fragment.
+    // says «רישיון» with a check instead of a masked fragment.
     license: licenseSummary ? (
       <span className="inline-block px-2 py-0.5 rounded-full border border-border text-compact font-normal text-fg-muted">
         {licenseSummary}
@@ -710,15 +695,7 @@ function EditPageInner() {
   // mounted, so returning to the hub never risks unsaved work. Reused across
   // every group wrapper.
   const backLink = (
-    <Pressable
-      type="button"
-      onClick={backToHub}
-      data-testid="hub-back"
-      className="inline-flex items-center gap-1.5 min-h-touch text-sm font-medium text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
-    >
-      <ArrowRight size={16} aria-hidden="true" className="ltr:rotate-180" />
-      {tAcc("hub_back")}
-    </Pressable>
+    <BackLink onClick={backToHub} data-testid="hub-back" label={tAcc("hub_back")} />
   );
   // Which section is open, under the way back: the title was on the hub only, so
   // an open section had no heading at all (MEH-4467).
@@ -760,7 +737,7 @@ function EditPageInner() {
                   tapArea
                   onClick={() => jumpToCard(key)}
                   data-testid={`unsaved-jump-${key}`}
-                  className="underline underline-offset-2 font-medium hover:text-primary transition-colors"
+                  className="text-link font-medium hover:text-primary transition-colors"
                 >
                   {DIRTY_CARD_NAMES[key]}
                 </Pressable>
@@ -785,7 +762,7 @@ function EditPageInner() {
           onDelivery={takeCatalogDelivery} onOpenDelivery={openDelivery}
           // MEH-4590: a menu changes products only, so only their list remounts
           // and the panel keeps the line that says what was published.
-          onSaved={(what) => api.get("/producers/me").then((r) => { setProfile(r.data); setLiveLocations(null); if (!anyDirty) (what === "menu" ? setProductsKey : setFillKey)((k) => k + 1); })} />)}
+          onSaved={(what) => api.get("/producers/me").then((r) => { setProfile(r.data); rereadLocations(); if (!anyDirty) (what === "menu" ? setProductsKey : setFillKey)((k) => k + 1); })} />)}
         {/* Dashboard redesign (MEH-4467): one card of rows (title, status,
             peek, chevron) instead of six bordered tiles: iOS Settings and
             Shopify's settings list. */}
@@ -953,7 +930,7 @@ function EditPageInner() {
           open={openKey === "businessName"}
           onToggle={() => toggleKey("businessName")}
         >
-          <BusinessNameCard profile={profile} />
+          <BusinessNameCard profile={profile} onRenamed={(name) => setProfile((p) => (p ? { ...p, name } : p))} />
         </EditAccordionCard>
       </div>
 
@@ -987,7 +964,7 @@ function EditPageInner() {
         >
           {/* MEH-1306: back-link to the public products section — lives in the
               expanded body (the header is a <button>; no nested interactives). */}
-          <ViewOnPageLink producerId={profile.id} status={profile.status} anchor="section-products" />
+          <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-products" />
           {/* MEH-2094: the top-product choice lives in the product row now.
               Same onSave patch shape every other card here uses, so the
               pricing completeness check (:627) and the accordion summary
@@ -1006,6 +983,8 @@ function EditPageInner() {
             accountEmail={user.email}
             hasWorkshops={hasWorkshops(profile)}
             sharePage={discountSharePage(profile)}
+            photosAsked={photosAsked}
+            live={profile.status === "approved"}
           />
         </EditAccordionCard>
 
@@ -1025,6 +1004,8 @@ function EditPageInner() {
           open={openKey === "pricing"}
           onToggle={() => toggleKey("pricing")}
         >
+          {/* MEH-4467: the page has no such part while it is empty, so there is nothing to look at. */}
+          {(profile.top_product_name || profile.price_range || productsForMarker > 0) ? <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-products" testId="view-on-page-pricing" /> : null}
           <PricingCard
             profile={profile}
             onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
@@ -1033,7 +1014,7 @@ function EditPageInner() {
         </EditAccordionCard>
 
         {/* MEH-3785: «הטבה» moved to its own page, /producer/dashboard/offer,
-            reached from «כלים» › «להציע ללקוחות» (Shopify keeps discounts apart
+            reached from «כלים» › «מבצעים והטבות» (Shopify keeps discounts apart
             from products). */}
 
 
@@ -1071,9 +1052,9 @@ function EditPageInner() {
           {t("badge_request.prompt")}{" "}
           <Link
             href="/contact?topic=business"
-            className="inline-flex items-center min-h-touch font-medium text-primary underline underline-offset-2"
+            className="inline-flex items-center min-h-touch font-medium text-primary text-link"
           >
-            {t("badge_request.link")}
+            {t("help_row.cta")}
           </Link>
         </p>
       </div>
@@ -1109,7 +1090,8 @@ function EditPageInner() {
           open={openKey === "locations"}
           onToggle={() => toggleKey("locations")}
         >
-          <LocationsEditor onLocationsChange={setLiveLocations} hoursElsewhere refreshKey={locationsRefresh} daysFromOrders={Boolean(profile?.takes_site_orders)} />
+          {onPage.has("section-location") ? <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-location" testId="view-on-page-locations" /> : null}
+          <LocationsEditor onLocationsChange={setLiveLocations} onReadFailed={setLocationsFailed} hoursElsewhere refreshKey={locationsRefresh} daysFromOrders={Boolean(profile?.takes_site_orders)} />
         </EditAccordionCard>
 
         {/* MEH-1242 PR5 — location-mode + delivery editor (owner now writes
@@ -1135,6 +1117,7 @@ function EditPageInner() {
           open={openKey === "delivery"}
           onToggle={() => toggleKey("delivery")}
         >
+          {onPage.has("section-delivery") ? <ViewOnPageLink producerId={profile.id} status={profile.status} kind={profile.kind} slug={profile.slug} anchor="section-delivery" testId="view-on-page-delivery" /> : null}
           <DeliveryCard
             profile={profile}
             catalog={catalogDelivery}
@@ -1160,7 +1143,8 @@ function EditPageInner() {
           onToggle={() => toggleKey("hours")}
           onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
           reportDirty={reportDirty}
-          onHoursSaved={() => setLocationsRefresh((n) => n + 1)}
+          onHoursSaved={rereadLocations}
+          locationsFailed={locationsFailed}
           onGoToLocations={() => {
             setOpenKey("locations");
             document.getElementById("locations")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
@@ -1180,16 +1164,14 @@ function EditPageInner() {
         <EditAccordionCard
           anchorId="contact-channels"
           title={t("contact_channels.heading")}
-          summary={[
-            profile.phone ? tAcc("contact_phone_ok") : null,
-            tAcc("contact_primary", {
+          summary={<>
+            {profile.phone && <><MarkedText mark="done">{tAcc("contact_phone_ok")}</MarkedText>{" · "}</>}
+            {tAcc("contact_primary", {
               channel: tAcc(
                 `channel_${profile.primary_contact_method || "whatsapp"}`
               ),
-            }),
-          ]
-            .filter(Boolean)
-            .join(" · ")}
+            })}
+          </>}
           // MEH-4467: no preview, the summary line already says the channel; the hub tile shows it.
           marker={nextStepKey === "contact" ? nextStepDot : undefined}
           open={openKey === "contact"}
@@ -1304,12 +1286,12 @@ function EditPageInner() {
         <EditAccordionCard
           anchorId="trust"
           title={tAcc("hub_trust_card")}
-          summary={[
-            licenseSummary || t("license.summary_empty"),
-            hasLiveKashrutBadge(profile)
+          summary={<>
+            {licenseSummary || t("license.summary_empty")}{" · "}
+            {hasLiveKashrutBadge(profile)
               ? tAcc("kashrut_has")
-              : tAcc(kashrutLapsed(profile) ? "kashrut_lapsed" : "kashrut_none"),
-          ].join(" · ")}
+              : tAcc(kashrutLapsed(profile) ? "kashrut_lapsed" : "kashrut_none")}
+          </>}
           // MEH-4467: no preview, the summary line already says «רישיון ✓»; the hub tile shows it.
           recommended={licenseMissingForProfile(profile)}
           open={openKey === "trust"}

@@ -22,6 +22,11 @@ History:  MEH-530 (creation, 2026-05-15) — producer license-required
 PICKUP_CODE_DIGITS = 4
 PICKUP_CODE_PATTERN = rf"^[0-9]{{{PICKUP_CODE_DIGITS}}}$"
 
+# MEH-4821: «בדרך כלל תוך 3 ימי עסקים», our answer to a shop sent for review and
+# to a message. A promise people keep, so nothing here times it; every text that
+# says it is held to this number by scripts/checks/text-numbers-guard.sh.
+REPLY_BUSINESS_DAYS = 3
+
 # MEH-530: categories whose producers must declare a manufacturer license
 # (`producer_license_number`) when registering or being created. Stored as
 # Hebrew NAMES because category IDs are assigned by seed ordering — pinning
@@ -189,7 +194,22 @@ DECLARATION_VERSION: str = "2026-12-v5"
 #   v14 ("2026-12v14") — refs MEH-2109 (Sapir 27/12): business terms §3, what a business
 #      may do with customer details it lets its AI assistant see. No re-consent;
 #      stamped on the next acceptance only.
-TERMS_VERSION: str = "2026-12v14"
+#   v15 ("2026-12v15") — MEH-4467: the operator named in the terms and the privacy
+#      page is Sapir Schnapp (Sapir, 30/12/2026). No duty or right changed. No
+#      re-consent; stamped on the next acceptance only.
+#   v16 ("2026-12v16") — MEH-4467 (Sapir 30/12): §11.1 also names the review link a
+#      business sends, which the site has accepted all along. No re-consent;
+#      stamped on the next acceptance only.
+#   v17 ("2026-12v17") — MEH-4821 (Sapir approved the wording 31/12): §10.10-10.11, the
+#      pause on ordering and on joining group buys after two no-shows
+#      (product_order_no_show.py, group_buy_no_show.py); §5 names the pages
+#      that carry a report button. No re-consent; stamped on the next
+#      acceptance only.
+#   v18 ("2026-12v18") — MEH-4821 (Sapir approved the wording 01/01/2027): §11.1 also
+#      names whoever signed up on the site for an event or workshop that took
+#      place, as reviews.py _contact_proof accepts already. No re-consent;
+#      stamped on the next acceptance only.
+TERMS_VERSION: str = "2026-12v18"
 
 # Business terms §4 «unpaid» (MEH-4467, proposed 15/12 for Sapir's review): days from
 # the reminder about an unpaid charge until opening new paid bookings closes;
@@ -326,3 +346,22 @@ EVENT_CATEGORY_KEYS = {key for key, _ in EVENT_CATEGORIES}
 # The 401 text for a sign-in that is broken or over. The site never shows it:
 # lib/errors.js reads it from server-constants.json and says its own line.
 SIGN_IN_OVER_DETAIL = "אסימון לא תקין"
+
+# Every value of producers.status (docs/STATE_MACHINES.md). MEH-4821: the admin
+# MCP and the site (frontend/lib/server-lists.js) read it here.
+PRODUCER_STATUSES: tuple[str, ...] = (
+    "draft",
+    "pending",
+    "approved",
+    "rejected",
+    "inactive",
+)
+
+# MEH-4821: groups of statuses that several screens and jobs ask about. Every
+# status of a group buy is live or ended (tests/test_meh4821_status_groups.py).
+GROUP_BUY_LIVE_STATUSES = ("open", "funded")
+GROUP_BUY_ENDED_STATUSES = ("fulfilled", "cancelled")
+# The goal was reached.
+GROUP_BUY_REACHED_STATUSES = ("funded", "fulfilled")
+# A sign-up that holds a place or waits for one.
+SIGNUP_ACTIVE_STATUSES = ("registered", "waitlisted")

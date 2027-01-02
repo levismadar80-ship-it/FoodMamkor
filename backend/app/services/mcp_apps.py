@@ -38,7 +38,7 @@ LABEL_KEYS = {
     "all": "holiday_pages.back_to_hub",
     "reviews": "producer.detail.tabs.reviews_label",
     "products": "producer.detail.tabs.products",
-    "full_page": "recipes.detail.producer_cta_link",
+    "full_page": "common.owner_page",
     "units": "price_unit",  # MEH-4607: the word after a price, as on the site
     "more_count": "admin.copy.more_screens",
     # MEH-4607 part 2: the order button, chips, and the activity and menu cards.
@@ -78,7 +78,7 @@ LABELS: dict[str, Any] = {
     "all": "לכל בתי העסק",
     "reviews": "ביקורות",
     "products": "מוצרים",
-    "full_page": "לעמוד המלא של {name}",
+    "full_page": "לעמוד של {name}",
     "units": PRICE_UNIT_HE,
     "more_count": "ועוד {count}",
     "order": "להזמנה",
@@ -101,8 +101,8 @@ LABELS: dict[str, Any] = {
     "until": "עד {time}",
     "worth_price": "שווי {worth}, משלמים {price}",
     "pickup_window": "איסוף \u2066{from}–{until}\u2069",
-    "all_events": "כל האירועים ←",
-    "all_experiences": "כל החוויות ←",
+    "all_events": "כל האירועים",
+    "all_experiences": "כל החוויות",
     "all_group_buys": "קבוצות רכישה",
     "all_rescue": "טוב שנשאר",
     "open_line": "אפשר להזמין באתר",

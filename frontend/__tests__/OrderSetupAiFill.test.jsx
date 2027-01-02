@@ -118,12 +118,12 @@ beforeEach(() => {
 });
 
 describe("the orders tab header (MEH-3981)", () => {
-  it("links to /join/orders beside «איך זה נראה ללקוחות»", async () => {
+  it("links to /join/orders beside «צפייה בטופס ההזמנה»", async () => {
     mockReads();
     await renderPage();
     const link = screen.getByTestId("orders-guide-link");
     expect(link.getAttribute("href")).toBe("/join/orders");
-    expect(link.textContent).toBe(he.join.guide_link);
+    expect(link.textContent).toBe(he.hub_faq.list_link);
     expect(link.parentElement).toBe(screen.getByTestId("orders-preview-link").parentElement);
   });
 });
@@ -233,7 +233,7 @@ describe("«ספרו לנו איך אתם מקבלים הזמנות» (MEH-3752)
   });
 
   it("a set-up business's folded cards open for the draft", async () => {
-    mockReads({ windows: [SAVED_WINDOW], current: settings({ enabled: true, business_id_number: "512345678" }) });
+    mockReads({ windows: [SAVED_WINDOW], current: settings({ enabled: true, business_id_number: "512345679" }) });
     await renderPage();
     expect(screen.getByTestId("order-settings").open).toBe(false);
     await fillFrom({ ...EMPTY, slot_cap: 20 });
@@ -243,7 +243,7 @@ describe("«ספרו לנו איך אתם מקבלים הזמנות» (MEH-3752)
   it("the products card stays open after its save, and a new draft reopens it", async () => {
     const P3 = "33333333-3333-4333-8333-333333333333";
     apiMock.state.products = [product({ is_orderable: true }), product({ id: P2, name: "עוגה" }), product({ id: P3, name: "פשטידה" })];
-    mockReads({ windows: [SAVED_WINDOW], current: settings({ enabled: true, business_id_number: "512345678" }) });
+    mockReads({ windows: [SAVED_WINDOW], current: settings({ enabled: true, business_id_number: "512345679" }) });
     await renderPage();
     const card = /** @type {HTMLDetailsElement} */ (await screen.findByTestId("order-products"));
     expect(card.open).toBe(false);
@@ -261,7 +261,7 @@ describe("«ספרו לנו איך אתם מקבלים הזמנות» (MEH-3752)
   });
 
   it("never touches «לקבל הזמנות באתר», auto-confirm or the business ID", async () => {
-    mockReads({ current: settings({ business_id_number: "512345678" }) });
+    mockReads({ current: settings({ business_id_number: "512345679" }) });
     await renderPage();
     // Even a draft that carried a number for it (the server never sends the
     // key; a boolean would not pass the response schema at all).
@@ -269,13 +269,13 @@ describe("«ספרו לנו איך אתם מקבלים הזמנות» (MEH-3752)
     await waitFor(() => expect(cap().value).toBe("20"));
     expect(screen.getByTestId("orders-enabled")).toHaveAttribute("aria-checked", "false");
     expect(document.getElementById("orders-approval-all")).not.toBeChecked();
-    expect(screen.getByTestId("orders-business-id")).toHaveValue("512345678");
-    apiMock.put.mockResolvedValue({ data: settings({ auto_confirm_slot_cap: 20, business_id_number: "512345678" }) });
+    expect(screen.getByTestId("orders-business-id")).toHaveValue("512345679");
+    apiMock.put.mockResolvedValue({ data: settings({ auto_confirm_slot_cap: 20, business_id_number: "512345679" }) });
     fireEvent.click(screen.getByTestId("orders-settings-save"));
     await waitFor(() => expect(apiMock.put).toHaveBeenCalled());
     const [url, body] = apiMock.put.mock.calls[0];
     expect(url).toBe("/producers/me/order-settings");
-    expect(body).toMatchObject({ enabled: false, auto_confirm: false, auto_confirm_slot_cap: 20, business_id_number: "512345678" });
+    expect(body).toMatchObject({ enabled: false, auto_confirm: false, auto_confirm_slot_cap: 20, business_id_number: "512345679" });
   });
 
   it("a drafted product taken back by a tap is not saved", async () => {

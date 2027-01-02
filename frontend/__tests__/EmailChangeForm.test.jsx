@@ -1,8 +1,9 @@
 /**
  * Refs MEH-4259 — settings › change your own email (Sapir 09/12, decision card).
  * States: closed (one button), opened by the button, opened by #email-change
- * (the bounce banner's link), saved (sends email + current password, shows the
- * «we sent a verification email» line), refused (the server's Hebrew detail).
+ * (the bounce banner's link), sent (email + current password), waiting for the
+ * link in the new address (from the account, so it survives a reload), refused
+ * (the server's Hebrew detail).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
@@ -11,7 +12,8 @@ import he from "../messages/he.json";
 import EmailChangeForm from "@/components/EmailChangeForm";
 
 const updateProfile = vi.fn();
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ updateProfile }) }));
+let user = {};
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user, updateProfile }) }));
 
 const T = he.settings.profile.email_change;
 const PW = he.settings.security.password;
@@ -29,7 +31,7 @@ const fill = (email, password) => {
 };
 
 describe("EmailChangeForm", () => {
-  beforeEach(() => { updateProfile.mockReset(); });
+  beforeEach(() => { updateProfile.mockReset(); user = { email: "old@example.com" }; });
   afterEach(() => window.history.replaceState(null, "", "/"));
 
   it("starts closed with one button, and the button opens the form", () => {
@@ -47,8 +49,23 @@ describe("EmailChangeForm", () => {
     expect(document.activeElement).toBe(field);
   });
 
+  it("keeps the page still after a tap, and scrolls only for the link from another page", () => {
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
+    scroll.mockClear();
+    const { unmount } = wrap();
+    fireEvent.click(screen.getByRole("button", { name: T.open }));
+    expect(scroll).not.toHaveBeenCalled();
+    unmount();
+    window.history.replaceState(null, "", "/settings#email-change");
+    wrap();
+    expect(scroll).toHaveBeenCalledTimes(1);
+  });
+
   it("sends the new address with the current password and says where the link went", async () => {
-    updateProfile.mockResolvedValue({ email: "new@example.com" });
+    updateProfile.mockImplementation(async () => {
+      user = { email: "old@example.com", pending_email: "new@example.com" };
+      return user;
+    });
     window.history.replaceState(null, "", "/settings#email-change");
     wrap();
     fill(" new@example.com ", "secret-pass");
@@ -60,8 +77,17 @@ describe("EmailChangeForm", () => {
     expect(screen.queryByLabelText(new RegExp(T.new_label))).toBeNull();
   });
 
+  it("shows the waiting address after a reload, and nothing when none waits", () => {
+    const { unmount } = wrap();
+    expect(document.body.textContent).not.toContain("@");
+    unmount();
+    user = { email: "old@example.com", pending_email: "new@example.com" };
+    wrap();
+    expect(screen.getByText(T.sent.replace("{email}", "new@example.com"))).toBeTruthy();
+  });
+
   it("shows the server's message when the change is refused", async () => {
-    const refused = { response: { status: 409, data: { detail: "המייל כבר בשימוש" } } };
+    const refused = { response: { status: 409, data: { detail: { code: "email_taken", message: "המייל כבר בשימוש", params: {} } } } };
     updateProfile.mockImplementation(async () => {
       throw refused;
     });

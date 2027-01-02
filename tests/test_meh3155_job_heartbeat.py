@@ -25,11 +25,15 @@ from app.services import (
     delivery_waitlist,
     document_expiry_email,
     group_buy_pickup_reminder,
+    producer_posts,
     registration_reminders,
     request_photo_purge,
     social_publisher,
+    staff_invite_expiry,
+    catalog_daily,
     holiday_campaigns_job,
     image_mirror,
+    product_order_practice,
     product_order_repeat_job,
 )
 
@@ -65,6 +69,7 @@ def _stub_services(monkeypatch):
         analytics_rollup,
         auto_reply_watchdog,
         billing_start_signal,
+        changes_reminder,
         group_buy_expiry,
         group_buy_pickup_reminder,
         onboarding_followup,
@@ -93,6 +98,7 @@ def _stub_services(monkeypatch):
         billing_start_signal, "send_billing_start_signal", lambda db: False
     )
     monkeypatch.setattr(pending_nudge, "send_pending_nudges", lambda db: {})
+    monkeypatch.setattr(changes_reminder, "send_changes_reminders", lambda db: 0)
     monkeypatch.setattr(auto_reply_watchdog, "run_watchdog", lambda db: {})
     monkeypatch.setattr(analytics_rollup, "run_rollup", lambda db: {})
     monkeypatch.setattr(retention_purge, "run_purge", lambda db: {})
@@ -114,6 +120,7 @@ def _stub_services(monkeypatch):
     monkeypatch.setattr(
         registration_reminders, "send_registration_reminders", lambda db: 0
     )
+    monkeypatch.setattr(registration_reminders, "send_review_requests", lambda db: 0)
     monkeypatch.setattr(
         weekly_owner_summary, "send_weekly_summaries", lambda db, now=None: {}
     )
@@ -131,6 +138,8 @@ def _stub_services(monkeypatch):
     monkeypatch.setattr(cart_reminder, "send_due_reminders", lambda db: {})
     # MEH-3327: the brand-post publisher.
     monkeypatch.setattr(social_publisher, "publish_due_posts", lambda db: 0)
+    # MEH-4467: the updates held for the morning.
+    monkeypatch.setattr(producer_posts, "send_held_alerts", lambda db: 0)
 
 
 JOBS = [
@@ -243,12 +252,31 @@ JOBS = [
         "crontab",
         job_heartbeat.DOCUMENT_EXPIRY_CRON,
     ),
+    (
+        "run_held_post_alerts",
+        "held-post-alerts-morning",
+        "crontab",
+        producer_posts.HELD_ALERTS_CRON,
+    ),
     # MEH-4467: own module.
     (
         "run_delivery_waitlist_catchup",
         "delivery-waitlist-daily",
         "crontab",
         delivery_waitlist.WAITLIST_CATCHUP_CRON,
+    ),
+    (
+        "run_staff_invite_expiry_job",
+        "staff-invite-expiry-daily",
+        "crontab",
+        job_heartbeat.STAFF_INVITE_EXPIRY_CRON,
+    ),
+    # MEH-4821: own module.
+    (
+        "run_sheet_daily_job",
+        "sheet-daily",
+        "crontab",
+        job_heartbeat.SHEET_DAILY_CRON,
     ),
     # MEH-3180: own module; sends nothing while BILLING_NOTICES_OPEN is off.
     (
@@ -288,6 +316,13 @@ JOBS = [
         "cart-reminders-hourly",
         "crontab",
         cart_reminder_job.REMINDER_CRON,
+    ),
+    # MEH-4467: the hourly test order, production only.
+    (
+        "run_order_check",
+        "order-check-hourly",
+        "crontab",
+        product_order_practice.ORDER_CHECK_CRON,
     ),
     # MEH-4189: own module, production only.
     (
@@ -339,17 +374,21 @@ def _job(func_name: str):
         startup,
         billing_month,
         billing_notice,
+        product_order_practice,
         product_order_repeat_job,
         cart_reminder_job,
+        catalog_daily,
         cloudinary_usage_alert,
         delivery_waitlist,
         document_expiry_email,
         group_buy_pickup_reminder,
         holiday_campaigns_job,
         image_mirror,
+        producer_posts,
         registration_reminders,
         request_photo_purge,
         social_publisher,
+        staff_invite_expiry,
     ):
         if hasattr(module, func_name):
             return getattr(module, func_name)
@@ -521,6 +560,7 @@ def test_flagged_jobs_absent_when_flags_off(monkeypatch):
     assert "_run_product_order_jobs" not in triggers  # MEH-3296
     assert "run_order_repeats" not in triggers  # MEH-3933
     assert "run_cart_reminders" not in triggers  # Refs MEH-4069
+    assert "run_order_check" not in triggers  # MEH-4467
     assert "run_cloudinary_usage_check" not in triggers  # MEH-4189
     assert "run_image_mirror_sweep" not in triggers  # MEH-4190
     assert "run_new_image_copies" not in triggers
@@ -537,6 +577,7 @@ def test_flagged_jobs_absent_when_flags_off(monkeypatch):
         "_run_product_order_jobs",
         "run_order_repeats",
         "run_cart_reminders",
+        "run_order_check",
         "run_cloudinary_usage_check",
         "run_image_mirror_sweep",
         "run_new_image_copies",

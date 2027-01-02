@@ -26,13 +26,14 @@ import { discoveryListHref, producersToMapQuery } from "@/lib/filter-url";
 import DiscoveryBar from "@/components/DiscoveryBar";
 import BusinessCardGrid from "@/components/BusinessCardGrid";
 import BusinessListBar from "@/components/BusinessListBar";
+import LandingSort from "@/components/landing/LandingSort";
 import ListCount from "@/components/ListCount";
 // MEH-1825: the day row is shared with /producers — one definition in components/.
 import HomeLocationControl from "./HomeLocationControl";
 import { FollowsCardView } from "@/lib/card-view";
 import HomeSeasonalNow, { seasonRowOf } from "./HomeSeasonalNow";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
-import { cityMatchKey } from "@/lib/order-delivery-days";
+import { cityMatchKey } from "@/lib/city-key";
 // MEH-2767: visibleAxisChips is the one chip gate home, /producers and /map
 // share (it replaced MEH-1934's visibleGatedDietKeys + MEH-2131's open-now
 // call here). CHIPS_CONFIG is shared with /producers, so a chip added there
@@ -57,6 +58,7 @@ import Pressable from "@/components/ui/Pressable";
 import { DISCOVERY_PINNED, FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 import { useCityLabel } from "@/lib/place-names-context";
 import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
+import MarkedText from "@/components/ui/MarkedText";
 
 // It opens only after a tap, so its code loads then (spec 60, first-load budget).
 const HomeFilterPanel = dynamic(windowChunk(() => import("./HomeFilterPanel"), "HomeFilterPanel"), { ssr: false, loading: WindowLoading });
@@ -96,6 +98,19 @@ function deliveryDaysForCity(producer, city) {
   // The sort key is DELIVERY_DAYS from lib/delivery-days.js, the one week order.
   return days.sort((a, b) => DELIVERY_DAYS.indexOf(a) - DELIVERY_DAYS.indexOf(b));
 }
+
+/** The empty grid's button names what it shows, not what it erases (Sapir 30/12).
+ * @param {{ t: any, byCategory: boolean, onAllCategories: () => void, onAllDays: () => void }} props */
+function EmptyWayOut({ t, byCategory, onAllCategories, onAllDays }) {
+  return (
+    <Button type="button" variant="primary" size="lg" className="mt-3" onClick={byCategory ? onAllCategories : onAllDays}>
+      {t(byCategory ? "producers.filters.category_all" : "home.producers.day_empty_clear_cta")}
+    </Button>
+  );
+}
+
+/** One business, or none, has no order. @param {number} total @param {boolean} failed */
+const hasHomeOrder = (total, failed) => total > 1 && !failed;
 
 /**
  * Producers grid section — heading + map link,
@@ -137,6 +152,8 @@ export function HomeProducersGrid({
   // MEH-3080: the category ids with businesses, read by the server off the whole
   // catalog — which categories the row offers until the browser has the catalog.
   initialCategoryIds = null,
+  // MEH-4821: the server's answer, are there enough reviews to sort by rating.
+  ratingEnabled = false,
   // MEH-2130: remove ONE active attribute filter from the applied-filter strip.
   onRemoveChip,
   // MEH-2173: the promoted chips AND the sheet's switches both call this — one
@@ -417,6 +434,7 @@ export function HomeProducersGrid({
   // loads over the dimmed results. Drawing the row only when the set arrived
   // pushed every card below it down by one row under a reader who had already
   // scrolled to them (CLS 0.43 at 320px, spec 58's fulfillment-picker test).
+  const canSort = hasHomeOrder(producersTotal, feedFailed);
   const holdResultCount = !showSkeleton && !feedFailed && !unfiltered && producers.length > 0;
   // MEH-3080: a new result set is new cards, not the old cards moved. Keyed by
   // the filters the shown set answers (updated when its load ends, so the
@@ -438,6 +456,13 @@ export function HomeProducersGrid({
       </FollowsCardView.Provider>
     )
     : null;
+  // Without a heading the cards after the row read as «in season» too.
+  const seasonSlot = (/** @type {boolean} */ cardsFollow) => seasonRow && (
+    <>
+      {seasonRow}
+      {cardsFollow && <SectionHeading className="mt-10 -mb-2" data-testid="home-more-heading">{t("home.producers.more_heading")}</SectionHeading>}
+    </>
+  );
   const seasonInSkeleton = showSkeleton && unfiltered;
   const seasonInGrid = !showSkeleton && !feedFailed && shownSet.unfiltered && visibleProducers.length >= SEASON_ROW_AFTER;
   // MEH-2537: focus under the sticky «סינון» — lib/keep-focused-chip-clear.js.
@@ -527,7 +552,7 @@ export function HomeProducersGrid({
               pillTestId={(key) => `home-active-filter-${key}`} />
             {(tagChips.length > 0 || daysActive.length > 0 || filters.available_on) && (
               <Pressable type="button" onClick={() => onClearChips(true)} data-testid="home-clear-all"
-                className="inline-flex items-center min-h-touch whitespace-nowrap text-primary text-xs underline hover:opacity-80 transition">
+                className="inline-flex items-center min-h-touch whitespace-nowrap text-primary text-xs text-link hover:opacity-80 transition">
                 {t("producers.filters.clear_all")}
               </Pressable>
             )}
@@ -574,8 +599,9 @@ export function HomeProducersGrid({
       )}
 
       {/* How many, and on a phone how to look at them (BusinessListBar.jsx). From
-          md up the count shows only on a narrowed list, and the map is the same
-          floating pill as /producers (Sapir 15/12, one map pattern on every list).
+          md up the count shows only on a narrowed list, «מיון» stands there as on
+          /producers (Sapir 31/12), and the map is the same floating pill (Sapir
+          15/12, one map pattern on every list).
           The whole bar waits with the list, not only the count: left empty, its
           margin (and md:min-h-11) pushed the skeleton down. */}
       <BusinessListBar
@@ -583,8 +609,9 @@ export function HomeProducersGrid({
         mapLabel={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")}
         mapTestId="home-map-link"
         attrs={{ "data-home-filter-hide": "" }}
-        className={`max-md:-mt-5 md:mb-2 ${holdResultCount ? "md:min-h-11" : "md:hidden"}`}
+        className={`max-md:-mt-5 md:mb-2 ${holdResultCount || canSort ? "md:min-h-11" : "md:hidden"}`}
         data-testid="home-results-toolbar"
+        sort={canSort && <LandingSort filterQuery={scopedListHref.split("?")[1] ?? ""} ratingEnabled={ratingEnabled} />}
       >
         {producersTotal > 0 && !feedFailed && (
           <p className={`text-sm text-fg-muted ${showSkeleton || producersLoading ? "invisible" : ""} ${showResultCount ? "" : "md:invisible"}`} data-testid="producers-counter" aria-live="polite">
@@ -600,7 +627,7 @@ export function HomeProducersGrid({
       {showSkeleton ? (
         <div data-home-filter-hide>
           {/* MEH-3080: one first page of cards, so the cards replace it in place. */}
-          <SkeletonProducerGrid followsView count={HOME_FIRST_PAGE} slot={seasonInSkeleton ? seasonRow : null} slotAfter={SEASON_ROW_AFTER} />
+          <SkeletonProducerGrid followsView count={HOME_FIRST_PAGE} slot={seasonInSkeleton ? seasonSlot(true) : null} slotAfter={SEASON_ROW_AFTER} />
         </div>
       ) : feedFailed ? (
         <ListLoadError message={t("map.errors.load_failed")} onRetry={retryFeed} testId="home-producers-load-error" />
@@ -645,7 +672,7 @@ export function HomeProducersGrid({
                 {/* By DOM position, never by CSS placement (VisualOrderGuard),
                     so it is drawn once and read where it is seen. */}
                 {seasonInGrid && seasonRow && idx === SEASON_ROW_AFTER - 1 && (
-                  <div className="col-span-full my-4 min-w-0" data-testid="home-season-slot">{seasonRow}</div>
+                  <div className="col-span-full my-4 min-w-0" data-testid="home-season-slot">{seasonSlot(visibleProducers.length > SEASON_ROW_AFTER)}</div>
                 )}
               </Fragment>
             ))}
@@ -673,7 +700,7 @@ export function HomeProducersGrid({
                 <Pressable
                   type="button"
                   onClick={onClearDays}
-                  className="underline text-primary hover:text-primary-dark transition font-medium"
+                  className="text-link text-primary hover:text-primary-dark transition font-medium"
                 >
                   {t("home.producers.day_empty_clear_cta")}
                 </Pressable>
@@ -764,25 +791,19 @@ export function HomeProducersGrid({
               <Heading level={3} size={3} className="mb-2">
                 {t(filters.category.length ? "home.producers.empty_heading_category" : filters.available_on ? "producers.empty.no_open_on_date" : tagChips.length && !cityActive && !geoActive ? "home.producers.empty_heading_filters" : "home.producers.empty_heading")}
               </Heading>
-              {/* The date's heading already says what to do. */}
-              {(filters.category.length > 0 || !filters.available_on) && <p className="text-fg-muted mb-5 max-w-md mx-auto">
-                {t(filters.category.length ? "home.producers.empty_subtext_category" : "home.producers.empty_subtext")}
-              </p>}
+              {/* A category's or a date's heading and its button say it all. */}
               {filters.category.length || filters.available_on ? (
-                <Button
-                  type="button"
-                  onClick={filters.category.length ? onClearCategory : () => onWhen("")}
-                  variant="primary" size="lg"
-                >
-                  {t("home.producers.clear_category_cta")}
-                </Button>
+                <EmptyWayOut t={t} byCategory={filters.category.length > 0} onAllCategories={onClearCategory} onAllDays={() => onWhen("")} />
               ) : (
-                <Link
-                  href={geoActive ? "/map" : scopedMapHref}
-                  className={buttonLook("primary", "lg")}
-                >
-                  {t("home.producers.explore_map")}
-                </Link>
+                <>
+                  <p className="text-fg-muted mb-5 max-w-md mx-auto">{t("home.producers.empty_subtext")}</p>
+                  <Link
+                    href={geoActive ? "/map" : scopedMapHref}
+                    className={buttonLook("primary", "lg")}
+                  >
+                    {t("home.producers.explore_map")}
+                  </Link>
+                </>
               )}
               {/* MEH-2827 PR 4: nothing here → someone may know a business that
                   belongs here. Carries the active city so the form starts there. */}
@@ -790,7 +811,7 @@ export function HomeProducersGrid({
                 <Link
                   href={filters.delivery_city ? `/recommend?city=${encodeURIComponent(filters.delivery_city)}` : "/recommend"}
                   data-testid="recommend-link-home-empty"
-                  className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   {t("nav.footer.recommend")}
                   <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
@@ -812,9 +833,11 @@ export function HomeProducersGrid({
                   data-testid="home-full-results-link"
                   className={SHOW_MORE_COMPACT_CLASSES}
                 >
-                  {unfiltered
-                    ? t("home.producers.all_businesses_count", { count: producersTotal })
-                    : t("home.producers.all_businesses")}
+                  <MarkedText mark="next">
+                    {unfiltered
+                      ? t("home.producers.all_businesses_count", { count: producersTotal })
+                      : t("home.producers.all_businesses")}
+                  </MarkedText>
                 </Link>
               ) : (
                 <ShowMore

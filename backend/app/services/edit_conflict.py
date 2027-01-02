@@ -36,18 +36,26 @@ T = TypeVar("T", bound=SeenMixin)
 
 # Fields that only make sense together: one half from each editor is a record
 # neither of them wrote.
-BUSINESS_LINKED = (
+# MEH-4821: the site's use-seen.js reads these two from lib/server-lists.js.
+DELIVERY_LINKED = (
+    "offers_delivery",
+    "delivery_nationwide",
+    "delivery_area_cities",
+    "delivery_areas",
+    "delivery_zones",
+    "delivery_excluded_cities",
+)
+BUSINESS_UNORDERED = (
+    "category_ids",
+    "delivery_area_cities",
+    "delivery_areas",
+    "delivery_excluded_cities",
+)
+BUSINESS_LINKED: tuple[tuple[str, ...], ...] = (
     ("lat", "lng"),
     ("secondary_phone", "secondary_phone_label"),
     ("availability_state", "vacation_until"),
-    (
-        "offers_delivery",
-        "delivery_nationwide",
-        "delivery_area_cities",
-        "delivery_areas",
-        "delivery_zones",
-        "delivery_excluded_cities",
-    ),
+    DELIVERY_LINKED,
     ("delivery_days_min", "delivery_days_max"),
 )
 EVENT_LINKED = (
@@ -75,6 +83,7 @@ PRODUCT_LINKED = (
     ("price_min", "price_max", "price_unit"),
     ("packaging_supervisor", "packaging_stamp_url"),
     ("allergens", "may_contain", "no_allergens", "gluten_detail", "nuts_detail"),
+    ("contains_alcohol", "alcohol_strong"),
 )
 # Each group is also checked as a whole by its input model: half from each
 # editor could be a record the model refuses.
@@ -378,10 +387,5 @@ def merge_business_edit(
         data,
         current,
         linked=BUSINESS_LINKED,
-        unordered=(
-            "category_ids",
-            "delivery_area_cities",
-            "delivery_areas",
-            "delivery_excluded_cities",
-        ),
+        unordered=BUSINESS_UNORDERED,
     )

@@ -387,9 +387,9 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
         const ctx = await openContext(browser, width < 768 ? "phone" : "desktop", width);
         try {
           const page = await ctx.newPage();
-          // Without a dated row the bar has no «סינון» to compare (_whats-on-row).
+          // The bar's controls are there only from two rows of two kinds (_whats-on-row).
           // eslint-disable-next-line playwright/no-conditional-in-test -- the branch is on this test's own route, width or project, never on what the page shows
-          if (isWhatsOn(route)) await answerWithOneRow(page, route, true);
+          if (isWhatsOn(route)) await answerWithOneRow(page, route, true, 3);
           await page.goto(route);
           await page.locator("main").first().waitFor();
           await stableChoices(page, "main");
@@ -441,7 +441,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
 
   // Page against page, not width against width (Sapir 22/12, «למה הכפתור של
   // הסינון שונה ב2 מקומות»).
-  type ListControls = { sortPlace: string; options: string[]; chipKinds: string[] };
+  type ListControls = { options: string[]; chipKinds: string[] };
   async function listControls(browser: Browser, route: "/producers" | "/map", side: Side, width: number): Promise<ListControls> {
     const ctx = await openContext(browser, side, width);
     try {
@@ -450,17 +450,11 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
       await stableChoices(page, "main");
       // The rating option waits for enough reviews in the loaded list, which
       // the two pages load differently; its place is checked when it is there.
-      const read = (root: string) =>
-        page.evaluate((sel) => {
-          // In «סינון» the options are buttons, one of them pressed.
-          const group = [...document.querySelectorAll<HTMLElement>(`${sel} [data-testid*="sort"][role=radiogroup], ${sel} [data-testid*="sort"] [role=radiogroup]`)]
-            .find((el) => el.checkVisibility());
-          if (group) return [...group.querySelectorAll<HTMLElement>("[role=radio]")].map((el) => el.innerText.trim());
+      const onPage = await page.evaluate((sel) => {
           const box = [...document.querySelectorAll<HTMLElement>(`${sel} [data-testid*="sort"]:is(select)`)]
             .find((el) => el.closest("div")?.checkVisibility() && el.getBoundingClientRect().width > 0);
           return box instanceof HTMLSelectElement ? [...box.options].map((o) => o.text) : null;
-        }, root);
-      const onPage = await read("main");
+        }, "main");
       const chipKinds = await page.evaluate(() => {
         const kinds: string[] = [];
         const row = document.querySelector('[data-testid="producers-filter-row"], [data-testid="map-service-row"]');
@@ -472,32 +466,18 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
         }
         return kinds;
       });
-      let options = onPage;
-      // eslint-disable-next-line playwright/no-conditional-in-test -- the width is this helper's parameter
-      if (width < 1024) {
-        const trigger = page
-          .locator('[data-testid="header-discovery-filters"]:visible, [data-testid="header-filters-button"]:visible')
-          .first();
-        await hydrated(trigger, `${route} «סינון»`);
-        await expect(trigger).toBeInViewport();
-        await trigger.click();
-        await expect(page.locator(SHEET)).toBeVisible();
-        options = (await read(SHEET)) ?? onPage;
-      }
-      expect(options, `${route} (${width}): a «מיון» control is on the page or in «סינון»`).not.toBeNull();
-      return { sortPlace: onPage ? "page" : "sheet", options: options!, chipKinds };
+      expect(onPage, `${route} (${width}): «מיון» stands on the page (Sapir 31/12)`).not.toBeNull();
+      return { options: onPage!, chipKinds };
     } finally {
       await ctx.close();
     }
   }
 
-  // 820: a tablet, where «סינון» is still a sheet on both pages.
   for (const [side, width] of [["phone", 390], ["desktop", 820], ["desktop", 1280]] as const) {
     test(`/producers and /map: same «מיון» and same chip order (${width})`, async ({ browser }) => {
       test.setTimeout(90_000);
       const list = await listControls(browser, "/producers", side, width);
       const map = await listControls(browser, "/map", side, width);
-      expect(map.sortPlace, "where «מיון» is").toBe(list.sortPlace);
       const shared = (own: string[], other: string[]) => own.filter((o) => other.includes(o));
       expect(shared(list.options, map.options).length, "«הצטרפו לאחרונה» and «מרחק» are on both").toBeGreaterThanOrEqual(2);
       expect(shared(map.options, list.options), "the options, in order").toEqual(shared(list.options, map.options));

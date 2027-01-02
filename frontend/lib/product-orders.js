@@ -39,6 +39,7 @@ import { sumDigits } from "@/lib/utils";
 import { withSeen } from "@/lib/use-seen";
 import { languageOf } from "@/i18n/languages";
 import SHARED from "@/lib/server-constants.json";
+import { ORDER_ACCEPTED_STATUSES, ORDER_CALLED_OFF_STATUSES } from "@/lib/server-lists";
 
 export { israelDay, weighedAmount };
 
@@ -112,7 +113,7 @@ export function groupOrders(orders, now = new Date()) {
 export function pastDueOrders(orders, now = new Date()) {
   return (orders ?? []).filter(
     (order) =>
-      ["confirmed", "ready"].includes(order.status) && order.fulfilment !== "shipping" && new Date(handoverOf(order).end) <= now,
+      ORDER_ACCEPTED_STATUSES.includes(order.status) && order.fulfilment !== "shipping" && new Date(handoverOf(order).end) <= now,
   );
 }
 
@@ -173,7 +174,7 @@ export function toPayAgorot(order) {
   return goods + (order.delivery_fee_agorot ?? 0);
 }
 
-const NO_DEAL = new Set(["declined", "cancelled", "expired"]);
+const NO_DEAL = new Set(ORDER_CALLED_OFF_STATUSES);
 
 /** The order fell through with nothing paid, so no amount is shown (MEH-4467). */
 export function nothingOwed(order) {
@@ -357,9 +358,9 @@ async function ordersPage(params) {
   return ListBusinessOrdersProducersMeProductOrdersGetResponse.parse(data);
 }
 
-/** Every order of one status, soonest first, paged under the cap (the day sheet's accepted orders). */
+/** The latest orders of one status, soonest first, paged under the cap (the day sheet's accepted orders). */
 async function allOf(/** @type {string} */ status) {
-  return allPages({ status });
+  return (await allPages({ status, newest: "true" })).reverse();
 }
 
 /**
@@ -403,9 +404,13 @@ export async function loadOrdersBetween(from, to) {
   return allPages({ from, to }, RANGE_PAGES);
 }
 
-/** MEH-3770: every order the business already accepted (confirmed, ready). */
+/**
+ * MEH-3770: every order the business already accepted (confirmed, ready). Read
+ * from the latest slot back, so the page cap drops the oldest, never an order
+ * still ahead (MEH-4467).
+ */
 export async function loadAcceptedOrders() {
-  const lists = await Promise.all(["confirmed", "ready"].map((status) => allOf(status)));
+  const lists = await Promise.all(ORDER_ACCEPTED_STATUSES.map((status) => allOf(status)));
   return lists.flat();
 }
 

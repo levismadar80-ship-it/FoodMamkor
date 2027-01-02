@@ -243,7 +243,9 @@ class ProducerNameChangeRequest(UpdatedAt, Base):
     `setattr` let an approved business become a different business after
     approval — a hole in the DNA-LOCK "every business is approved by hand".
     Closing it left owners with no way to fix a typo at all. This table is the
-    sanctioned route back: the request waits, the public name does not move.
+    sanctioned route back: a name the AI approves is written with its row
+    already `approved` (30/12/2026); any other waits, and the public name does
+    not move.
 
     A separate table rather than a `pending_name` column (Sapir's ruling,
     09/08) so the decision keeps an audit trail and a second request cannot
@@ -370,6 +372,10 @@ class OutboundMessage(Base):
         server_default=text("now()"),
     )
     updated_at = Column(UtcDateTime, nullable=True)
+    # MEH-4467: the alert_log row this message is, so a refusal that comes
+    # later finds it. NULL for every message that is not a follower's alert. No
+    # foreign key on purpose, as alert_log.post_id.
+    alert_log_id = Column(UUID(as_uuid=True), nullable=True)
 
 
 class AdminChecklistItem(CreatedAt, Base):

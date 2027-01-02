@@ -8,8 +8,6 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import AllergenSection from "@/components/offer-detail/AllergenSection"; // MEH-3610
 import HowSteps from "@/components/offer-detail/HowSteps";
-import { AddressNavLinks } from "@/components/NavAppGlyphs";
-import { addressNavLinks } from "@/lib/nav-links";
 import { israelTime } from "@/lib/rescue";
 import { addressLine } from "@/lib/address-line";
 import { useNow } from "@/lib/use-israel-today";
@@ -47,7 +45,7 @@ function rescueHowSteps(producer, isItem = false) {
  *           Waze / Google), what is usually inside, allergens, how pickup
  *           works, and the cancellation rule.
  * Does NOT: show the price or the button (RescueOfferAction), or the bag
- *           reviews — those feed the pilot metrics only (RescueReview model).
+ *           ratings — the business sees them summed (dashboard/RescueRatings).
  * History:  MEH-3586 (creation) · MEH-3610 (allergens drawn by the shared
  *           components/offer-detail/AllergenSection, the group buy's block)
  *
@@ -62,7 +60,6 @@ export default function RescueOfferDetails({ offer, showCancel }) {
   const cutoffPassed = new Date(offer.cancel_until) <= now;
   const address = addressLine(p.location_address, p.location_address ? p.location_city : cityLabel(p.location_city));
   const hasCoords = offer.lat !== null && offer.lat !== undefined && offer.lng !== null && offer.lng !== undefined;
-  const nav = hasCoords ? null : addressNavLinks(p.location_address, p.location_city);
   const items = (offer.typical_items || []).filter(Boolean);
   // MEH-4421: a single item is not a surprise; it has its own description.
   const isItem = Boolean(offer.item_name);
@@ -94,8 +91,8 @@ export default function RescueOfferDetails({ offer, showCancel }) {
             </li>
           )}
         </ul>
-        {hasCoords && <MiniMap lat={offer.lat} lng={offer.lng} name={p.name} />}
-        {nav && <AddressNavLinks links={nav} testId="rescue-offer-nav" />}
+        {/* «ניווט» is in the card at the top of the page. */}
+        {hasCoords && <MiniMap lat={offer.lat} lng={offer.lng} name={p.name} showNavigation={false} />}
       </section>
       )}
 
@@ -120,9 +117,9 @@ export default function RescueOfferDetails({ offer, showCancel }) {
         {items.length > 0 && (
           <div className="mt-3" data-testid="rescue-offer-typical">
             <p className="text-sm text-fg-muted mb-2">{t("offer_page.inside_typical")}</p>
-            <ul className="flex flex-wrap gap-2">
+            <ul className="flex flex-wrap gap-x-4 gap-y-1">
               {items.map((item) => (
-                <li key={item} className="inline-flex items-center gap-1.5 bg-surface-card border border-border rounded-full px-3 py-1 text-sm text-text">
+                <li key={item} className="inline-flex items-center gap-1.5 text-sm text-text">
                   <Bread aria-hidden="true" size={14} className="text-primary" />
                   {item}
                 </li>

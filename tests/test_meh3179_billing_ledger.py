@@ -217,7 +217,7 @@ class TestRegistrations:
         def boom():
             raise RuntimeError("clock down")
 
-        monkeypatch.setattr(billing_ledger, "_now", boom)
+        monkeypatch.setattr(billing_ledger, "utc_now", boom)
         monkeypatch.setattr(
             billing_ledger, "capture_background_exception", lambda *a, **kw: None
         )
@@ -392,6 +392,7 @@ def test_the_ledger_holds_no_personal_data():
         "id",
         "producer_id",
         "producer_ref",
+        "held_at",
         "kind",
         "item_date",
         "source_id",
@@ -399,6 +400,7 @@ def test_the_ledger_holds_no_personal_data():
         "quantity",
         "base_amount_agorot",
         "fee_agorot",
+        "refunded_agorot",
         "price_list_version",
         "status",
         "voided_at",

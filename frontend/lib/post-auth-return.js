@@ -53,6 +53,7 @@ export function peekReturnPath() {
     }
     return path;
   } catch {
+    // unreadable record: she lands on the default page
     return null;
   }
 }
@@ -61,7 +62,5 @@ export function peekReturnPath() {
 export function clearReturnPath() {
   try {
     localStorage.removeItem(KEY);
-  } catch {
-    // ignore
-  }
+  } catch { /* cannot remove: the page expires by its age check anyway */ }
 }

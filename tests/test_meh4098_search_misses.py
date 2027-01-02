@@ -115,3 +115,51 @@ def test_a_search_logs_the_town_it_was_filtered_by(client, db, chosen, logged):
         client.get("/producers", params={"q": "קומבוצ'ה", **chosen}).status_code == 200
     )
     assert [row.city for row in db.query(SearchQuery)] == [logged]
+
+
+def test_a_search_left_in_the_dropdown_is_counted(client, db):
+    _search(db, "קינואה סגולה")
+    db.commit()
+    resp = client.post("/search/miss", json={"q": "  קינואה   סגולה "})
+    assert resp.status_code == 204, resp.text
+    assert [(r["query"], r["count"]) for r in _misses(client, db)] == [
+        ("קינואה סגולה", 2)
+    ]
+
+
+@pytest.mark.parametrize(
+    "words", ["050-1234567", "dana@example.com", "הרצל 12", "ק", "   "]
+)
+def test_words_that_may_be_personal_are_not_kept(client, db, words):
+    assert client.post("/search/miss", json={"q": words}).status_code == 204
+    assert db.query(SearchQuery).count() == 0
+
+
+# 60 characters are kept and 200 are taken: a phone past either line still counts.
+@pytest.mark.parametrize("words", ["ש" * 60, "Quinoa סגולה " * 5, "ש" * 188])
+def test_a_phone_past_the_kept_part_drops_the_whole_search(client, db, words):
+    typed = f"{words} 050-1234567"
+    assert len(typed) <= 200
+    assert client.post("/search/miss", json={"q": typed}).status_code == 204
+    assert db.query(SearchQuery).count() == 0
+
+
+def test_the_longest_search_taken_is_kept_short(client, db):
+    assert client.post("/search/miss", json={"q": "ש" * 200}).status_code == 204
+    assert [row.query for row in db.query(SearchQuery)] == ["ש" * 60]
+    assert client.post("/search/miss", json={"q": "ש" * 201}).status_code == 422
+    assert db.query(SearchQuery).count() == 1
+
+
+def test_a_bot_counts_nothing(client, db):
+    resp = client.post(
+        "/search/miss", json={"q": "קינואה"}, headers={"User-Agent": "Googlebot/2.1"}
+    )
+    assert resp.status_code == 204
+    assert db.query(SearchQuery).count() == 0
+
+
+def test_the_next_pages_of_one_search_are_not_more_searches(client, db):
+    for offset in (0, 100, 200):
+        assert client.get("/producers", params={"q": "קומבוצה", "limit": 100, "offset": offset}).status_code == 200
+    assert db.query(SearchQuery).filter(SearchQuery.query == "קומבוצה").count() == 1

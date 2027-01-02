@@ -12,6 +12,8 @@ colors:
   primary-dark: "#2E4A2E"
   background: "#FBF8F2"
   background-alt: "#EDE4D2"
+  button-quiet: "#FFFFFF"
+  button-edge: "#D3CBBC"
   surface: "#FFFFFF"
   text: "#1C1A17"
   muted: "#545048"
@@ -64,6 +66,8 @@ colorsDark:
   primary: "#337259"
   background: "#1A1815"
   background-alt: "#221F1B"
+  button-quiet: "#3D3831"
+  button-edge: "#4F493F"
   surface: "#26231F"
   text: "#3A352E"
   muted: "#BCB6AA"
@@ -73,6 +77,8 @@ colorsDark:
   control: "#8F8779"
   green-50: "#1F2E26"
   green-100: "#21322A"
+  # The fill of the contact button, under `primary-dark` ink: 5.66:1, pressed 4.53:1.
+  green-300: "#44705A"
   green-500: "#337259"
   green-700: "#2E6853"
   surface-card: "#26231F"
@@ -92,6 +98,7 @@ colorsDarkInk:
   # ink stays light while the fill turns into a dark tint (MEH-4353).
   green-50: "#EAF3DE"
   green-100: "#C8DCB3"
+  green-300: "#6FA284"
   # `text-background` / `text-surface` are the cream and white text on a green
   # band, a photo scrim or a map pin: they stay light too. A border or ring in
   # `background` is a cut-out on the page and follows the fill instead
@@ -245,9 +252,10 @@ The UI palette is deliberately small: **one action green** — expressed as a
 systematic 6-stop tint scale (`green-50`…`green-900`) for badges, hovers and
 depth — plus one warm gold accent, a cream background, and a tight set of
 neutrals. The logo's other colours enter only as **decoration in the seed
-shape** — see *Seed layer* below (MEH-2833); they are never UI colours. There is **no state-color palette**
-(no red/amber/slate) — see *Elevation & Depth* for how state is expressed
-instead, and *Do's and Don'ts* for why.
+shape** — see *Seed layer* below (MEH-2833); they are never UI colours. State is expressed
+first with opacity and `fg-muted` (*Elevation & Depth*); red and amber exist only as
+`error` (ADR-026) and the `danger` / `warning` scales (ADR-038), for errors, status
+surfaces and destructive buttons (*State colours: two families, nothing more*).
 
 **Category colours (map pins, category chips, the /map legend) are six, one per
 group** (MEH-3076, Sapir 21/11 «צבע לקבוצה»): meat & fish `#b85f4d` · fruit &
@@ -272,6 +280,10 @@ group apart. Owner: `lib/category-registry.js` `CATEGORY_GROUP_STYLES`.
   prohibition on darker/lighter background tokens applies to component *states*
   (selected/loading/vacation), which still use opacity on cream. Both tones keep
   AA: `text`/`fg-muted` pass ≥ 4.5:1 on `background-alt` as well as `background`.
+- **Button-quiet (`#FFFFFF`) and button-edge (`#D3CBBC`):** The fill and the thin
+  line of the quiet button (`.quiet-fill`, «The quiet button» below). The line is
+  what shows the button on cream (1.52:1) and on white (1.61:1). `button-edge` is
+  also the dashed frame that waits for a photo or for one more row.
 - **Surface (`#FFFFFF`):** Pure white, allowed **only** for content that sits
   on top of the cream page — cards, modals, inputs. Never the page itself.
 - **Text (`#1C1A17`):** Warm near-black for body copy and headings. Not
@@ -382,9 +394,7 @@ Guard: `frontend/e2e/flows/44-color-theme-choice.spec.ts`.
 
 ### Dark mode palette (MEH-4348, Sapir 06/12/2026)
 
-The dark palette is decided here before any code (brand book first). It ships
-in steps under MEH-4348; until the step that turns it on lands, the line above
-still holds and the site renders light only.
+The dark palette is decided here before any code (brand book first), under MEH-4348.
 
 **Where the values live.** The `colorsDark` and `colorsDarkInk` maps in this
 file's front matter. The DESIGN.md format has no dark mode yet, so `design.md
@@ -554,11 +564,11 @@ retired). See [ADR-039](./decisions/ADR-039-display-numerals.md).
 `components/ui/SectionHeading.jsx` owns the size of a section's h2; the call
 site picks a role, never a size:
 - `size="page"` (default) — a row on a front / landing page: home, `/about`,
-  `/about/process`, `/join`. `headline-lg`, Frank Ruhl 900, 32px.
+  `/about/process`, `/join`. `headline-lg`, bold, 32px.
 - `size="content"` — a section inside a content page: business page, event,
-  experience, group buy, recipe, legal pages. Frank Ruhl 700, 24px.
+  experience, group buy, recipe, legal pages. Bold, 24px.
 - `size="tool"` — a section or a card on a customer account page, under a 24px
-  `PageTitle kind="tool"`: `/favorites`, `/my-orders`, `/settings`. DM Sans 700,
+  `PageTitle kind="tool"`: `/favorites`, `/my-orders`, `/settings`. Bold,
   18px, so no section reads as big as its page (approved mockup, 23/12/2026).
 
 Its `className` takes layout (margin, alignment, width, leading) and an optional
@@ -568,14 +578,14 @@ form-step titles are not section headings and keep their own classes. Until
 caption, «גלו לפי קטגוריה» at the h1 display size; elsewhere 18 / 20 / 24 and
 four clamp() ranges). Guards: `HomeSectionHeadingGuard.test.js` (no raw h2 on
 home) and `SectionHeadingRatchet.test.js` (a public file may not gain a
-hand-sized h2; the allowance list only shrinks). Bands (the green «היכרות»
-band, the closing CTA band) keep their own h2.
+hand-sized h2; the allowance list only shrinks). The closing CTA band
+keeps its own h2.
 
 **Page titles are `<PageTitle>`, by kind; tool pages use `<PageHeader>` (MEH-4469, 08/12/2026).**
 `components/ui/PageTitle.jsx` owns the size of a page's h1 and replaces
 `<Heading level={1}>`; the call site picks a kind, never a size:
 - `kind="tool"` — a working screen: the owner dashboard, admin, account.
-  `headline-md`, Frank Ruhl 900, 24px. The customer account pages
+  `headline-md`, bold, 24px. The customer account pages
   (`/favorites`, `/my-orders`, `/settings`) share it with `mb-6` under it, no
   icon, and `py-8` around the page.
 - `kind="page"` (default) — a public content page. `headline-lg`, 32px.
@@ -584,8 +594,9 @@ band, the closing CTA band) keep their own h2.
   (48px) from `md`, leading 1.05, tight tracking. The hub head (`/rescue`,
   `/events`, `/group-buys`) is `kind="page"` on the page's own cream, no photo band.
 
-`tone` picks the ink: `default` (`text-text`), `primary` (`text-primary-dark`,
-the about / guides / contact family) or `onDark` (the hub band). A business,
+`tone` picks the ink: `default` (`text-text`, every page; the join, help and
+guide titles were green until 29/12/2026, and «כל בית עסק כאן» was half gold) or
+`onDark` (the hub band). Section headings on a cream page are `text-text` too. A business,
 event, experience, group buy or recipe page is `kind="page"`: its title is 32px
 at every width (Airbnb, Etsy and Eventbrite keep listing titles at 26–40px).
 
@@ -605,8 +616,7 @@ and the scroll and filter return logic (`lib/use-list-return.js`,
 `lib/home-return-position.js`) is unchanged. `HistoryBackLink.jsx` is deleted
 and `components/Breadcrumb.jsx` draws no back button (its trail, desktop only,
 came back the same day: next paragraph). «חזרה למפה» on the business
-page stays: a distinct action, shown only on an arrival from the map. The paragraph
-«No breadcrumb trail; «→ חזרה» on every width» below describes 13–15/12.
+page stays: a distinct action, shown only on an arrival from the map.
 
 **Breadcrumb trail on a computer, nothing on a phone (MEH-3080, 15/12/2026).**
 Sapir approved the trail back from her preview branch, which reverses the
@@ -637,18 +647,6 @@ bottom-end corner, where it cannot make the arrow read as «next». It is
 still shown only on an arrival from the map. A way back is never a row of its
 own above a page's photo: `ProducerDetailBackLink.test.jsx` fails if
 «חזרה למפה» comes back into the block above the gallery.
-
-**No breadcrumb trail; «→ חזרה» on every width (13/12/2026, replaced 15/12).**
-Sapir's staging review: the «בית › … › page» trail on desktop repeated the
-header, the nav and the h1, so it is gone from every page (her decision
-«להוריד מכל הדפים»). `components/Breadcrumb.jsx` now renders only
-`HistoryBackLink`, the same on phone and desktop, shown only when a page of the
-site is behind this one. A page that draws its own back link (business, event,
-experience, group buy) passes `phoneBack={false}` and gets nothing from it. The
-recipe page's own «בית עסק › מתכונים» line went too; its OwnerRow links to the
-business. Search engines still get the path from the BreadcrumbList JSON-LD in
-`lib/seo.js`, which is unchanged. Before 13/12 the trail showed from `lg` up
-(MEH-4603, 11/12).
 
 **Dashboard pages are `<DashboardPage template=…>` (MEH-4480, 08/12/2026).**
 `components/ui/DashboardPage.jsx` is the whole shell of a dashboard page: the
@@ -713,7 +711,8 @@ except the second line of cards that all keep one height. A line that appears
 on leaving a field keeps its height while empty (`min-h-5 md:min-h-4`), so the
 button below does not move under the finger.
 Facts joined by « · » drop the dot where the line breaks (each fact draws the
-dot before it, inside a clipped box). Under 360px the owner's top bar and the
+dot before it, inside a clipped box): `ui/DotFacts.jsx`, not `join(" · ")`,
+where the line can wrap. Under 360px the owner's top bar and the
 names under the round contact buttons are `text-2xs`.
 Guard: `PhoneTextSize.test.js`.
 
@@ -808,6 +807,25 @@ close keep one width. Check:
 start, heading and button included. An opening that is short on a computer and
 long on a phone is `sm:text-center`: start-aligned under 640px.
 
+**A button alone (Sapir, 30/12/2026).** It stands on the side of the text above it:
+start under start, centre under centred text; an empty screen is centred. Under 640px
+the filled main button takes the whole width (`w-full sm:w-auto`). «Show more» or «show
+all» under a list stays in the middle (`ui/ShowMore`, or
+`data-list-end` on a link). `e2e/_lone-button-check.mjs` measures it, and spec 80 fails
+on it on the public and owner pages.
+
+**One field with one action is one pill (Sapir, 30/12/2026).** `ui/FieldAction.jsx`:
+the newsletter, a search with a button, the pickup code, the business search in Google
+and the presence check. Not where a second field, a tick box, or an error under the
+field comes before the button: ordering, sign-in, password reset, a delivery waiting list.
+
+**A value changed elsewhere is text, not a locked field (Sapir, 30/12/2026).** The
+account email, the number a code goes to: the value as text and, on the same line, the link «שינוי»
+(a screen reader hears its full name). It drops under a value too long for the line.
+A locked box with a button under it reads as two fields.
+`design-system/no-readonly-or-disabled-inputs` stops the locked box,
+and `design-system/no-value-in-field-box` a value drawn inside a field-like box.
+
 **Near means together (27/12/2026).** The gap between two groups is at least one
 step larger than the gap inside a group, a control stands beside what it
 changes, and everything in one card or form starts on one edge.
@@ -878,8 +896,9 @@ buttons. Guard: `ButtonSaysWhatIsMissing.test.jsx`.
 
 ### State management — opacity-on-cream + fg-muted (ADR-019)
 
-This is the load-bearing rule for all component states, and it is why the
-palette has no state colors. Per **ADR-019 (`docs/decisions/ADR-019-component-state-tokens.md`, decision §:24)**,
+This is the load-bearing rule for component states (loading, vacation, disabled,
+empty). Errors, status chips and destructive buttons have their own colours
+(ADR-026, ADR-038). Per **ADR-019 (`docs/decisions/ADR-019-component-state-tokens.md`, decision §:24)**,
 component state treatments use exactly two mechanisms:
 
 1. **De-emphasized foreground** → switch text from `text` to `fg-muted`
@@ -916,8 +935,7 @@ Concrete applications:
 - **Vacation / unavailable:** background stays cream; text = `fg-muted`. The
   vacation banner is **not** amber and **not** slate — it recedes via
   `fg-muted`, it does not recolor.
-- **Disabled button:** cream (or primary at 50% opacity if it was a primary
-  button); text = `fg-muted`. No `disabled-bg-*` token.
+- **Disabled button:** the same button at `opacity-50`. No `disabled-bg-*` token.
 - **Empty state:** content at 50% opacity on cream.
 
 ## Shapes
@@ -934,6 +952,30 @@ in-between for smaller cards; modals use `rounded.xl` (20px). **No
 actions, full rounding is reserved for genuinely circular elements (avatars,
 icon buttons).
 
+**The top of a window (Sapir, 1/1/2027).** `components/ui/WindowHead.jsx` draws the title
+and the X of a dialog or a sheet on one line, both on the edges of the text under them.
+A short window with one question and one button is centred, all of it (`centered`, like
+the sign-in prompt); a window to choose or fill in starts at the start. A second action
+under a full-width button stands in its middle. `HandPlacedClose.test.js` holds the
+windows that still place their own X, and `e2e/_window-place-check.mjs` measures the
+windows at night. A video and a photo at full size share one dark screen; nothing stands
+over the video (YouTube's terms).
+
+**Which control for a choice (Sapir, 1/1/2027).** The kind of question decides, and one
+question uses one kind:
+- **Tiles**, up to eight answers that have an icon on the site: `ui/PillChoice.jsx`
+  `layout="tiles"` for one, `ui/ToggleChips.jsx` `tiles` for several.
+- **Pills**, up to eight answers of a word or two with no icon: the same two parts
+  (`filled` with a ✓ for several).
+- **Dropdown** (`ui/Select.jsx`), only a long list, or a row that repeats many times.
+- **Rows with a box** (`FilterOption.jsx`), a filter panel, long names, or a choice with an
+  ⓘ. A plain checkbox (`ui/Checkbox.jsx`): consent, a form, an add-on with a price.
+
+The answers of a list with icons, their names and their icons are in one place,
+`lib/choice-lists.js`, or `lib/owner-choice-lists.js` when only a business answers; a screen takes them with `useChoices(LIST)`. `ChoiceLists.test.js`
+fails on a value with no name or no icon, and `ChoiceTileOwner.test.js` on a question or a
+dropdown, outside admin, that is not listed there with its reason.
+
 **One radius per surface kind (MEH-3091, 13/11/2026).** A content card or
 panel (bordered, or a tinted `bg-background-alt` box) is `rounded-lg`; a small
 row is `rounded-md`; a discovery chip is a pill (below); a field is `rounded-sm`; a dialog, a sheet and
@@ -947,6 +989,12 @@ the static panel: `bg-surface`, a `border` hairline, `rounded-lg`, padding 16, 2
 24px. `tone="highlight"` (green border) marks the one card to act on, at most one on a
 screen. Its title is `<Heading level={2} size={3}>`, 18px bold. A hand-written copy
 fails `design-system/no-html-card`.
+
+**A screen does not draw a button (MEH-4821, 1/1/2027).** Outside `components/ui/`, a
+thing people press (`Pressable`, `IconButton`, `Link`, `ExternalLink`, `label`) gets no
+ground, frame or shadow of its own. It comes from `Button`, `PillChoice`, `ToggleChips`
+or `buttonLook()` / `cardSurface()`; a look that is missing is added in `components/ui/`,
+once. `design-system/no-hand-look` counts the old ones, and the count only goes down.
 
 **A page's main search field is round too** (Sapir, 27/12/2026): `<Input pill>`, 48px,
 white, with a green magnifier, like the site search in the header (`/help`). It keeps
@@ -971,10 +1019,17 @@ PR when they do not.
 under the header answers one question, «which kind?»: the category of a business or
 an event, the status of a group buy, the kind of a surprise bag. It is the same
 `ChipScrollRow` on every list, at every width, with an icon on each kind, and it
-stays on screen while the list scrolls. Everything else (when, diet, kosher, sort)
-is in «סינון». A choice is never in both. A page with nothing left for «סינון» has
+stays on screen while the list scrolls. Everything else (when, diet, kosher)
+is in «סינון». The order is not a filter: «מיון» stands above the list, beside the
+button that changes the view, and scrolls away with it (Sapir, 31/12/2026). A choice is never in both. A page with nothing left for «סינון» has
 no such button (group buys), and a row with one kind is not drawn. The city is a
 button that opens the city window, never a text field on the page.
+
+**Every list has the same four controls (Sapir, 31/12/2026).** City, «סינון»,
+«מיון» and the view button. `frontend/lib/list-pages.js` names every list page and,
+for a control it lacks, why. `ListPages.test.js` fails on a list page that is not
+there, and `e2e/flows/106-list-pages-same-controls.spec.ts` opens the pages at phone
+width and looks for each control.
 
 **City, search and «סינון» are one box, the same on every list (Sapir, 26/12/2026).**
 `DiscoverySearchBar` is the only place that draws them: under the title on home, in
@@ -983,6 +1038,17 @@ city and its panel (`frontend/lib/mobile-discovery-toolbar.ts`) and draws no but
 its own; `discovery-bar-guard.sh` fails one that does. From 1024px the panel opens
 under the box, below that it is a bottom sheet. Words with no room are left out
 whole («חיפוש» instead of the sentence, then the magnifier alone), never cut.
+A shop with 12 products or more has the same button, without a city (Sapir, 30/12/2026): the
+page registers `onOpen`, and the panel (`components/public/ProductPriceFilter.jsx`) sorts and
+filters its products by price. No second row above the products. In a search the same panel also
+sorts the found products («מיון מוצרים»); businesses are never ranked by price.
+
+**From 768px the header has «גלו» and «מפה» beside the logo (Sapir, 31/12/2026).** They
+had left it on 11/12 with nobody noticing, so the buttons every visitor must have are
+one list, `REQUIRED_NAV` in `frontend/lib/nav-registry.js`: its comment says what checks
+it and what removing one takes. On a tablet the logo is the flower alone, for room. On
+home the search opens at 48rem under the title and narrows to its place in the header
+before it gets there.
 
 **The phone's top row and bottom bar are one family (Sapir, 28/12/2026).** Below md
 both are built from one component, `FloatingShape` in `ui/FloatingShadow.jsx`: a long
@@ -999,18 +1065,39 @@ logo stay its own.
 `e2e/flows/102-top-bottom-bars-match.spec.ts` compares the two bars on the page and
 lists what differs on purpose.
 
+**One place per button, on every page (Sapir, 29/12/2026).**
+- The assistant opens from the top bar, beside the search, at every width; from 1280px
+  the word «עוזרת» stands beside its icon. It never floats: a floating button covered
+  the sign-up button while scrolling. On home on a phone it sits in the green band.
+- Share stands beside the heart on the cover of a business, recipe, event and workshop
+  (`EntityCover`).
+- A button that cancels, leaves or stops is red, on a page opened from an email too
+  (`StatusPage` `primary.danger`).
+- Delete never stands beside a daily control: a list's rare actions are behind the ⋮
+  (`AdminRowMenu touch`), and a row taken off a list that is not saved yet leaves
+  «ביטול» in its place (`ui/RemovedRow`).
+- A long form is saved from where you stand: after the first change `SubmitCancelRow`
+  floats at the bottom with the save alone, and at the end of the form «ביטול» is back.
+- In the owner's lists the create button ends the title's row (`ui/PageHeader`), and
+  goes under the title when a phone has no room; «עריכה» and the ⋮ end each item's row.
+
 **Fields look the same everywhere (MEH-3092, 13/11/2026).** Every bordered
 `input` / `textarea` / `select` — the shared `ui/Input.jsx` included — is
 `rounded-sm` and carries `focus-ring` (or an explicit focus-visible ring), so no
-browser draws its own outline. `FieldLookGuard.test.js` enforces it. Moving the
-hand-written fields onto `ui/Input.jsx` (one label / error / describedby owner)
-is post-launch.
+browser draws its own outline. `FieldLookGuard.test.js` enforces it.
+
+**One field per kind of answer (MEH-4821, Sapir 1/1/2027).** An email is
+`ui/EmailField.jsx` and a phone is `ui/PhoneField.jsx`: each owns its label, side,
+keypad and error text, and has no example inside the field (the error shows one). A
+page passes `label` only when it says whose address it is, and `error` only for a text
+of its own. `ui/Input.jsx` does the same for the side and keypad of a number.
+`FieldTypeOwner.test.js` enforces it.
 
 **No off-scale radius (MEH-1687 phase 5, 06/11/2026).** Radius is a scale step,
 never `rounded-[Npx]`. The 140 off-scale sites (107 of them 10px) were placed by
 the rule above: buttons and primary/outline link-actions → `rounded-full`;
 inputs, selects, textareas → `rounded-sm`; everything else → the nearest step,
-ties up (10→`md`, 14→`lg`, 18→`xl`, 6/9→`sm`, 4/5→`rounded`, top-24→`rounded-t-3xl`).
+ties up (10→`md`, 14→`lg`, 18→`xl`, 6/9→`sm`, 4/5→`rounded`).
 `RadiusTokenCodemod.test.js` blocks a new one.
 
 **Actions are the shared `<Button>` (MEH-1687 phase 6, 06/11/2026).** A filled
@@ -1018,6 +1105,14 @@ primary, destructive or outlined action is `components/ui/Button.jsx`
 (`variant="primary" | "danger" | "outlined"`, `size="sm" | "md" | "lg"`), never a
 hand-styled `<button>`; layout classes (`w-full`, `flex-1`, margins) go in
 `className`. `ButtonPrimitiveGuard.test.js` ratchets the hand-styled remainder.
+
+**The quiet button is white with a thin line (Sapir 1/1/2027; beige from 29/12/2026
+looked ugly to her, and the green outline before it crowded the page).**
+`variant="outlined"`: dark words (17:1) beside the one filled green button. The class
+`.quiet-fill` (`globals.css`) gives both the fill (`button-quiet`) and the line
+(`button-edge`), on every ground; at night the fill is one lighter tone. A pill that cannot take `buttonLook()` wears `quiet-fill text-text border
+border-transparent`. The red `dangerOutlined`, the round contact icons, `ShowMore`
+and the sign-in buttons keep their own look. Guard: `ButtonQuietFill.test.js`.
 
 **Press, working, saved (Sapir 23/12/2026).** Every `<Button>`, and every link
 that takes `buttonLook`, shrinks to 97% while pressed (`.press` in
@@ -1044,14 +1139,23 @@ chevron at the logical end (`.select-caret`, one drawing per theme) in place of
 the browser's, which differs between iPhone, Android and desktop.
 
 **Every action is a pill, on every element (MEH-3058, 13/11/2026).** A `<Link>` or
-`<a>` that looks like an action (green fill + white text, or green outline + green
-text) is `rounded-full` too (`<Button>` has no `href` yet). Secondary actions
-next to a primary one (copy link, email) are outlined pills, not cards.
+`<a>` that looks like an action (green fill + white text, or the quiet beige) is
+`rounded-full` too (`<Button>` has no `href` yet). Secondary actions next to a
+primary one (copy link, email) are quiet beige pills, not cards.
+A link shown on screen is copied by the icon alone, at the end of its own box
+(`ui/CopyLine.jsx`, Sapir 30/12/2026). The word stays when what is copied is not on
+screen (a ready message), or when copying is the only thing to do there.
 `ActionShapeGuard.test.js` reds a new off-shape action written as a class string on `<button>`, `<Link>`
 or `<a>` (classes kept in a const or `cn()` are not seen) and ratchets the existing ones (shrink only).
 A quiet button (grey hairline or a tint around one short line) is an action too, in the
 admin and the owner dashboard as well: `<Button variant="outlined" size="sm">`, or
 `buttonLook("outlined", "sm")` on a link (26/12/2026). Tiles and full-width rows are not buttons.
+
+**Two buttons, or a button and a link (MEH-4821, Sapir 1/1/2027).** Two answers to one
+question («שמירה» / «ביטול», «כן» / «לא») are two buttons of one size, as below. A side road
+or a way out of a full-page message («החלפת חשבון», «חזרה לדף הבית») is a link under the
+one button: `exit` on `components/StatusPage.jsx`, where `secondary` is for a second
+answer. `StatusPageExit.test.js` lists each page that has two answers.
 
 **Actions in a row are one width (MEH-4606, 11/12/2026).** Two or more actions
 under a panel or form sit in `components/ui/ActionRow.jsx`: on a phone each takes
@@ -1066,6 +1170,9 @@ header lists what it cannot see):
 - **Width shows no preference, style does.** Equal width; the wanted action is
   filled (green, or red when it deletes, cancels or stops something), the rest
   are quieter: outlined, or a tint or no edge for a third, smaller choice. At most one filled button per row (the guard counts them, 24/12): «דחייה» next to «אישור» is outlined.
+- **On an empty screen the button names what it shows** («כל בתי העסק»), not what
+  it erases («ניקוי הסינון»), and does show it all (Sapir 30/12/2026;
+  `FilterWordingParity.test.jsx`). Beside filters that are on, «ניקוי הכול» stays.
 - **The action first, the way out after it.** «ביטול», «חזרה», «לא, להשאיר» is
   last and outlined; the few exceptions are in the guard's `ON_PURPOSE` list. In a question before an action (`useAskFirst`) the way out always
   reads «חזרה»: next to «יקבלו מייל על הביטול», a «ביטול» button read as the harm.
@@ -1076,7 +1183,7 @@ sheet's stuck footer, a wrapping row that also holds fields or links.
 
 **Ask before what cannot be taken back (Sapir 24/12/2026, MEH-4467).** An action
 that cannot be undone (a delete, «לא הגיע», a link that stops working for whoever
-holds it) asks once first, through `lib/use-ask-first.jsx`. The title is the
+holds it) asks once first, through `components/ui/use-ask-first.jsx`. The title is the
 question, with the name of the thing; the body says what happens to whom; the
 button names the action («מחיקת המתכון»), never «כן» or «אישור» (the guard fails a label that is only «אישור»). A
 dangerous button may sit next to a daily one only because it asks first. While
@@ -1084,17 +1191,6 @@ the action runs its button is loading; if it fails, the error is a toast,
 because a line on the page behind can be off a phone's screen. The action comes
 first and «חזרה» after it, both one width; red only when something is deleted,
 removed or stopped (a new link in place of the old one is not red), and the focus starts on «חזרה». A delete that can be taken
-back uses `lib/use-undo-delete.js` instead. The browser's own grey box
-(`alert`, `confirm`, `prompt`) is a lint error (`no-alert`); the one exception
-is `hooks/useUnsavedGuard.js`, which needs its answer inside the click.
-
-**Ask before what cannot be taken back (Sapir 24/12/2026, MEH-4467).** An action
-that cannot be undone (a delete, «לא הגיע», a link that stops working for whoever
-holds it) asks once first, through `lib/use-ask-first.jsx`. The title is the
-question, with the name of the thing; the body says what happens to whom; the
-button names the action («מחיקת המתכון»), never «כן» or «אישור». The action comes
-first and «ביטול» after it, both one width; red only when something is deleted,
-removed or stopped, and the focus starts on «ביטול». A delete that can be taken
 back does not ask (Apple HIG «Alerts»): the row goes at once, and «ביטול המחיקה»
 in the toast brings it back for 8 s. `lib/use-undo-rows.js` does it for a list of
 rows (recipes, events, workshops), `lib/use-undo-delete.js` for anything else
@@ -1129,9 +1225,10 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   rule inside (15/12/2026), `rounded-xl`, 16px desktop padding. The
   photo is tall (25:27 on a phone, square from `sm`) and the same size on every
   card: no wide or «featured» card in a list, and no view switch (Sapir
-  23/12/2026). Every text line has a fixed place: the name (2 lines at most),
-  what the business makes (2 lines, kept even for a short text; the category
-  when the description only repeats a fact), where it is (with the category
+  23/12/2026). Every text line has a fixed place: the name and
+  what the business makes share three lines (the name takes one or two, the
+  description the rest; the category when it only repeats a fact: «Six text
+  lines» below), where it is (with the category
   first from `sm`; the category truncates, the city keeps its room), how it is
   received, the order status. Captions and metadata use the `muted`
   foreground (`card-caption`). Loading uses `card-skeleton`: bars in a 15%
@@ -1190,21 +1287,22 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   radius. Dividers use the `border` token.
 - **Price tags:** `text`, with `label-md`. **Premium accents:** `accent`
   gold, used sparingly. The save/like ("heart") affordance is **green or gold, never a red
-  fill** (BRAND.md §3; the brand has no red token — see Do's and Don'ts).
+  fill** (BRAND.md §3; red is for errors and destructive actions).
 - **Map near-me button (`NearMePill`, MEH-1194):** a 44px round button at the map's end
   corner on a phone, the shared `FloatingShape` with a crosshair and no words. It rides the
   edge of the sheet; the map's key («?») stands one step above it.
 - **Producer hero gallery (`ImageGallery`, MEH-1047 — imaged state):** editorial
   grid adaptation of the Airbnb listing pattern. **Desktop (md+):** hero cell at
   **inline-start** (~62%) + a tall stacked secondary column, `gap-2` (8px),
-  `rounded-xl` (12px), `border-accent/30` gold hairline, `max-h ~460px`. Densities:
+  `rounded-xl` (20px), `border-accent/30` gold hairline, `max-h ~460px`. Densities:
   **4+** = hero + `images[1]`/`images[2]` with a single **"כל התמונות (N)"** gold
   (`accent`) pill on the bottom stacked cell (N = total, `Images` Phosphor glyph);
   **3** = same grid; **2** = hero + one tall companion (no pill); **1** = the
   full-width banner (unchanged). **Mobile (375px):** single swipeable image +
   counter chip (1/N, `.numeric`-isolated, bottom-end) + a thin **gold progress bar**
   (`accent` fill, replaces dots); tap opens the lightbox. **FavoriteButton** stays
-  pinned **top-start** (`start-3`) as a single shared overlay across both layouts.
+  pinned **top-end** (`end-3`) as a single shared overlay across both layouts; the
+  start corner (`start-3`) holds the back arrow.
   First image is eager (`priority`); the rest are lazy. Imageless state = the
   Tinted Masthead (MEH-815, unchanged). RTL logical props only.
 - **Organizer cover — all photos (`GalleryViewAllButton`, MEH-3341):** the
@@ -1280,15 +1378,15 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   (`components/ui/overlay-icon-button.js`, MEH-3115); desktop hero clean.
   **Verified popover** (hero seal): locked dateless copy +
   link to `/about#verification`; mobile = bottom sheet with focus trap
-  (`ui/Popover` `sheetOnMobile`). **Contact card:** one CTA + quick answers
-  (3 visible + "עוד שאלות", MEH-1302 behavior intact) + circular hairline icon
-  row; desktop phone tap reveals the number inline (dir=ltr pill, no dialing).
+  (`ui/Popover` `sheetOnMobile`). **Contact card:** one CTA + circular hairline icon
+  row (the ready-made questions live in the page's own «שאלות נפוצות» section,
+  MEH-3460); desktop phone tap reveals the number inline (dir=ltr pill, no dialing).
   **Location = one "הגעה ומיקום" section:** city-only address (MEH-829),
   collapsed neutral hours "היום · 9:00–17:00" (no green, no "פתוח", ranges
   `dir="ltr"`, expand → weekly table with font-weight-only today), Waze/Google
   **brand SVGs** (not mirrored, not recolored) on the standard deep links.
   **OwnerCard "מאחורי העסק":** data-gated — compact (single-letter `ui/Avatar` at
-  inline-start + name + city) is the live variant; bio/photo variants dormant
+  inline-start + name; no town, the top of the page says it, 30/12/2026) is the live variant; bio/photo variants dormant
   until MEH-1335; hidden entirely without contact_name.
 - **Producer trust strip (`ProducerHeader` + `ReviewExcerpt`, MEH-1048; since
   23/12/2026 the excerpt is off the business page and stays only on a rescue
@@ -1312,6 +1410,8 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
     מ-08:00», `hooks/useNextHandover.js`; no slot, no line). 1–2 channels are
     bare 48px circles beside it; from 3 they are the icon row below.
     On a phone «להזמנה» is the floating pill alone, on screen from the start.
+    From `lg` the floating button stands in the side column, under the assistant's
+    box, never over the text (`sideColumnBar`, 30/12). No side column: the middle.
     The clock line has the look and the start edge of the facts above it, with
     no divider between them (Sapir 28/12).
   - Does not: the contact button, and the icon row under it.
@@ -1374,30 +1474,31 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   moves only the paint, so VoiceOver and the keyboard read a different page
   (WCAG 1.3.2 / 2.4.3). Guards: `__tests__/VisualOrderGuard.test.js` (static)
   and the 375 ↔ 1440 parity row in `e2e/flows/manual/home-01.spec.ts`.
-- **Featured business ("היכרות")** = the page's one strong colour moment: a
-  full-bleed `bg-primary` band, `text-background`. h2 "היכרות" with no
-  rule above it (Sapir 27/12/2026), and the space below the band is its own
-  (`mb-12 md:mb-16`, as the mini-map leaves above it: the sections under it carry
-  space only at their end); photo 7/12 columns at 4:3 (`IMAGE_RATIOS.featured`),
-  16:9 on a phone so the name, products and button share one screen with it;
-  the business's logo (`logo_url`) as a 64px round badge over the photo's
-  lower start corner, gone when there is none or it fails to load;
-  then, in the 5/12 column: place line `city · category` in
-  `text-background` 13px semibold (not gold: `gold-on-dark` on `primary` is
-  4.04:1, under AA for small text) → one 14px line on how to get the food
-  (delivery, the pickup city, or both; no line when the business set neither)
-  → the name in Frank Ruhl black 38/60px (`keep-all`) → the
-  business's `short_description` as plain large text, no
-  side bar → up to three of its products with a photo (one is a wide row, two
-  share it, three take three columns; photo, name, price, each opening the
-  business page; `home/HomeFeaturedProducts.jsx`; the server reads
-  them with the page, `lib/featured-products-ssr.js`, so the band has its final
-  height from the first paint, and a business picked for the visitor's place
-  is shown only together with its products; no row when none has a photo) → "להכיר את {name}" as a filled cream pill (`Button` variant
-  `onDark`), full width on a phone (Sapir 22/12/2026, after Etsy «Featured
-  shop» and Airbnb's host card; was an underlined text link). No sub-heading,
-  no long description (the producer page owns the story). Missing photo or a
-  failed load → a `primary-dark` tonal plate.
+- **Featured business ("היכרות")** = one block on the page's cream: a photo
+  with a sand panel (`bg-background-alt`, `text-text`) joined to it (Sapir
+  30/12/2026, on cards comparing layouts and three panel colours; until then a
+  full-bleed green band whose photo and text stood apart). The page's one green
+  band is now the closing call. h2 "היכרות" is a `SectionHeading`; the block
+  has its own space above and below (`my-12 md:my-16`; none above right after
+  "מה קורה" or the rescue bags, which end with their own) and the same side
+  edges as the grid and the map (`md:px-4`). On a phone the photo is
+  edge to edge at 4:3 (`IMAGE_RATIOS.featured`) with the panel right under it;
+  from `md` they stand side by side (half and half, 7/5 from `lg`) with
+  `rounded-2xl` corners, at least 520px tall, and the photo fills the panel's
+  height. In the panel, in this order: the logo (`logo_url`, 60px round, 72px
+  from `lg`, gone when there is none or it fails to load) beside the name
+  (h3, 30/36px, `keep-all`) and the place line `city · category` → the
+  business's `short_description` → up to three of its products with a photo, one
+  full-width row each between thin lines (photo, name, price, each opening the
+  business page; `home/HomeFeaturedProducts.jsx`; the server reads them with the
+  page, `lib/featured-products-ssr.js`, so the block has its final height from
+  the first paint, and a business picked for the visitor's place is shown only
+  together with its products; no rows when none has a photo) → one 14px line on
+  how to get the food (delivery, the pickup city, or both; no line when the
+  business set neither) → "להכיר את {name}" as the green `primary` pill, full
+  width on a phone and in the middle of the panel from `md` (Sapir
+  30/12/2026). No sub-heading, no long description (the producer page owns
+  the story). Missing photo or a failed load → a `primary-dark` tonal plate.
 - **Category grid:** layout A — 2 large + 8 small on desktop, the phone rail
   unchanged (MEH-2412). Photos stay. The two large tiles are **ירקות** and
   **לחמים ואפייה** (growers are the core of "from the source"; bakeries are the
@@ -1451,8 +1552,8 @@ change the skeleton first, then build (Sapir 30/12/2026). A page that gets a new
 part and has none gets its file in the same PR.
 
 `scripts/checks/whole-screen-guard.sh` fails a PR that changes a screen file
-without that line, or a page's order without its skeleton (warns until
-04/01/2027).
+without that line, or a page's order without its skeleton (blocks since
+31/12/2026).
 
 The CI `Visual review` reads the line and the whole screen (item 15 of
 `scripts/ci/visual-review.py`). It fails a PR for a repeated main action, a
@@ -1505,9 +1606,9 @@ On any mobile viewport, at most **one** sticky top layer and **one** fixed
 bottom layer may be visible at once. Stacked chrome eats the reading area and
 reads as a rendering bug (the ghost-strip class). Rules:
 
-- **Top:** the global `Header` bar is the top layer (MEH-3200: on a phone a
-  flat 61px bar, seed mark + search; from md the full-width bar with the logo
-  lockup). A page-level sticky
+- **Top:** the global `Header` bar is the top layer (on a phone the
+  floating shapes of «The phone's top row and bottom bar are one family», 61px in
+  all; from md the full-width bar with the logo lockup). A page-level sticky
   element (e.g. the `/producer` section tab bar) attaches directly *below* it
   and the two read as one unit — never a second free-floating top bar.
 - **Bottom:** `StickyContactBar` and `BottomNav` must not co-stack. On
@@ -1548,7 +1649,7 @@ reads as a rendering bug (the ghost-strip class). Rules:
   (first code point, upper-cased, «?» when empty). Header 34px, BottomNav 24px,
   account sheet 40px (`tone="none"` inside its own ring), settings 64px.
   **Owner / host initial on public pages (MEH-3461)** uses the same component:
-  organizer page 80px, event and experience bylines, `OwnerRow`, `OwnerCard`,
+  the business row of every page about one thing (`OwnerRow`), `OwnerCard`,
   the `EventEntryRow` mark. `tone="soft"` (green-50 + primary letter) is that
   look; `letterClassName` sets the letter's type; a caller placing it
   `absolute` keeps its own position. Never hand-draw an initial circle.
@@ -1565,8 +1666,9 @@ reads as a rendering bug (the ghost-strip class). Rules:
 - **Do** use `primary` as the single action colour and `accent` gold only for
   small labels and premium highlights, never a price. **Don't** use the seed colours for text, buttons, links or
   status — they live only in the seed shape (*Seed layer*, MEH-2833).
-- **Do** express state with opacity-on-cream + `fg-muted`. **Don't** add
-  state-color tokens.
+- **Do** express state with opacity-on-cream + `fg-muted`; errors, status chips and
+  destructive buttons use `error`, `danger` and `warning`. **Don't** add another
+  state colour without an ADR.
 - **Do** meet «Contrast targets» (7 / 5.5 / 3.5), above the WCAG 2.1 AA floor.
   Keyboard-navigable, screen-reader-labelled (IS 5568). **Don't** ship `muted`
   or `fg-muted` text on white where it drops below 4.5:1.
@@ -1579,6 +1681,18 @@ reads as a rendering bug (the ghost-strip class). Rules:
   lines stay: a quote (`<blockquote>`, 2px, no fill behind it), and the neutral
   `border-border` line that ties fields to the choice above them. ESLint
   `design-system/no-side-stripe` counts new ones.
+- **Don't** draw a label bubble by hand (30/12/2026): each got its own tint. The
+  public site has one, `ui/Badge` `soft` (light green, dark green words): under a
+  product's name (`public/LeadMark`, `public/MostOrderedMark`). When the label is
+  a link it is `press`: the white and thin line of the chips in the list it opens.
+  The kind under a title (`public/KindLine`) is an icon and a word, no bubble. One label on a product,
+  at most. **A drawn line means «press me».** A word nobody can press has none:
+  diet marks and what is in a bag are plain words, with an icon where there is
+  one (Carbon does the same: only clickable tags get a line). A state that changes is `ui/StatePill`. ESLint
+  `design-system/no-label-pill` counts new ones, of both kinds.
+- **Do** capture the whole list after changing some of its rows, the older parts
+  beside them too, and compare them (30/12/2026: the leading product kept its
+  old frame above the new rows).
 - **Don't** add gradient orbs, blurred/glass backgrounds, or hover shadow lift —
   all signal "app", the opposite of "magazine" (BRAND.md §3).
 - **Don't** number blocks that aren't a sequence. "01 / 02 / 03" over benefit
@@ -1586,7 +1700,7 @@ reads as a rendering bug (the ghost-strip class). Rules:
   only where they order something the reader follows (the 4 steps on
   `/about/process`, `/join`, the register wizard) (MEH-2439).
 - **Don't** decorate with a bar: no short rule above or beside a heading, no
-  coloured side bar on a quote. It is the generic template tell; type size,
+  coloured side bar on a quote (a `<blockquote>` has the 2px line above, or none). It is the generic template tell; type size,
   face and space mark the order (Sapir 27/12/2026). A thin line that carries
   meaning stays: the active nav item, a timeline, a reply under a review, form
   fields nested under a choice.
@@ -1621,41 +1735,26 @@ reads as a rendering bug (the ghost-strip class). Rules:
 - **Do** clamp a card's preview text with `line-clamp-N`, and show it at a
   breakpoint with `sm:[display:-webkit-box]`, never `sm:block`: line-clamp only
   works on `-webkit-box`, so `sm:block` silently lets the text wrap without
-  limit. The producer card's description, on a phone too, is at most 2 lines (and 80 chars + «…»;
-  the owner can type 160) (MEH-2487).
+  limit. The producer card's description gets what the name leaves of three lines, 2 at
+  most (and 80 chars + «…»; the owner can type 160) (MEH-2487).
 
 - **Do** let the words of a button, tab, form label, heading or city name wrap
   on a phone; never cut them with «…». When there is no room even for that, hide
   the words whole and keep the icon with its `aria-label` (the phone search bar,
-  `DiscoverySearchBar.jsx`). A business name on a card stays one line by design.
+  `DiscoverySearchBar.jsx`). A business name on a card may take two lines and is never cut to one («Six text lines» below).
   Guard: `e2e/flows/78-cut-labels-phone.spec.ts` (MEH-4778).
 
-### Why we don't have a state-color palette
+### State colours: two families, nothing more
 
-The deliberate **absence** of `error`, `warning`, and `vacation-slate` tokens is
-a decision, not an oversight. Two earlier proposals — a `--slate` token
-(`#64748B`, Tailwind slate-500) and per-state background tokens
-(`loading-bg-brown`, `vacation-bg-grey`) — were **permanently rejected** by
-**ADR-019 (§:40–48)**:
+**ADR-019 (§:40–48)** permanently rejected a `--slate` token (`#64748B`, the
+"SaaS dashboard" neutral) and per-state background tokens (`loading-bg-brown`,
+`vacation-bg-grey`): once one state shade exists, every component proposes
+another. Two later ADRs opened exactly two doors:
 
-- `--slate` / `#64748B` signals "SaaS dashboard" (Tailwind's default neutral) —
-  the exact opposite of Mehamakor's editorial positioning.
-- A "neutral palette" tier in DESIGN.md is the camel's nose: once one
-  state-shade exists, every component proposes another.
-- Fine-grained color-coded state (error vs warning vs info) is a
-  category-mismatched need for a magazine.
-
-If a future state genuinely cannot be served by opacity-on-cream + `fg-muted`
-(e.g. a destructive-action confirmation), the resolution is a **new ADR that
-supersedes ADR-019** — not a token quietly added to `tailwind.config.js`. The
-friction is the feature. This rule is already enforced in code: F1 / PR #831
-implemented the HeartButton with `text-primary`, not a red token.
-
-**One documented exception (ADR-026):** `error` (`#B3261E`, AA on cream) + its
-on-dark pair `error-on-dark` (`#FCA5A5`, for `green-900` surfaces) are the sole
-state-color tokens, added for form/validation error text that failed AA as raw
-Tailwind reds. This is the "new ADR supersedes ADR-019" path in action — error
-only; `warning`/`info`/`success` remain un-tokenized (success = `primary`).
+**Error (ADR-026):** `error` (`#B3261E`, AA on cream) + its on-dark pair
+`error-on-dark` (`#FCA5A5`, for `green-900` surfaces), for form and validation
+error text. A further state colour needs a new ADR, never a token quietly added to
+`tailwind.config.js`. The heart stays `text-primary` (PR #831).
 
 **Status scales (ADR-038, 06/11/2026):** `danger-50…900` and `warning-50…900`
 are tokens, at exactly Tailwind's `red` / `amber` values, so `red-N → danger-N` and
@@ -1728,8 +1827,12 @@ are not a second authority either: a Tailwind plugin generates them from
 `tailwind.tokens.json` and `theme-dark.tokens.json`, both generated from this
 file, and nobody writes their values by hand (see «Dark mode palette»):
 
-- Motion: `.duration-fast|base|slow` (180/420/640ms) + `.ease-quart`
+- Motion (in `tailwind.config.js`, so every prefix works): `duration-fast`
+  (180ms: colour, opacity, a press), `duration-base` (420ms: a photo that grows
+  on hover, a bar that fills), `duration-slow` (640ms) + `ease-quart`
   (`cubic-bezier(.25,1,.5,1)` — the same curve already used by `.scroll-hint`).
+  A class with its own ms or curve fails `StateTokensGuard.test.js` (MEH-4821);
+  the bottom bar keeps the timings of the recording it was copied from.
 - **How a window opens (MEH-4467):** `.enter-sheet` (a phone sheet rises from
   the bottom edge, 280ms), `.enter-dialog` (a centred dialog grows from 0.96,
   200ms), `.enter-popover` (a bubble or a small panel grows from 0.97 out of
@@ -1742,8 +1845,8 @@ file, and nobody writes their values by hand (see «Dark mode palette»):
   `lib/use-drag-to-close.js` on the handle. A slow pull past 80px or a short
   quick flick down closes it; anything else settles back in 200ms. A handle
   line is drawn only where it works, and the visible close button stays.
-- `.focus-ring` — a 2px `rgba(46,104,83,0.40)` ring that tokenizes the existing
-  inline `ring-primary/40` idiom.
+- `.focus-ring` — a solid 2px `primary` ring behind a 2px white gap (MEH-3060; the
+  older 40% ring was under 3:1 on cream).
 - `.action-ghost` / `.action-ghost-on-dark` — transparent button whose
   border/text come from `text` (or `background` on dark surfaces).
 
@@ -1760,8 +1863,7 @@ Whatever covers the page on a phone also closes on the phone's Back
 (`lib/use-back-closes.js`, MEH-4467): a dialog, a sheet, a panel over a dimmed
 page. ESLint `structural/dialog-contract` refuses a file that has one without
 it; it does not see a bottom panel with neither a dialog role nor a scrim, nor a
-second overlay in a file whose first one has it. The chat panel
-(`ChatWidget.jsx`) does not have it yet; PR #7540 changes that file.
+second overlay in a file whose first one has it.
 
 **One shell (MEH-3096).** A centred modal is `components/ui/Dialog.jsx`:
 `bg-black/40` scrim at `z-[9000]`, `rounded-xl` `bg-surface` panel (`sm` /
@@ -1791,6 +1893,18 @@ icons doing the same job look the same anywhere on the site.
   at 12–14 px, `fill` for a selected or active state (a saved heart, the
   current tab). No `duotone`, `light` or `thin`. The one exception is the
   category fallback glyph (the Leaf), drawn `thin` on the home grid.
+- **When a button gets an icon (Sapir 31/12/2026).** Most buttons have none
+  ([Atlassian](https://atlassian.design/components/button/usage),
+  [Carbon](https://carbondesignsystem.com/components/button/usage/)). Yes: a known
+  symbol for the action itself (calendar, share, copy, download, print, camera,
+  WhatsApp, order again, review star), or several actions side by side that the eye
+  has to tell apart. No: send, save, continue, confirm, cancel, delete, back and
+  try again; a button repeated on every card of a list; a symbol that only
+  decorates. Before the words, 18px, `leadingIcon`, `aria-hidden`; never an emoji.
+  The same action looks the same on every page. An underlined line of words is a
+  link and carries none. The list of words and their icons is
+  `frontend/__tests__/ButtonIconRules.test.js`: it reads every button of the site
+  (the admin's screens apart) and names the ones that differ.
 - Enforced by `frontend/__tests__/IconScaleGuard.test.js` on literal `size`
   and `weight` props.
 - **Sparkle means AI (Sapir 22/12/2026).** `Sparkle` marks only a feature
@@ -1811,12 +1925,33 @@ icons doing the same job look the same anywhere on the site.
   | A business's orders (dashboard) | `Basket` |
   | Ordering on the site | `BrandSeedGlyph` |
   | Delivery | `Truck` |
+  | Something that opens or arrives in WhatsApp | `WhatsappLogo`, never a chat bubble (the test lists the files that may draw one) |
+  | A price on a detail page | none: the number stands alone (never a coin with a dollar on it) |
+  | How many people take part | `Users` (three people are a group buy) |
+  | The business's own staff | `UsersFour` |
+  | The month's numbers of a business | `ChartLineUp` |
+  | A favourite | `HeartStraight` |
+  | Email | `EnvelopeSimple` |
+  | Editing | `PencilSimple` |
+  | The order of a list | `ArrowsDownUp` |
+  | What a place has | takeaway `BagSimple`, sitting outside `Sun`, children `Baby`, dogs `Dog`, accessible entrance, parking and toilet `Wheelchair`, `Car`, `Toilet` |
+  | Where it is | a public place `Buildings`, a market stand `Umbrella`, not online yet `GlobeX` |
+  | Allergens, always with the word | fish `Fish`, crustaceans `Shrimp`, gluten `Grains`, sulphites `Flask` |
+  | Pastry in a surprise bag | `Cookie` |
+  | The way to a place (Waze, Google Maps) | `NavigationArrow` |
 
   The cart was the square `ShoppingBag`, which at 20px reads as a box; a cart
   is known without a word, and the bottom bar shows none under it.
   `frontend/__tests__/IconMeanings.test.js` holds the cart and the bags to
   this list and keeps `ShoppingCart` and `ShoppingBag` out, as `SparkleOnlyForAi`
-  does for AI; a new use adds its file there. The other rows are read by the reviewer.
+  does for AI; a new use adds its file there. It also keeps the second shape of a
+  heart, an envelope and a pencil, and the dollar coin, out of every screen but
+  the admin's, and stops a symbol the site never drew before until its meaning is
+  looked up here. The other rows are read by the reviewer.
+- **A symbol is drawn, never typed (Sapir 30/12/2026).** No message starts or
+  ends with «←», «→» or «✓»: a typed one looks different from the drawn ones, is
+  read aloud and cannot flip on /en. `ui/MarkedText.jsx` draws it beside the words
+  (`next`, `back`, `done`); `frontend/__tests__/TypedMarks.test.jsx` holds the messages.
 - **The build keeps only these weights (MEH-4277).** A loader in
   `frontend/next.config.js` (`turbopack.rules`, `PHOSPHOR_WEIGHTS`) drops the
   others from every icon module, about half of each icon's bytes. A weight
@@ -1849,12 +1984,7 @@ hit area of **≥ 44 × 44px; the only exceptions are the documented ones below*
 (Enhanced); Apple HIG 44pt). On desktop (md+) **≥ 32px** is allowed — pointer
 precision, not touch. There is no 34px mobile carve-out (ruling «⚖️ 03/11»,
 the decision block at the top of the MEH-1687 Linear card, item E — delegated
-by Sapir 03/11 01:18). _As of 03/11/2026 three shipped sites still sit below
-the floor and are known violations of this rule, not exceptions to it:
-`components/ProducerCard.jsx:174` (card heart, `w-[34px] h-[34px] sm:w-11`),
-`app/[locale]/favorites/FavoritesClient.jsx:90` (`h-[34px] sm:h-11`) and
-`components/Header.jsx:761` (avatar button, `w-[34px] h-[34px]`). Their fix is
-a separate code PR, tracked on MEH-1687; until it lands, do not copy them._ When the
+by Sapir 03/11 01:18). When the
 visible control is smaller than 44px, the target is enlarged with
 `min-h-touch min-w-touch` (the `spacing.touch` token = 44px, MEH-2719; the
 arbitrary `[44px]` spelling is forbidden by `TouchTokenCodemod.test.js`) plus
@@ -1870,10 +2000,10 @@ stacked small links (the `/about` closing links) gives each link a 44px row
 with no gap instead of `.tap-area`, so two hit areas never overlap.
 Two inline links side by side (a row's «עריכה · מחיקה») take `min-h-touch
 md:min-h-8` (height only), not `.tap-area`, whose 44px-wide `::before` would
-overlap the neighbour. On a phone, stacked-table action cells (`.table-stack`, and
+overlap the neighbour. On a phone or tablet (below lg), stacked-table action cells (`.table-stack`, and
 every table in the admin shell by default, MEH-3531) give each
 button and link 44×44 (MEH-4482, was 40), and Leaflet's zoom buttons are 44px
-(`globals.css`, `.leaflet-touch .leaflet-bar a`; 32px from md up, was 30). A compact
+circles (`globals.css`, `.leaflet-control-zoom`; 32px from md up, was 30). A compact
 admin control with `md:min-h-8` grows to the 32px pointer floor on desktop.
 
 When the control must keep its drawn size (an «i» button, a badge chip, a
@@ -1903,15 +2033,6 @@ caller's `className` is the whole look; it defaults to `type="button"`, and
 `tapArea` adds `.tap-area`. `scripts/codemods/button.mjs` moved the raw ones
 onto it and IconButton; pills stay raw until they move to `ui/Button`.
 
-When the control must keep its drawn size (an «i» button, a badge chip, a
-crumb, a back link: growing the box would move the line), give it the
-`.tap-area` utility (`app/globals.css`, MEH-3827): an invisible `::before`
-whose insets grow the hit area to 44 × 44 around the control and leave a
-bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` (business page only; not on cards, MEH-4162) and
-`Breadcrumb`. It does not work inside a scroller with `overflow` (the pseudo
-is clipped): use `min-h-touch` there, as the admin phone nav does.
-Neighbouring hit areas may overlap; the later element in the DOM takes the tap.
-
 **Documented exceptions.** These are deliberate and stay below a floor for a
 recorded reason — do not "fix" them:
 
@@ -1930,7 +2051,7 @@ recorded reason — do not "fix" them:
 - **Business name on a card, map pins (MEH-4482).** The name link is one line tall,
   and the card's photo opens the same page. Pins keep the map's own size; the same
   businesses are listed beside the map.
-- **BottomNav labels — 10.5px.** iOS tab-bar convention; the label is a caption
+- **BottomNav labels — 11px (`text-2xs`).** iOS tab-bar convention; the label is a caption
   under an icon, and the *tab itself* is ≥ 44px, so the reach floor is met even
   though the caption text is below the type floor.
 - **`.leaflet-control-attribution` — 10px.** Third-party map attribution locked
@@ -1949,10 +2070,9 @@ cue is `hover:underline` reads as plain text there — Sapir found «ירקות�
 business page that way (iPhone, 08/11), sitting beside «3 ביקורות», which was
 underlined: two links on one line, two languages.
 
-**The treatment:**
-`underline decoration-[1.5px] underline-offset-[5px]` + the decoration in the
-link's own ink at ~35% (`decoration-primary/35`, `decoration-muted/35`, …), and
-on hover the full colour of that ink (`hover:decoration-current`). When the
+**The treatment:** the class `text-link` (`app/globals.css`): a 1.5px line, 5px under
+the word, in the link's own ink at 35%, and the full ink on hover and focus.
+`TextLinkOwner.test.js` fails a line spelled out in a file (MEH-4821). When the
 link wraps an icon, put the underline on the text span, not on the icon.
 
 **Exempt** — these already carry an always-visible cue, so they keep their
@@ -1966,8 +2086,8 @@ hover-only underline (or none):
 - the facts row under a business's name (category, city, reviews; Sapir 28/12:
   «לא אהבתי את הקו»): each has its icon, and darker ink than the plain facts;
 - links with an always-visible arrow or icon inside them (ArrowLeft, CaretLeft,
-  MapPin, Phone, ArrowSquareOut …), including an arrow that is part of the copy
-  («לכל האירועים ←»).
+  MapPin, Phone, ArrowSquareOut …), including the arrow of
+  `ui/MarkedText.jsx`.
 
 Colour alone (`text-primary`) is **not** a cue: on a page whose headings are
 already green it does not read as "tap me".
@@ -1983,6 +2103,11 @@ focus ring is drawn on the stretched area. With a mouse the whole row takes a li
 `MyOrdersRow.jsx`. A text people copy (an order number, a phone) is lifted above
 the link, because text under it cannot be selected. No check: a link in a row
 does not say how large its row is.
+
+The heading of a sideways row that has a page of its own follows the same rule
+(Sapir 29/12/2026, like Airbnb's rows): the heading is the link, stretched over
+its line, with a 36px beige circle and a dark arrow at the end; no sentence
+beside it. The circle takes `pointer-events-none`. Reference: `HomeSeasonalNow.jsx`.
 
 ## Choosing something moves nothing (27/12/2026)
 
@@ -2001,14 +2126,46 @@ the row's place and cost a tap. The number of rows a list opens with comes from
 when it is the only one left. Test: `__tests__/fold-limit.test.js`. The city, area
 and pickup lists of `DeliveryBlock.jsx` do not use it yet.
 
+## Few or many (31/12/2026)
+
+Before drawing a list, or a choice from one, say what it looks like with 0, 1, a
+few and many. The first two are rules, the last two are defaults:
+
+- **0:** no empty area. Draw nothing, or say what can be done.
+- **1:** show the thing itself, already chosen. No select, radios, tabs, chips,
+  filter, sort, search or view switch over a single item.
+- **2 to 6:** everything on the screen, no search.
+- **From 7:** a search, a filter or a fold may help. None is owed.
+
+A list that has its own measured number keeps it (`SEARCH_FROM`,
+`EVENTS_PREVIEW`, `PICKUP_PREVIEW_LIMIT`, `AREA_PREVIEW_LIMIT`): say why beside
+the number. The 7 is our choice, not a standard. A chip that would hold the whole
+list is no choice either, as one with no result is not (`lib/chip-gate.js`).
+
+`__tests__/FewOrMany.test.jsx` draws the lists in its `LISTS` with 0, 1, 3 and 10
+items and fails on a choice there is not; a new file that draws a choice needs a
+row there. It does not see a layout, whether an empty area says enough, or the
+files in `__tests__/helpers/few-or-many-not-drawn.js`, which nobody has drawn yet.
+
 ## Back links (MEH-3085, 13/11/2026)
+
+**One look per action (Sapir 1/1/2027, MEH-4821).** `components/ui/ActionButton.jsx` owns
+the buttons that repeat: print, download, copy, share, calendar, refresh and a step back
+(a pill with the icon in a light circle), `AddButton` (a dashed row under a list, or a plus
+beside a field) and `RowAction` (edit and delete, round). `ActionButtonOwner.test.js` fails
+an action icon drawn on a button by hand. "חזרה" that moves to another page or step has an
+arrow; "חזרה" that only closes a question has none (`BackMark.test.js`).
 
 A link back to a parent page is `components/ui/BackLink` — it draws the arrow
 (pointing back in both directions), the colour, the focus ring. (The
 `tone="onDark"` variant went with the dark admin sidebar, MEH-4318: the sidebar
 is light now.) Never type «→» into a back label: screen readers read it
 aloud and it cannot flip per locale. `BackLinkGuard.test.js` reds a `<Link>`/`<a>`
-whose text is a `back*` key, and a back label with a typed arrow. A link dressed
+whose text is a `back*` key, and a back label with a typed arrow. A step back
+that stays on the page (the edit hub, the surprise-bag schedule) is the same
+component with `onClick`. The label always says where it leads («חזרה להזמנות»),
+never a bare name or «חזרה» alone, as Shopify asks of its admin apps; the arrow
+alone is only for the business page's photo (Sapir 01/01/2027). A link dressed
 as a button that goes home is an action (ActionShapeGuard), not a back link.
 
 ## Question rows (24/12/2026)
@@ -2085,7 +2242,9 @@ every row marks nothing. On the owner's order card a tab that names a status
 list «מאושרת» and «נמסרה» are a dot and a word, «מוכנה לאיסוף» a pill. The same for a badge on a business card: when the list's
 own title says it, the cards leave it out (`statedBadges` on `ProducerCard`, with
 `SEASON_BADGES` under «עכשיו בעונה» and the diet on a diet page), and the business
-page keeps it. One thing on its own page (an order, a request) may show its state
+page keeps it. The same for the category: under a title that names it, a card of
+that category leaves it out, and a card of another one says its own
+(`statedCategory`, 29/12/2026). One thing on its own page (an order, a request) may show its state
 as a pill.
 
 ## Required-field marking (MEH-2015)
@@ -2113,11 +2272,10 @@ the native `required`/`aria-required`, not "star". Guard:
 `frontend/__tests__/RequiredMarkerParity.test.jsx`, including a source
 scan for literal asterisks inside `label={...}` props.
 
-**The star is explained once per form.** A form with more than one field and a
-star draws `ui/RequiredNote.jsx` («* שדה חובה») at its top. A one-field form
-gets no line, and neither does a staff-only admin screen or a form whose only
-star appears after a rare choice. `frontend/__tests__/RequiredNote.test.jsx`
-lists them, with the reason.
+**No line explains the star** (Sapir, 30/12/2026). «* שדה חובה» above a form
+looked like the name of a missing field, twice on one screen in /settings. Each
+field says it itself: the star, or «(לא חובה)». A screen reader hears
+«required» on the field.
 
 **In a form with a star, a field that may be left empty says so** (26/12):
 `ui/OptionalMark.jsx` after its label. `frontend/__tests__/OptionalFields.test.js`
@@ -2199,10 +2357,13 @@ of a business, what's on, a holiday shelf, «עכשיו בעונה» inside home
 
 - a swiped row on a phone, and the same single row on a computer. It never
   breaks into a second line and never hides a card a phone shows;
-- up to three cards fill the row from `md`. With more, they are a little
-  narrower so the next one is cut at the edge, and arrows are always drawn for a
-  mouse. Three whole cards and an arrow alone read as «that is all» (NN/g,
-  «The Illusion of Completeness»);
+- `CardRail` owns the width (Sapir 1/1/2027). On a computer every card is as wide
+  as in a list of four, whether the row holds one card or ten: a card is never
+  stretched to fill a row. The edge of a fifth shows, with arrows for a mouse,
+  because whole cards alone read as «that is all» (NN/g, «The Illusion of
+  Completeness»). On a phone there are two sizes: `small` for businesses, `large`
+  for an event, a group buy or a recipe;
+- one or two group buys join «מה קורה אצל בתי העסק» instead of a row of their own;
 - a page's full list (search results, `/producers/season`, favourites) stays a
   grid: there, seeing everything at once is the point.
 
@@ -2260,6 +2421,17 @@ page.
 - **An offer** is the first badge at the bottom of the photo: up to two lines,
   then «…» (Sapir 28/12). One that needs the second line has only «+N» beside it.
 
+- **The large phone card («כרטיס גדול») is the exception (31/12/2026):** it
+  stands alone in its row, with no neighbour to match, so it keeps no blank line
+  and says how to receive to the end. Its photos swipe; over a product's photo
+  the business's badges are hidden, because «ללא גלוטן» beside a product's name
+  reads as said of that product.
+- **No box around a sideways row changes under a finger** (opacity, scale,
+  filter): Safari on an iPhone then drops the swipe (31/12/2026, every large
+  card's photos stood still). The pressed look goes on what is beside the row.
+  Held by `e2e/flows/105-sideways-rows-swipe.spec.ts` on every page and by
+  `scripts/ios-sim/side_swipe_check.py` in Safari before a release.
+
 Files: `components/CardWords.jsx`, `CardFulfillmentLine.jsx`,
 `CardPhotoStatus.jsx`. Held by `e2e/flows/45-card-grid-equal-height.spec.ts`:
 it makes the hard cards itself and measures every card of `/` and `/producers` at
@@ -2273,13 +2445,31 @@ leave the card, are cut, or when a «·» is left at the end of a line. The
 name, the description, a long town, a long line of services and an owner's own
 offer may end in «…»; the business page has them whole. A new option on the card gets a row in `OPTIONS` (`card-pairs.ts`).
 
-**Every pair of the card's options (28/12/2026).** A business card has 12
-options (photo, logo, badges, town, offer, order…). `e2e/visual/card-pairs.spec.ts`
-builds the fewest businesses in which every two options meet, shows them in the
-list and on the map at 390, 768 and 1440, and fails when words lie on words,
-leave the card, are cut, or when a «·» is left at the end of a line. The
-name, the description and an owner's own offer may end in «…» after their two
-lines; the business page has them whole. A new option on the card gets a row in `OPTIONS` (`card-pairs.ts`).
+## The card of one thing (Sapir 01/01/2027)
+
+Every page about one thing (an event, a workshop, a surprise bag, a group buy, a
+recipe, an organizer) opens like the business page: the photo, and on a phone one
+white card over its last 44px. The order never changes: title, one line, what
+kind of thing it is, the business behind it.
+
+- **The head** is `components/business/EntityHead.jsx`; the business in it is
+  `components/OwnerRow.jsx`, which takes the business and no free text, so its
+  row says the same on every page. From lg the head stands on the page with no box.
+- **Something with a price** goes on in the same card
+  (`components/business/EntityTicket.jsx`): two or three facts, a dashed line with
+  a half circle cut from each side, like a ticket, then the price beside the one
+  green button, and a row of small actions (an icon over one word). One card, never
+  two with a gap. What stops a visitor (cancelled, over) is the first thing in it,
+  before the facts (`TicketNotices`). From lg this half is the side card.
+- **The kind of thing** is an icon and a word, not a pill. A dark-gold icon is a
+  fact, a green one can be pressed.
+- **The price on the card** is the body font, bold; the lists keep Frank Ruhl.
+- **A list ends** with one line and one outlined button for whoever runs a
+  business (`HostAddFooter`), the same on every list.
+- Held by `frontend/e2e/_entity-card-check.mjs` (the drawn card on every page:
+  the 44px, one width, no gap, the business under the title, the dashed line) and
+  `frontend/__tests__/EntityRegistryGuard.test.js` (which page uses which part).
+  Not seen: a text that is right in place but wrong.
 
 ## Offer cards (MEH-3585, 21/11/2026)
 
@@ -2320,8 +2510,9 @@ back as it was: a favorite with its alert settings and its place in the list, a
 product group with its hours and products, a stop in its order. What the server
 can't give back (a turn in a waiting list) asks first instead. The server's answer
 to the removal carries what the undo needs. Same as eBay's watchlist («Undo» in
-the snackbar) and Material («acknowledge, and offer undo»). A toast sits under an
-open dialog, so there «ביטול» is a line inside the dialog. `lib/offer-undo.js` ·
+the snackbar) and Material («acknowledge, and offer undo»). A toast is drawn
+above an open window (`components/Toaster.jsx`), but Tab stays inside the window, so
+there «ביטול» is a line in the window itself. `lib/offer-undo.js` ·
 `lib/use-heart-save.jsx`. Guard: `scripts/checks/undo-and-way-guard.sh`,
 `__tests__/RemovalUndo.test.jsx`.
 
@@ -2437,10 +2628,8 @@ brand's own colours, and costs no JavaScript where CSS can do it.
   says not to follow them blindly, so where they meet a decision of Sapir's hers
   stays: `Sparkle` marks AI, and « · » joins short facts.
 - **Tokens → Tailwind:** generated by `@google/design.md export` to
-  `frontend/tailwind.tokens.json`. `frontend/tailwind.config.js` is reconciled to
-  import it in a separate change (Consolidation Plan Step 18) — until then the
-  config may carry extra dev-exploration tokens that this file intentionally
-  omits.
+  `frontend/tailwind.tokens.json`, which `frontend/tailwind.config.js` spreads
+  first; a legacy value there with the same name still wins (ADR-019).
 - **Brand domain SoT:** `docs/BRAND.md` (positioning, voice, LOCKs, inspiration).
   Editorial inspiration direction lives there (Kinfolk / Natoora / The
   Infatuation / Cherry Bombe). The earlier `gardensweet` / `foraged` references

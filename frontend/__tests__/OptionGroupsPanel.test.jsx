@@ -81,7 +81,8 @@ describe("OptionGroupsPanel", () => {
     fireEvent.click(screen.getByTestId("option-groups-open"));
     fireEvent.click(await screen.findByTestId("option-group-new"));
     fireEvent.click(screen.getByTestId("option-group-save"));
-    expect(await screen.findByText("need_names")).toBeTruthy();
+    // In the bar that stays on screen, beside the button (MEH-4467).
+    expect(await within(screen.getByTestId("option-group-footer")).findByText("need_names")).toBeTruthy();
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -147,16 +148,17 @@ describe("OptionGroupsPanel layout (MEH-4606)", () => {
     }
   });
 
-  it("both actions are the shared pill in one ActionRow; the cap line stays outside it", async () => {
+  it("a new group is added by the one add button, right above the row that closes the panel", async () => {
     api.get.mockResolvedValue({ data: [group(G1, "רטבים")] });
     render(<OptionGroupsPanel products={products} onProductsChange={() => {}} />);
     fireEvent.click(screen.getByTestId("option-groups-open"));
     const add = await screen.findByTestId("option-group-new");
     const done = screen.getByTestId("option-groups-done");
-    expect(add.parentElement).toBe(done.parentElement);
     expect(done.parentElement?.hasAttribute("data-action-row")).toBe(true);
-    for (const b of [add, done]) expect(b.className).toContain("rounded-full");
-    expect(add.className).toBe(done.className);
+    expect(add.nextElementSibling).toBe(done.parentElement);
+    // components/ActionButton.jsx AddButton, as wide as the list above it
+    for (const look of ["w-full", "border-dashed"]) expect(add.className.split(" ")).toContain(look);
+    expect(done.className).toContain("rounded-full");
   });
 
   it("at the cap: no add action, the cap line outside the row, «done» alone in it", async () => {

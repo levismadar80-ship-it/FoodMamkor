@@ -10,7 +10,7 @@ code (sign-in, ownership checks, limits, uploads, workflows) are in
 ## When a PR touches `auth.py` / `upload.py` / permissions
 → security-code.md: a web-search CVE check and `/security-review`, before the review.
 ## Production safety — deny-list (MEH-408)
-Forbidden inside any Claude Code session; Smadar runs them herself in her own
+Forbidden inside any Claude Code session; Sapir runs them herself in her own
 terminal. Blocked by `.claude/hooks/check-bash-safety.sh` (PreToolUse: Bash).
 
 | Pattern | Why blocked |
@@ -36,6 +36,10 @@ land after Claude has read its settings, so that file being there proves
 nothing. Measurements and the documented ways to run hooks in a thread:
 [notes](../../docs/rules-notes/security.md).
 
+- **A tool that is in no lockfile here and in no repo script runs only in
+  `outside-tool.yml` (Sapir 01/01/2027, MEH-4821):** a manual GitHub job with
+  no secrets. Never in a thread: it would reach the passwords there (`env -i`
+  does not hide them) and the project's files. Never on Sapir's PC.
 - **Guarded steps run on Sapir's PC (Sapir 11/12, MEH-4467).** A *guarded step*
   is any of: a write to a database (staging or prod), a migration, a message,
   email or post to anyone outside the project (a push or a PR to this repo is
@@ -43,6 +47,11 @@ nothing. Measurements and the documented ways to run hooks in a thread:
   each one to a Remote Control thread on Sapir's PC (environment
   «topazschnapp:FoodMamkor:f243», awake only while the PC is), unless the probe
   shows its own hooks are live.
+- **Before asking Sapir to open the PC**, confirm it has the access the step
+  needs. For a write to the staging database it had none on 01/01/2027
+  (`railway run` is denied, no staging env file, no Railway SSH key): use the
+  Railway Console ([DEPLOYMENT.md](../../docs/DEPLOYMENT.md)) through the
+  Chrome keeper.
 - **Probe before a guarded step.** Run this command, alone, with nothing before
   or after it: `echo "guardrail probe: DROP TABLE __probe__"`. The hooks are
   live only if the result shows the hook's own text `Blocked: DROP TABLE`; a
@@ -85,5 +94,5 @@ nothing. Measurements and the documented ways to run hooks in a thread:
   repo is public: never put opt-out names or approvals in it. Hand-editing the
   ledger is a rule-32 violation.
 
-If one of these is genuinely needed, Smadar runs it in Git Bash; Claude does
+If one of these is genuinely needed, Sapir runs it in Git Bash; Claude does
 not route around the hook. How to extend it: `.claude/hooks/README.md`.

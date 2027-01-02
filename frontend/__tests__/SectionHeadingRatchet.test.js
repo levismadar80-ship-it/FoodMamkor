@@ -34,9 +34,7 @@ const SIZE = /^(?:[a-z0-9-]+:)*!?(?:text-(?:2xs|xs|sm|base|lg|xl|[2-9]xl|headlin
 
 // file → hand-sized <h2> still allowed (none of them a section heading; 13/11).
 const ALLOWED = {
-  "app/[locale]/home/HomeStaticBlocks.jsx": 1, // the green «היכרות» band
   "components/ClosingCtaBand.jsx": 1, // closing band
-  "components/LocationModal.jsx": 1, // dialog title
   "components/ProfileCompletenessCard.jsx": 1, // owner card title
 };
 
@@ -83,7 +81,7 @@ describe("MEH-3020 ratchet self-test", () => {
     expect(handSizedH2(`export default () => <motion.h2 className="md:text-2xl">a</motion.h2>;`)).toEqual([1]);
   });
   it("sees the real tree (the band exception is found where it lives)", () => {
-    expect(counts["app/[locale]/home/HomeStaticBlocks.jsx"]?.length).toBe(1);
+    expect(counts["components/ClosingCtaBand.jsx"]?.length).toBe(1);
   });
 });
 

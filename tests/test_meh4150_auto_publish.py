@@ -57,9 +57,8 @@ FLAGGED = {"status": "FLAGGED", "reason": "לא ברור", "suggestion": None}
 
 
 def _recipe_verdict(monkeypatch, verdict):
-    import app.routers.producer_recipes as router_mod
 
-    monkeypatch.setattr(router_mod, "validate_producer_recipe", lambda _: verdict)
+    monkeypatch.setattr("app.services.recipe_writes.validate_producer_recipe", lambda _: verdict)
 
 
 def _experience_verdict(monkeypatch, verdict):
@@ -70,11 +69,10 @@ def _experience_verdict(monkeypatch, verdict):
 
 @pytest.fixture
 def recipe_spies(monkeypatch):
-    import app.routers.producer_recipes as router_mod
     import app.services.content_notifications as cn
 
     spies = {"admin": MagicMock(), "owner": MagicMock(), "alert": MagicMock()}
-    monkeypatch.setattr(router_mod, "notify_admin_new_recipe", spies["admin"])
+    monkeypatch.setattr("app.services.recipe_writes.notify_admin_new_recipe", spies["admin"])
     monkeypatch.setattr(cn, "notify_recipe_approved", spies["owner"])
     monkeypatch.setattr(
         "app.services.content_publish._fire_new_recipe_alert", spies["alert"]
@@ -212,7 +210,7 @@ def test_an_edit_never_lifts_an_admin_decision(
         "/producers/me/recipes", json=_recipe_payload(), headers=auth_header(owner)
     ).json()["id"]
     body = {"feedback": "נא לפרט כמויות"} if admin_action == "request-changes" else {
-        "reason": "התוכן לא מתאים לפלטפורמה"
+        "reason": "התוכן לא מתאים למהמקור"
     }
     resp = client.post(
         f"/admin/recipes/{recipe_id}/{admin_action}", json=body, headers=auth_header(admin)
@@ -337,11 +335,16 @@ def test_the_text_the_page_shows_reaches_the_model(client, db, monkeypatch):
     ex = _make_experience(db, host, status="approved")
     resp = client.put(
         f"/experiences/{ex.id}",
-        json={"requirements": "להביא סינר", "recurring_schedule": "כל שישי 9:00"},
+        json={
+            "requirements": "להביא סינר",
+            "included": "כל חומרי הגלם",
+            "recurring_schedule": "כל שישי 9:00",
+        },
         headers=auth_header(host),
     )
     assert resp.status_code == 200, resp.text
     assert seen[-1]["requirements"] == "להביא סינר"
+    assert seen[-1]["included"] == "כל חומרי הגלם"
     assert seen[-1]["recurring_schedule"] == "כל שישי 9:00"
     assert "address" in seen[-1]
 
@@ -353,11 +356,12 @@ def test_build_prompt_carries_the_page_text():
         {
             "title": "סדנה",
             "requirements": "להביא סינר",
+            "included": "קפה ועוגה",
             "recurring_schedule": "כל שישי",
             "address": "רחוב הזית 3",
         }
     )
-    for text in ("להביא סינר", "כל שישי", "רחוב הזית 3"):
+    for text in ("להביא סינר", "קפה ועוגה", "כל שישי", "רחוב הזית 3"):
         assert text in user
 
 

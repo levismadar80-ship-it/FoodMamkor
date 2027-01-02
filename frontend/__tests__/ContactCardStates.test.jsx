@@ -89,7 +89,6 @@ const renderCard = (extra = {}) =>
   render(
     <ContactCard
       producer={{ ...base, ...(extra.phone ? PHONE_BASE : {}), ...extra }}
-      isVacation={false}
     />,
   );
 
@@ -339,7 +338,6 @@ describe("ContactCard with a phone and a non-WhatsApp main button (MEH-4147)", (
     render(
       <ContactCard
         producer={{ ...base, phone: "0501234567", external_order_form: null, website: "x.co.il", primary_contact_method: "website" }}
-        isVacation={false}
       />,
     );
     expect(screen.getByTestId("contact-channel-phone")).toBeInTheDocument();

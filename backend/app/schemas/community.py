@@ -64,6 +64,8 @@ class UserOut(BaseModel):
     producer_resubmission_count: int = 0
     # MEH-192: email verification status.
     email_verified: bool = False
+    # Refs MEH-4467: the address that waits for its link (auth.me_out).
+    pending_email: str | None = None
     # MEH-3526: the business this account handles orders for, as staff
     # (set by GET /auth/me only; the dashboard opens its orders tab on it).
     staff_of: StaffOfOut | None = None
@@ -100,14 +102,16 @@ class FavoriteOut(BaseModel):
 
 # --- Report ---
 class ReportCreate(BaseModel):
+    """A report on one item of a business. `category` is optional only for a
+    page opened before the window asked for it."""
+
     reason: str = Field(..., min_length=1, max_length=500)
+    category: Literal["food_safety", "misleading", "order", "other"] | None = None
 
 
 class BusinessReportCreate(ReportCreate):
-    """A report on a business, from anyone. `category` is optional only for a
-    page opened before the dialog asked for it."""
+    """A report on a business, from anyone."""
 
-    category: Literal["food_safety", "misleading", "order", "other"] | None = None
     # Goes into the admin's email, never onto the report row.
     reporter_email: EmailStr | None = Field(None, max_length=EMAIL_MAX)
 

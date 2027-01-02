@@ -44,7 +44,7 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
 vi.mock("@/components/SaveButton", () => ({ default: () => null }));
 // The add CTA at the end of the list (components/HostAddCta.jsx) reads the
 // session; it is not the subject here.
-vi.mock("@/components/HostAddCta", () => ({ default: () => null }));
+vi.mock("@/components/HostAddCta", () => ({ default: () => null, HostAddFooter: () => null }));
 // The shell is not the subject; it only has to hand back the tab switch.
 vi.mock("@/components/HubShell", () => ({
   default: ({ onSelect, toolbar }) => (
@@ -230,7 +230,7 @@ describe("the chips on the list", () => {
     await screen.findByText("event today");
     fireEvent.click(await when("when:today"));
     fireEvent.click(chip("טעימות"));
-    await screen.findByText("events.list.no_results_cta");
+    await screen.findByText("search.offer_scope.all_events");
     expect(await when("when:today")).not.toBeNull(); // the way back is still there
     expect(isOn(await when("when:today"))).toBe(true);
   });

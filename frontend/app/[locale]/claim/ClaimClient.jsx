@@ -9,7 +9,7 @@ import { Link, getPathname, useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { formErrorMessage, isUnverifiedEmailError } from "@/lib/errors";
-import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
+import { optimizeCloudinary, isStoredPhoto, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { ProducerClaimPreviewSchema, ProducerClaimResultSchema } from "@/lib/api-responses";
 import { requiresFarmerDeclaration } from "@/lib/farmer-declaration";
 import { clearClaimToken, readClaimToken, stashClaimToken } from "@/lib/claim-token";
@@ -32,6 +32,7 @@ import Pressable from "@/components/ui/Pressable";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { useContactUs } from "@/components/ContactUsLink";
 
 /**
  * Module:   ClaimClient
@@ -76,10 +77,21 @@ const hasAnyBusiness = (user) => Boolean(user && (user.producer_id || user.is_pr
 const isClaimSessionUnknown = (user, unreachable, view) =>
   !user && unreachable && [VIEW.CLAIMED, VIEW.READY].includes(view);
 
+/**
+ * MEH-4467: whether a code is needed depends on who asks (an account that
+ * already proved this number needs none), so the preview waits for the sign-in
+ * state and is read again when she signs in on this page. Waiting also means
+ * an expired session is refreshed or dropped first, never answered with a 401.
+ * @param {{ token: string | null, authLoading: boolean, user: any, attempt: number }} read
+ */
+const previewKeyOf = ({ token, authLoading, user, attempt }) =>
+  token && !authLoading ? `${attempt}|${user?.id ?? "guest"}|${token}` : null;
+
 export default function ClaimClient({ tokenFromPath = null }) {
   const t = useTranslations("claim");
   const tReg = useTranslations("auth.register.producer");
   const tErr = useTranslations("error");
+  const contact = useContactUs("business");
   const locale = useLocale();
   const router = useRouter();
   // The token effect must run once per token, not once per router identity:
@@ -106,7 +118,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
   if (liveToken && liveToken !== token) setToken(liveToken);
   const [preview, setPreview] = useState(null);
   const [attempt, setAttempt] = useState(0);
-  // The preview's outcome, with the {attempt, token} it answered: a newer
+  // The preview's outcome, with the {attempt, token, account} it answered: a newer
   // attempt shows the loader until its own answer arrives.
   const [loaded, setLoaded] = useState(/** @type {{ key: string, view: string } | null} */ (null));
   // MEH-3122: the link the server refused. Kept in memory only (storage is
@@ -148,7 +160,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
     }
   }, [tokenFromPath]);
 
-  const previewKey = token ? `${attempt}|${token}` : null;
+  const previewKey = previewKeyOf({ token, authLoading, user, attempt });
   useEffect(() => {
     if (!previewKey) return undefined;
     let cancelled = false;
@@ -235,12 +247,16 @@ export default function ClaimClient({ tokenFromPath = null }) {
       // shown again re-reads, and that answer (409) must replace the loader.
       setLoaded({ key: previewKey, view: VIEW.LOADING });
       clearClaimToken();
-      await refreshUser();
+      await refreshUser({ roleChanged: true });
       router.push("/producer/dashboard");
     } catch (error) {
       if (isUnverifiedEmailError(error)) setUnverifiedHits((hits) => hits + 1);
       else setSubmitError(formErrorMessage(error, tErr, t("submit_error")));
-      if (PHONE_CODE_REFUSALS.has(error?.response?.data?.detail?.code)) setCodeRefused(true);
+      const refusal = error?.response?.data?.detail?.code;
+      if (phoneRequired && PHONE_CODE_REFUSALS.has(refusal)) setCodeRefused(true);
+      // Another account proved the number since the page was read (MEH-4467):
+      // read it again, so the code step she now needs is there.
+      if (refusal === "claim_phone_code_needed" && !phoneRequired) setAttempt((n) => n + 1);
     } finally {
       setSubmitting(false);
     }
@@ -257,7 +273,6 @@ export default function ClaimClient({ tokenFromPath = null }) {
   // MEH-2567: the three dead-end states share StatusPage (line icon, no
   // card, centred) with the 404 and the email pages. Copy unchanged.
   if (view === VIEW.INVALID) {
-    const contact = { href: "/contact?topic=business", label: t("invalid.contact") };
     // MEH-3122: only when there is a link to speak for (not on a bare /claim),
     // and only until the request went out.
     const canAsk = Boolean(deadToken) && newLink !== "sent";
@@ -282,7 +297,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
             ? { label: t("invalid.new_link"), onClick: askForNewLink, testid: "claim-new-link" }
             : contact
         }
-        secondary={canAsk ? contact : null}
+        exit={canAsk ? contact : null}
       >
         {newLink === "sent" && (
           <p className="mt-4 text-lg font-medium text-text" role="status" data-testid="claim-new-link-sent">
@@ -315,7 +330,6 @@ export default function ClaimClient({ tokenFromPath = null }) {
   }
 
   if (view === VIEW.CLAIMED) {
-    const contact = { href: "/contact?topic=business", label: t("claimed.contact") };
     // MEH-4103: the body tells the owner to find the page in the dashboard, so
     // a signed-in owner gets that door first. Usually she is reopening her own
     // link (1/12, «טעם של בית»); for anyone else it opens their own business.
@@ -330,7 +344,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
         title={t("claimed.title")}
         body={t("claimed.body")}
         primary={primary}
-        secondary={user && !hasBusiness ? null : contact}
+        exit={user && !hasBusiness ? null : contact}
       />
     );
   }
@@ -371,7 +385,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
           <p className="text-sm text-fg-muted">{t("logged_out.email_note")}</p>
           <p className="text-sm text-fg-muted">
             {t("logged_out.have_account")}{" "}
-            <Link href={loginHref} data-testid="claim-login" className="text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
+            <Link href={loginHref} data-testid="claim-login" className="text-primary font-medium text-link">
               {t("logged_out.login")}
             </Link>
           </p>
@@ -394,7 +408,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
         <div data-testid="claim-has-business" className="space-y-4">
           <p className="text-text">
             {t.rich("has_business.body", {
-              contact: (chunks) => <ContactUs label={chunks} testid="claim-has-business-contact" />,
+              contact: (chunks) => <ContactUs testid="claim-has-business-contact">{chunks}</ContactUs>,
             })}
           </p>
           <ActionRow className="gap-3">
@@ -418,7 +432,8 @@ export default function ClaimClient({ tokenFromPath = null }) {
               type="button"
               onClick={logout}
               data-testid="claim-switch-account"
-              className="text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+              tapArea
+              className="text-primary font-medium text-link"
             >
               {t("eligible.switch_account")}
             </Pressable>
@@ -494,19 +509,11 @@ function Shell({ children, testid }) {
   );
 }
 
-function isCloudinaryUrl(value) {
-  try {
-    return new URL(value).hostname === "res.cloudinary.com";
-  } catch {
-    return false;
-  }
-}
-
 function Preview({ preview, kicker }) {
   const cityLabel = useCityLabel();
   // next/image throws on a host next.config does not allow, so an image from
   // anywhere else is left out rather than breaking the page.
-  const src = isCloudinaryUrl(preview.image)
+  const src = isStoredPhoto(preview.image)
     ? optimizeCloudinary(preview.image, { aspectRatio: IMAGE_RATIOS.banner, width: 640 })
     : null;
   return (

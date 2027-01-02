@@ -5,7 +5,7 @@
  * Purpose:  «חותמות על אריזות מוצרים» on /admin/kashrut (MEH-4254): every
  *           product stamp waiting for review, with its photo, the body's name
  *           as the business typed it (editable, to match the print), and
- *           approve / reject. Approval is what puts «על האריזה: בהשגחת X» on
+ *           approve / reject. Approval is what puts «כשרות: X» on
  *           the business page.
  * Does NOT: touch the business's kashrut badge (the requests above it on the
  *           same page, ADR-022), or read the photo with AI (MEH-4238).
@@ -28,7 +28,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 /** @typedef {{ product_id: string, product_name: string, producer_id: string, producer_name: string, supervisor: string, stamp_url: string }} StampRow */

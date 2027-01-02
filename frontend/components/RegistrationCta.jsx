@@ -6,7 +6,7 @@
  * Purpose:  The sign-up block on a public event / workshop page, by the
  *           owner's «איך נרשמים?» choice (MEH-2768):
  *             site_form    → «הרשמה לסדנה/לאירוע» opens the form below it,
- *                            plus «או שאלה למארחת» through the business phone;
+ *                            plus «או שאלה למארגנים» through the business phone;
  *             whatsapp     → «הרשמה ב-WhatsApp» to the business mobile;
  *             phone        → «התקשרות להרשמה» (tel:);
  *             external_url → «להרשמה ←» to the owner's link;
@@ -37,17 +37,20 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { X } from "@phosphor-icons/react";
+import { Phone, WhatsappLogo, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
-import { humanCheck, robotRefusal } from "@/lib/human-check";
-import { tooLongRefusal } from "@/lib/errors";
+import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
+import { detailToMessage, tooLongRefusal } from "@/lib/errors";
 import { formatPrice, getWhatsAppHref, normalizePhone } from "@/lib/utils";
 import { telHref } from "@/lib/contact-method"; // MEH-3461: the one tel: builder
 import { trackChannelClick } from "@/lib/contact-tracking";
 import { trackEvent } from "@/lib/analytics";
 import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
+import PhoneField from "@/components/ui/PhoneField";
 import Heading from "@/components/ui/Heading";
 import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
 import CollectionNotice from "@/components/CollectionNotice";
 import revealOnMount from "@/lib/reveal-on-mount";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -56,16 +59,21 @@ import EmailTypoHint from "@/components/EmailTypoHint";
 import { useAccountPrefill } from "@/lib/use-account-prefill";
 import RegistrationSessionSelect, { isFullSession, sessionKey } from "@/components/RegistrationSessionSelect";
 import Pressable from "@/components/ui/Pressable";
+import AddNoteLink from "@/components/AddNoteLink";
+import DateTile from "@/components/DateTile";
 import DoneMessage from "@/components/ui/DoneMessage";
 import { bloomOnShow } from "@/lib/bloom-on-show";
 import IconButton from "@/components/ui/IconButton";
 import ExternalLink from "@/components/ui/ExternalLink";
-import RequiredNote from "@/components/ui/RequiredNote";
 import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-4316
 import { loadSignupSeller } from "@/lib/seller-details"; // MEH-4467
 import { fieldSetter } from "@/lib/field-setter";
 import { validateEmail } from "@/lib/validators";
+import SHARED from "@/lib/server-form-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
+import MarkedText from "@/components/ui/MarkedText";
+import { TicketAction, TicketStub } from "@/components/business/EntityTicket";
 
 const BTN =
   "flex items-center justify-center min-h-[48px] w-full bg-primary text-white px-6 rounded-full font-semibold hover:bg-primary-dark transition focus-ring disabled:opacity-50";
@@ -80,6 +88,11 @@ const PARTY_SIZES = Array.from({ length: 10 }, (_, i) => String(i + 1));
 // Letters in any script — the server's 2-letter rule for a name.
 const LETTERS_RE = /\p{L}/gu;
 
+// MEH-4467: «הערה לבית העסק», as the server cuts it.
+const NOTE_MAX = SHARED.field_max.RegistrationCreate.note;
+/** @param {string} text undefined is left out of the request */
+const typedOrNothing = (text) => text.trim() || undefined;
+
 /** Which form fields a FastAPI 422 body names: [{loc: [..., "email"]}] → ["email"].
  * The server's own text is Hebrew whatever the page language, so the caller
  * shows its own message per field. */
@@ -89,6 +102,61 @@ function fieldsFrom(detail) {
   return [...new Set(fields.filter((f) => ["name", "phone", "email"].includes(f)))];
 }
 
+/** MEH-4821 (31/12 sweep): a workshop with one date has nothing to choose, so
+ * that date starts chosen instead of a one-option list she must open.
+ * @param {any[]} sessions */
+const onlySessionKey = (sessions) => (sessions.length === 1 ? sessionKey(sessions[0]) : "");
+
+/** How many people. A workshop for one person has nothing to choose: no field.
+ * @param {{ t: (key: string) => string, interest: boolean, max: number, value: string, onChange: (e: any) => void }} props */
+function PartySizeSelect({ t, interest, max, value, onChange }) {
+  if (max === 1) return null;
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <label htmlFor="signup-party" className="text-sm font-medium text-text">{interest ? t("party_size_optional") : t("party_size")}</label>
+      <Select inline id="signup-party" size="md" className="w-24 shrink-0" value={value} onChange={onChange} data-testid="registration-party">
+        {PARTY_SIZES.slice(0, max).map((n) => (
+          <option key={n} value={n}>
+            {n}
+          </option>
+        ))}
+      </Select>
+    </div>
+  );
+}
+
+/** A note to the business: most people have none, so it is one line until she
+ * asks for it (MEH-4821). Once opened it stays open.
+ * @param {{ t: (key: string) => string, value: string, onChange: (e: any) => void }} props */
+function SignupNote({ t, value, onChange }) {
+  const tShared = useTranslations("common");
+  const [asked, setAsked] = useState(false);
+  useEffect(() => { if (asked) document.getElementById("signup-note")?.focus(); }, [asked]);
+  if (!asked && !value) {
+    return <AddNoteLink onClick={() => setAsked(true)} testId="registration-note-open">{t("note_open")}</AddNoteLink>;
+  }
+  return <Textarea id="signup-note" label={tShared("signup_note")} helperText={t("note_help")} maxLength={NOTE_MAX} rows={2} value={value} onChange={onChange} data-testid="registration-note" />;
+}
+
+/** What she is signing up to, above the form in the phone's window: the page
+ * that said it is covered. With several dates the form asks for the date, so
+ * the caller passes none here.
+ * @param {{ title: string, host?: string | null, date?: { day: string, month: string, when: string } | null }} props */
+function SignupSummary({ title, host, date }) {
+  const line = [date?.when, host].filter(Boolean).join(" · ");
+  return (
+    <div className="flex items-center gap-3 border-b border-border pb-4" data-testid="registration-summary">
+      {date && <DateTile soft day={date.day} month={date.month} />}
+      <div className="min-w-0">
+        <p className="font-semibold text-text">{title}</p>
+        {/* The tile is a picture to a screen reader; the day is said here. */}
+        {date && <span className="sr-only">{`${date.day} ${date.month}`}</span>}
+        {line && <p className="mt-0.5 text-sm text-fg-muted">{line}</p>}
+      </div>
+    </div>
+  );
+}
+
 function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = [], sellerName = null, sellerKnown = false, interest = false, maxParty = null, pricePerPerson = null, paid = false, onDone }) {
   const t = useTranslations("registration.signup");
   const tEvents = useTranslations("events");
@@ -96,10 +164,11 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
   const isPreview = usePreviewMode();
   const [listFull, setListFull] = useState("");
-  const [form, setForm] = useState(/** @type {Record<string, string>} */ ({ name: "", phone: "", email: "", party: "1", session: "" }));
+  const onlySession = onlySessionKey(sessions);
+  const [form, setForm] = useState(/** @type {Record<string, string>} */ ({ name: "", phone: "", email: "", party: "1", session: onlySession, note: "" }));
   // MEH-3112: a signed-in visitor finds her own details already in place.
   useAccountPrefill(setForm, SIGNUP_PREFILL);
-  const [errors, setErrors] = useState(/** @type {Record<string, string>} */ ({}));
+  const [errors, setErrors] = useState(/** @type {{ session?: string, name?: string, party?: string, note?: string, phone?: boolean, email?: boolean }} */ ({}));
   const [banner, setBanner] = useState("");
   const [sending, setSending] = useState(false);
   // MEH-3315: places are left, but fewer than her party — the waitlist is
@@ -110,22 +179,24 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
   const chosen = sessions.find((s) => sessionKey(s) === form.session);
   const waitlist = wholeItemFull || isFullSession(chosen);
   const hasSessions = sessions.length > 0;
+  const asksDate = sessions.length > 1;
 
   // The button that opened the form is gone; focus lands on the first field.
   useEffect(() => {
-    document.getElementById(hasSessions ? "signup-session" : "signup-name")?.focus();
-  }, [hasSessions]);
+    document.getElementById(asksDate ? "signup-session" : "signup-name")?.focus();
+  }, [asksDate]);
 
   const set = fieldSetter(setForm, setErrors);
 
   const validate = () => {
-    /** @type {Record<string, string>} */
+    /** @type {{ session?: string, name?: string, party?: string, note?: string, phone?: boolean, email?: boolean }} */
     const errs = {};
     if (hasSessions && !chosen) errs.session = t("session_required");
-    for (const f of ["name", "phone", "email"]) if (!form[f].trim()) errs[f] = t("required");
+    if (!form.name.trim()) errs.name = t("required");
     if (!errs.name && (form.name.match(LETTERS_RE) || []).length < 2) errs.name = t("name_short");
-    if (!errs.email && !validateEmail(form.email)) errs.email = t("email_invalid");
-    if (!errs.phone && String(form.phone).replace(/\D/g, "").length < 9) errs.phone = t("phone_invalid");
+    // EmailField and PhoneField hold their own texts.
+    if (!validateEmail(form.email)) errs.email = true;
+    if (String(form.phone).replace(/\D/g, "").length < 9) errs.phone = true;
     return errs;
   };
 
@@ -150,6 +221,8 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
         phone: form.phone.trim(),
         email: form.email.trim(),
         party_size: Number(form.party),
+        // MEH-4467: only the business reads it.
+        note: typedOrNothing(form.note),
         ...(chosen ? { session_date: chosen.date, session_time: chosen.time } : {}),
         // MEH-3314: a full item takes the same fields onto its waitlist.
         ...(asWaitlist ? { waitlist: true } : {}),
@@ -161,12 +234,11 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       const detail = err.response?.data?.detail;
       const tooLong = tooLongRefusal(err);
       const fields = err.response?.status === 422 && !tooLong ? fieldsFrom(detail) : [];
-      const own = { name: "name_short", phone: "phone_invalid", email: "email_invalid" };
-      if (fields.length) setErrors(Object.fromEntries(fields.map((f) => [f, t(own[f])])));
+      if (fields.length) setErrors(Object.fromEntries(fields.map((f) => [f, f === "name" ? t("name_short") : true])));
       // A full waiting list takes nobody: the form has nothing left to do.
       // With dates, only the chosen date's list is full: keep the form.
-      else if (detail?.code === "waitlist_full" && !hasSessions) setListFull(detail.message);
-      else setBanner(tooLong || robotRefusal(err) || (detail && typeof detail === "object" && !Array.isArray(detail) && detail.message) || t("generic"));
+      else if (detail?.code === "waitlist_full" && !hasSessions) setListFull(detailToMessage(detail) ?? detail.message);
+      else setBanner(tooLong || robotRefusal(err) || (detail && typeof detail === "object" && !Array.isArray(detail) && detailToMessage(detail)) || t("generic"));
       if (detail?.code === "registration_not_enough") setCanWait(true);
       // MEH-3447: a date that passed or was removed since the page loaded.
       if (detail?.code === "registration_session_required") {
@@ -190,8 +262,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
   }
 
   return (
-    <form onSubmit={isPreview ? holdForm : submit} noValidate className="space-y-3" data-testid="registration-form">
-      <RequiredNote />
+    <form onSubmit={isPreview ? holdForm : submit} onFocus={() => isPreview || startHumanCheck("registration")} onChange={() => isPreview || startHumanCheck("registration")} noValidate className="space-y-3" data-testid="registration-form">
       {banner && (
         <InlineMessage variant="box" className="rounded-md p-3">
           {banner}
@@ -202,7 +273,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
           type="button"
           busy={sending}
           onClick={(e) => submit(e, true)}
-          className="block w-full text-center text-sm text-primary underline underline-offset-2 min-h-touch"
+          className="block w-full text-center text-sm text-primary text-link min-h-touch"
           data-testid="registration-join-waitlist"
         >
           {t("waitlist_submit")}
@@ -215,38 +286,27 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
           {tEvents("no_places")}
         </p>
       )}
-      <Input id="signup-name" label={t("name")} required autoComplete="name" value={form.name} onChange={set("name")} error={errors.name} />
-      <Input
+      <Input id="signup-name" {...serverTextLimit(SHARED.field_max.RegistrationCreate.name)} label={t("name")} required autoComplete="name" value={form.name} onChange={set("name")} error={errors.name} />
+      <PhoneField
         id="signup-phone"
-        type="tel"
-        label={t("phone")}
         required
         autoComplete="tel"
-        inputMode="tel"
-        dir="ltr"
         value={form.phone}
         onChange={set("phone")}
-        error={errors.phone}
+        invalid={!!errors.phone}
       />
-      <Input
+      <EmailField
         id="signup-email"
-        type="email"
-        label={t("email")}
+        {...serverTextLimit(SHARED.field_max.RegistrationCreate.email)}
         required
         autoComplete="email"
-        dir="ltr"
         value={form.email}
         onChange={set("email")}
-        error={errors.email}
+        invalid={!!errors.email}
       />
       <EmailTypoHint fieldId="signup-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
-      <Select id="signup-party" size="md" label={interest ? t("party_size_optional") : t("party_size")} value={form.party} onChange={set("party")} data-testid="registration-party">
-        {PARTY_SIZES.slice(0, maxParty || PARTY_SIZES.length).map((n) => (
-          <option key={n} value={n}>
-            {n}
-          </option>
-        ))}
-      </Select>
+      <PartySizeSelect t={t} interest={interest} max={maxParty || PARTY_SIZES.length} value={form.party} onChange={set("party")} />
+      <SignupNote t={t} value={form.note} onChange={set("note")} />
       {/* Several people: what they pay together (skills sweep 24/12, finding 4). */}
       {!waitlist && !canWait && !interest && Number(pricePerPerson) > 0 && Number(form.party) > 1 && (
         <p className="text-sm font-semibold text-text" data-testid="registration-total">
@@ -329,6 +389,15 @@ function resolveAction({ method, phone, url, isFull, waitlistHref, title, intere
   return { kind: "form", waitlist: Boolean(isFull), questionHref, questionExternal: Boolean(mobile) };
 }
 
+/**
+ * MEH-3180: a business that takes no new paid sign-up. Not «full»: no waitlist.
+ *
+ * @param {{ closed?: boolean } & Parameters<typeof resolveAction>[0]} props
+ */
+function actionFor({ closed = false, ...props }) {
+  return closed ? { kind: "closed" } : resolveAction(props);
+}
+
 // As ContactCard: visible, out of the tab order, announced as disabled.
 const PREVIEW_INERT = { "aria-disabled": /** @type {const} */ ("true"), tabIndex: -1 };
 
@@ -374,12 +443,15 @@ function ActionLink({ action, label, testId, onClick }) {
  * @param {string|null} props.phone    the business phone (raw)
  * @param {string|null} props.url      registration_url (external_url only)
  * @param {boolean} props.isFull       no spots left
+ * @param {boolean} [props.closed]     the server takes no sign-up now (signup_closed)
  * @param {string} [props.waitlistHref] WhatsApp waitlist link when full (workshops)
  * @param {Function} [props.onWaitlistClick] counts the tap for the host (MEH-2991)
  * @param {string|null} [props.producerId] the business a WhatsApp / call tap is counted for (MEH-2991)
  * @param {string|null} [props.producerName] the business the customer deals with, named under the sign-up button (MEH-3570)
  * @param {string} [props.waitlistLabel]
+ * @param {(slots: { action?: any, status?: any, under?: any, question?: any }) => import("react").ReactNode} [props.frame] draws the card's stub around what this block offers
  * @param {string} [props.barNote]     the date line beside the button on the phone bar
+ * @param {{ day: string, month: string, when: string } | null} [props.date] the one date, for the window's summary
  * @param {Array<{date: string, time: string, spots_left?: number | null}>} [props.sessions] MEH-3447: a recurring workshop's upcoming dates
  * @param {boolean} [props.paid] the item has a price (or «on request»): the form says how a paid sign-up is cancelled (MEH-4467)
  * @param {boolean} [props.interest] MEH-4020: a by-arrangement workshop with no date yet — «אני רוצה להשתתף»
@@ -391,7 +463,7 @@ function ActionLink({ action, label, testId, onClick }) {
  * side card, under a heading with ×.
  */
 export default function RegistrationCta(props) {
-  const { kind, itemId, title, waitlistLabel, onWaitlistClick, barNote } = props;
+  const { kind, itemId, title, waitlistLabel, onWaitlistClick, barNote, frame = bareStub } = props;
   const t = useTranslations("registration.cta");
   const tEvents = useTranslations("events"); // one key with the list rows (MEH-4467)
   const tSignup = useTranslations("registration.signup");
@@ -400,9 +472,8 @@ export default function RegistrationCta(props) {
   const [open, setOpen] = useState(null);
   // false = not sent · "registered" | "waitlisted" | "interested" = what the server answered
   const [done, setDone] = useState(/** @type {false | string} */ (false));
-  const openBtnRef = useRef(null);
   const inlineRef = useRef(null);
-  const action = resolveAction({ ...props, t });
+  const action = actionFor({ ...props, t });
   const inlineVisible = useInView(inlineRef, action && `${action.kind} ${open === "inline"} ${done}`);
   const onWaitlist = Boolean(action?.waitlist);
   const interest = Boolean(props.interest);
@@ -441,14 +512,14 @@ export default function RegistrationCta(props) {
     // without scrolling: a sheet opened from the sticky bar must close onto
     // the same reading position. After a sign-up the button is gone and the
     // confirmation that replaced it takes focus by itself (DoneMessage).
-    requestAnimationFrame(() => openBtnRef.current?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => inlineRef.current?.querySelector("[data-inline-cta]")?.focus({ preventScroll: true }));
   }, []);
 
-  if (!action) return null;
+  if (!action) return frame({});
 
   const label = {
     waitlist: waitlistLabel,
-    external: t("external"),
+    external: <MarkedText mark="next">{t("external")}</MarkedText>,
     // MEH-4020: one button, «אני רוצה להשתתף», whatever the channel.
     whatsapp: interest ? t("interest") : t("whatsapp"),
     phone: interest ? t("interest") : t("phone"),
@@ -481,50 +552,43 @@ export default function RegistrationCta(props) {
             if (action.kind === "whatsapp") trackOffSite("action");
           }
         : undefined;
-  const showBar = action.kind !== "full" && action.kind !== "none" && !done && !open && inlineVisible === false;
+  const showBar = !["full", "none", "closed"].includes(action.kind) && !done && !open && inlineVisible === false;
 
   // Open, the heading names the list, not the button that opened it.
   const formHeading = onWaitlist ? t("waitlist_heading") : signupLabel;
   const form = <SignupForm kind={kind} itemId={itemId} waitlist={onWaitlist} sessions={props.sessions ?? []} sellerName={props.producerName ?? null} sellerKnown={Boolean(props.producerId)} interest={interest} maxParty={props.maxParty} pricePerPerson={props.pricePerPerson} paid={props.paid} onDone={onDone} />;
-  const question = formAction && action.questionHref && (
-    <ContactLink
-      href={action.questionHref}
-      external={action.questionExternal}
-      onClick={() => {
-        trackChannelClick(props.producerId, action.questionExternal ? "whatsapp" : "phone");
-        if (action.questionExternal) trackOffSite("question");
-      }}
-      className="block text-center text-sm text-primary underline underline-offset-2 min-h-touch leading-[44px]"
-      data-testid="registration-question"
-    >
-      {t("question")}
-    </ContactLink>
+  const countQuestion = () => trackQuestion(action, props.producerId, trackOffSite);
+  const asks = formAction && action.questionHref;
+  const openButton = (
+    <Pressable type="button" className={BTN} onClick={openForm} data-testid="registration-open" data-inline-cta="">
+      {signupLabel}
+    </Pressable>
   );
+  const closeButton = (
+    <IconButton
+      type="button"
+      onClick={closeForm}
+      label={tCommon("close")}
+      className="absolute top-0 end-0 w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-background focus-ring"
+      data-testid="registration-close"
+    >
+      <X size={20} aria-hidden="true" />
+    </IconButton>
+  );
+  const slots = stubSlots({
+    action, label, done, open, form, formHeading, openButton, closeButton, onActionClick, success, whenText, t,
+    fullText: tEvents("no_places"),
+    interestNote: interest ? t("interest_note") : null,
+  });
 
   return (
     <>
-      <div ref={inlineRef}>
-        <InlineBlock
-          action={action}
-          label={label}
-          done={done}
-          open={open}
-          form={form}
-          question={question}
-          signupLabel={signupLabel}
-          formHeading={formHeading}
-          closeLabel={tCommon("close")}
-          onOpen={openForm}
-          onClose={closeForm}
-          openBtnRef={openBtnRef}
-          onActionClick={onActionClick}
-          fullText={tEvents("no_places")}
-          noneText={t("none")}
-          success={success}
-          whenText={whenText}
-          interestNote={interest ? t("interest_note") : null}
-        />
-      </div>
+      {frame({
+        ...slots,
+        action: slots.action && <div ref={inlineRef}>{slots.action}</div>,
+        // One short word in the card's row of actions; the open sheet says it in full.
+        question: asks && <QuestionAction key="question" action={action} onClick={countQuestion} />,
+      })}
       {showBar && (
         <StickyRegistrationBar note={barNote}>
           {formAction ? (
@@ -537,102 +601,90 @@ export default function RegistrationCta(props) {
         </StickyRegistrationBar>
       )}
       {open === "sheet" && (
-        <RegistrationSheet title={`${formHeading} · ${title}`} closeLabel={tCommon("close")} onClose={closeForm}>
+        <RegistrationSheet title={formHeading} closeLabel={tCommon("close")} onClose={closeForm}>
+          <SignupSummary title={title} host={props.producerName} date={props.date} />
           <div id="registration-form-panel">{form}</div>
-          {question}
+          {asks && (
+            <ContactLink
+              href={action.questionHref}
+              external={action.questionExternal}
+              onClick={countQuestion}
+              className="block text-center text-sm text-primary text-link min-h-touch leading-[44px]"
+              data-testid="registration-sheet-question"
+            >
+              {t("question")}
+            </ContactLink>
+          )}
         </RegistrationSheet>
       )}
     </>
   );
 }
 
-function InlineBlock({ action, label, done, open, form, question, signupLabel, formHeading, closeLabel, onOpen, onClose, openBtnRef, onActionClick, fullText, noneText, success, whenText = "", interestNote = null }) {
-  if (action.kind === "none") {
-    return (
-      <p className="text-center font-semibold text-text" data-testid="registration-none">
-        {noneText}
-      </p>
-    );
-  }
-  if (action.kind === "full") {
-    return (
-      <p className="text-center font-semibold text-text" data-testid="registration-full">
-        {fullText}
-      </p>
-    );
-  }
-  if (action.kind !== "form") {
-    const testId = { waitlist: "registration-waitlist", external: "registration-external", whatsapp: "registration-whatsapp", phone: "registration-phone" }[action.kind];
-    const link = <ActionLink action={action} label={label} testId={testId} onClick={onActionClick} />;
-    if (action.kind !== "waitlist") return link;
-    // Full is said once, above the button, as on the site's own form below.
-    return (
-      <div className="space-y-3">
-        <p className="text-center font-semibold text-text" data-testid="registration-full">
-          {fullText}
-        </p>
-        {link}
-      </div>
-    );
-  }
-  // MEH-4020: what happens after «אני רוצה להשתתף», under the button.
-  const note = interestNote && (
-    <p className="text-sm text-fg-muted text-center" data-testid="registration-interest-note">
-      {interestNote}
-    </p>
-  );
+/** The stub with nothing of the page's in it. @param {any} slots */
+const bareStub = ({ question, ...slots }) => <TicketStub {...slots} actions={[question]} />;
 
-  if (done) {
-    return (
-      <DoneMessage heading="panel" testId="registration-success" title={done === "registered" ? <span ref={bloomOnShow}>{success.title}</span> : success.title} body={success.body}>
-        {/* GOV.UK: a confirmation repeats what was booked. */}
-        {whenText && <p className="font-semibold text-text" data-testid="registration-success-when">{whenText}</p>}
-      </DoneMessage>
-    );
-  }
-
+/** «שאלה» in the card's row of actions: to the business's WhatsApp, or a call. */
+function QuestionAction({ action, onClick }) {
+  const t = useTranslations("ticket");
+  const isPreview = usePreviewMode();
   return (
-    <div className="space-y-3" data-testid="registration-site-form">
-      {/* MEH-3314: on a full item the form is the waitlist — say why first. */}
-      {action.waitlist && (
-        <p className="text-center font-semibold text-text" data-testid="registration-full">
-          {fullText}
-        </p>
-      )}
-      {open === "inline" ? (
-        <div id="registration-form-panel">
-          {/* MEH-3043: the heading names what is open, × closes it. RTL: the
-              × mirrors to the inline END and the heading reserves its width
-              (rtl.md, MEH-2038). */}
+    <TicketAction
+      icon={action.questionExternal ? WhatsappLogo : Phone}
+      label={t("ask")}
+      newTab={action.questionExternal}
+      testId="registration-question"
+      href={isPreview ? undefined : action.questionHref}
+      {...(isPreview ? { ...PREVIEW_INERT, onClick: holdForm } : { onClick })}
+    />
+  );
+}
+
+/** A question is a contact with the business, by WhatsApp or by phone. */
+function trackQuestion(action, producerId, trackOffSite) {
+  trackChannelClick(producerId, action.questionExternal ? "whatsapp" : "phone");
+  if (action.questionExternal) trackOffSite("question");
+}
+
+/** What stands beside the price, under it and under the button, by the state of the sign-up. */
+function stubSlots({ action, label, done, open, form, formHeading, openButton, closeButton, onActionClick, fullText, success, whenText, interestNote, t }) {
+  const words = { none: t("none"), closed: t("closed"), full: fullText }[action.kind];
+  if (words) return { status: <span data-testid={`registration-${action.kind}`}>{words}</span> };
+  const full = (action.kind === "waitlist" || action.waitlist) && <span data-testid="registration-full">{fullText}</span>;
+  if (action.kind !== "form") {
+    return { status: full, action: <ActionLink action={action} label={label} testId={`registration-${action.kind}`} onClick={onActionClick} /> };
+  }
+  if (done) {
+    return {
+      under: (
+        <DoneMessage heading="panel" testId="registration-success" title={done === "registered" ? <span ref={bloomOnShow}>{success.title}</span> : success.title} body={success.body}>
+          {/* GOV.UK: a confirmation repeats what was booked. */}
+          {whenText && <p className="font-semibold text-text" data-testid="registration-success-when">{whenText}</p>}
+        </DoneMessage>
+      ),
+    };
+  }
+  if (open === "inline") {
+    return {
+      status: full,
+      under: (
+        <div id="registration-form-panel" data-testid="registration-site-form">
+          {/* MEH-3043: the heading names what is open, × closes it. */}
           <div className="relative mb-1">
             <Heading level={3} size={4} className="pe-12 min-h-touch flex items-center">{formHeading}</Heading>
-            <IconButton
-              type="button"
-              onClick={onClose}
-              label={closeLabel}
-              className="absolute top-0 end-0 w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-background focus-ring"
-              data-testid="registration-close"
-            >
-              <X size={20} aria-hidden="true" />
-            </IconButton>
+            {closeButton}
           </div>
           {form}
         </div>
-      ) : (
-        <Pressable
-          ref={openBtnRef}
-          type="button"
-          className={BTN}
-          onClick={onOpen}
-          data-testid="registration-open"
-          data-inline-cta=""
-        >
-          {signupLabel}
-        </Pressable>
-      )}
-      {open !== "inline" && note}
-      {/* While the phone sheet is open it carries the question link. */}
-      {open !== "sheet" && question}
-    </div>
-  );
+      ),
+    };
+  }
+  return {
+    status: full,
+    action: (
+      <div data-testid="registration-site-form">{openButton}</div>
+    ),
+    // MEH-4020: what happens after «אני רוצה להשתתף», under the button.
+    under: interestNote && <p className="text-sm text-fg-muted" data-testid="registration-interest-note">{interestNote}</p>,
+  };
 }

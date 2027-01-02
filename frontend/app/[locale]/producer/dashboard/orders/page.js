@@ -39,7 +39,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import { useCallback, useEffect, useState } from "react";
 import { notFound } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Eye, Plus, Question } from "@phosphor-icons/react";
+import { Bell, Eye, PencilSimple, Plus } from "@phosphor-icons/react";
 
 import Button, { buttonLook } from "@/components/ui/Button";
 import ManualOrderAdded from "@/components/dashboard/orders/ManualOrderAdded"; // MEH-4200
@@ -49,7 +49,7 @@ import { SkeletonList } from "@/components/Skeleton";
 import OrderSetupChecklist from "@/components/dashboard/orders/OrderSetupChecklist";
 import OrderProductsCard from "@/components/dashboard/orders/OrderProductsCard";
 import OrderSettingsCard from "@/components/dashboard/orders/OrderSettingsCard";
-import { pageDelivery } from "@/lib/order-delivery-terms";
+import { afterNotice, pageDelivery } from "@/lib/order-delivery-terms";
 import OrderStyleQuestion from "@/components/dashboard/orders/OrderStyleQuestion";
 import OrderWindowsCard from "@/components/dashboard/orders/OrderWindowsCard";
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
@@ -66,6 +66,7 @@ import OrderCustomerMessagesCard from "@/components/dashboard/orders/OrderCustom
 import OrderWeekShareCard from "@/components/dashboard/orders/OrderWeekShareCard";
 import WhatsAppGreetingCard from "@/components/dashboard/orders/WhatsAppGreetingCard";
 import StaffLeave from "@/components/dashboard/orders/StaffLeave";
+import SettingRow, { SettingRows } from "@/components/dashboard/orders/SettingRow"; // MEH-4821
 import OrdersPushRow from "@/components/dashboard/orders/OrdersPushRow"; // MEH-4650
 import { OrdersSectionTabs, SectionPanel, useOrdersSection } from "@/components/dashboard/orders/OrdersSections"; // MEH-4375
 import api from "@/lib/api";
@@ -89,7 +90,7 @@ const Skeleton = /** @type {any} */ (SkeletonList);
 /** MEH-3526: what order staff see — the orders, nothing the owner sets up.
  * MEH-4461: and today's bag and group-buy codes, to hand over («נמסר»). */
 async function loadStaff() {
-  const [orders, tools, prep] = await Promise.all([loadOrders(), loadStaffToolItems(), loadPrepList().catch(() => null)]);
+  const [orders, tools, prep] = await Promise.all([loadOrders(), loadStaffToolItems(), loadPrepList().catch(() => /* a failed read: the prep card reads it itself */ null)]);
   return { staff: true, orders, tools, prep: prep && { orders, days: prep } };
 }
 
@@ -104,13 +105,13 @@ async function loadAll() {
   const [{ windows, deliveryPriced, pickupPoints, deliveryZones }, orders, me, products, tools, prep] = await Promise.all([
     loadWindows(),
     loadOrders(),
-    api.get("/producers/me").then((res) => res.data).catch(() => null),
-    loadProductsOrdering().catch(() => null),
+    api.get("/producers/me").then((res) => res.data).catch(() => /* no profile: no business name, pay link or page terms on the orders page; lib/api.js reported a 5xx */ null),
+    loadProductsOrdering().catch(() => /* a failed read leaves products null and the card retries it */ null),
     // MEH-4464: her group buys and bags on «היום» / «הסתיימו»; a failed read = none.
     loadOwnerToolItems(),
     // «מה להכין» sits above the lists: read later, it pushed them down 0.4 s
     // after they were drawn (CLS 0.15, mobile). A failed read = the card reads it.
-    loadPrepList().catch(() => null),
+    loadPrepList().catch(() => /* a failed read: the prep card reads it itself */ null),
   ]);
   const setUp = isSetUp(settings, windows);
   // MEH-3931: the name and page link for «מה יש השבוע».
@@ -124,7 +125,6 @@ async function loadAll() {
 
 export default function OrdersPage() {
   const t = useTranslations("dashboard.producer.orders");
-  const tGuide = useTranslations("join");
   const tGuard = useTranslations("dashboard.producer.unsaved_guard");
   // MEH-4467: the settings and the hours warn before she leaves unsaved
   // edits, as the edit tab does.
@@ -178,6 +178,7 @@ export default function OrdersPage() {
   useOrdersLive(data?.orders ?? null, fresh);
   // MEH-4651: read after mount (localStorage), so the server render stays "off".
   const [ring, setRing] = useState(false);
+  const [push, setPush] = useState(/** @type {boolean | null} */ (null));
   useEffect(() => {
     const on = isRingOn();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- browser storage is unknown on the server; one sync after mount keeps hydration equal
@@ -235,19 +236,22 @@ export default function OrdersPage() {
 
   const waits = Boolean(data?.orders?.some((/** @type {any} */ o) => o.status === "pending"));
 
-  // MEH-3752: beside the one-time setup it fills, not above the daily
-  // orders. A draft opens the setup cards.
-  const setupCards = data?.settings && (
-    <>
-      <FormFillBox form="order_setup" title={t("fill.title")} intro={t("fill.intro")} onDraft={(next) => setDraft({ ...next })} />
+  // MEH-3752: the one-time setup helpers, beside the cards they fill. A draft
+  // or an answer opens those cards.
+  const fillRow = data?.settings && (
+    <SettingRow key="fill" icon={PencilSimple} title={t("style.title")} state={t("style.row_state")} open={!setUp} data-testid="order-fill">
       <OrderStyleQuestion picked={shownStyle?.id ?? styleOf(data.settings, data.windows)} suggested={data.suggested?.id ?? null} onPick={setStyle} filled={Boolean(shownStyle)} />
-      <OrderSettingsCard settings={data.settings} onSaved={(settings) => setData({ ...data, settings })} collapsed={folded} draft={draft} style={shownStyle} page={data.pageTerms} reportDirty={reportDirty} />
-      <OrderWindowsCard windows={data.windows} deliveryPriced={data.deliveryPriced} pickupPoints={data.pickupPoints} deliveryZones={data.deliveryZones} timeMode={data.settings.time_mode} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} style={shownStyle} reportDirty={reportDirty} />
-      {/* MEH-4432: placement A (Sapir 08/12), after the setup cards. It reads
-          its list only once «הגדרות» is open, so the orders page load and
-          the specs that stub it gain no request. */}
-      <OrderDestinationsCard active={tabs.section === "settings"} groups={orderGroups({ windows: data.windows, points: data.pickupPoints, ships: data.settings.shipping_enabled })} />
-    </>
+      <FormFillBox form="order_setup" title={t("fill.title")} intro={t("fill.intro")} onDraft={(next) => setDraft({ ...next })} />
+    </SettingRow>
+  );
+  const setupCards = data?.settings && (
+    <SettingRows title={t("rows.taking")} data-testid="orders-rows-taking">
+      {/* Before setup the answer that fills the rest comes first. */}
+      {!setUp && fillRow}
+      <OrderSettingsCard key="settings" settings={data.settings} onSaved={(settings) => setData({ ...data, settings, pageTerms: afterNotice(data.pageTerms, data.settings, settings) })} collapsed={folded} draft={draft} style={shownStyle} page={data.pageTerms} reportDirty={reportDirty} />
+      <OrderWindowsCard key="windows" windows={data.windows} deliveryPriced={data.deliveryPriced} pickupPoints={data.pickupPoints} deliveryZones={data.deliveryZones} timeMode={data.settings.time_mode} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} style={shownStyle} reportDirty={reportDirty} />
+      {setUp && fillRow}
+    </SettingRows>
   );
 
   // MEH-4651: the sound while this page is open; MEH-4650: Web Push to this phone.
@@ -257,32 +261,29 @@ export default function OrdersPage() {
         <Switch checked={ring} onClick={toggleRing} aria-labelledby="orders-ring-label" data-testid="orders-ring-toggle" />
         <span id="orders-ring-label" className="text-sm text-text">{t("ring_toggle")}</span>
       </div>
-      <OrdersPushRow />
+      <OrdersPushRow onState={setPush} />
     </>
   );
+  const alertState = [
+    t(ring ? "rows.ring_on" : "rows.ring_off"),
+    push === null ? null : t(push ? "rows.push_on" : "rows.push_off"),
+  ].filter(Boolean).join(" ");
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6" data-testid="orders-page">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PageTitle kind="tool">{t("title")}</PageTitle>
-        {/* Dashboard redesign (MEH-4467): two text links, not two outlined
-            pills that competed with the tab pills below. */}
-        {!staffOf && <div className="flex flex-wrap items-center gap-x-4">
-        {/* MEH-3746: the order form as a buyer sees it, before ordering is on. */}
-        <ToolGuideLink
-          href="/producer/dashboard/orders/preview"
-          label={<><Eye size={16} aria-hidden="true" />{t("preview_link")}</>}
-          testId="orders-preview-link"
-          className="gap-1.5"
-        />
-        {/* MEH-3981: how ordering works, in plain words (/join/orders). */}
-        <ToolGuideLink
-          href={ORDERS_GUIDE_PATH}
-          label={<><Question size={16} aria-hidden="true" />{tGuide("guide_link")}</>}
-          testId="orders-guide-link"
-          className="gap-1.5"
-        />
-        </div>}
+        {/* Sapir 01/01/2027: the page's one action in its title row, as on the
+            other tool screens. MEH-4200: an order she took by phone, WhatsApp
+            or at the stall goes on the same list; before ordering is set up
+            the form has no slot to offer. Outlined while an order waits, so
+            «לאשר» is the one filled button on the screen. */}
+        {!staffOf && setUp && (
+          <Link href="/producer/dashboard/orders/new" className={buttonLook(waits ? "outlined" : "primary", "sm")} data-testid="manual-order-add">
+            <Plus size={18} aria-hidden="true" />
+            {t("manual_add")}
+          </Link>
+        )}
       </div>
       {/* MEH-3816 (design sweep #27): the owner's two alert switches live in
           «הגדרות», as Shopify and Wolt Merchant keep alerts out of the order
@@ -329,19 +330,6 @@ export default function OrdersPage() {
                 waiting orders too: it answers what she just did. */}
             <ManualOrderAdded orders={data.orders} />
             <OrdersWaiting orders={data.orders} onChanged={replace} payLink={data.payLink}>
-              {/* MEH-4200: an order she took by phone, WhatsApp or at the stall
-                  goes on the same list. Once ordering is set up: before that
-                  the form has no slot to offer. Outlined while an order waits,
-                  so «לאשר» is the one filled button on the screen. */}
-              {setUp && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="manual-order-entry">
-                  <Link href="/producer/dashboard/orders/new" className={buttonLook(waits ? "outlined" : "primary", "md")} data-testid="manual-order-add">
-                    <Plus size={18} aria-hidden="true" />
-                    {t("manual_add")}
-                  </Link>
-                  <span className="text-sm text-fg-muted">{t("manual_add_hint")}</span>
-                </div>
-              )}
               {/* Daily stock (27/11): the week's «מה להכין», above the lists. */}
               <OrderPrepList orders={data.orders} initial={data.prep} onChanged={replace} />
               {/* Refs MEH-3962: the lists, or the orders by day / week / month. */}
@@ -359,10 +347,27 @@ export default function OrdersPage() {
             {setUp && <OrderWeekShareCard business={data.business} refresh={productsSeen} />}
           </SectionPanel>
           <SectionPanel value="settings" current={tabs.section}>
-            {!staffOf && alertSwitches}
+            <div className="flex flex-wrap items-center gap-x-5" data-testid="orders-settings-links">
+              {/* MEH-3746: the order form as a buyer sees it, before ordering is on. */}
+              <ToolGuideLink
+                href="/producer/dashboard/orders/preview"
+                label={<><Eye size={16} aria-hidden="true" />{t("preview_link")}</>}
+                testId="orders-preview-link"
+              />
+              {/* MEH-3981: how ordering works, in plain words (/join/orders). */}
+              <ToolGuideLink href={ORDERS_GUIDE_PATH} testId="orders-guide-link" />
+            </div>
             {setupCards}
-            {/* Refs MEH-3962: her orders in her own calendar app; owner only. */}
-            {!staffOf && setUp && <OrderCalendarFeedCard />}
+            {!staffOf && (
+              <SettingRows title={t("rows.alerts")} data-testid="orders-rows-alerts">
+                <SettingRow icon={Bell} title={t("rows.new_order")} state={alertState} data-testid="orders-alerts">{alertSwitches}</SettingRow>
+                {/* MEH-4432: it reads its list only once «הגדרות» is open, so
+                    the orders page load gains no request. */}
+                <OrderDestinationsCard active={tabs.section === "settings"} groups={orderGroups({ windows: data.windows, points: data.pickupPoints, ships: data.settings.shipping_enabled })} />
+                {/* Refs MEH-3962: her orders in her own calendar app. */}
+                {setUp && <OrderCalendarFeedCard />}
+              </SettingRows>
+            )}
           </SectionPanel>
           <SectionPanel value="messages" current={tabs.section}>
             {/* MEH-4034: «מה הלקוחות מקבלים» — closed; read on first open. */}

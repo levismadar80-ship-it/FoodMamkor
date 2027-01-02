@@ -13,6 +13,7 @@
 
 import api from "@/lib/api";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
+import { createOnce } from "@/lib/create-once";
 import { eventWhen } from "@/lib/event-when";
 import { israelToday } from "@/lib/israel-date";
 import {
@@ -23,6 +24,7 @@ import {
   ListMyReservationsRescueOrdersMineGetResponse,
   ListOffersRescueOffersGetResponse,
 } from "@/lib/generated/api.zod";
+import { answerLost } from "@/lib/send-once";
 import SHARED from "@/lib/server-constants.json";
 import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { dateTimeFormat } from "@/lib/intl-cache";
@@ -193,6 +195,15 @@ export function pickupEnds(row) {
 }
 
 /**
+ * «18:00–20:00» as one piece of text.
+ * @param {Parameters<typeof pickupEnds>[0]} row
+ */
+export function pickupWindow(row) {
+  const ends = pickupEnds(row);
+  return ends ? `${ends.from}–${ends.until}` : "";
+}
+
+/**
  * The free-cancel deadline as the screen says it: «18:30» when it is today,
  * «מחר ב-18:30» when it falls on the next Israel day (MEH-3702 — a bag for
  * tomorrow usually has its deadline tomorrow, and a bare time reads as today).
@@ -226,6 +237,9 @@ export class RescueShapeError extends Error {
   }
 }
 
+/** Whether an answer of GET /rescue/offers has the shape the list draws. @param {unknown} json */
+export const areOffers = (json) => ListOffersRescueOffersGetResponse.safeParse(json).success;
+
 /**
  * Today's bags.
  *
@@ -235,11 +249,12 @@ export class RescueShapeError extends Error {
  * network, 5xx, or a payload that fails the schema — throws, so the caller
  * shows its own failure state instead of an empty list.
  *
- * @param {{ city?: string, lat?: number, lng?: number }} [where]
+ * @param {{ city?: string, lat?: number, lng?: number, producerId?: string }} [where]
  */
-export async function fetchOffers({ city, lat, lng } = {}) {
+export async function fetchOffers({ city, lat, lng, producerId } = {}) {
   const params = {};
   if (city) params.city = city;
+  if (producerId) params.producer_id = producerId;
   if (typeof lat === "number" && typeof lng === "number") {
     params.lat = lat;
     params.lng = lng;
@@ -258,6 +273,9 @@ export async function fetchOffers({ city, lat, lng } = {}) {
   if (!parsed.success) throw new RescueShapeError(parsed.error.issues);
   return parsed.data;
 }
+
+/** One business's bags of today and tomorrow. @param {string} producerId */
+export const fetchBusinessOffers = (producerId) => fetchOffers({ producerId });
 
 /**
  * One of today's bags, for its own page (MEH-3586). `null` = not found (a
@@ -283,7 +301,9 @@ export async function fetchOffer(offerId) {
 
 /** Reserve. Throws the axios error so the caller can map status → copy. */
 export async function reserveBag({ offerId, qty = 1 }) {
-  const res = await api.post("/rescue/orders", { offer_id: offerId, qty });
+  const res = await createOnce("bag", { offer_id: offerId, qty }, (once) =>
+    api.post("/rescue/orders", { offer_id: offerId, qty }, once),
+  );
   // MEH-3698: reserved, so «ההזמנות שלי» has something — whatever the parse says.
   clearMyOrdersNavGate();
   const parsed = CreateOrderRescueOrdersPostResponse.safeParse(res.data);
@@ -339,6 +359,7 @@ export async function submitReview(orderId, body) {
 export function reserveErrorKey(error) {
   const status = error?.response?.status;
   const detail = error?.response?.data?.detail;
+  if (answerLost(error?.response)) return "errors.no_answer";
   if (status === HTTP_UNAUTHORIZED) return "errors.sign_in";
   if (status === HTTP_NOT_FOUND) return "errors.gone";
   if (status === HTTP_UNPROCESSABLE) return "errors.blocked";

@@ -2,7 +2,6 @@ import type { Locator } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
 import { layoutSettled } from "../_layout-settled";
 import he from "../../../messages/he.json";
-import en from "../../../messages/en.json";
 import PRODUCT_SHOTS from "../../../lib/product-shots.json";
 import { pricingCopyValues } from "../../../lib/pricing";
 
@@ -15,19 +14,16 @@ import { pricingCopyValues } from "../../../lib/pricing";
  *           CONVERT-PW, destructive = no).
  * Touches:  static SSG routes only (`/join`, `/about/for-businesses`,
  *           `/en/about/for-businesses`) — no API writes, no auth. Item 6
- *           navigates into `/register/producer` and stops at the pre-flight
- *           screen; nothing is submitted.
+ *           navigates into `/register/producer` and stops at the first
+ *           frame; nothing is submitted.
  * Locators: `getByTestId` only (docs/E2E-LOCATORS.md). /join already shipped
  *           `join-cta` / `join-how` / `join-prepare` / `join-card` /
  *           `join-testimonial` / `join-faq`; this chunk adds three
  *           attribute-only ids — `join-hero`, `join-step-numeral`
- *           (frontend/app/[locale]/join/page.js) and
- *           `about-business-showcase`
- *           (frontend/app/[locale]/about/for-businesses/page.js). Inside a
+ *           (frontend/app/[locale]/join/page.js). Inside a
  *           section the spec scopes by element/role (`h1`, `h3`, `link`,
  *           `blockquote`, `figure li`), never by text.
- * Copy:     expected strings come from messages/he.json (`join.*`,
- *           `about_business.showcase.*`) and, for item 5, messages/en.json —
+ * Copy:     expected strings come from messages/he.json (`join.*`) —
  *           a copy edit moves the expectation with it. The ONE literal
  *           Hebrew list in this file (`HERO_FEES_VOCAB`) is a DENY-list, not
  *           expected copy: item 1 asserts the hero carries no premium / fee
@@ -38,12 +34,7 @@ import { pricingCopyValues } from "../../../lib/pricing";
  *           frontend/__tests__/FooterNavGroups.test.jsx:62 (the business
  *           group's href list is exactly ["/join", "/about/process",
  *           "/about/for-businesses"]); the footer link carries no testid, so
- *           no PW duplicate was written. Item 4 counts FIVE showcase
- *           components, not the six the checklist row names: the `verified`
- *           entry is absent from the page's item list under MEH-1285
- *           (legal-gated — for-businesses/page.js:238-239), so six is a stale
- *           expectation in the doc, not a bug in the page — recorded in
- *           docs/qa/conversion-progress.md.
+ *           no PW duplicate was written.
  * Related:  frontend/__tests__/BusinessCtaLink.test.jsx (the auth-state CTA
  *           swap, vitest), frontend/__tests__/RegisterProducerClient-01.test.jsx:232
  *           (the pre-flight screen item 6 lands on), docs/qa/conversion-page-map.md.
@@ -61,8 +52,6 @@ const COPY = he.join;
 // MEH-3166: the cost answer takes its numbers from lib/pricing.js as ICU values.
 const PRICING_VALUES: Record<string, string> = pricingCopyValues();
 const COST_ANSWER = COPY.faq.a_cost.replace(/\{(\w+)\}/g, (_m, name: string) => PRICING_VALUES[name]);
-const SHOWCASE_HE = he.about_business.showcase;
-const SHOWCASE_EN = en.about_business.showcase;
 const FIRST_PAINT = { timeout: 15_000 };
 
 // MEH-1792 (re-measured 2026-09-04 on this spec): during the app's page-transition
@@ -80,9 +69,6 @@ const HERO_FEES_VOCAB = ["פרימיום", "עמלה", "עמלות"];
 /** The numerals the page renders: 1..3 (step 4 repeated a benefit, removed 26/12; MEH-2564 dropped the «01–04» zero-pad). */
 const STEP_NUMERALS = ["1", "2", "3"];
 
-/** The five showcase item titles the page renders today (verified is MEH-1285 gated). */
-const SHOWCASE_ITEM_TITLES_HE = Object.values(SHOWCASE_HE.items).map((item) => item.title);
-
 async function noHorizontalOverflow(el: Locator): Promise<void> {
   const [scrollWidth, clientWidth] = await el.evaluate((node: HTMLElement) => [
     node.scrollWidth,
@@ -91,10 +77,6 @@ async function noHorizontalOverflow(el: Locator): Promise<void> {
   expect(scrollWidth, "section must not overflow its own box horizontally").toBeLessThanOrEqual(
     clientWidth + 1,
   );
-}
-
-async function computedDirection(el: Locator): Promise<string> {
-  return el.evaluate((node: HTMLElement) => getComputedStyle(node).direction);
 }
 
 /** True when the element at `el`'s centre is `el` or inside it — i.e. nothing is painted over it. */
@@ -160,7 +142,7 @@ test.describe("manual › /join (MEH-995)", () => {
     await expect(cta).toHaveCount(1);
     await expect(hero.getByTestId("join-cta")).toHaveText(COPY.cta);
     await expect(cta).toHaveAttribute("href", /\/register\/producer(?:[/?#]|$)/);
-    await expect(hero).toContainText(COPY.trust_hint);
+    await expect(hero).toContainText(COPY.import_link);
     // MEH-3166 (ADR-042): the hint under the button is «חינם להצטרף» and no
     // longer names fees, so the whole hero is checked — nothing is taken out
     // first. The price answer lives in the FAQ and on /join/pricing.
@@ -241,61 +223,23 @@ test.describe("manual › /join (MEH-995)", () => {
     await expect(allLink).toHaveAttribute("href", /\/about\/for-businesses(?:[/?#]|$)/);
   });
 
-  // MT:MEH-995:4 — "כך נראית חנות מלאה במהמקור" (MEH-1074 W3.5) on /about/for-businesses: heading, sample screen, component list, nudge; RTL at 375px.
-  test("showcase section on /about/for-businesses: example card, components, nudge, RTL at 375px", async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto("/about/for-businesses");
-    const showcase = scope(page).getByTestId("about-business-showcase");
-    await expect(showcase).toBeAttached(FIRST_PAINT);
-    await showcase.scrollIntoViewIfNeeded();
-    await expect(showcase).toBeVisible();
+  // MT:MEH-995:4 and 5 — the "complete shop" section left /about/for-businesses
+  // (Sapir 01/01/2027: a shop is explained once, on /join). A link to the real shops stands there.
+  for (const path of ["/about/for-businesses", "/en/about/for-businesses"]) {
+    test(`${path} sends to the real shops`, async ({ page }) => {
+      await page.goto(path);
+      await expect(scope(page).getByTestId("for-businesses-real-shops")).toHaveAttribute("href", /\/producers$/, FIRST_PAINT);
+    });
+  }
 
-    await expect(showcase.getByRole("heading", { level: 2 })).toHaveText(SHOWCASE_HE.heading);
-    await expect(showcase).toContainText(SHOWCASE_HE.intro);
-
-    // MEH-4467: the demo shop's own product list, with the mark that it is a sample.
-    const card = showcase.locator("figure");
-    await expect(card).toHaveCount(1);
-    await expect(card.locator("figcaption")).toHaveText(COPY.features.sample_label);
-    await expect(card.locator("img")).toHaveAttribute("alt", SHOWCASE_HE.products_alt);
-
-    // FIVE, not six: `verified` is absent from the list under MEH-1285 (legal-gated).
-    // When that entry is restored this count — and the checklist row — move to 6.
-    const items = showcase.locator("li");
-    await expect(items).toHaveCount(5);
-    for (let i = 0; i < 5; i += 1) {
-      const title = (await items.nth(i).locator("p").first().textContent())?.trim() ?? "";
-      expect(SHOWCASE_ITEM_TITLES_HE, `item ${i} title "${title}" must be a showcase item`).toContain(title);
-    }
-    await expect(showcase).toContainText(SHOWCASE_HE.nudge);
-
-    // RTL at 375px rides this spec: document direction, the section's own
-    // computed direction, and no horizontal spill out of the section box.
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    expect(await computedDirection(showcase)).toBe("rtl");
-    await noHorizontalOverflow(showcase);
-  });
-
-  // MT:MEH-995:5 — English twin: /en/about/for-businesses renders "What a complete profile looks like" + "Example" labels.
-  test("English twin: /en/about/for-businesses renders the showcase in English", async ({ page }) => {
-    await page.goto("/en/about/for-businesses");
-    await expect(page).toHaveURL(/\/en\/about\/for-businesses(?:[/?#]|$)/);
-    await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    const showcase = scope(page).getByTestId("about-business-showcase");
-    await expect(showcase).toBeAttached(FIRST_PAINT);
-    await showcase.scrollIntoViewIfNeeded();
-    await expect(showcase.getByRole("heading", { level: 2 })).toHaveText(SHOWCASE_EN.heading);
-    await expect(showcase.locator("figure img")).toHaveAttribute("alt", SHOWCASE_EN.products_alt);
-    expect(await computedDirection(showcase)).toBe("ltr");
-  });
-
-  // MT:MEH-995:6 — clicking "פותחים חנות" lands on /register/producer (MEH-3656: straight on frame 01).
-  test("CTA → wizard: the join CTA lands on /register/producer's first frame", async ({ page }) => {
+  // MT:MEH-995:6 — clicking "פותחים חנות" lands on /register/producer (MEH-4590: on the list of ways, one tap from frame 01).
+  test("CTA → wizard: the join CTA lands on the list of ways, and «אמלא בעצמי» opens the first frame", async ({ page }) => {
     await gotoJoin(page);
     await scope(page).getByTestId("join-cta").click();
     await page.waitForURL(/\/register\/producer(?:[/?#]|$)/);
     // The frame itself is covered by RegisterProducerClient-01/-02.test.jsx;
     // here it is only the landing marker — proof the navigation reached the wizard.
+    await scope(page).getByTestId("import-way-self").click(FIRST_PAINT);
     await expect(scope(page).getByTestId("register-frame-account")).toBeVisible(FIRST_PAINT);
   });
 

@@ -22,6 +22,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import api from "@/lib/api";
+import { shared } from "@/lib/facet-counts-share";
 import { axisApiParam } from "@/lib/filter-taxonomy";
 
 const DEBOUNCE_MS = 150;
@@ -40,6 +41,7 @@ export function readFacetCounts(raw) {
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
     return Object.fromEntries(Object.entries(parsed).filter(([, n]) => Number.isInteger(n) && n >= 0));
   } catch {
+    // garbled counts: no counts, the chips show without numbers
     return null;
   }
 }
@@ -141,7 +143,7 @@ export function useFacetCounts(open, params) {
     if (!last || last.for !== wanted) return;
     if (last.failedClosed || Date.now() - last.at > FRESH_MS) setRound((n) => n + 1);
     // Only an open asks again, not a change of list (the effect above does).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only an open asks again, a change of list is the effect above
   }, [open]);
   if (!wanted) return { counts: null, settled: true };
   // The last numbers stay up while the next ones load, so a tap does not
@@ -154,8 +156,6 @@ const FRESH_MS = 60_000;
 // /map draws two bars (phone and desktop shells), each with this hook: one
 // request per list serves both, as long as it is this recent.
 const SHARE_MS = 5000;
-/** @type {Map<string, { at: number, answer: Promise<Record<string, number> | null> }>} */
-const shared = new Map();
 
 /**
  * One GET for a list's numbers, shared by every caller that asks for the same
@@ -176,11 +176,6 @@ function askShared(wanted, round) {
   // A failure is not shared: the next caller asks again.
   answer.catch(() => shared.delete(key));
   return answer;
-}
-
-/** Tests only: forget the shared answers. */
-export function resetFacetCountsShare() {
-  shared.clear();
 }
 
 // How long an open panel waits for its numbers before it shows every choice.

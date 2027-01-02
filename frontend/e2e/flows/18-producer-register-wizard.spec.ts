@@ -53,7 +53,9 @@ test.describe("Producer register wizard (5-frame)", () => {
   // Sapir 22/12: the phone's own Back (browser button, iPhone swipe) returns
   // to the previous step with what was typed, instead of leaving the sign-up.
   test("the phone's Back walks the steps back, keeping what was typed", async ({ page }) => {
+    // Through the front door: the list of ways, then «אמלא בעצמי» (Sapir 31/12).
     await page.goto("/register/producer");
+    await page.getByTestId("import-way-self").click();
     await expect(page.getByTestId("register-frame-account")).toBeVisible();
     await page.getByTestId("register-account-name").fill("טסט בדיקה");
     await page.getByTestId("register-account-email").fill(`back+${Date.now()}@mehamakor.online`);
@@ -73,10 +75,14 @@ test.describe("Producer register wizard (5-frame)", () => {
     await page.goBack();
     await expect(page.getByTestId("register-frame-account")).toBeVisible();
     await expect(page.getByTestId("register-account-name")).toHaveValue("טסט בדיקה");
+    await page.goBack();
+    await expect(page.getByTestId("import-opener")).toBeVisible();
     expect(new URL(page.url()).pathname).toMatch(/\/register\/producer$/);
 
     // The screen's own «חזרה» adds no entry: after it, the phone's Back
     // leaves no step behind to land on twice.
+    await page.getByTestId("import-way-self").click();
+    await expect(page.getByTestId("register-account-name")).toHaveValue("טסט בדיקה");
     await page.getByTestId("register-account-next").click();
     await expect(page.getByTestId("register-frame-details")).toBeVisible();
     await page.getByTestId("register-details-back").click();
@@ -85,7 +91,7 @@ test.describe("Producer register wizard (5-frame)", () => {
   });
 
   test("ACCOUNT → DETAILS → CATEGORY → CONFIRM (new-registration path, MEH-3656)", async ({ page }) => {
-    await page.goto("/register/producer");
+    await page.goto("/register/producer?way=form");
 
     // ── ACCOUNT ──
     await expect(page.getByTestId("register-frame-account")).toBeVisible();
@@ -131,7 +137,7 @@ test.describe("Producer register wizard (5-frame)", () => {
   // ACCOUNT stepError + STORY submit error as role="alert", and the phone
   // field's aria-invalid + aria-describedby (inline as-you-type).
   test("error states expose ARIA (role=alert + phone aria-invalid/describedby)", async ({ page }) => {
-    await page.goto("/register/producer");
+    await page.goto("/register/producer?way=form");
 
     // ── ACCOUNT: invalid email → stepError announced as role="alert" ──
     await expect(page.getByTestId("register-frame-account")).toBeVisible();
@@ -156,8 +162,8 @@ test.describe("Producer register wizard (5-frame)", () => {
     await page.getByTestId("register-details-name").fill("העסק שלי");
     await phone.fill("12"); // invalid IL number
     await expect(phone).toHaveAttribute("aria-invalid", "true");
-    await expect(phone).toHaveAttribute("aria-describedby", "register-phone-error");
-    await expect(page.locator("#register-phone-error")).toBeVisible();
+    await expect(phone).toHaveAttribute("aria-describedby", "producer-phone-desc");
+    await expect(page.locator("#producer-phone-desc")).toBeVisible();
     await phone.fill("0501234567"); // valid → wiring clears
     await expect(phone).not.toHaveAttribute("aria-invalid");
 
@@ -178,7 +184,7 @@ test.describe("Producer register wizard (5-frame)", () => {
   // message appears on blur, which is the same press that hits «הבא»: the
   // button must not move under it, so the press still counts.
   test("one click marks everything missing in each step", async ({ page }) => {
-    await page.goto("/register/producer");
+    await page.goto("/register/producer?way=form");
     const account = page.getByTestId("register-frame-account");
     const next = page.getByTestId("register-account-next");
     const email = page.getByTestId("register-account-email");
@@ -227,7 +233,7 @@ test.describe("Producer register wizard (5-frame)", () => {
   // Sapir 22/11: signup asks no licence number — the dashboard does. A
   // licence-required category submits with no licence field and no opt-in.
   test("a licence-required category submits with no licence field", async ({ page }) => {
-    await page.goto("/register/producer");
+    await page.goto("/register/producer?way=form");
 
     // ACCOUNT → DETAILS
     await expect(page.getByTestId("register-frame-account")).toBeVisible();

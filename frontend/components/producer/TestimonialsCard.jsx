@@ -22,13 +22,15 @@ import api from "@/lib/api";
 import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
 import { detailToMessage } from "@/lib/errors";
 import { MyTestimonialSchema, MyTestimonialsSchema } from "@/lib/api-responses";
-import Button, { buttonLook } from "@/components/ui/Button";
+import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { useAskFirst } from "@/lib/use-ask-first";
+import ListLoadError from "@/components/ui/ListLoadError";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import { PhotoPickButton } from "@/components/PhotoField";
 
 // backend/app/limits.py MAX_TESTIMONIAL_IMAGES, read from the generated constants.
 const MAX = SHARED.max_testimonial_images;
@@ -41,7 +43,7 @@ function PraiseShot({ item, onDelete, busy }) {
   return (
     <li className="w-28 shrink-0" data-testid="testimonial-item" data-status={item.status}>
       {/* raw img: an uploaded preview that may be the local placeholder fallback (as AdminLogoField). */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- an owner's screenshot preview Cloudinary already sized; next/image would resize it a second time */}
       <img src={optimizeCloudinary(item.url, { width: 320 })} alt={t("image_alt")} className="w-28 h-40 object-cover rounded-md border border-border bg-surface" />
       <p className={`text-xs mt-1 leading-snug ${tone}`}>{t(item.status)}</p>
       <Button variant="text" size="sm" type="button" busy={busy} onClick={() => onDelete(item.id)} data-testid="testimonial-delete">
@@ -59,6 +61,8 @@ export default function TestimonialsCard() {
   const tAsk = useTranslations("ask_first");
   const { ask, question } = useAskFirst();
   const [items, setItems] = useState(/** @type {any[] | null} */ (null));
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const [nudge, setNudge] = useState(false);
@@ -69,13 +73,18 @@ export default function TestimonialsCard() {
       .get("/producers/me/testimonials")
       .then((r) => {
         const parsed = MyTestimonialsSchema.safeParse(r.data); // rule 19
-        if (alive) parsed.success ? setItems(parsed.data) : setError(tError("generic"));
+        if (alive) parsed.success ? setItems(parsed.data) : setLoadFailed(true);
       })
-      .catch(() => alive && setError(tError("generic")));
+      .catch(() => alive && setLoadFailed(true));
     return () => {
       alive = false;
     };
-  }, [tError]);
+  }, [attempt]);
+
+  const retry = () => {
+    setLoadFailed(false);
+    setAttempt((n) => n + 1);
+  };
 
   /** @param {unknown} err */
   const fail = (err) => setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || tError("generic"));
@@ -125,6 +134,7 @@ export default function TestimonialsCard() {
         {items && <span className="text-xs text-fg-muted tabular-nums" data-testid="testimonials-count">{tProducer("staff.count", { count, max: MAX })}</span>}
       </div>
       <p className="text-xs text-fg-muted mb-4">{t("hint", { max: MAX })}</p>
+      {loadFailed && <ListLoadError inline message={tProducer("section_errors.tools")} onRetry={retry} testId="testimonials-load-error" />}
       {items && items.length > 0 && (
         <ul className="flex gap-3 overflow-x-auto pb-2 mb-3" data-testid="testimonials-list">
           {items.map((it) => (
@@ -133,12 +143,9 @@ export default function TestimonialsCard() {
         </ul>
       )}
       {items && count < MAX && (
-        <label className="inline-flex rounded-full focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 focus-within:ring-offset-surface">
-          <input type="file" accept={PERSON_PHOTO_ACCEPT} className="sr-only" onChange={handleFile} disabled={busy} data-testid="testimonials-input" />
-          <span className={`${buttonLook("primary", "sm")} cursor-pointer whitespace-nowrap`}>
-            {busy ? tProducer("kashrut.uploading") : t("upload_cta")}
-          </span>
-        </label>
+        <PhotoPickButton variant="primary" accept={PERSON_PHOTO_ACCEPT} onPick={handleFile} busy={busy} data-testid="testimonials-input">
+          {busy ? tProducer("kashrut.uploading") : t("upload_cta")}
+        </PhotoPickButton>
       )}
       {nudge && <p className="text-sm text-text mt-3" data-testid="testimonials-nudge">{t("nudge")}</p>}
       {error && <InlineMessage tone="error" className="mt-2">{error}</InlineMessage>}

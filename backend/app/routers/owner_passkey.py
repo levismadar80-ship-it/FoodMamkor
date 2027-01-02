@@ -14,18 +14,6 @@ History:   MEH-4467 (creation, 24/12/2026).
 
 from uuid import UUID
 
-from fastapi import (
-    APIRouter,
-    BackgroundTasks,
-    Depends,
-    HTTPException,
-    Request,
-    Response,
-    status,
-)
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
-
 from app.api_errors import api_error_detail
 from app.auth import (
     end_presented_session,
@@ -35,8 +23,6 @@ from app.auth import (
 from app.database import get_db
 from app.models import User
 from app.rate_limit import limiter
-from app.routers.admin_passkey import _CAP, _FAILED, _OFF, _out, _own_passkey
-from app.routers.auth import issue_session
 from app.schemas.admin_passkey import (
     CeremonyOptions,
     LoginVerify,
@@ -48,6 +34,19 @@ from app.schemas.registration import Token
 from app.services import admin_passkey as pk
 from app.services import owner_passkey
 from app.services.auth_emails import send_passkey_notice
+from app.services.login_session import issue_session
+from app.services.passkey_answers import _CAP, _FAILED, _OFF, _out, _own_passkey
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+    status,
+)
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/auth/owner-passkey", tags=["auth"])
 

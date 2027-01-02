@@ -74,6 +74,7 @@ from app.utils.clock import israel_now, israel_today, utc_now
 from app.utils.hebrew_search import layout_alternative, sign_spellings, token_patterns
 from app.utils.pasted_text import search_text
 from app.utils.sql import LIKE_ESCAPE, escape_like
+from app.utils.weekdays import DAY_KEYS
 
 logger = structlog.get_logger(__name__)
 
@@ -518,8 +519,8 @@ def site_orders_condition() -> ColumnElement[bool]:
     if not product_orders_enabled():
         return false()
     # Imported here: product_order_menu → indexnow → this module at import time.
-    from app.services import capabilities  # noqa: PLC0415
-    from app.services import product_order_menu as menu  # noqa: PLC0415
+    from app.services import capabilities
+    from app.services import product_order_menu as menu
 
     takes = (
         select(ProducerOrderSettings.producer_id)
@@ -572,19 +573,6 @@ def _kosher_condition(kosher: bool) -> ColumnElement[bool]:
         ),
     )
 
-
-# MEH-1881: the Israel weekday names `order_window` is keyed by. Index-aligned
-# with schemas._ORDER_WINDOW_DAYS and with lib/order-window-status.js ORDER_DAY_KEYS, so
-# index 0 means Sunday on every axis in the codebase.
-_ORDER_DAY_KEYS = (
-    "sunday",
-    "monday",
-    "tuesday",
-    "wednesday",
-    "thursday",
-    "friday",
-    "saturday",
-)
 
 # MEH-1881: "is this business inside a declared ordering range right now?".
 #
@@ -645,7 +633,7 @@ def _open_for_orders_now_condition(open_now: bool) -> ColumnElement[bool]:
     now = israel_now()
     now_vars = func.jsonb_build_object("now", now.strftime("%H:%M"))
     # weekday() is Monday=0; order_window is keyed Sunday-first.
-    day_key = _ORDER_DAY_KEYS[(now.weekday() + 1) % 7]
+    day_key = DAY_KEYS[(now.weekday() + 1) % 7]
     weekly = func.jsonb_path_exists(
         Producer.order_window,
         cast(_OPEN_NOW_JSONPATH % day_key, JSONPATH),
@@ -664,7 +652,10 @@ def _open_for_orders_now_condition(open_now: bool) -> ColumnElement[bool]:
     # key-less column. Do not "simplify" it into a bare OR/COALESCE that would
     # evaluate the subscript path on every row.
     matches = case((Producer.special_hours.has_key(today_key), override), else_=weekly)
-    return matches.is_(True) if open_now else matches.isnot(True)
+    # MEH-4821: no orders before opening_date, as on its card and order menu.
+    od = Producer.opening_date
+    takes = and_(matches, or_(od.is_(None), od <= now.date()))
+    return takes.is_(True) if open_now else takes.isnot(True)
 
 
 def _usable_cities(cities: list[Any]) -> list[Any]:
@@ -1222,7 +1213,7 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
     sort_origin = _distance_sort_origin(sort, lat, lng, geo_search=geo_search)
 
     # MEH-4074 «למתי?» / «מתי?». Imported here: available_on reads this module.
-    from app.services.available_on import day_filters  # noqa: PLC0415
+    from app.services.available_on import day_filters
 
     days = day_filters(db, filters)
 
@@ -1278,7 +1269,8 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
             if alt_total:
                 q, count_q, total_count = alt_q, alt_count_q, alt_total
     # Logged as typed; a spelling re-run passes log_search=False (MEH-4562).
-    if filters.get("log_search", True):
+    # One search, one row: the next pages of a long answer are the same search.
+    if filters.get("log_search", True) and not offset:
         _log_search(db, search_q, total_count, _searched_city(filters))
     results = _finalize_results(
         q,

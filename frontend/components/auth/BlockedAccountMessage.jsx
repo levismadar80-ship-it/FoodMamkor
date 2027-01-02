@@ -9,16 +9,16 @@
  * Related:  app/[locale]/login/LoginClient.jsx · app/[locale]/register/RegisterClient.jsx
  */
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import ContactUsLink from "@/components/ContactUsLink";
 
 /** @param {{ newTab?: boolean }} props `newTab`: on a page that must not be left («sign in again») */
 export default function BlockedAccountMessage({ newTab = false }) {
   const t = useTranslations("auth.login");
   return t.rich("blocked", {
     contact: (chunks) => (
-      <Link href="/contact" target={newTab ? "_blank" : undefined} className="underline underline-offset-[5px]" data-testid="blocked-account-contact">
+      <ContactUsLink variant="inherit" target={newTab ? "_blank" : undefined} data-testid="blocked-account-contact">
         {chunks}
-      </Link>
+      </ContactUsLink>
     ),
   });
 }

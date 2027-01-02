@@ -56,6 +56,7 @@ vi.mock("next-intl", () => ({ useLocale: () => "he",
 }));
 vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{children}</a> }));
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowsDownUp: () => null, // MEH-4821: «מיון» (ui/SortSelect.jsx)
   Info: () => null, // the ⓘ beside an option that has an explanation (FilterOption.jsx)
   Check: () => null, // the tick of an option that is on (FilterOption.jsx)
   ShoppingBagOpen: () => null, // MEH-3080: the surprise-bag sign (SearchOffers.jsx)
@@ -71,6 +72,7 @@ vi.mock("@phosphor-icons/react", () => ({
   CookingPot: () => null,
   // MEH-2827 PR 4: the «המליצו על בית עסק» links in the empty states.
   ArrowLeft: (p) => <span {...p} />,
+  Sparkle: () => null,
   // MEH-2131: the open-now chip's leading glyph (lib/chip-icons.js). Absent
   // here, the whole suite dies at import with "No \"Clock\" export is defined".
   Clock: (p) => <span {...p} />,
@@ -120,7 +122,7 @@ vi.mock("@phosphor-icons/react", () => ({
 // (imported by ProducersClient for the tint lookup) pulls these named glyphs too,
 // so the strict mock must export them (never rendered here — used as CATEGORY_STYLES
 // icon refs only).
-vi.mock("@/components/CategoryIcons", () => {
+vi.mock("@/components/icons/CategoryIcons", () => {
   const Glyph = (p) => <span data-testid="cat-glyph" {...p} />;
   return {
     CATEGORY_GLYPHS: { meat: Glyph, honey: Glyph },

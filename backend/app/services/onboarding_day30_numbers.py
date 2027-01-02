@@ -23,7 +23,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.services.producer_insights import metric_count, new_followers_since
+from app.services.producer_insights import new_followers_since, whole_window_count
 from app.utils.clock import utc_now
 
 WINDOW_DAYS = 30
@@ -42,7 +42,7 @@ def day30_numbers(db: Session, producer_id: UUID) -> Day30Numbers:
     now = utc_now()
 
     def count(metric: str) -> int:
-        return metric_count(db, producer_id, metric, WINDOW_DAYS, now)
+        return whole_window_count(db, producer_id, metric, WINDOW_DAYS, now)
 
     return {
         "profile_views": count("profile_views"),

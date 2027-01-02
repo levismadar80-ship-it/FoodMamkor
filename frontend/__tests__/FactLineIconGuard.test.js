@@ -104,8 +104,10 @@ const RAW_ALLOWED = {
     XCircle: 1, // «לא מגיעים» answer state
   },
   "app/[locale]/producer/[id]/components/ProducerSections.jsx": {
-    CaretLeft: 2, // row chevrons on tappable product / recipe rows
     Info: 1, // the legal disclaimer in the fine print (MEH-2999)
+  },
+  "components/business/ProductListRow.jsx": {
+    CaretLeft: 1, // the chevron on a tappable product row
   },
   "app/[locale]/producer/[id]/components/OrderWindowStrip.jsx": {
     CalendarCheck: 1, // hours table column header «מקבלים הזמנות» — a column title, not a fact line

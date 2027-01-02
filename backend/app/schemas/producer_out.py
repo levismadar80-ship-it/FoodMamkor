@@ -452,6 +452,18 @@ class ProducerListOut(BaseModel):
             self.vacation_until = None
         return self
 
+    # MEH-4821: the owner and the admin edit the rows, so they see them as stored.
+    _DELIVERY_ROWS_RAW: ClassVar[bool] = False
+
+    @model_validator(mode="after")
+    def _no_delivery_rows_without_delivery(self) -> Self:
+        # MEH-1848, MEH-4821: rows left from when the business delivered are no
+        # promise. Dropped here, so a place that forgets to check
+        # `offers_delivery` has nothing wrong to show.
+        if not self.offers_delivery and not self._DELIVERY_ROWS_RAW:
+            self.delivery_areas = []
+        return self
+
     @model_validator(mode="after")
     def _derive_no_kashrut_certificate(self) -> Self:
         # MEH-4476: same rule as ?no_kashrut_certificate (kashrut_status.py).
@@ -561,6 +573,12 @@ class ProducerListOut(BaseModel):
         Removing the fields from the contract is a separate, future decision
         (when readers == 0), not this one.
         """
+        # No place to visit: its own point is an area (~1 km), whatever the row
+        # says (producer_queries.shown_exact too). People do come to a pickup point.
+        if self.has_physical_location is False:
+            for loc in self.locations:
+                if loc.kind == "branch":
+                    loc.coarsen()
         primary = next((loc for loc in self.locations if loc.is_primary), None)
         self.lat = primary.lat if primary is not None else None
         self.lng = primary.lng if primary is not None else None
@@ -582,16 +600,22 @@ class ProducerDetailOut(ProducerListOut):
     # instagram, facebook, reservation_url: on ProducerListOut since 21/12.
     tiktok: str | None = None  # MEH-4564
     whatsapp_group: str | None = None
-    # MEH-1677: the business's opt-out for the "לא מגיעים אליך?" CTA. Defaults
-    # true so a row written before the column existed (or any client reading an
-    # older payload) keeps the CTA rather than silently losing it -- the failure
-    # that matters here is the feature vanishing, not it appearing.
-    coverage_cta_enabled: bool = True
+    # MEH-1676: the «לשאול בוואטסאפ» button outside the delivery area. False
+    # unless the owner turned it on (Sapir 31/12/2026).
+    coverage_cta_enabled: bool = False
     # MEH-2952 chunk 3 (Sapir 11/11 ruling 2): in EVERY answer — false for a
     # live business, true for a seeded test row. Read from the model property
     # `Producer.noindex` (models.py), so every builder fills it; the column
     # itself never leaves the API (tests/test_meh2952_is_test_guards.py).
     noindex: bool = False
+    # MEH-4590 (Sapir 31/12: «העסק שלכם? לניהול החנות» at the end of «אודות»):
+    # a live business that no account owns and that has a saved phone or email,
+    # so its page offers to ask for it.
+    # Public on purpose, and only here: never on a list, so the ownerless pages
+    # cannot be read in one call. False by default: a builder that does not set
+    # it (the draft preview) shows no link. The rule is
+    # services/access_request.py can_request_ownership.
+    can_request_ownership: bool = False
     products: list[ProductOut] = []
     # MEH-3055: ordered groups; a NULL column reads as no groups.
     product_groups: list[ProductGroupOut] = []
@@ -746,6 +770,7 @@ class DraftTwinOut(BaseModel):
 class ProducerAdminOut(_ZonesOut, ProducerDetailOut):
     # MEH-4379: the admin sees the owner's raw mark, verified or not.
     _KASHRUT_DAIRY_RAW: ClassVar[bool] = True
+    _DELIVERY_ROWS_RAW: ClassVar[bool] = True
     # MEH-2110: the review queue's SLA surface. Both fields are admin-only —
     # deliberately NOT on ProducerDetailOut/ListOut, matching the
     # producer_license_number privacy precedent (MEH-530): when a business was
@@ -766,8 +791,8 @@ class ProducerAdminOut(_ZonesOut, ProducerDetailOut):
     # Derived, never stored — hydrated per response by services/admin_producer_reads.py
     # `attach_has_owner` in ONE batched query (no N+1). It drives the drafts
     # list: «מחכה לבעלים» vs «נקלט, בהשלמה», and whether the row offers the
-    # claim-link copy. Admin-only: which pages have an account behind them is
-    # nobody's business but the admin's — not on ProducerDetailOut/ListOut.
+    # claim-link copy. Admin-only. The public page learns one narrow thing
+    # instead, `ProducerDetailOut.can_request_ownership` (MEH-4590).
     # None, not False, by default: a route that forgot to hydrate must fail
     # CLOSED — the UI renders neither chip nor action for a non-boolean —
     # instead of reporting a claimed draft as ownerless.
@@ -954,6 +979,7 @@ class ProducerAdminOut(_ZonesOut, ProducerDetailOut):
 class ProducerOwnerOut(_ZonesOut, ProducerDetailOut):
     # MEH-4379: she sees and edits her own mark, verified or not.
     _KASHRUT_DAIRY_RAW: ClassVar[bool] = True
+    _DELIVERY_ROWS_RAW: ClassVar[bool] = True
     # MEH-986 ch3b: free-text kosher re-declared — removed from public
     # ProducerListOut but the owner still sees her own value (mirrors the
     # producer_license_number/address owner-private precedent below).

@@ -19,6 +19,7 @@ from app.constants import CONTACT_METHODS
 from app.services.sanitization import person_name, plain_name, sanitize_text
 from app.utils.clock import israel_today
 from app.utils.pasted_text import drop_invisible
+from app.utils.weekdays import DAY_KEYS, DAY_NAMES_HE
 from app.schemas.payment_link import PREPAY_TIMINGS, payment_link
 
 # MEH-2236: the letter class behind MEH-555's "at least 3 letter characters"
@@ -53,9 +54,7 @@ _LETTER_REGEX = re.compile(
 # client-side); a day absent = orders closed that day. Each present day carries
 # {"open": "HH:MM", "close": "HH:MM"} in zero-padded 24h, close strictly after
 # open. String comparison of two zero-padded HH:MM values is a valid time order.
-_ORDER_WINDOW_DAYS = frozenset(
-    {"sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"}
-)
+_ORDER_WINDOW_DAYS = frozenset(DAY_KEYS)
 _HHMM_REGEX = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 # MEH-3274: the email columns request bodies write are VARCHAR(200)
@@ -491,9 +490,11 @@ def _contact_method_validator(value: str | None) -> str | None:
 # cleared field and must not 422. Precedent: _url_scheme_validator (scheme
 # guard) + _validate_referral_source (strip → None).
 _EMAIL_FORMAT_RE = re.compile(r"^[^@\s]+@[^@\s][^@\s.]*\.[^@\s]+$")
-# Matches the MEH-1537 Railway audit SQL exactly: strip every non-digit, then
-# optional 972 country code, optional leading 0, then 8-9 subscriber digits.
-_PHONE_DIGITS_RE = re.compile(r"^(972)?0?[0-9]{8,9}$")
+# Optional 972 country code, optional leading 0, then a whole Israeli number:
+# nine digits for 05x / 07x, eight for a landline. «8-9 digits» for all of them
+# (MEH-1537) let a mobile with a missing digit through, and her WhatsApp button
+# then opened nothing (MEH-3216 follow-up).
+_PHONE_DIGITS_RE = re.compile(r"^(972)?0?(?:[57][0-9]{8}|[23489][0-9]{7})$")
 _PHONE_SEPARATORS_RE = re.compile(r"[\s()\-]")
 
 
@@ -669,6 +670,13 @@ def _tiktok_validator(value: str | None) -> str | None:
     return f"https://www.tiktok.com/@{next(g for g in page.groups() if g)}"
 
 
+# A site name with a dot in it after «https://»: «https://» alone or
+# «https://hasade» was saved and shown as a button that leads nowhere.
+WEB_HOST_RE = re.compile(
+    r"^https?://[^\s/?#.]+(?:\.[^\s/?#.]+)+\.?(?:[/?#]|$)", re.IGNORECASE
+)
+
+
 def _url_scheme_validator(value: str | None) -> str | None:
     # MEH-1626 chunk 3 (item 3): empty/whitespace now normalises to None, not
     # "". The old "" return existed only so a cleared dashboard field would not
@@ -685,6 +693,8 @@ def _url_scheme_validator(value: str | None) -> str | None:
         return None
     if not stripped.lower().startswith(("http://", "https://")):
         raise ValueError("כתובת אתר חייבת להתחיל ב-http:// או https://")
+    if not WEB_HOST_RE.match(stripped):
+        raise ValueError("הקישור לא תקין. כדאי להעתיק אותו שוב משורת הכתובת בדפדפן.")
     return stripped
 
 
@@ -1000,7 +1010,7 @@ PhoneNumberField = Annotated[
 # every producer page. scripts/normalize_delivery_days.py maps the legacy
 # variants to this vocabulary.
 # ---------------------------------------------------------------------------
-DELIVERY_DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"]
+DELIVERY_DAYS = list(DAY_NAMES_HE)
 
 
 def _delivery_day_validator(value: str) -> str | None:
@@ -1090,7 +1100,7 @@ def _terms_must_be_accepted(v: bool) -> bool:
 # keeps working. The siblings import the shared validators above from this
 # module, which is why this block must stay below them; app/schemas/__init__.py
 # loads this module first so a sibling is never imported ahead of it.
-from app.schemas.admin_review import (  # noqa: E402
+from app.schemas.admin_review import (  # noqa: E402 — below the validators the sibling imports from here
     AdminChecklistItemIn as AdminChecklistItemIn,
     AdminChecklistItemOut as AdminChecklistItemOut,
     AdminChecklistItemsIn as AdminChecklistItemsIn,
@@ -1117,7 +1127,7 @@ from app.schemas.admin_review import (  # noqa: E402
     RejectionPresetOut as RejectionPresetOut,
     RequestChangesIn as RequestChangesIn,
 )
-from app.schemas.catalog import (  # noqa: E402
+from app.schemas.catalog import (  # noqa: E402 — below the validators the sibling imports from here
     CategoryOut as CategoryOut,
     DeliveryAreaCreate as DeliveryAreaCreate,
     DeliveryAreaOut as DeliveryAreaOut,
@@ -1145,7 +1155,7 @@ from app.schemas.catalog import (  # noqa: E402
     _ZWJ as _ZWJ,
     _optional_label_letters as _optional_label_letters,
 )
-from app.schemas.community import (  # noqa: E402
+from app.schemas.community import (  # noqa: E402 — below the validators the sibling imports from here
     EmailStatusOut as EmailStatusOut,
     FavoriteOut as FavoriteOut,
     ProducerInfoReportCreate as ProducerInfoReportCreate,
@@ -1156,11 +1166,12 @@ from app.schemas.community import (  # noqa: E402
     ReviewReportCreate as ReviewReportCreate,
     UserOut as UserOut,
 )
-from app.schemas.events import (  # noqa: E402
+from app.schemas.events import (  # noqa: E402 — below the validators the sibling imports from here
     EVENT_END_TIME_ERROR as EVENT_END_TIME_ERROR,
     EventCreate as EventCreate,
     EventFilters as EventFilters,
     EventCreatedOut as EventCreatedOut,
+    EventMineOut as EventMineOut,
     EventOut as EventOut,
     EventUpdate as EventUpdate,
     OrganizerPublicOut as OrganizerPublicOut,
@@ -1168,11 +1179,12 @@ from app.schemas.events import (  # noqa: E402
     event_end_time_problem as event_end_time_problem,
     naive_wall_clock as naive_wall_clock,
 )
-from app.schemas.experiences import (  # noqa: E402
+from app.schemas.experiences import (  # noqa: E402 — below the validators the sibling imports from here
     EXPERIENCE_CATEGORIES as EXPERIENCE_CATEGORIES,
     ExperienceCountOut as ExperienceCountOut,
     ExperienceCreate as ExperienceCreate,
     ExperienceDetailOut as ExperienceDetailOut,
+    ExperienceMineOut as ExperienceMineOut,
     ExperienceHostOut as ExperienceHostOut,
     ExperienceListOut as ExperienceListOut,
     ExperienceModerationAction as ExperienceModerationAction,
@@ -1188,7 +1200,7 @@ from app.schemas.experiences import (  # noqa: E402
     _EXPERIENCE_CATEGORY_KEYS as _EXPERIENCE_CATEGORY_KEYS,
     _experience_category as _experience_category,
 )
-from app.schemas.group_buys_requests import (  # noqa: E402
+from app.schemas.group_buys_requests import (  # noqa: E402 — below the validators the sibling imports from here
     CategoryRequestCreate as CategoryRequestCreate,
     CategoryRequestOut as CategoryRequestOut,
     CategoryRequestUpdate as CategoryRequestUpdate,
@@ -1207,7 +1219,7 @@ from app.schemas.group_buys_requests import (  # noqa: E402
     ProducerNameChangeRequestOwnerOut as ProducerNameChangeRequestOwnerOut,
     ProducerNameChangeRequestUpdate as ProducerNameChangeRequestUpdate,
 )
-from app.schemas.producer import (  # noqa: E402
+from app.schemas.producer import (  # noqa: E402 — below the validators the sibling imports from here
     AVAILABILITY_STATES as AVAILABILITY_STATES,
     ProducerAdminCreate as ProducerAdminCreate,
     ProducerAdminUpdate as ProducerAdminUpdate,
@@ -1215,7 +1227,7 @@ from app.schemas.producer import (  # noqa: E402
     WRITABLE_AVAILABILITY_STATES as WRITABLE_AVAILABILITY_STATES,
     normalize_google_place_id as normalize_google_place_id,
 )
-from app.schemas.producer_out import (  # noqa: E402
+from app.schemas.producer_out import (  # noqa: E402 — below the validators the sibling imports from here
     GooglePlaceIdIn as GooglePlaceIdIn,
     GooglePlaceIdOut as GooglePlaceIdOut,
     GoogleRatingOut as GoogleRatingOut,
@@ -1225,7 +1237,7 @@ from app.schemas.producer_out import (  # noqa: E402
     ProducerListOut as ProducerListOut,
     ProducerOwnerOut as ProducerOwnerOut,
 )
-from app.schemas.recipes_outreach import (  # noqa: E402
+from app.schemas.recipes_outreach import (  # noqa: E402 — below the validators the sibling imports from here
     BusinessSuggestionAck as BusinessSuggestionAck,
     BusinessSuggestionCreate as BusinessSuggestionCreate,
     OutreachLeadCreate as OutreachLeadCreate,
@@ -1241,7 +1253,7 @@ from app.schemas.recipes_outreach import (  # noqa: E402
     ProducerRecipeUpdate as ProducerRecipeUpdate,
     _OUTREACH_PHONE_MAX_LEN as _OUTREACH_PHONE_MAX_LEN,
 )
-from app.schemas.registration import (  # noqa: E402
+from app.schemas.registration import (  # noqa: E402 — below the validators the sibling imports from here
     AppleAuthRequest as AppleAuthRequest,
     AppleAuthResponse as AppleAuthResponse,
     CheckPasswordRequest as CheckPasswordRequest,
@@ -1280,7 +1292,7 @@ from app.schemas.registration import (  # noqa: E402
     Token as Token,
     UserRegister as UserRegister,
 )
-from app.schemas.reviews import (  # noqa: E402
+from app.schemas.reviews import (  # noqa: E402 — below the validators the sibling imports from here
     AdminReviewOut as AdminReviewOut,
     RemoveListingBody as RemoveListingBody,
     ReviewCreateNested as ReviewCreateNested,
@@ -1289,7 +1301,7 @@ from app.schemas.reviews import (  # noqa: E402
     ReviewReplyUpdate as ReviewReplyUpdate,
     ReviewsPage as ReviewsPage,
 )
-from app.schemas.site import (  # noqa: E402
+from app.schemas.site import (  # noqa: E402 — below the validators the sibling imports from here
     AlertContent as AlertContent,
     AlertPrefsIn as AlertPrefsIn,
     FavoriteUndoIn as FavoriteUndoIn,
@@ -1323,6 +1335,7 @@ from app.schemas.site import (  # noqa: E402
     PasswordChange as PasswordChange,
     ProducerHit as ProducerHit,
     ProducerViewIn as ProducerViewIn,
+    SearchMissIn as SearchMissIn,
     SearchImpressionsIn as SearchImpressionsIn,  # MEH-4613
     CardProductsOut as CardProductsOut,
     ProductCardOut as ProductCardOut,
@@ -1337,8 +1350,6 @@ from app.schemas.site import (  # noqa: E402
     SavedRecipeOut as SavedRecipeOut,
     OfferHit as OfferHit,
     SearchOut as SearchOut,
-    StaticPageOut as StaticPageOut,
-    StaticPageUpdate as StaticPageUpdate,
     StatsOut as StatsOut,
     OpportunitiesTabOut as OpportunitiesTabOut,
     StoryCardUploadRequest as StoryCardUploadRequest,

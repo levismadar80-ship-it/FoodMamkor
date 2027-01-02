@@ -6,12 +6,14 @@ Purpose:  The one pipeline of ADR-044: apply a snapshot of a catalog source
           policy of ADR-044 §4, and log the run. Every door calls this.
 Touches:  products (insert drafts; price, stock and text of synced rows),
           catalog_sync_runs (one row per run), catalog_connections (run
-          times, status on the shrink guard).
+          times, status on the shrink guard); Anthropic and a line in the
+          admin's morning email (publish_approved_drafts).
 Does NOT: Fetch anything (each door reads its source and builds the items),
           route, schedule, or commit a partial run (one commit at the end).
           A door whose read fails calls record_failure instead.
           Never writes kashrut, allergens, diet flags, alcohol or other
           claims (admin-approved facts). Never deletes or hides a product.
+          A draft goes live only through publish_approved_drafts (or the admin).
           Holds no proposals: a change that needs review is skipped and
           counted until the proposals table of phase 3.
 Related:  models/catalog_sync.py · models/catalog.py Product.connection_id ·
@@ -20,29 +22,37 @@ Related:  models/catalog_sync.py · models/catalog.py Product.connection_id ·
           owed after a run) · services/owner_products.py mark_owner_edits (the
           locks it reads, written on a person's edit) ·
           docs/decisions/ADR-044-catalog-sync-open-api.md §4.
-History:  MEH-4425 (creation, 08/12/2026).
+History:  MEH-4425 (creation, 08/12/2026); new products go live once the AI
+          approves them (Sapir 30/12/2026, publish_approved_drafts).
 """
 
 import hashlib
 from collections.abc import Collection
 import json
 import logging
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
 from typing import Any, cast
+from uuid import UUID
 
 from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Query, Session
 
+from app.config import settings
 from app.limits import MAX_PRODUCTS
-from app.models import Product
-from app.services.owner_products import not_owner_removed  # ADR-044 §7
+from app.models import Producer, Product
+from app.services import admin_digest, approved_edit_moderation
+from app.services.auth_notifications import _sanitize_wa_param
+from app.services.kashrut_claim_words import kashrut_gated, text_claims
+from app.services.owner_products import OWNER_REMOVED, not_owner_removed  # ADR-044 §7
 from app.models.catalog_sync import CatalogConnection, CatalogSyncRun
 from app.schemas.catalog import ProductCreate
 from app.services.product_restock import take_due_for_producer
 from app.services.product_import import _name_key, _parse_price, _unit
+from app.utils.clock import utc_now
 
 log = logging.getLogger(__name__)
 
@@ -75,6 +85,24 @@ class SourceItem:
     stock_unread: bool = False
 
 
+# Product.publish_hold: the draft waits because this cell was not understood.
+HOLD_UNIT = "unit"
+HOLD_PRICE = "price"
+CELL_HOLDS = (HOLD_UNIT, HOLD_PRICE)
+# How long a draft belongs to the task that sent it to the AI. A reading is a
+# few calls of seconds; a task that died gives the draft back after this.
+_READING_S = 15 * 60
+# A drink that may be alcoholic. The sheet cannot mark it, and an unmarked one
+# is ordered with no age question, so it waits for the admin. Too wide is fine:
+# «חומץ יין» only waits.
+_ALCOHOL = re.compile(
+    r"(?<![א-ת])[והבלמש]{0,2}(?:יין|יינות|בירה|בירות|ליקר|ליקרים|וודקה|ערק|ויסקי"
+    r"|וויסקי|ג['׳]ין|טקילה|ברנדי|קוניאק|אלכוהול\w*|לימונצ['׳]לו|שמפניה|קאווה)(?![א-ת])"
+    r"|\b(?:wine|beer|liqueur|vodka|whisk(?:e)?y|gin|rum|arak|tequila|brandy)s?\b",
+    re.IGNORECASE,
+)
+
+
 @dataclass
 class _Checked:
     item: SourceItem
@@ -82,6 +110,7 @@ class _Checked:
     description: str | None
     price: Decimal | None
     unit: str
+    unread: str | None  # HOLD_UNIT / HOLD_PRICE: a cell we could not read
 
 
 @dataclass
@@ -108,8 +137,11 @@ def _validated_item(item: SourceItem) -> _Checked | None:
         ok = ProductCreate(**fields)
     except ValidationError:
         return None
-    unit, _ = _unit(item.unit)
-    return _Checked(item, ok.name, ok.description, ok.price_min, unit)
+    unit, unit_read = _unit(item.unit)
+    unread = None if unit_read else HOLD_UNIT
+    if price is None and str(item.price or "").strip():
+        unread = HOLD_PRICE
+    return _Checked(item, ok.name, ok.description, ok.price_min, unit, unread)
 
 
 def _amount_key(value: Any) -> str:
@@ -273,12 +305,24 @@ def _apply_to_live(product: Product, c: _Checked) -> tuple[bool, bool]:
     return changed, False
 
 
+def _hold_for_cell(product: Product, c: _Checked) -> None:
+    """A unit we could not read is stored as «ליחידה», next to the price of a
+    weight a wrong price; a price we could not read is stored as none. The
+    admin sees both before they are public."""
+    if c.unread:
+        product.publish_hold = c.unread  # type: ignore[assignment]  # publish_hold is a nullable Column() string; the unread cells are its value
+    elif product.publish_hold in CELL_HOLDS:
+        product.publish_hold = None  # type: ignore[assignment]  # publish_hold is a nullable Column() string; None lifts the hold
+
+
 def _update(product: Product, c: _Checked, now: datetime, counts: _Counts) -> None:
     product.source_seen_at = now  # type: ignore[assignment]
     # MEH-4467: before the hash, so an unchanged row still frees a stock
     # switch the site and the sheet agree on again.
     if not c.item.stock_unread:
         _follow_again_when_agreed(product, _wanted_stock(c))
+    if product.is_draft:
+        _hold_for_cell(product, c)
     digest = _item_hash(c)
     if product.source_hash == digest:
         return
@@ -314,6 +358,7 @@ def _create_draft_product(
         source_hash=_item_hash(c),
         source_seen_at=now,
     )
+    _hold_for_cell(product, c)
     db.add(product)
     return product
 
@@ -334,6 +379,64 @@ def _rekey(
     product.external_id = new_id  # type: ignore[assignment]
     synced[new_id] = product
     return product
+
+
+def _adopt_same_names(
+    db: Session, conn: CatalogConnection, items: list[SourceItem], now: datetime
+) -> None:
+    """MEH-4821: products she imported from this very sheet, before it was
+    connected, become its products. Only a product of this business that no
+    source owns, by the one name rule. One sold in sizes stays hers: a row
+    holds one price. A price or a unit that differs from the sheet is hers
+    (she changed it in the review), so the sheet does not write over it."""
+    # A sheet connected before and then disconnected still owns its products.
+    owned = {
+        str(ext)
+        for (ext,) in db.query(Product.external_id)
+        .filter(Product.connection_id == conn.id)
+        .all()
+    }
+    by_name: dict[str, Product] = {}
+    for product in (
+        db.query(Product)
+        .filter(
+            Product.producer_id == conn.producer_id,
+            Product.connection_id.is_(None),
+            not_owner_removed(),
+        )
+        .order_by(Product.id)
+        .with_for_update()
+        .all()
+    ):
+        by_name.setdefault(_name_key(str(product.name)), product)
+    for item in items:
+        checked = None if item.external_id in owned else _validated_item(item)
+        match = by_name.pop(_name_key(checked.name), None) if checked else None
+        if checked is None or match is None or match.variants:
+            continue
+        owned.add(item.external_id)
+        match.connection_id = conn.id
+        match.external_id = item.external_id  # type: ignore[assignment]  # a Column to mypy, a value at run time
+        match.source_seen_at = now  # type: ignore[assignment]  # a Column to mypy, a value at run time
+        # Not empty: «no stock column» then leaves her own stock switch alone.
+        match.source_hash = "adopted"  # type: ignore[assignment]  # a Column to mypy, a value at run time
+        locks = _edit_locks(match)
+        same = checked.price is not None and (
+            # guard-ok: the regular price, as the file gives it
+            _amount_key(checked.price) == _amount_key(match.price_min)  # guard-ok: same
+            and _amount_key(match.price_max)  # guard-ok: same
+            in ("", _amount_key(checked.price))
+        )
+        if same:
+            # One price is stored as both bounds, as for every synced product:
+            # a pair that differs reads as a range and waits for review.
+            match.price_max = match.price_min  # guard-ok: saving the regular price
+        else:
+            locks |= {"price_min", "price_max"}  # guard-ok: field names
+        if checked.unit != match.price_unit:
+            locks.add("price_unit")
+        match.owner_edited_fields = sorted(locks) or None  # type: ignore[assignment]  # a Column to mypy, a value at run time
+    db.flush()
 
 
 def _mark_gone(
@@ -373,9 +476,16 @@ def _apply_snapshot(  # noqa: PLR0913 — MEH-4467: the unread rows are one more
     counts: _Counts,
     unread: Collection[str] | None = (),
 ) -> None:
+    # Locked, and as the table holds them now: publish_approved_drafts of the
+    # run before may be putting a draft live, and new text belongs only on a draft.
     synced = {
         str(p.external_id): p
-        for p in db.query(Product).filter(Product.connection_id == conn.id).all()
+        for p in db.query(Product)
+        .filter(Product.connection_id == conn.id)
+        .order_by(Product.id)
+        .populate_existing()
+        .with_for_update()
+        .all()
     }
     taken = {
         _name_key(str(n))
@@ -456,6 +566,8 @@ def ingest_snapshot(  # noqa: PLR0913 — MEH-4467: the unread rows are one more
     *,
     allow_shrink: bool = False,
     unread: Collection[str] | None = (),
+    adopt: bool = False,
+    tell_buyers: bool = True,
 ) -> CatalogSyncRun:
     """Apply one snapshot of `conn`'s source. Commits once, at the end; the
     «back in stock» emails it makes due are owed right after, on their own.
@@ -466,6 +578,9 @@ def ingest_snapshot(  # noqa: PLR0913 — MEH-4467: the unread rows are one more
     (ParsedSource.unread_ids); their products are not marked out of stock.
     None: too many unread rows to list (ParsedSource.unread_overflow), so no
     product is marked out of stock for being missing this run.
+    `adopt`: products of the same name that no source owns join this one first.
+    `tell_buyers`: False on a rest day's automatic run; the «back in stock»
+    requests stay and go out with the next run or owner save.
 
     Raises IngestRefused before writing anything when the connection is not
     active or another run of it is open. The shrink guard (an empty snapshot,
@@ -486,6 +601,8 @@ def ingest_snapshot(  # noqa: PLR0913 — MEH-4467: the unread rows are one more
         db.commit()
         return run
     if conn.is_primary:
+        if adopt:
+            _adopt_same_names(db, conn, items, now)
         _apply_snapshot(db, conn, items, now, counts, unread)
     else:
         counts.skipped = len(items)
@@ -494,7 +611,7 @@ def ingest_snapshot(  # noqa: PLR0913 — MEH-4467: the unread rows are one more
     conn.failure_count = 0  # type: ignore[assignment]
     conn.last_error = None  # type: ignore[assignment]
     db.commit()
-    if conn.is_primary:
+    if conn.is_primary and tell_buyers:
         # A product the source brought back is back for the buyers who asked
         # to hear, as after any owner save (product_restock.take_due). The run
         # is already saved, so a failure here is not a failed sync.
@@ -522,3 +639,148 @@ def record_failure(
     if conn.failure_count >= FAILURES_BEFORE_ERROR and conn.status == "active":
         conn.status = "error"  # type: ignore[assignment]
     db.commit()
+
+
+def _waiting_drafts(db: Session, conn: CatalogConnection) -> Query[Product]:
+    return db.query(Product).filter(
+        Product.connection_id == conn.id,
+        Product.producer_id == conn.producer_id,
+        Product.is_draft.is_(True),
+        not_owner_removed(),
+    )
+
+
+def _locked_drafts(drafts: Query[Product]) -> list[Product]:
+    return drafts.order_by(Product.id).populate_existing().with_for_update().all()
+
+
+def _public_text(product: Product) -> str:
+    return f"{product.name}\n{product.description or ''}".strip()
+
+
+def _admin_reads_first(text: str, gated: bool) -> bool:
+    """Words only a person may let through: kashrut with no certificate behind
+    it, or a drink that may need an age question."""
+    return bool((gated and text_claims(text)) or _ALCOHOL.search(text))
+
+
+def _text_hold(text: str) -> str:
+    return "text:" + hashlib.sha256(text.encode()).hexdigest()
+
+
+def _reading_mark(text: str, now: datetime) -> str:
+    """This text is being read now, by the task that wrote this."""
+    digest = hashlib.sha256(text.encode()).hexdigest()[:60]
+    return f"reading:{int(now.timestamp())}:{digest}"
+
+
+def _being_read(product: Product, text: str, now: datetime) -> bool:
+    kind, _, rest = str(product.publish_hold or "").partition(":")
+    if kind != "reading":
+        return False
+    since, _, digest = rest.partition(":")
+    fresh = now.timestamp() - int(since) < _READING_S
+    return fresh and digest == _reading_mark(text, now).rpartition(":")[2]
+
+
+def _source_of_a_live_page(
+    db: Session, connection_id: UUID
+) -> tuple[CatalogConnection, Producer] | None:
+    """The connection and its business, when its new products may go live. A
+    page not approved yet waits whole for the admin; a paused one was."""
+    conn = db.get(CatalogConnection, connection_id)
+    if conn is None or conn.status != "active" or not conn.is_primary:
+        return None
+    producer = db.get(Producer, conn.producer_id)
+    if producer is None or not approved_edit_moderation._is_checked(producer):
+        return None
+    return conn, producer
+
+
+def _claim_for_reading(
+    db: Session, drafts: Query[Product], gated: bool, now: datetime
+) -> dict[str, str]:
+    """The texts to send, by product id, each marked as being read. Commits: the
+    AI takes seconds, and no connection and no lock is held meanwhile."""
+    texts: dict[str, str] = {}
+    for product in _locked_drafts(drafts):
+        text = _public_text(product)
+        if (
+            text
+            and product.publish_hold not in (*CELL_HOLDS, _text_hold(text))
+            and not _being_read(product, text, now)
+            and not _admin_reads_first(text, gated)
+        ):
+            texts[str(product.id)] = text
+            product.publish_hold = _reading_mark(text, now)  # type: ignore[assignment]  # publish_hold is a nullable Column() string; the reading mark is its value
+    db.commit()
+    return texts
+
+
+def publish_approved_drafts(db: Session, connection_id: UUID) -> int:
+    """Put this source's new products on the page once the AI approved their
+    name and description (Sapir 30/12/2026), with one line in the admin's
+    morning email. Runs after a run was saved; commits.
+
+    Everything else stays a draft for the admin: a doubt, a no, no answer, a
+    kashrut claim with no certificate behind it, a drink that may be alcoholic,
+    a unit or a price we could not read, a text that changed while the AI read it. A text the AI did not approve is
+    remembered and not asked about again, or reading the sheet over and over
+    would get it a yes in the end; one that got no answer is read again on the
+    next run. Two runs that overlap never read one text twice: each draft is
+    claimed before the call, and only its claimant writes the answer."""
+    found = _source_of_a_live_page(db, connection_id)
+    if found is None:
+        return 0
+    conn, producer = found
+    gated = kashrut_gated(producer)
+    now = utc_now()
+    texts = _claim_for_reading(db, _waiting_drafts(db, conn), gated, now)
+    if not texts:
+        return 0
+    yes, no = approved_edit_moderation.approved_entries(texts, "product_content")
+    found = _source_of_a_live_page(db, connection_id)  # it may have changed
+    gated = found is None or kashrut_gated(found[1])  # so may a certificate
+    claimed = db.query(Product).filter(Product.id.in_([UUID(k) for k in texts]))
+    live = []
+    for product in _locked_drafts(claimed):
+        key, text = str(product.id), _public_text(product)
+        if product.publish_hold != _reading_mark(texts[key], now):
+            continue  # its unit or price changed, or it is another task's by now
+        product.publish_hold = None  # type: ignore[assignment]  # publish_hold is a nullable Column() string; None lifts the hold
+        removed = OWNER_REMOVED in (product.owner_edited_fields or [])
+        if text != texts[key] or removed or not product.is_draft:
+            continue
+        if key in no:
+            product.publish_hold = _text_hold(text)  # type: ignore[assignment]  # publish_hold is a nullable Column() string; the text hold is its value
+        elif key in yes and found and not _admin_reads_first(text, gated):
+            product.is_draft = False  # type: ignore[assignment]  # is_draft is a Column() bool on products; False publishes it
+            live.append(product)
+    if found and live and not found[1].is_test:
+        producer = found[1]
+        edit = f"{settings.frontend_url.rstrip('/')}/admin/producers/{producer.id}/edit"
+        # Wording: Sapir 30/12/2026, word for word.
+        name = _sanitize_wa_param(str(producer.name)).replace("{n}", "")
+        admin_digest.defer_count_in(
+            db,
+            admin_digest.AUTO,
+            len(live),
+            f"מוצרים חדשים מגיליון: {{n}} של {name}. להסתרה: {edit}",
+        )
+    db.commit()
+    return len(live)
+
+
+def publish_approved_drafts_task(connection_id: UUID) -> None:
+    """`publish_approved_drafts` after the response, on its own session. A
+    failure leaves the drafts waiting, as before; it never raises."""
+    from app.database import SessionLocal
+
+    db = SessionLocal()
+    try:
+        publish_approved_drafts(db, connection_id)
+    except Exception:  # noqa: BLE001 — the drafts wait for the admin
+        db.rollback()
+        log.exception("[CATALOG] publishing new products failed")
+    finally:
+        db.close()

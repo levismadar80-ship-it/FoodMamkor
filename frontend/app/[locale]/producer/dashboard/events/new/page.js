@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import MarkedText from "@/components/ui/MarkedText";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -11,6 +12,8 @@ import useDuplicateSource from "@/lib/use-duplicate-source";
 import { SkeletonForm } from "@/components/Skeleton";
 import PageTitle from "@/components/ui/PageTitle";
 import DashboardPage from "@/components/ui/DashboardPage";
+import NotLiveNote from "@/components/dashboard/NotLiveNote";
+import Notice from "@/components/ui/Notice";
 
 export default function NewEventPage() {
   const router = useRouter();
@@ -56,7 +59,7 @@ export default function NewEventPage() {
       status = await api
         .get("/producers/me")
         .then((r) => r.data?.status || null)
-        .catch(() => null);
+        .catch(() => /* no status known: after the save she lands on her events list */ null);
     }
     if (status === "approved") {
       router.push(`/events/${data.id}`);
@@ -82,7 +85,7 @@ export default function NewEventPage() {
             href="/producer/dashboard"
             className="inline-block bg-primary text-white px-6 py-3 rounded-full hover:bg-primary-dark transition font-medium"
           >
-            {t("pending_success_dashboard")}
+            <MarkedText mark="back">{t("pending_success_dashboard")}</MarkedText>
           </Link>
         </div>
       </div>
@@ -96,18 +99,20 @@ export default function NewEventPage() {
       title={t("heading")}
       description={t.rich("intro", {
         link: (chunks) => (
-          <Link href="/producer/dashboard/experiences/new" className="text-primary underline underline-offset-4">
+          <Link href="/producer/dashboard/experiences/new" className="text-primary text-link">
             {chunks}
           </Link>
         ),
       })}
     >
+      {/* Said before she fills the form, not only after she sends it. */}
+      <NotLiveNote t={tDup} testId="new-event-pending-note" />
       {/* MEH-4469: the shared dashboard header (was a › breadcrumb + a 36px h1). */}
 
       {dup.source && (
-        <p className="text-sm text-text bg-green-50 rounded-md px-4 py-3 mb-6" role="status" data-testid="duplicate-note">
+        <Notice as="p" className="mb-6" role="status" data-testid="duplicate-note">
           {tDup("copied_from", { title: dup.source.title })}
-        </p>
+        </Notice>
       )}
       {dup.loading ? (
         <SkeletonForm />

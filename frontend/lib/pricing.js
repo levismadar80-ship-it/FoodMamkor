@@ -166,6 +166,20 @@ export function comingPrices(day, bagsOn, lists = PRICE_LISTS) {
   return lines.length > 0 ? { from: listDay(next.effectiveFrom), lines } : null;
 }
 
+/**
+ * The last day of the launch period as «31.5.2027», while the price page has to
+ * show it: from the day it was published until the launch is over (business
+ * terms §4 «early»). Null while no end is set.
+ * @param {string} day `YYYY-MM-DD`, Israel
+ * @param {{ launch_last_day: string | null, launch_end_published_on: string | null }} [set]
+ */
+export function launchEnd(day, set = SHARED) {
+  const last = set.launch_last_day;
+  const published = set.launch_end_published_on;
+  if (!last || !published || day < published || day > last) return null;
+  return listDay(last);
+}
+
 /** A percent or a shekel fee as whole hundredths: in JS 3 − 2.6 is not 0.4. */
 const hundredths = (/** @type {number} */ n) => Math.round(n * 100);
 
@@ -232,9 +246,6 @@ export function pricingCopyValues(list = currentPriceList()) {
     threshold: numberFormat("en-US").format(list.thresholdPaidBookingsPerMonth),
     monthAbove: numberFormat("en-US").format(monthAbove),
     monthAboveFee: numberFormat("en-US").format(commissionOn(monthAbove, list.commission.paidBookingPercent)),
-    monthAboveSubFee: numberFormat("en-US").format(
-      commissionOn(monthAbove, list.subscriberCommission.paidBookingPercent)
-    ),
     bigMonth: numberFormat("en-US").format(bigMonth),
     bigMonthPlain: numberFormat("en-US").format(commissionOn(bigMonth, list.commission.paidBookingPercent)),
     bigMonthSub: numberFormat("en-US").format(
@@ -260,7 +271,7 @@ export const PRICING_PATH = "/join/pricing";
  * without them, used while the rescue-bag pilot is off. PricingCopyGuard
  * fails when a `pricing.page` sentence mentions bags and is not listed here.
  */
-export const RESCUE_COPY_KEYS = Object.freeze(["sub_fee", "counted_body", "counted_unmarked", "early_body", "unpaid_body"]);
+export const RESCUE_COPY_KEYS = Object.freeze(["counted_body", "counted_unmarked", "early_body", "unpaid_body"]);
 
 /** Is «an order you did not mark is counted» on the price page and its .md (MEH-3180)? */
 export const UNMARKED_ORDERS_COUNT = SHARED.unmarked_orders_count;
@@ -272,3 +283,16 @@ export const UNMARKED_ORDERS_COUNT = SHARED.unmarked_orders_count;
 export function pricingCopyKey(key, bagsOn) {
   return !bagsOn && RESCUE_COPY_KEYS.includes(key) ? `${key}_no_rescue` : key;
 }
+
+/**
+ * The comparison table «without a subscription / with one», as message keys:
+ * one list for /join/pricing and for /pricing.md, so a row cannot be in only one.
+ * @param {boolean} bagsOn `rescueBagsEnabled()`
+ * @returns {{ label: string, plain: string, sub: string, big?: boolean }[]}
+ */
+export const comparisonRows = (bagsOn) => [
+  { label: "table_monthly", plain: "table_none", sub: "table_sub_price" },
+  { label: "table_fee", plain: "table_fee_plain", sub: "table_fee_sub", big: true },
+  ...(bagsOn ? [{ label: "table_bag", plain: "table_bag_plain", sub: "table_bag_sub" }] : []),
+  { label: "table_fit", plain: "table_fit_plain", sub: "table_fit_sub" },
+];

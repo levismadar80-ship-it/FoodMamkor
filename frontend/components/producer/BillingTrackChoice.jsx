@@ -113,7 +113,8 @@ export default function BillingTrackChoice({ account, startsOn, onSaved }) {
   const locale = useLocale();
   // Her choice for the day after the notice. A track that already runs is not one.
   const chosen = account.approved ? account.track : null;
-  const only = account.offered.length === 1 ? account.offered[0] : null;
+  // A launch joiner has one track and nothing to pick.
+  const only = account.reduced_rate ? account.offered[0] : null;
   // Nothing is preselected: a choice about money is made, not left in place.
   const [picked, setPicked] = useState(only ?? chosen);
   // Empty every time, also after an earlier approval: each save is a new one.
@@ -212,7 +213,7 @@ export default function BillingTrackChoice({ account, startsOn, onSaved }) {
         <span>
           {t.rich("approve", {
             terms: (chunks) => (
-              <Link href={`${BUSINESS_TERMS_PATH}#pricing`} target="_blank" className="text-primary underline">{chunks}</Link>
+              <Link href={`${BUSINESS_TERMS_PATH}#pricing`} target="_blank" className="text-primary text-link">{chunks}</Link>
             ),
           })}
         </span>

@@ -21,7 +21,7 @@
  * REUSES: __tests__/ExperienceFormSubmitValidation.test.jsx (harness shape).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { pickDate } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -103,7 +103,7 @@ describe("ExperienceForm — location_type is a real choice (MEH-2013)", () => {
     fireEvent.click(submitButton());
 
     expect(screen.getByText(T.error_location_type_required)).toBeInTheDocument();
-    expect(api.post).not.toHaveBeenCalledWith("/experiences", expect.anything());
+    expect(api.post).not.toHaveBeenCalledWith("/experiences", expect.anything(), expect.anything());
   });
 
   it("the pill row is reachable by first-invalid focus", () => {
@@ -175,7 +175,7 @@ describe("ExperienceForm — the city asterisk is enforced (MEH-2013)", () => {
     fireEvent.click(submitButton());
 
     expect(screen.getByText(T.error_city_required)).toBeInTheDocument();
-    expect(api.post).not.toHaveBeenCalledWith("/experiences", expect.anything());
+    expect(api.post).not.toHaveBeenCalledWith("/experiences", expect.anything(), expect.anything());
   });
 
   it("a whitespace-only city does not satisfy the requirement", () => {
@@ -189,7 +189,7 @@ describe("ExperienceForm — the city asterisk is enforced (MEH-2013)", () => {
     fireEvent.click(submitButton());
 
     expect(screen.getByText(T.error_city_required)).toBeInTheDocument();
-    expect(api.post).not.toHaveBeenCalledWith("/experiences", expect.anything());
+    expect(api.post).not.toHaveBeenCalledWith("/experiences", expect.anything(), expect.anything());
   });
 
   it("the city input is reachable by first-invalid focus", () => {
@@ -215,7 +215,7 @@ describe("ExperienceForm — the city asterisk is enforced (MEH-2013)", () => {
     expect(screen.getByText(T.error_title_short)).toBeInTheDocument();
   });
 
-  it("a complete submit posts a trimmed city and the chosen location type", () => {
+  it("a complete submit posts a trimmed city and the chosen location type", async () => {
     renderForm();
     fillEverythingElse();
     fireEvent.click(pill(T.location_public));
@@ -225,10 +225,11 @@ describe("ExperienceForm — the city asterisk is enforced (MEH-2013)", () => {
 
     fireEvent.click(submitButton());
 
-    expect(api.post).toHaveBeenCalledWith(
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith(
       "/experiences",
       expect.objectContaining({ city: "תל אביב", location_type: "public" }),
-    );
+      expect.anything(),
+    ));
   });
 });
 

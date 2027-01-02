@@ -62,6 +62,7 @@ describe("how many rows", () => {
     show(MANY);
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("משלוח, שעות והגעה");
     expect(screen.getAllByRole("heading", { level: 3 }).slice(0, 2).map((h) => h.textContent)).toEqual(["משלוח", "איסוף עצמי"]);
+    expect(within(screen.getByTestId("info-location")).getByRole("heading", { level: 3 })).toHaveTextContent(/^מיקום$/);
     expect(screen.getByTestId("info-delivery")).toHaveTextContent("לשני יישובים");
     expect(screen.getByTestId("info-pickup")).toHaveTextContent("חינם · עתלית");
     expect(screen.getByTestId("info-hours")).toHaveTextContent("היום פתוח למבקרים 7:00–14:00");
@@ -102,6 +103,37 @@ describe("how many rows", () => {
     expect(screen.queryByTestId("info-pickup-toggle")).toBeNull();
     expect(screen.getByTestId("info-stores")).toHaveTextContent("המוצרים נמכרים גם דרך פארמרים");
     expect(screen.queryByTestId("info-stores-toggle")).toBeNull();
+  });
+});
+
+// Sapir 31/12: «חינם», and under it «הוד השרון» again as a list of one.
+describe("a pickup row that is only a town", () => {
+  const pickup = (...points) =>
+    show({ ...BASE, ...DELIVERY, pickup_points: true, locations: points.map((p) => ({ kind: "pickup", city: "הוד השרון", ...p })) });
+  const row = () => screen.getByTestId("info-pickup");
+
+  it.each([
+    ["an area on the map, not a door", { precision: "approximate", lat: 32.1, lng: 34.8 }],
+    ["no place on the map", {}],
+  ])("%s: the town once, on the line, nothing to open", (_, point) => {
+    pickup(point);
+    expect(row()).toHaveTextContent("איסוף עצמיחינם · הוד השרון");
+    expect(within(row()).getAllByText(/הוד השרון/)).toHaveLength(1);
+    expect(screen.queryByTestId("info-pickup-toggle")).toBeNull();
+  });
+
+  it.each([
+    ["a name", [{ label: "שוק הנמל" }]],
+    ["hours", [{ opening_hours: "ראשון 10:00-12:00" }]],
+    ["a phone", [{ phone: "0501234567" }]],
+    ["pickup days", [{ pickup_days: ["שלישי"] }]],
+    ["an order cutoff", [{ order_cutoff_day: "שני", order_cutoff_time: "20:00" }]],
+    ["a group link", [{ pickup_group_url: "https://chat.whatsapp.com/x" }]],
+    ["an exact point, with navigation", [{ precision: "exact", lat: 32.1, lng: 34.8 }]],
+    ["two points", [{}, { city: "רעננה" }]],
+  ])("%s: the details stay", (_, points) => {
+    pickup(...points);
+    expect(screen.getByTestId("info-pickup-toggle")).toBeInTheDocument();
   });
 });
 
@@ -183,7 +215,7 @@ describe("the words", () => {
     ["by arrangement", { opening_hours: "Sun-Sat 09:00-17:00", by_arrangement: true, has_physical_location: true }, "בתיאום מראש"],
     ["text nobody can read by machine", { opening_hours: "לפי מזג האוויר" }, null],
     ["overnight hours are not «closed»", { opening_hours: "Sun-Sat 22:00-02:00" }, null],
-    ["a day the parser skipped is not «closed»", { opening_hours: "Sun-Tue 09:00-17:00, Wed 9:00-13:00" }, null],
+    ["a day the parser skipped is not «closed»", { opening_hours: "Sun-Tue 09:00-17:00, Wed by phone" }, null],
     ["a span over Saturday is not «closed» on its later days", { opening_hours: "Tue-Sun 09:00-17:00" }, null],
     ["not open yet", { opening_hours: "Sun-Sat 07:00-14:00", opening_date: "2027-01-10" }, null],
     ["on vacation", { opening_hours: "Sun-Sat 07:00-14:00", availability_state: "on_vacation" }, null],
@@ -201,6 +233,9 @@ describe("the words", () => {
     ["no towns: the details say «בתיאום מראש»", "delivery", { offers_delivery: true }, null],
     ["several towns: only the line counts them", "delivery", { delivery_areas: [{ city: "עכו" }, { city: "חיפה" }] }, "לשני יישובים"],
     ["the pickup place is in the details, its price is not", "pickup", { locations: [POINT] }, "חינם"],
+    ["several points in one town: the line says it, so the rows do not", "pickup", { locations: [POINT, { ...POINT, label: "שוק" }] }, "חינם · שתי נקודות איסוף בעתלית"],
+    ["two spellings of one town are one town", "pickup", { locations: [{ ...POINT, city: "תל אביב-יפו" }, { ...POINT, city: "תל אביב" }] }, "חינם · שתי נקודות איסוף בתל אביב-יפו"],
+    ["points in two towns: each row says its own", "pickup", { locations: [POINT, { ...POINT, city: "עכו" }] }, "חינם"],
     ["visits by arrangement: the title of the hours says it", "hours", { opening_hours: "Sun-Sat 09:00-17:00", by_arrangement: true, has_physical_location: true }, null],
     ["today's hours", "hours", { opening_hours: "Sun-Mon 09:00-17:00" }, "היום סגור למבקרים"],
   ])("open: %s", (_name, key, producer, line) => expect(infoRowOpenSummary(key, { ...BASE, ...producer }, { t, now })).toBe(line));

@@ -44,9 +44,10 @@ const auth = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => auth, PasskeyStepRequired: class extends Error {} }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
-vi.mock("@/lib/human-check", () => ({ humanCheck: vi.fn(async () => []) }));
+vi.mock("@/lib/human-check", () => ({ startHumanCheck: () => {}, humanCheck: vi.fn(async () => []) }));
 vi.mock("@/components/GoogleAuthButton", () => ({ default: () => null }));
-vi.mock("@/components/ConnectedAiAppsCard", () => ({ default: () => null }));
+const apps = vi.hoisted(() => ({ read: { data: [] } }));
+vi.mock("@/components/ConnectedAiAppsCard", () => ({ default: () => null, useConnectedApps: () => apps.read }));
 
 const refused = (status, detail) => Object.assign(new Error(String(status)), { response: { status, data: { detail } } });
 const show = (ui) => render(<NextIntlClientProvider locale="he" messages={he}>{ui}</NextIntlClientProvider>);
@@ -78,7 +79,7 @@ describe("sign-in", () => {
   };
 
   it("a blocked account says so and links to the contact form", async () => {
-    expect(await signIn(refused(403, "המשתמש חסום"))).toHaveTextContent("החשבון חסום. לבירור צרו קשר.");
+    expect(await signIn(refused(403, "המשתמש חסום"))).toHaveTextContent("החשבון חסום. לבירור כתבו לנו.");
     expect(screen.getByTestId("blocked-account-contact")).toHaveAttribute("href", "/contact");
   });
 
@@ -184,6 +185,18 @@ describe("settings: changing the password", () => {
     fireEvent.click(screen.getByRole("button", { name: S.logout_all.confirm_submit }));
     expect(await screen.findByText(S.logout_all.done)).toBeInTheDocument();
   });
+
+  it.each([
+    ["the connected apps are still loading", {}, false],
+    ["their list came", { data: [] }, true],
+    ["their list failed", { error: new Error("500") }, true],
+  ])("the cards under the connected apps, when %s", (_, read, shown) => {
+    nav.query = "tab=security";
+    auth.user = CUSTOMER;
+    apps.read = read;
+    show(<SettingsPage />);
+    expect(screen.queryAllByRole("button", { name: S.logout_all.heading })).toHaveLength(shown ? 1 : 0);
+  });
 });
 
 describe("changing the email", () => {
@@ -264,7 +277,7 @@ describe("a form that did not go through says why", () => {
   it("names a lost connection and a limit the server gave no words for", () => {
     expect(formErrorMessage(offline, t, "own")).toBe("mapper.network");
     // slowapi answers {"error": …}, with no `detail`.
-    expect(formErrorMessage({ response: { status: 429, data: { error: "Rate limit exceeded" } } }, t, "own")).toBe("mapper.rate_limited");
+    expect(formErrorMessage({ response: { status: 429, data: { error: "Rate limit exceeded" } } }, t, "own")).toBe("api.rate_limited");
   });
 
   it("keeps the server's own sentence, and the form's line for the rest", () => {

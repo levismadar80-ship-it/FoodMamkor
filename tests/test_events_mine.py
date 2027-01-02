@@ -10,6 +10,7 @@ Mirrors test_events_cross_owner.py helpers.
 
 from datetime import date
 
+from app.models import Registration
 from app.models.models import Event
 from conftest import auth_header, make_producer, make_user
 
@@ -62,6 +63,29 @@ class TestListMyEvents:
         assert resp.status_code == 200
         titles = {e["title"] for e in resp.json()}
         assert titles == {"של א"}
+
+    def test_a_cancelled_sign_up_is_still_a_row_to_open(self, client, db):
+        # MEH-4821: «נרשמו באתר (0)» keeps its arrow only when a row is there.
+        producer, user = _make_producer_user(db, email="a@example.com")
+        ev = _make_event(db, producer.id, title="ערב")
+
+        def read():
+            return client.get("/events/mine", headers=auth_header(user)).json()[0]
+
+        assert (read()["waiting_count"], read()["signup_rows"]) == (0, 0)
+        db.add(
+            Registration(
+                event_id=ev.id,
+                name="דנה",
+                phone="0527654321",
+                email="a@example.com",
+                cancel_token="t1",
+                status="cancelled",
+            )
+        )
+        db.commit()
+        row = read()
+        assert (row["registered_count"], row["signup_rows"]) == (0, 1)
 
     def test_consumer_rejected(self, client, db):
         consumer = make_user(db, role="consumer", email="consumer@example.com")

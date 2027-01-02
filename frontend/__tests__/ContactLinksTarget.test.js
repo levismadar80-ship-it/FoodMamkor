@@ -45,24 +45,23 @@ describe("one contact form — link targets", () => {
   });
 
   it.each([
-    ["components/Footer.jsx", '{ href: "/contact", label: t("nav.footer.contact") }'],
+    ["components/Footer.jsx", '{ href: contactPageHref(), label: t("nav.footer.contact") }'],
     ["components/DashboardFooter.jsx", '{ href: "/contact", label: t("nav.footer.contact") }'],
-    ["app/[locale]/about/for-businesses/page.js", 'href="/contact?topic=business"'],
+    ["app/[locale]/about/for-businesses/page.js", '<ContactUsLink topic="business"'],
     ["app/[locale]/producer/dashboard/edit/page.js", 'href="/contact?topic=business"'],
-    ["app/[locale]/about/badges/BadgesExplainer.jsx", '"self-declared": "/contact?topic=correction"'],
+    ["app/[locale]/about/badges/BadgesExplainer.jsx", '"self-declared": contactPageHref("correction")'],
     // MEH-3122: the dead-link screen builds this action once and shows it as
     // primary or secondary; the target is the same.
-    ["app/[locale]/claim/ClaimClient.jsx", 'const contact = { href: "/contact?topic=business", label: t("invalid.contact") };'],
-    ["app/[locale]/claim/ClaimClient.jsx", '{ href: "/contact?topic=business", label: t("claimed.contact") }'],
-    ["app/[locale]/about/for-businesses/guides/page.js", '<Link href="/contact?topic=business"'],
-    ["app/[locale]/error.js", 'href="/contact"'],
+    ["app/[locale]/claim/ClaimClient.jsx", 'const contact = useContactUs("business");'],
+    ["app/[locale]/about/for-businesses/guides/page.js", '<ContactUsLink topic="business">'],
+    ["app/[locale]/error.js", "<ContactUsLink />"],
   ])("%s → %s", (file, needle) => {
     expect(code(file)).toContain(needle);
   });
 
   it("every ?topic= used in a link is a whitelisted topic", () => {
     const used = new Set();
-    for (const f of SOURCES) for (const m of code(f).matchAll(/\/contact\?topic=([a-z_]+)/g)) used.add(m[1]);
+    for (const f of SOURCES) for (const m of code(f).matchAll(/(?:\/contact\?topic=|<ContactUsLink[^>]* topic="|(?:contactPageHref|useContactUs)\(")([a-z_]+)/g)) used.add(m[1]);
     expect(used.size).toBeGreaterThan(0);
     for (const t of used) expect(CONTACT_TOPICS).toContain(t);
   });
@@ -70,7 +69,7 @@ describe("one contact form — link targets", () => {
   it("forgot-password: the help line links to /contact, not a mailto", () => {
     const src = code("app/[locale]/forgot-password/ForgotPasswordClient.jsx");
     expect(src).not.toMatch(/href=\{`mailto:/);
-    expect(src).toMatch(/<Link\s+href="\/contact"/);
+    expect(src).toContain("<ContactUsLink>");
   });
 });
 

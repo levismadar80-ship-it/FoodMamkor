@@ -2,6 +2,7 @@ import { test, expect, type Page } from "./_cloudinary-stub";
 import { findTapSteals } from "./_tap-steal";
 import { chromeBands, findCoveredControls } from "./_real-touch";
 import { pickProducer, detailPath, REQUIREMENTS } from "./_producer-fixture";
+import { assistantEntry } from "./_assistant";
 
 /**
  * Spec:     71-big-text-and-landscape (MEH-4300 parts E and F)
@@ -66,13 +67,18 @@ async function settled(page: Page) {
 }
 
 async function noHorizontalScroll(page: Page, tag: string) {
-  const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(over, `horizontal page scroll at ${tag} (px)`).toBeLessThanOrEqual(0);
 }
 
+/** `DEMO_SLUG` in backend/scripts/seed_demo_business.py: three photos. The first
+ *  contactable business usually has one, so the small photos over the big one
+ *  were checked only when the feed's order happened to change (30/12). */
+const SEVERAL_PHOTOS = "/ruach-hasadeh";
+
 async function paths(page: Page): Promise<string[]> {
   const producer = await pickProducer(page.request, REQUIREMENTS.contactable);
-  return ["/", "/producers", detailPath(producer)];
+  return [...new Set(["/", "/producers", detailPath(producer), SEVERAL_PHOTOS])];
 }
 
 test.describe("big text and landscape (MEH-4300 E, F)", () => {
@@ -216,7 +222,7 @@ test.describe("big text and landscape (MEH-4300 E, F)", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     for (const path of ["/", "/producers"]) {
       await open(page, path);
-      await expect(page.getByTestId("chat-launcher"), "control: the launcher is on the page").toBeVisible({ timeout: 15_000 });
+      await expect(assistantEntry(page), "control: the top bar is drawn").toBeVisible({ timeout: 15_000 });
       const covered = await findCoveredControls(page, await chromeBands(page));
       expect(covered, `${path}, 1280: a control drawn over another`).toEqual([]);
     }

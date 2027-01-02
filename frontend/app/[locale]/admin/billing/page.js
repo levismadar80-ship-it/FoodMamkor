@@ -12,13 +12,16 @@ import BackLink from "@/components/ui/BackLink";
 import Heading from "@/components/ui/Heading";
 import BillingYearCard from "@/components/admin/BillingYearCard";
 import BillingCsvButton from "@/components/admin/BillingCsvButton";
-import BillingNoticeAction from "@/components/admin/BillingNoticeAction";
+import BillingNotices from "@/components/admin/BillingNotices";
 import BillingSignals from "@/components/admin/BillingSignals";
+import BillingPayments from "@/components/admin/BillingPayments";
 import BillingStatementsAdmin from "@/components/admin/BillingStatementsAdmin";
 import { formatAgorot } from "@/lib/money";
+import { amountOf } from "@/components/admin/amount-of";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
+import ProgressBar from "@/components/ui/ProgressBar";
 
 /**
  * Module:   admin/billing/page
@@ -30,8 +33,8 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
  * Does NOT: charge, change a business's state or hold a price. Every number
  *           comes from the server; the price list is ADR-042 / lib/pricing.js.
  *           Actions: a CSV of a month (MEH-3189, read only) and, once
- *           notices are opened (MEH-3180), the written notice to one business
- *           (components/admin/BillingNoticeAction.jsx), answering reports and
+ *           notices are opened (MEH-3180), the written notice to each business
+ *           (components/admin/BillingNotices.jsx), answering reports and
  *           lowering a summary (components/admin/BillingStatementsAdmin.jsx);
  *           what is worth a look is components/admin/BillingSignals.jsx.
  * Related:  backend/app/services/billing_summary.py · admin/AdminLayoutClient.jsx
@@ -46,12 +49,6 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
  * a card, not a table, so the list reads the same on a phone.
  */
 
-/** An amount inside a sentence, kept left-to-right. @param {number} agorot */
-const amountOf = (agorot) =>
-  function Amount() {
-    return <span>{formatAgorot(agorot)}</span>;
-  };
-
 const CARD = "rounded-lg border border-border bg-surface p-4";
 
 /**
@@ -63,7 +60,7 @@ function ReadyCard({ data, charging }) {
   const t = useTranslations("admin.billing");
   const count = data.businesses_over_two_months;
   const goal = data.start_billing_businesses;
-  const ready = count >= goal;
+  const least = data.start_billing_min_commission_agorot;
   return (
     <section
       className="mb-8"
@@ -77,7 +74,7 @@ function ReadyCard({ data, charging }) {
         className="mt-1 text-3xl font-bold text-text"
         data-testid="admin-billing-ready-answer"
       >
-        {ready ? t("ready_yes") : t("ready_no")}
+        {data.start_ready ? t("ready_yes") : t("ready_no")}
       </p>
       <p
         className="mt-2 text-sm text-text"
@@ -89,20 +86,16 @@ function ReadyCard({ data, charging }) {
           amount: amountOf(data.threshold_agorot),
         })}
       </p>
-      <div
-        className="mt-3 h-2 max-w-md overflow-hidden rounded-full bg-border"
-        aria-hidden="true"
-      >
-        <div
-          className="h-full rounded-full bg-primary"
-          style={{ width: `${Math.min(100, (count / goal) * 100)}%` }}
-        />
-      </div>
+      <ProgressBar className="mt-3 max-w-md" share={count / goal} />
       <p
         className="mt-2 text-sm font-medium text-text"
         data-testid="admin-billing-two-months"
       >
         {t("ready_progress", { count, goal })}
+      </p>
+      <p className="mt-2 text-sm text-text" data-testid="admin-billing-expected">
+        {t.rich("ready_expected", { amount: amountOf(data.expected_commission_agorot) })}
+        {least !== null && <> {t.rich("ready_least", { amount: amountOf(least) })}</>}
       </p>
       <p className="mt-4 text-sm text-fg-muted" role="status" data-testid="admin-billing-switch">
         <span className="font-semibold text-text">{charging ? t("switch_on_title") : t("switch_off_title")}</span>{" "}
@@ -156,8 +149,8 @@ function MonthCard({ data }) {
   );
 }
 
-/** @param {{ row: any, threshold: number, noticesOpen: boolean, noticeDays: number, onNoticeSent: (producerId: string, endsOn: string) => void }} props */
-function BusinessRow({ row, threshold, noticesOpen, noticeDays, onNoticeSent }) {
+/** @param {{ row: any, threshold: number }} props */
+function BusinessRow({ row, threshold }) {
   const t = useTranslations("admin.billing");
   return (
     <li className={CARD} data-testid="admin-billing-row">
@@ -181,16 +174,6 @@ function BusinessRow({ row, threshold, noticesOpen, noticeDays, onNoticeSent }) 
           {t.rich("row_would_pay", { amount: amountOf(row.would_pay_agorot) })}
         </p>
       ) : null}
-      {/* MEH-3180: the written notice before a business is charged. */}
-      <BillingNoticeAction
-        producerId={row.producer_id}
-        name={row.name}
-        state={row.billing_state}
-        endsOn={row.notice_ends_on}
-        open={noticesOpen}
-        days={noticeDays}
-        onSent={(endsOn) => onNoticeSent(row.producer_id, endsOn)}
-      />
     </li>
   );
 }
@@ -247,18 +230,9 @@ export default function AdminBillingPage() {
     setAttempt((n) => n + 1);
   };
 
-  // Kept in the list, not in the row: AdminPagedList unmounts a row on a page turn.
-  const noticeSent = (/** @type {string} */ producerId, /** @type {string} */ endsOn) =>
-    setData((/** @type {any} */ now) => ({
-      ...now,
-      rows: now.rows.map((/** @type {any} */ row) =>
-        row.producer_id === producerId ? { ...row, billing_state: "notice", notice_ends_on: endsOn } : row,
-      ),
-    }));
-
   const header = (
     <div className="mb-6">
-      <BackLink href="/admin" label={t("common.back_to_dashboard")} />
+      <BackLink href="/admin" label={t("common.back")} />
       <PageTitle kind="tool" className="mt-1">
         {t("billing.title")}
       </PageTitle>
@@ -304,6 +278,7 @@ export default function AdminBillingPage() {
       {data.notices_open === true && earlier.length > 0 && (
         <BillingStatementsAdmin months={earlier.map((/** @type {any} */ past) => past.month)} />
       )}
+      {data.payments_open === true && <BillingPayments />}
       {/* MEH-3189: income this year against the exempt-dealer ceiling. */}
       <BillingYearCard year={data.year} charging={charging} />
       <MonthCard data={data} />
@@ -336,9 +311,6 @@ export default function AdminBillingPage() {
                     key={row.producer_id}
                     row={row}
                     threshold={data.threshold_agorot}
-                    noticesOpen={data.notices_open === true}
-                    noticeDays={data.notice_days}
-                    onNoticeSent={noticeSent}
                   />
                 ))}
               </ul>
@@ -347,6 +319,8 @@ export default function AdminBillingPage() {
         )}
       </section>
 
+      {/* MEH-3180: every business, with or without a booking this month. */}
+      {data.notices_open === true && <BillingNotices days={data.notice_days} />}
       {data.notices_open === true && <BillingSignals />}
 
       <section

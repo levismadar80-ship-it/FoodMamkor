@@ -13,7 +13,7 @@
  *                a reservation read back after reload
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 
 import { israelToday } from "@/lib/israel-date";
 import heMessages from "../messages/he.json";
@@ -45,6 +45,8 @@ vi.mock("next-intl", () => ({
 }));
 
 vi.mock("@/i18n/navigation", () => ({
+  // The business row prefetches on intent (BusinessLink → useRouter).
+  useRouter: () => ({ prefetch: () => {} }),
   Link: ({ href, children, ...rest }) => (
     <a href={typeof href === "string" ? href : "#"} {...rest}>
       {children}
@@ -68,9 +70,12 @@ vi.mock("@/components/LoginPromptModal", () => ({
   default: ({ open, title }) => (open ? <div data-testid="login-prompt">{title}</div> : null),
 }));
 
+vi.mock("@/components/CardHeart", () => ({ default: () => null }));
+
 const fetchOffer = vi.fn();
 const reserveBag = vi.fn();
 const fetchMyOrders = vi.fn();
+const fetchBusinessOffers = vi.fn();
 let authUser = null;
 
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => ({ user: authUser, loading: false }) }));
@@ -82,17 +87,15 @@ vi.mock("@/lib/rescue", async (importOriginal) => {
     fetchOffer: (...a) => fetchOffer(...a),
     reserveBag: (...a) => reserveBag(...a),
     fetchMyOrders: (...a) => fetchMyOrders(...a),
+    fetchBusinessOffers: (...a) => fetchBusinessOffers(...a),
   };
 });
-
-// Sapir 05/12: the bag page quotes the business's newest written review.
-const readFirstReviewsPage = vi.fn();
-vi.mock("@/lib/reviews-page", () => ({ readFirstReviewsPage: (...a) => readFirstReviewsPage(...a) }));
 
 import RescueOfferPage from "@/app/[locale]/rescue/[offerId]/RescueOfferPage";
 
 const HOUR = 3_600_000;
 const iso = (ms) => new Date(Date.now() + ms).toISOString();
+const israelTomorrow = () => new Date(Date.parse(`${israelToday()}T00:00:00Z`) + 24 * HOUR).toISOString().slice(0, 10);
 
 function offer(over = {}) {
   return {
@@ -138,7 +141,34 @@ beforeEach(() => {
   authUser = null;
   inlineButtonInView = false;
   fetchMyOrders.mockResolvedValue([]);
-  readFirstReviewsPage.mockResolvedValue({ reviews: [] });
+  fetchBusinessOffers.mockResolvedValue([]);
+});
+
+describe("RescueOfferPage — more of the same business (MEH-4467)", () => {
+  it("the only bag: no heading and no list", async () => {
+    fetchBusinessOffers.mockResolvedValue([offer()]);
+    await renderWith(offer());
+    await waitFor(() => expect(fetchBusinessOffers).toHaveBeenCalledWith("p1"));
+    expect(screen.queryByTestId("rescue-offer-more")).toBeNull();
+  });
+
+  it.each([[1, 1], [5, 3]])("%i others: %i rows, each to its own page", async (others, shown) => {
+    const rows = Array.from({ length: others }, (_, i) => offer({ id: `other-${i}` }));
+    fetchBusinessOffers.mockResolvedValue([offer(), ...rows]);
+    await renderWith(offer());
+    const more = await screen.findByTestId("rescue-offer-more");
+    const bags = within(more).getAllByTestId("rescue-bag-row");
+    expect(bags).toHaveLength(shown);
+    expect(within(more).getAllByRole("link")[0]).toHaveAttribute("href", expect.stringContaining("/rescue/other-0"));
+  });
+
+  it("each row says today or tomorrow: the list holds both days", async () => {
+    fetchBusinessOffers.mockResolvedValue([offer({ id: "a" }), offer({ id: "b", date: israelTomorrow() })]);
+    await renderWith(offer());
+    const rails = within(await screen.findByTestId("rescue-offer-more")).getAllByTestId("rescue-row-pickup");
+    expect(rails[0].textContent).toContain(lookup("rescue.offer_page.pickup_title"));
+    expect(rails[1].textContent).toContain(lookup("rescue.offer_page.pickup_title_tomorrow"));
+  });
 });
 
 describe("RescueOfferPage — an available bag", () => {
@@ -164,7 +194,8 @@ describe("RescueOfferPage — an available bag", () => {
   it("shows price, worth, stock, pickup, address, map, how it works and the cancel rule", async () => {
     await renderWith(offer());
     expect(fetchOffer).toHaveBeenCalledWith("o1");
-    expect(screen.getByTestId("rescue-offer-title").textContent).toBe("מאפיית ההצלה");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("סל הפתעה");
+    expect(screen.getByTestId("rescue-offer-business").textContent).toContain("מאפיית ההצלה");
     expect(screen.getByTestId("rescue-offer-price").textContent).toBe("25\u00A0₪");
     expect(screen.queryByTestId("rescue-offer-worth")).toBeNull(); // not struck
     expect(screen.getByTestId("rescue-offer-worth-text").textContent).toBe("שווי משוער 50\u00A0₪");
@@ -174,7 +205,7 @@ describe("RescueOfferPage — an available bag", () => {
     expect(screen.getByText(lookup("rescue.offer_page.how_2"))).toBeTruthy();
     expect(screen.getByTestId("rescue-offer-cancel").textContent).toContain("אפשר לבטל בחינם עד");
     expect(screen.getByTestId("rescue-offer-business").getAttribute("href")).toBe("/hatzala");
-    expect(screen.getByTestId("rescue-offer-rating")).toBeTruthy();
+    expect(screen.getByTestId("rescue-offer-business-rating")).toBeTruthy();
     expect(screen.getByTestId("sticky-bar").textContent).toContain("25\u00A0₪ · איסוף עד");
     expect(screen.queryByTestId("rescue-offer-unavailable")).toBeNull();
   });
@@ -188,12 +219,14 @@ describe("RescueOfferPage — an available bag", () => {
 
   // MEH-3570: the bag page reserves too, so it names the seller and says
   // Mehamakor is not a party, the same line as the business page section.
-  it("under the reserve button: the deal is with the business, Mehamakor is not a party", async () => {
+  it("the deal is with the business, Mehamakor is not a party", async () => {
     await renderWith(offer());
     const line = screen.getByTestId("rescue-not-a-party");
-    expect(line.textContent).toMatch(/^העסקה היא מול מאפיית ההצלה, לא מול מהמקור\.פרטי המוכר/);
-    // MEH-4467: who sells, before she reserves; closed until she asks.
-    expect(screen.getByTestId("rescue-not-a-party-details")).not.toBeVisible();
+    expect(line.textContent).toBe("העסקה היא מול מאפיית ההצלה, לא מול מהמקור.");
+    expect(screen.getByTestId("rescue-offer-action")).toContainElement(line); // beside the button, not down the page
+    // MEH-4467: who sells, before she reserves; a window she opens from the ticket.
+    expect(screen.getByTestId("ticket-actions")).toContainElement(screen.getByTestId("rescue-seller"));
+    expect(screen.queryByTestId("rescue-seller-details")).toBeNull();
   });
 
   // The isolate keeps 50 before 70: without it the Hebrew line showed «70–50» (24/12/2026).
@@ -216,20 +249,15 @@ describe("RescueOfferPage — an available bag", () => {
 
   it("no rating line when the business has no reviews", async () => {
     await renderWith(offer({ producer: { ...offer().producer, avg_rating: null, reviews_count: 0 } }));
-    expect(screen.queryByTestId("rescue-offer-rating")).toBeNull();
+    expect(screen.queryByTestId("rescue-offer-business-rating")).toBeNull();
   });
 
   // Sapir 26/12: an average only from 3 reviews, as on every card.
   it.each([[1, "ביקורת אחת"], [2, "שתי ביקורות"], [3, null]])("%i reviews: the average shows only from 3", async (n, words) => {
     await renderWith(offer({ producer: { ...offer().producer, avg_rating: 5, reviews_count: n } }));
-    const count = screen.queryByTestId("rescue-offer-review-count");
-    expect(Boolean(screen.queryByTestId("rescue-offer-rating"))).toBe(words === null);
+    const count = screen.queryByTestId("rescue-offer-business-review-count");
+    expect(Boolean(screen.queryByTestId("rescue-offer-business-rating"))).toBe(words === null);
     expect(count ? count.textContent : null).toBe(words);
-  });
-
-  it("the business's own short description sits in its row", async () => {
-    await renderWith(offer({ producer: { ...offer().producer, short_description: "מאפייה שכונתית מ-1985" } }));
-    expect(screen.getByTestId("rescue-offer-business-about").textContent).toBe("מאפייה שכונתית מ-1985");
   });
 
   it("no description → no empty line", async () => {
@@ -266,11 +294,11 @@ describe("RescueOfferPage — the business's logo (MEH-3611)", () => {
 });
 
 describe("RescueOfferPage — the cover", () => {
-  it("no photo → no cover band at all; share sits beside the «סל הפתעה» chip", async () => {
+  it("no photo → no cover band at all; share stands alone in the page's corner", async () => {
     await renderWith(offer());
     expect(screen.queryByTestId("rescue-offer-cover-band")).toBeNull();
     expect(screen.queryByTestId("rescue-offer-cover")).toBeNull();
-    expect(screen.getByTestId("rescue-offer-share-inline")).toBeTruthy();
+    expect(screen.getByTestId("rescue-offer-no-cover")).toContainElement(screen.getByRole("button", { name: "share" }));
   });
 
   it("a photo → the business's photo as the cover, share on its corner", async () => {
@@ -279,7 +307,7 @@ describe("RescueOfferPage — the cover", () => {
     await renderWith(withPhoto);
     expect(screen.getByTestId("rescue-offer-cover")).toBeTruthy();
     expect(screen.getByTestId("rescue-offer-cover-actions")).toBeTruthy();
-    expect(screen.queryByTestId("rescue-offer-share-inline")).toBeNull();
+    expect(screen.queryByTestId("rescue-offer-no-cover")).toBeNull();
   });
 });
 
@@ -343,7 +371,8 @@ describe("RescueOfferPage — a bag that cannot be reserved", () => {
     expect(screen.queryByTestId("rescue-offer-cancel")).toBeNull();
     const box = screen.getByTestId("rescue-offer-unavailable");
     expect(box.textContent).toContain(lookup(key));
-    expect(box.querySelector("a").getAttribute("href")).toBe("/rescue");
+    // In the box, or under the line when the notice at the top of the card says why.
+    expect(screen.getByTestId("rescue-offer-action").querySelectorAll('a[href="/rescue"]')).toHaveLength(1);
     expect(screen.queryByTestId("rescue-reserve")).toBeNull();
     expect(screen.queryByTestId("sticky-bar")).toBeNull();
   });
@@ -353,7 +382,7 @@ describe("RescueOfferPage — a bag that cannot be reserved", () => {
     ["sold_out", "rescue.offer_page.state_sold_out_tomorrow"],
     ["cancelled", "rescue.offer_page.state_cancelled_tomorrow"],
   ])("%s on tomorrow's bag says «מחר»", async (state, key) => {
-    const tomorrow = new Date(Date.parse(`${israelToday()}T00:00:00Z`) + 24 * HOUR).toISOString().slice(0, 10);
+    const tomorrow = israelTomorrow();
     await renderWith(offer({ state, date: tomorrow, qty_left: state === "sold_out" ? 0 : 2 }));
     expect(screen.getByTestId("rescue-offer-unavailable").textContent).toContain(lookup(key));
     expect(screen.getByTestId("rescue-offer-pickup").textContent.startsWith(`${lookup("rescue.offer_page.pickup_title_tomorrow")} `)).toBe(true);
@@ -421,6 +450,8 @@ describe("RescueOfferPage — reserving", () => {
     await renderWith(offer());
     const btn = await screen.findByTestId("rescue-offer-add-to-calendar");
     expect(btn.textContent).toBe(lookup("events.detail.add_to_calendar"));
+    // She has to get there: the same «ניווט» as on every other card (MEH-4821).
+    expect(screen.getByTestId("rescue-reserved-nav")).toBeTruthy();
   });
 
   it("no reservation → no calendar button", async () => {
@@ -486,39 +517,5 @@ describe("RescueOfferPage — the business's own account", () => {
     await renderWith(offer());
     expect(screen.getAllByTestId("rescue-reserve")).toHaveLength(1);
     expect(screen.queryByTestId("rescue-own-bag")).toBeNull();
-  });
-});
-
-describe("RescueOfferPage — what buyers say (Sapir 05/12)", () => {
-  it("quotes the newest written review, linked to the business page's reviews", async () => {
-    readFirstReviewsPage.mockResolvedValue({ reviews: [{ id: "r1", rating: 5, body: "סל מעולה, לחם טרי" }] });
-    await renderWith(offer());
-    const quote = await screen.findByTestId("review-excerpt");
-    // In the same frame as the bag, above the reserve card (Sapir 09/12).
-    const after = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(after(screen.getByTestId("rescue-offer-business"), quote)).toBe(true);
-    expect(after(quote, screen.getAllByTestId("rescue-offer-action")[0])).toBe(true);
-    expect(quote.textContent).toContain("סל מעולה, לחם טרי");
-    expect(quote.getAttribute("href")).toBe("/hatzala#reviews");
-  });
-
-  it("the quote is drawn with the bag, never after it", async () => {
-    readFirstReviewsPage.mockResolvedValue({ reviews: [{ id: "r1", rating: 5, body: "סל מעולה" }] });
-    fetchOffer.mockResolvedValue(offer());
-    render(<RescueOfferPage offerId="o1" />);
-    await screen.findByTestId("rescue-offer-page");
-    expect(screen.getByTestId("review-excerpt")).toBeTruthy();
-  });
-
-  it("a failed reviews read: the bag, no quote", async () => {
-    readFirstReviewsPage.mockRejectedValue(new Error("down"));
-    await renderWith(offer());
-    expect(screen.queryByTestId("review-excerpt")).toBeNull();
-  });
-
-  it("a business with no reviews: no quote and no read", async () => {
-    await renderWith(offer({ producer: { ...offer().producer, reviews_count: 0, avg_rating: null } }));
-    expect(screen.queryByTestId("review-excerpt")).toBeNull();
-    expect(readFirstReviewsPage).not.toHaveBeenCalled();
   });
 });

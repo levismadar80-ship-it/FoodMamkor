@@ -10,11 +10,10 @@ History:  MEH-4232 (creation, 22/12/2026)
 """
 
 from datetime import date, datetime
-from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.schemas.product_order_buy import Fulfilment
+from app.schemas.product_order_buy import Fulfilment, OrderFulfilment
 
 
 class HandoverListIn(BaseModel):
@@ -62,7 +61,7 @@ class HandoverItemOut(BaseModel):
 class HandoverOrderOut(BaseModel):
     # A pickup host gets the first name only; a driver the full name.
     customer_name: str
-    fulfilment: Literal["pickup", "delivery", "shipping"]
+    fulfilment: OrderFulfilment
     slot_start: datetime
     slot_end: datetime
     time_coordinated: bool

@@ -100,7 +100,7 @@ export default function Toaster() {
       className={`fixed left-1/2 -translate-x-1/2 w-[92vw] max-w-[28rem] flex items-center gap-2 pointer-events-none ${
         overWindow
           ? "top-[max(1rem,env(safe-area-inset-top))] z-toast-over-window flex-col"
-          : "vv-pin bottom-[calc(var(--bottom-nav-clearance,5rem)+var(--cookie-banner-h,0px))] md:bottom-6 z-toast flex-col-reverse"
+          : "vv-pin bottom-[calc(var(--bottom-nav-clearance,5rem)+var(--cookie-banner-h,0px)+var(--action-bar-h,0px))] md:bottom-[calc(1.5rem+var(--action-bar-h,0px))] z-toast flex-col-reverse"
       }`}
       role="status"
       aria-live="polite"
@@ -140,7 +140,7 @@ export default function Toaster() {
                 closeToast(t.key);
                 t.action.onClick();
               }}
-              className="-my-3 -me-3 min-h-touch px-3 underline underline-offset-2 font-semibold whitespace-nowrap rounded-md hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
+              className="-my-3 -me-3 min-h-touch px-3 text-link font-semibold whitespace-nowrap rounded-md hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
               data-testid="toast-action"
             >
               {t.action.label}
@@ -151,7 +151,7 @@ export default function Toaster() {
             <Link
               href={t.action.href}
               onClick={() => closeToast(t.key)}
-              className="-my-3 -me-3 inline-flex min-h-touch items-center px-3 underline underline-offset-2 font-semibold whitespace-nowrap rounded-md hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
+              className="-my-3 -me-3 inline-flex min-h-touch items-center px-3 text-link font-semibold whitespace-nowrap rounded-md hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
               data-testid="toast-action"
             >
               {t.action.label}

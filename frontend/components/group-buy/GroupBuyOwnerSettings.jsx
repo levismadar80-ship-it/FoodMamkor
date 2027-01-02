@@ -21,10 +21,10 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import GroupBuyPickupWindowFields, { pickupWindowPayload } from "@/components/group-buy/GroupBuyPickupWindowFields"; // MEH-3597
-import { pickupWindowFields } from "@/lib/group-buy-pickup";
-import Pressable from "@/components/ui/Pressable";
+import { isDeliveryOnlyGroup, pickupWindowFields } from "@/lib/group-buy-pickup";
+import OpenCaret from "@/components/ui/OpenCaret";
 import GroupBuySafetyFields from "@/components/group-buy/GroupBuySafetyFields"; // MEH-3610
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 
 /** @param {number | string | null | undefined} v */
 const toField = (v) => (v == null ? "" : String(v));
@@ -66,7 +66,7 @@ export default function GroupBuyOwnerSettings({ gb, onSaved }) {
   };
 
   // A delivery-only group has no pickup time (the page hides it too).
-  const deliveryOnly = Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note;
+  const deliveryOnly = isDeliveryOnlyGroup(gb);
   const saveAll = () => {
     // Only what changed is sent. Caps can change only while the group runs,
     // the time, the branch and the allergens also after joining closed (the
@@ -98,20 +98,24 @@ export default function GroupBuyOwnerSettings({ gb, onSaved }) {
       {gb.joins_closed && (
         <p className="mb-2 text-sm text-fg-muted" data-testid="group-buy-joins-closed-owner">{t(gb.status === "open" ? "closed_note_unlisted" : "closed_note")}</p>
       )}
-      <Pressable
-        type="button"
+      <Button
+        variant="text"
+        size="sm"
         aria-expanded={open}
+        // One such button on each group's card: a screen reader hears which group.
+        aria-label={gb.title ? `${t("toggle")}: ${gb.title}` : undefined}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center min-h-touch text-sm font-medium text-primary hover:underline focus-ring rounded-md"
+        trailingIcon={<OpenCaret open={open} />}
+        className="!px-0"
         data-testid="group-buy-settings-toggle"
       >
         {t("toggle")}
-      </Pressable>
+      </Button>
       {open && (
         <div className="mt-3 space-y-3">
           <div className="grid grid-cols-2 gap-3">
-            <Input label={t("max_people")} type="number" min={PEOPLE_MIN} value={maxPeople} onChange={(e) => setMaxPeople(e.target.value)} placeholder={t("no_cap")} dir="ltr" />
-            <Input label={t("max_units")} type="number" min={1} value={maxUnits} onChange={(e) => setMaxUnits(e.target.value)} placeholder={t("no_cap")} dir="ltr" />
+            <Input label={t("max_people")} type="number" min={PEOPLE_MIN} value={maxPeople} onChange={(e) => setMaxPeople(e.target.value)} placeholder={t("no_cap")} />
+            <Input label={t("max_units")} type="number" min={1} value={maxUnits} onChange={(e) => setMaxUnits(e.target.value)} placeholder={t("no_cap")} />
           </div>
           <p className="text-xs text-fg-muted">{t("caps_hint")}</p>
           {!deliveryOnly && (

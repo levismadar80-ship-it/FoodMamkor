@@ -23,15 +23,14 @@ import { MAX_LINES, MAX_QTY_PER_ITEM, pickedLine } from "@/lib/order-cart";
 import { forgetGift, forgetRepeat, noteGift, noteRepeat } from "@/lib/repeat-mark";
 import { lineKey, orderLineName, splitKey } from "@/lib/product-variants";
 import { groupsOf } from "@/lib/dish-choice"; // MEH-4572
+import SHARED from "@/lib/server-constants.json";
+import { ORDER_CLOSED_STATUSES } from "@/lib/server-lists";
 
 const KEY = "meh_order_again";
 // A stash older than this is from another visit: ignore it.
 const MAX_AGE_MS = 30 * 60 * 1000;
 // MEH-4572: the most option ids one order line may carry (OrderLineIn.option_ids).
-const MAX_OPTIONS_PER_LINE = 40;
-
-/** Statuses after which there is nothing left to do but order again. */
-const FINISHED_STATUSES = Object.freeze(["handed", "cancelled", "declined", "expired", "no_show"]);
+const MAX_OPTIONS_PER_LINE = SHARED.order_max_line_options;
 
 /**
  * @typedef {{ group: string, name: string, qty?: number }} PickedOption  MEH-4572: as copied on the order line
@@ -99,7 +98,7 @@ function stillExists(line) {
  * @param {{ status: string, items?: OrderLine[] }} order
  */
 export function canOrderAgain(order) {
-  return FINISHED_STATUSES.includes(order.status) && (order.items ?? []).some(stillExists);
+  return ORDER_CLOSED_STATUSES.includes(order.status) && (order.items ?? []).some(stillExists);
 }
 
 /**
@@ -130,6 +129,7 @@ export function stashOrderAgain(producerId, items, reason = "again", repeat = fa
     sessionStorage.setItem(KEY, JSON.stringify({ producerId, lines: orderAgainLines(items), at: Date.now(), reason, ...(repeat ? { repeat } : {}), ...(gift ? { gift } : {}) }));
     return true;
   } catch {
+    // full quota: answers false, so the order form gets no lines to prefill
     return false;
   }
 }
@@ -164,6 +164,7 @@ export function takeOrderAgain(producerId) {
     else forgetGift();
     return { producerId, lines: stash.lines, at: stash.at, reason: stash.reason === "change" ? "change" : "again" };
   } catch {
+    // garbled or unreadable stash: a fresh order form
     return null;
   }
 }

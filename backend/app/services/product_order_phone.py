@@ -16,6 +16,7 @@ Related:  app/routers/product_order_buyer.py (the two callers),
           app/utils/phone.py::canonical_il_msisdn (the one phone form),
           tests/test_meh3263_order_route.py
 History:  MEH-3263 (creation; stage 2b of MEH-3216)
+          MEH-4467 (27/12/2026: forget_code, a code that was not sent)
 """
 
 import logging
@@ -70,7 +71,9 @@ CODE_NEEDED_DETAIL = api_error_detail(
 def canonical_phone(raw: str | None) -> str:
     """The one form a buyer's phone is stored, counted and locked in."""
     phone = canonical_il_msisdn(raw)
-    if phone is None:
+    # Nine digits after the 0 are a 05x or a 07x number: «0000000000» has the
+    # length of one and reaches nobody (test_typed_fields_refuse_mistakes.py).
+    if phone is None or phone[-9] not in "57":
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=PHONE_INVALID_DETAIL,
@@ -139,6 +142,17 @@ def issue_code(db: Session, phone: str, fixed_code: str | None = None) -> str:
     )
     db.commit()
     return code
+
+
+def forget_code(db: Session, phone: str, code: str) -> None:
+    """Drop a code that could not be sent. Commits. It then counts for nobody,
+    and the code sent before it, which did arrive, is the newest again."""
+    db.query(ProductOrderPhoneCode).filter(
+        ProductOrderPhoneCode.phone == phone,
+        ProductOrderPhoneCode.code_hash == _code_hash(phone, code),
+        ProductOrderPhoneCode.used_at.is_(None),
+    ).delete(synchronize_session=False)
+    db.commit()
 
 
 def check_code(db: Session, phone: str, code: str) -> ProductOrderPhoneCode:

@@ -20,7 +20,7 @@
  * if the omission list grows past what was agreed.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup, act } from "@testing-library/react";
+import { render, screen, act } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -217,7 +217,7 @@ describe("MEH-2915 · the draft stops carrying the person", () => {
     const here = path.dirname(fileURLToPath(import.meta.url));
     const src = readFileSync(
       // MEH-3294: EMPTY_FORM moved with the wizard constants.
-      path.join(here, "../app/[locale]/register/producer/registerProducerShared.js"),
+      path.join(here, "../lib/register-producer-shared.js"),
       "utf8",
     );
     const start = src.indexOf("const EMPTY_FORM = {");
@@ -306,7 +306,6 @@ function LogoutProbe() {
 
 describe("MEH-2915 · logout drops the draft", () => {
   afterEach(() => {
-    cleanup();
     localStorage.clear();
     vi.clearAllMocks();
   });

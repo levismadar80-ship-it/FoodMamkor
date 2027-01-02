@@ -24,6 +24,8 @@ NAMES = {
     "seller_line",
     "SELLER_LINE",
     "SELLER_LINE_NO_NUMBER",
+    # The address the owner typed for the same details (31/12/2026): can be a home.
+    "seller_address",
     # Small wrappers around the above: a new email could call one of these.
     "seller_text",
     "_group_seller_line",
@@ -43,9 +45,9 @@ READERS = {
     "routers/registrations.py:event_seller",
     "routers/registrations.py:experience_seller",
     # A buyer, once, in the record after it
-    "routers/registrations.py:_place_seller_line",
-    "routers/registrations.py:_queue_experience_visitor_mail",
-    "routers/registrations.py:sign_up_for_event",
+    "services/signup_writes.py:_place_seller_line",
+    "services/signup_writes.py:_queue_experience_visitor_mail",
+    "services/signup_writes.py:sign_up_for_event",
     "services/group_buy_join_mails.py:_confirm_join",
     "services/group_buy_join_mails.py:_maybe_notify_funded",
     "services/group_buy_join_mails.py:_notify_late_joiner",
@@ -65,6 +67,10 @@ READERS = {
     "services/product_order_views.py:_settings",
     # Nobody: is there a number at all, or a step on the way to the above
     "content_checks.py:<module>",
+    "services/approved_edit_moderation.py:<module>",  # which text the AI check reads
+    # MEH-3216: is the number she typed now the one already saved?
+    "services/mcp_owner_order_settings.py:tool_update_order_settings.check",
+    "services/product_order_guards.py:apply_order_settings",
     # A hand-over clears it, and shows it to nobody
     "services/business_owner.py:_forget_where_the_money_goes",
     "services/edit_conflict.py:<module>",
@@ -75,6 +81,7 @@ READERS = {
     # Owner preview formats SELLER_LINE_NO_NUMBER with the business name only.
     "services/product_order_customer_messages.py:customer_messages",
     "services/product_order_menu.py:_set_up_for_orders",
+    "services/product_order_menu.py:seller_address",
     "services/product_order_menu.py:seller_id_number",
     "services/seller_details.py:needs_seller_number",
     "services/seller_details.py:seller_details",

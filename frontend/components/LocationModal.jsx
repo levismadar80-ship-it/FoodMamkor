@@ -4,7 +4,6 @@
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { keepTabInside } from "@/lib/tab-stops";
 import { useEffect, useRef, useState } from "react";
-import { X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import CitySearch from "@/components/CitySearch";
 import { useFocusReturn } from "@/lib/use-focus-return";
@@ -16,8 +15,11 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { LocationNearMe } from "@/components/LocationQuickActions";
 import PopularCityChips from "@/components/PopularCityChips";
 import Pressable from "@/components/ui/Pressable";
+import { sameTown } from "@/lib/city-key";
 import { useCityLabel } from "@/lib/place-names-context";
+import WindowHead from "@/components/ui/WindowHead";
 import useBackCloses from "@/lib/use-back-closes";
+import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
 import useDragToClose from "@/lib/use-drag-to-close";
 
 export default function LocationModal({ open, onClose, onSelectCity, onNearMe = undefined, savedCity, onClearLocation, fulfillmentControl = undefined, fulfillmentFrom = 0, currentCity = "", denied = false }) {
@@ -44,8 +46,8 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
   // fixed inset-0 and contains the backdrop, so scoping the focusables query
   // to it would be scoping to "the whole screen".
   const panelRef = useRef(null);
+  const keyboard = useKeyboardRoom(open, panelRef);
   const dragHandle = useDragToClose({ panelRef, onClose });
-  const closeRef = useRef(null);
 
   // Already present before MEH-2039 — NOT duplicated. The ticket's audit table
   // marked focus-return absent for this file; the code disagreed and the code wins.
@@ -78,7 +80,6 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
     if (!open) return;
     const onKey = (e) => {
       if (e.key === "Escape") { onCloseRef.current(); return; }
-      // The X is display:none on a phone (MEH-1430); tabStops leaves it out.
       if (e.key === "Tab") keepTabInside(e, panelRef.current);
     };
     // On the window, not the document (useDialogEscape's rule): the App Router
@@ -93,10 +94,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
     // (KashrutBadgeStrip.jsx), which focuses its close control for the same
     // reason. The city field still receives focus on a geolocation failure,
     // where the user has been given an explicit reason to type.
-    // MEH-1430: on mobile the X is hidden, so focus() on it is a no-op; fall
-    // back to the panel itself (tabIndex -1) — still no keyboard raised.
-    closeRef.current?.focus();
-    if (document.activeElement !== closeRef.current) panelRef.current?.focus();
+    /** @type {HTMLElement | null | undefined} */ (panelRef.current?.querySelector("[data-autofocus]"))?.focus();
 
     const releaseScroll = acquireScrollLock(document.body);
 
@@ -183,6 +181,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
     <div
       ref={overlayRef}
       className="fixed inset-0 z-modal !m-0 flex items-end sm:items-center justify-center bg-black/40 enter-scrim sm:px-4"
+      style={keyboard?.overlay}
       onClick={(e) => { if (e.target === overlayRef.current) onClose(); }}
       role="presentation"
     >
@@ -190,24 +189,18 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
           and APG/MDN both say the accessible name should come from it rather
           than from a parallel string a screen-reader user cannot see change. */}
       {/* MEH-1430 (C hybrid): mobile = bottom-sheet anchored to the bottom
-          edge (rounded top, grab handle, no X); sm+ = the centered dialog.
+          edge (rounded top, grab handle); sm+ = the centered dialog.
           Cream surface (bg-background), primary-tinted backdrop above. The
           bottom padding clears the iOS home indicator on the sheet. */}
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="vv-pin enter-sheet sm:enter-dialog bg-background rounded-t-xl sm:rounded-lg shadow-xl w-full sm:max-w-md px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 relative max-h-[calc(100dvh_-_12px)] overflow-y-auto overscroll-contain focus:outline-none"
+        className="vv-pin enter-sheet sm:enter-dialog bg-background rounded-t-xl sm:rounded-lg shadow-xl w-full sm:max-w-md px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 relative max-h-[min(calc(100dvh_-_12px),100%)] overflow-y-auto overscroll-contain focus:outline-none"
         role="dialog"
         aria-modal="true"
         aria-labelledby="location-modal-title"
         aria-describedby="location-modal-subtitle"
       >
-        {/* MEH-2038: end-4 (visual LEFT in RTL) — the X mirrors to the END of
-            the reading direction. At start-4 it sat exactly where the Hebrew
-            <h2>/<p> begin and covered them. bg-background replaces
-            bg-background-secondary, which matched no token in
-            tailwind.tokens.json and rendered transparent — see PR for the
-            measured contrast ratios. */}
         {/* MEH-1430: map-contour texture — decorative, primary @6%, top-END
             corner only (end-0 mirrors with the reading direction). The
             combined picker leaves the background clear behind its options. */}
@@ -240,36 +233,20 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
           <div className="w-11 h-[5px] rounded-full bg-border" />
         </div>
 
-        {/* MEH-1430 had the X on desktop only; MEH-3271 (Sapir 18/11) shows it
-            on the phone sheet too — a visible, non-drag way out (WCAG 2.2
-            2.5.7), as iOS and Material sheets carry one.
-            MEH-2306: z-10 because the h2/p below are `relative` (to paint over
-            the contour SVG) and come later in the DOM, so without it the h2
-            paints over the X and takes its clicks. */}
-        <Pressable
-          ref={closeRef}
-          type="button"
-          onClick={onClose}
-          className="absolute z-10 top-4 end-4 w-11 h-11 rounded-full bg-background hover:bg-green-50 flex items-center justify-center text-text transition-colors"
-          aria-label={t("close_aria")}
-        >
-          <X size={16} weight="regular" />
-        </Pressable>
-
-        {/* MEH-2038: pe-10 (40px) reserves the button's footprint — it spans
-            16→60px from the card edge while the p-6 content box starts at 24px,
-            so 36px of overlap needs clearing. */}
-        <h2
-          id="location-modal-title"
-          className="relative font-headline-md text-headline-md font-bold text-text mb-1 pe-10"
-        >
-          {t("title")}
-        </h2>
-        <p id="location-modal-subtitle" className="relative text-fg-muted text-sm mb-5 pe-10">
+        {/* The X is on a phone too (MEH-3271): a way out that needs no drag. */}
+        <WindowHead id="location-modal-title" title={t("title")} size={2} onClose={onClose} closeLabel={t("close_aria")}
+          autofocusClose explainId="location-modal-subtitle" className="relative mb-5">
           {t("subtitle")}
-        </p>
+        </WindowHead>
 
         {howControl && <div className="relative mb-3 border-b border-border pb-3">{howControl}</div>}
+        {/* Sapir 28/12: the city of the last visit is the first button. Not when
+            it is the city already chosen: the field below shows that one. */}
+        {savedCity && !sameTown(savedCity, currentCity) && (
+          <Button type="button" className="w-full mb-3" onClick={() => handleCityPick(savedCity)}>
+            {t("use_saved_city", { city: cityLabel(savedCity) })}
+          </Button>
+        )}
         <CitySearch
           id="location-modal-city"
           label={t("search_label")}
@@ -286,14 +263,8 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
           className="mb-4"
         />
 
-        <PopularCityChips onPick={handleCityPick} />
-
-        {savedCity && (
-          <Button type="button" variant="outlined" className="w-full mb-3" onClick={() => handleCityPick(savedCity)}>
-            {t("use_saved_city", { city: cityLabel(savedCity) })}
-          </Button>
-        )}
-
+        {/* Sapir 29/12: the big cities are for a visitor whose city is not known yet. */}
+        {!savedCity && !currentCity && <PopularCityChips onPick={handleCityPick} />}
 
         <LocationNearMe onClick={handleGeo} pending={geoLoading} pendingLabel={t("geo_loading")}
           label={t("geo_button")} className="mb-3" testId="location-modal-near-me" />
@@ -304,13 +275,16 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
           </InlineMessage>
         )}
 
-        <Pressable
-          type="button"
-          onClick={onClearLocation ? () => { onClearLocation(); onClose(); } : onClose}
-          className="w-full flex items-center justify-center text-sm text-fg-muted hover:text-primary transition-colors min-h-touch px-4 py-3"
-        >
-          {t(onClearLocation ? "clear_location" : "skip")}
-        </Pressable>
+        {/* Only an action that does something: the X already closes (Sapir 29/12). */}
+        {onClearLocation && (
+          <Pressable
+            type="button"
+            onClick={() => { onClearLocation(); onClose(); }}
+            className="w-full flex items-center justify-center text-sm text-fg-muted hover:text-primary transition-colors min-h-touch px-4 py-3"
+          >
+            {t("clear_location")}
+          </Pressable>
+        )}
       </div>
     </div>
   );

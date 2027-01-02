@@ -8,9 +8,11 @@ import he from "@/messages/he.json";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push }) }));
-vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: vi.fn() } }));
+vi.mock("@/lib/analytics", async (original) => ({ ...(await original()), trackEvent: vi.fn() }));
+vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: vi.fn(() => Promise.resolve({ data: [] })) } }));
 
 import { takeOrderSent } from "@/lib/order-sent-mark";
+import { trackEvent } from "@/lib/analytics";
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
 import { runSignOutCleanups } from "@/lib/sign-out-cleanup";
@@ -92,7 +94,7 @@ describe("order-sheet helpers", () => {
 });
 
 const SEND_56 = "שליחת הבקשה · 56\u00a0₪";
-const NOT_A_PARTY = "מהמקור לא המוכרת ולא צד לעסקה.";
+const NOT_A_PARTY = "לא מול מהמקור.";
 /** MEH-3658: ways and slots are buttons now, picked by their value. */
 const pick = (testId, value) => fireEvent.click(screen.getByTestId(testId).querySelector(`[data-value="${value}"]`));
 
@@ -196,26 +198,41 @@ describe("OrderSheet", () => {
     // Baymard 20/12: the return policy before sending, inside the disclosures.
     const refund = screen.getByTestId("order-sheet-refund");
     const sheet = he.producer.detail.order_sheet;
-    expect(refund.textContent).toBe(`${sheet.refund_line} ${sheet.wrong_item_line}`);
+    expect(refund.textContent).toBe(sheet.refund_line);
     expect(screen.getByTestId("order-sheet-disclosures").contains(refund)).toBe(true);
     expect(screen.queryByTestId("order-sheet-age")).toBeNull();
   });
 
   it("names the seller before the order behind «פרטי המוכר»: name, «מספר עוסק», and the city only when there is one", async () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
-    const seller = { name: "המאפייה של רותי", number: "512345678", city: "רחובות" };
+    const seller = { name: "המאפייה של רותי", number: "512345679", city: "רחובות" };
     vi.mocked(api.get).mockResolvedValueOnce({ data: seller }).mockResolvedValueOnce({ data: { ...seller, city: null } });
     const details = () => screen.getByTestId("order-sheet-seller-details").firstElementChild?.textContent;
     const { unmount } = renderSheet({ [BREAD]: 1 }, { id: PRODUCER, name: "המאפייה של רותי", city: "רחובות" });
     // MEH-4467: the number can be the owner's ID number: nothing asks for it before the tap.
     expect(api.get).not.toHaveBeenCalledWith(`/producers/${PRODUCER}/seller`);
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
-    await waitFor(() => expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק 512345678רחובות"));
+    expect(screen.getByTestId("order-sheet-wrong-item").textContent).toBe("הגיע פגום או שונה? פנו לבית העסק.");
+    await waitFor(() => expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק 512345679רחובות"));
     expect(api.get).toHaveBeenCalledWith(`/producers/${PRODUCER}/seller`);
     unmount();
     renderSheet({ [BREAD]: 1 }, { id: PRODUCER, name: "המאפייה של רותי", city: " " });
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
-    await waitFor(() => expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק 512345678"));
+    await waitFor(() => expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק 512345679"));
+  });
+
+  // MEH-4821: section 11 of the privacy law wants the notice beside the request for the details.
+  it("keeps the privacy line and the fresh-food line in view, and the returns behind the toggle", () => {
+    vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
+    renderSheet({ [BREAD]: 1 });
+    const phone = screen.getByTestId("order-sheet-phone-help");
+    const privacy = screen.getByTestId("order-sheet-privacy");
+    expect(privacy).toBeVisible();
+    expect(phone.compareDocumentPosition(privacy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(privacy.compareDocumentPosition(screen.getByTestId("order-sheet-fresh")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByTestId("order-sheet-fresh")).toBeVisible();
+    expect(screen.getByTestId("order-sheet-refund")).not.toBeVisible();
+    expect(screen.getByTestId("order-sheet-seller-toggle")).toHaveTextContent("החזרות ופרטי המוכר");
   });
 
   it("asks for the age declaration when a line is alcohol", () => {
@@ -230,6 +247,7 @@ describe("OrderSheet", () => {
       if (url === "/product-orders/phone-code") return { data: {} };
       return { data: { id: ORDER, status_token: TOKEN } };
     });
+    window.history.replaceState(null, "", "/shop?from=cart-reminder"); // the email's link
     // The cart saved for this business is cleared once the order is sent.
     localStorage.setItem(`meh_cart_${PRODUCER}`, JSON.stringify({ at: Date.now(), picks: { [BREAD]: 2 } }));
     renderSheet();
@@ -242,6 +260,7 @@ describe("OrderSheet", () => {
     fireEvent.submit(screen.getByTestId("order-sheet"));
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/order/${ORDER}#t=${TOKEN}`));
     expect(takeOrderSent(ORDER)).toBe(true); // the order page opens its flower once
+    expect(trackEvent).toHaveBeenCalledWith("order_sent", { from: "cart-reminder" }); // Refs MEH-4069
     expect(localStorage.getItem(`meh_cart_${PRODUCER}`)).toBeNull();
     const sent = vi.mocked(api.post).mock.calls.find(([url]) => url === "/product-orders")[1];
     expect(sent).toMatchObject({ slot_start: "2026-11-20T08:00:00Z", code: "123456", customer_name: "דנה לוי" });
@@ -496,7 +515,7 @@ describe("OrderSheet", () => {
     });
     renderSheet();
     expect(screen.queryByTestId("order-sheet-note")).toBeNull();
-    expect(screen.getByTestId("order-sheet-add-note").textContent).toBe("+ הערה להזמנה");
+    expect(screen.getByTestId("order-sheet-add-note").textContent).toBe("הערה להזמנה");
     fireEvent.click(screen.getByTestId("order-sheet-add-note"));
     expect(screen.queryByTestId("order-sheet-add-note")).toBeNull();
     fireEvent.change(screen.getByTestId("order-sheet-note"), { target: { value: "בלי שומשום" } });

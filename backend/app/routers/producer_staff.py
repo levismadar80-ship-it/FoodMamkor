@@ -19,24 +19,13 @@ History:  MEH-3526 (creation); MEH-4137 (invite preview, the 403 names the
 """
 
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
 import structlog
-from fastapi import (
-    APIRouter,
-    BackgroundTasks,
-    Depends,
-    HTTPException,
-    Request,
-    Response,
-)
-from sqlalchemy import update
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
-
 from app.auth import (
+    account_under_lock,
     get_current_user,
     require_producer,
     require_verified_email,
@@ -48,8 +37,7 @@ from app.limits import MAX_STAFF, enforce_cap
 from app.models.models import Producer, User
 from app.models.producer_staff import ProducerStaff
 from app.rate_limit import TOO_MANY_TODAY, limiter, within_budget
-from app.routers.producer_owner_invite import _hash_token
-from app.services.product_order_guards import NO_BUSINESS_DETAIL
+from app.schemas.order_destinations import OrdersScopeChange
 from app.schemas.producer_staff import (
     StaffAcceptIn,
     StaffInviteIn,
@@ -58,14 +46,28 @@ from app.schemas.producer_staff import (
     StaffMemberOut,
     StaffOfOut,
 )
+from app.services import change_notices  # MEH-4467
 from app.services.account_guards import is_super_admin
 from app.services.business_identity import mask_email
-from app.services.order_access import _business_has_owner, active_staff_row
-from app.services.business_owner import lock_as_owner
+from app.services.business_owner import has_owner, lock_as_owner
+from app.services.order_access import active_staff_row
+from app.services.order_scope import set_scope
+from app.services.owner_invite_link import _hash_token
+from app.services.product_order_guards import NO_BUSINESS_DETAIL
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-4900
 from app.services.staff_emails import send_staff_invite_email
-from app.schemas.order_destinations import OrdersScopeChange
-from app.services.order_scope import set_scope
+from app.utils.clock import utc_now
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+)
+from sqlalchemy import update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 logger = structlog.get_logger(__name__)
 
@@ -84,7 +86,7 @@ _NOT_FOUND = "לא מצאנו את העובד הזה בצוות."
 _LINK_INVALID = "הקישור לא תקף. אפשר לבקש מבית העסק לשלוח הזמנה חדשה."
 # MEH-4137: names the masked address, so she knows which account to use.
 _WRONG_ADDRESS = (
-    "ההזמנה לצוות נשלחה לכתובת \u2066{email}\u2069. אפשר להתחבר עם החשבון של "
+    "ההזמנה לצוות נשלחה לכתובת \u2066{email}\u2069. אפשר להיכנס עם החשבון של "
     "הכתובת הזאת ולפתוח שוב את הקישור."
 )
 _ADMIN_ACCOUNT = "חשבון ניהול לא יכול להצטרף לצוות של בית עסק."
@@ -94,10 +96,6 @@ _STAFF_ELSEWHERE = (
 )
 _NO_OWNER = "לבית העסק הזה אין כרגע בעלים, ולכן אי אפשר להצטרף."
 _NOT_STAFF = "החשבון הזה לא בצוות של אף בית עסק."
-
-
-def _staff_now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 def _owner_producer_id(user: User) -> Any:
@@ -159,7 +157,7 @@ def list_staff(
     db: Session = Depends(get_db),
 ) -> StaffListOut:
     producer_id = _owner_producer_id(user)
-    now = _staff_now()
+    now = utc_now()
     response.headers["Cache-Control"] = "no-store"
     rows = _live_rows(db, producer_id)
     return StaffListOut(staff=[_member_out(r, now) for r in rows], max_staff=MAX_STAFF)
@@ -186,7 +184,7 @@ def invite_staff(  # noqa: PLR0913 — FastAPI-injected parameters
     # The business row lock serialises two invites racing past the cap.
     lock_as_owner(db, user, NO_BUSINESS_DETAIL)
     producer = db.query(Producer).filter(Producer.id == producer_id).one()
-    now = _staff_now()
+    now = utc_now()
     rows = _live_rows(db, producer_id)
     row = next((r for r in rows if r.invited_email.lower() == email), None)
     if row is not None and row.status == "active":
@@ -227,7 +225,8 @@ def invite_staff(  # noqa: PLR0913 — FastAPI-injected parameters
 
 
 def _live_member(db: Session, producer_id: Any, staff_id: UUID) -> ProducerStaff:
-    """The business's own live row; anything else is the same 404 (IDOR)."""
+    """The business's own live row, locked, so that two presses change it once;
+    anything else is the same 404 (IDOR)."""
     row = (
         db.query(ProducerStaff)
         .filter(
@@ -235,6 +234,8 @@ def _live_member(db: Session, producer_id: Any, staff_id: UUID) -> ProducerStaff
             ProducerStaff.producer_id == producer_id,
             ProducerStaff.status.in_(_LIVE),
         )
+        .with_for_update()
+        .populate_existing()
         .first()
     )
     if row is None:
@@ -255,11 +256,13 @@ def change_staff_orders(  # noqa: PLR0913 — FastAPI-injected parameters
     """MEH-4467: which orders this person handles, from their next request on."""
     producer_id = _owner_producer_id(user)
     row = _live_member(db, producer_id, staff_id)
-    set_scope(db, producer_id, row, body)
+    changed = set_scope(db, producer_id, row, body)
+    if changed and row.status == "active":
+        change_notices.staff_access_changed(db, producer_id, row.user_id, removed=False)
     db.commit()
     db.refresh(row)
     response.headers["Cache-Control"] = "no-store"
-    return _member_out(row, _staff_now())
+    return _member_out(row, utc_now())
 
 
 @owner_router.delete("/{staff_id}", status_code=204, response_model=None)
@@ -281,6 +284,7 @@ def remove_staff(
     else:
         left = row.user_id
         _revoke(row)
+        change_notices.staff_access_changed(db, producer_id, left, removed=True)
     db.commit()
     logger.info("producer_staff.removed", producer_id=str(producer_id))
     if left:
@@ -291,7 +295,7 @@ def remove_staff(
 def _revoke(row: ProducerStaff) -> None:
     row.status = "revoked"  # type: ignore[assignment]
     row.token_hash = None  # type: ignore[assignment]
-    row.revoked_at = _staff_now()  # type: ignore[assignment]
+    row.revoked_at = utc_now()  # type: ignore[assignment]
 
 
 def _refuse_staff_account(db: Session, user: User) -> None:
@@ -331,7 +335,7 @@ def preview_staff_invite(
     No sign-in: a guest needs it to know which account to create. Reads only.
     POST, so the token never sits in a URL or an access log. The full address
     is never sent: a forwarded link would hand it to whoever holds it."""
-    row = _live_staff_invite(db, body.token, _staff_now())
+    row = _live_staff_invite(db, body.token, utc_now())
     if row is None:
         raise HTTPException(status_code=404, detail=_LINK_INVALID)
     name = db.query(Producer.name).filter(Producer.id == row.producer_id).scalar()
@@ -350,7 +354,7 @@ def accept_staff_invite(
 ) -> StaffOfOut:
     """Join a business's order staff. Single use: the conditional UPDATE's
     row count is the lock, so of two simultaneous accepts exactly one wins."""
-    now = _staff_now()
+    now = utc_now()
     row = _live_staff_invite(db, body.token, now)
     if row is None:
         raise HTTPException(status_code=404, detail=_LINK_INVALID)
@@ -358,16 +362,10 @@ def accept_staff_invite(
         masked = mask_email(str(row.invited_email)) or ""
         raise HTTPException(status_code=403, detail=_WRONG_ADDRESS.format(email=masked))
     # Lock the account so one person cannot accept two invites at once.
-    locked = (
-        db.query(User)
-        .filter(User.id == user.id)
-        .with_for_update()
-        .populate_existing()
-        .one()
-    )
+    locked = account_under_lock(db, user)
     _refuse_staff_account(db, locked)
-    producer_id = row.producer_id
-    if not _business_has_owner(db, producer_id):
+    producer_id, invited = row.producer_id, str(row.invited_email)
+    if not has_owner(db, producer_id):
         raise HTTPException(status_code=409, detail=_NO_OWNER)
     claim = (
         update(ProducerStaff)
@@ -384,6 +382,7 @@ def accept_staff_invite(
         if won != 1:
             db.rollback()
             raise HTTPException(status_code=404, detail=_LINK_INVALID)
+        change_notices.staff_changed(db, producer_id, invited, joined=True)
         db.commit()
     except IntegrityError as exc:  # an active row for this account appeared meanwhile
         db.rollback()
@@ -406,12 +405,15 @@ def leave_staff(
     row = (
         db.query(ProducerStaff)
         .filter(ProducerStaff.user_id == user.id, ProducerStaff.status == "active")
+        .with_for_update()
+        .populate_existing()
         .first()
     )
     if row is None:
         raise HTTPException(status_code=404, detail=_NOT_STAFF)
-    left = user.id
+    left, producer_id, invited = user.id, row.producer_id, str(row.invited_email)
     _revoke(row)
+    change_notices.staff_changed(db, producer_id, invited, joined=False)
     db.commit()
     recompute_after_owner_linked(db, left)  # MEH-4900
     return Response(status_code=204)

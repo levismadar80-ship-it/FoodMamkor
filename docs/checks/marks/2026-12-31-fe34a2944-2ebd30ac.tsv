@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+window	components/group-buy/GroupBuyWaitlistPanel	look	2	found	2026-12-31	fe34a29448	project-files:hidden-issues-3112/windows/z1.jpg		Chromium, 390 ו-1280, מקומי. כפתור היציאה היה בגובה 20; תוקן ל-44 בענף hidden-issues-small ונמדד שוב ב-390

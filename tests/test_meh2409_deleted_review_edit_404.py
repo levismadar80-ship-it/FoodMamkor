@@ -11,7 +11,7 @@ import pytest
 from conftest import auth_header, make_producer, make_user
 from app.database import SessionLocal
 from app.models.models import ProducerReview, ProducerWhatsAppClick
-from app.routers import reviews as reviews_mod
+from app.services import review_public_writes
 from app.api_errors import detail_text
 
 BODY = "המוצרים מדהימים ואוהבת את השירות!"
@@ -36,7 +36,7 @@ def review_deleted_during_moderation(db, monkeypatch):
             other.close()
         return "APPROVED"
 
-    monkeypatch.setattr(reviews_mod, "_moderate_review_body", moderate)
+    monkeypatch.setattr(review_public_writes, "_moderate_review_body", moderate)
     return author, producer, review_id
 
 

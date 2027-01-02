@@ -1,7 +1,7 @@
 # Mehamakor — Project Context
 
 **Single source of truth for AI assistants and human contributors.**
-**Last reviewed:** 2026-12-22 (MEH-4777 — §1–2 brought in line with ADR-047) · previously 2026-12-08 (MEH-4412 — §1–2 checked against ADR-044: catalog sync carries catalog and stock only, never orders, so «Magazine, not marketplace» stands unchanged) · previously 2026-11-18 (MEH-3407 — §2 checked against ADR-036…042; who-joins and licence lines brought in line with ADR-040 and the ADR-022 amendment) · **Format:** AGENTS.md / CONTEXT.md pattern (PrestaShop, March 2026)
+**Last reviewed:** 2026-12-31 (MEH-4467 — §1–2 checked against ADR-048…050: the owner's word «חנות אונליין» added to §2 from ADR-049; ADR-048 touches only sign-in and ADR-050 was already in §5) · previously 2026-12-22 (MEH-4777 — §1–2 brought in line with ADR-047) · previously 2026-12-08 (MEH-4412 — §1–2 checked against ADR-044: catalog sync carries catalog and stock only, never orders, so «Magazine, not marketplace» stands unchanged) · previously 2026-11-18 (MEH-3407 — §2 checked against ADR-036…042; who-joins and licence lines brought in line with ADR-040 and the ADR-022 amendment) · **Format:** AGENTS.md / CONTEXT.md pattern (PrestaShop, March 2026)
 
 > Tool-specific files (`CLAUDE.md`, the Claude project instructions in [`PROJECT_INSTRUCTIONS.md`](./PROJECT_INSTRUCTIONS.md), IDE-specific configs) are thin pointers to this file. When they disagree with this file, this file wins (see Truth Hierarchy below).
 
@@ -37,6 +37,7 @@ These rules pass through every product decision. If a design choice violates one
 - **Two-tier licensing (ADR-022).** מאומת (license verified, gold badge, free forever) / מוצהר (binding declaration, legally exempt categories only — never negatively labeled). The license decides the badge, not entry: a business in a license-required category joins, is approved and stays listed without a license number, with the plain approve (ADR-022 amendments 22/10 and 21/11, MEH-3026); it shows without the מאומת badge. The same holds for a business that cooks to order: without a license it is approved without the מאומת badge (Sapir 17/11, confirmed 24/11, MEH-3743).
 - **No "שכנות מבשלות מהבית" / "מהמטבח של השכן"** in marketing copy. Ever. («אוכל ביתי» is allowed since 27/11/2026, Sapir, MEH-3951.)
 - **No "יצרן" / "יצרנית"** in UI — always "בית עסק" / "בעלת עסק".
+- **What we build for a business is «חנות אונליין» / «החנות שלכם» wherever its owner reads about it;** customers, the terms and a workshop host or organizer read «עמוד» (ADR-049, held by `owner-word-guard.sh`).
 - **Reader address is gender-neutral on every surface (ADR-037).**
 
 ## 3 · Truth Hierarchy
@@ -77,8 +78,8 @@ Next.js + Tailwind → Vercel (frontend) · FastAPI + Python → Railway (backen
 ### Authority model (ADR-016: GREEN / YELLOW / RED)
 
 - **GREEN (low risk):** docs-only, copy, i18n, single-file deps, tests, CI YAML without behavior change. Claude Code end-to-end authority. Sapir reviews PR only.
-- **YELLOW (medium risk):** multi-file refactor (3–7 files) non-central, non-shared components, copy-with-logic, CI workflow YAML with behavior change. Plan approval + execute end-to-end with per-chunk summary. Sapir reviews PR.
-- **RED (high risk):** auth, schema, security, central components (`CLAUDE.md`, `tailwind.config.js`, `main.py`, `frontend/messages/he.json`), production deploys, brand-level decisions. Chunk-by-chunk + WAIT gates per chunk. Sapir approves each chunk + merge. Exception (Sapir 24/12/2026): a migration that only adds waits for its CI checks and not for her; one that deletes or changes existing data waits for her (`.claude/rules/db.md`).
+- **YELLOW (medium risk):** multi-file refactor (3–7 files) non-central, non-shared components, copy-with-logic, CI workflow YAML with behavior change. A queue card runs end-to-end; without a card, a plan and her `go` first.
+- **RED (high risk):** auth, schema, security, central components (`CLAUDE.md`, `tailwind.config.js`, `main.py`, `frontend/messages/he.json`), production deploys, brand-level decisions. A queue card runs autonomously with the proof obligations of ADR-032 §2 and inside its hard stops (§3); without a card, chunk by chunk, each waiting for her `go` (`.claude/rules/workflow.md`). Exception (Sapir 24/12/2026): a migration that only adds waits for its CI checks and not for her; one that deletes or changes existing data waits for her (`.claude/rules/db.md`).
 
 Default when uncertain: ask before granting authority. Never silently upgrade GREEN → YELLOW or YELLOW → RED.
 
@@ -132,7 +133,7 @@ Every schema change goes through an Alembic revision. Risky changes (DROP COLUMN
 - Lazy edits with `// ... existing code ...` markers; no full-file returns.
 - Atomic edits per file (one edit per file per turn).
 - Build verification BEFORE push.
-- Push/merge authority follows the risk tier (§6, ADR-016 + ADR-032) — RED waits for `go` per chunk.
+- Push/merge authority follows the risk tier (§6, ADR-016 + ADR-032) — RED without a queue card waits for `go` per chunk.
 - PR descriptions end with `Closes MEH-XX`.
 - Branch: `feature/meh-XXX-slug` off `staging`.
 
@@ -182,9 +183,9 @@ If the session ends mid-task, `/session-save` writes a local `session-state.md` 
 
 `HANDOFF.md` · `DEPLOYMENT.md` · `CHANGELOG.md` · `RELEASE_CHECKLIST.md` · `SECURITY.md` · `ROADMAP.md` · `MIGRATIONS.md` · `BRAND.md` · `DESIGN.md` · `decisions/ADR-NNN-*.md`
 
-### Strategy & Inspiration (Drive — canonical, edit there)
-- Competitive landscape → Drive 01-Strategy/04-competitive-landscape.md
-- Design swipe file → Drive 03-Brand-Hub/06-inspiration-swipe-file.md
+### Strategy & inspiration
+- Competitive landscape → [research/2026-05-competitive-discovery-research.md](./research/2026-05-competitive-discovery-research.md) (dated May 2026; the Drive file is retired)
+- Design swipe file → Drive 03-Brand-Hub/06-inspiration-swipe-file.md (the one live Drive file, ADR-035)
 
 ## 18 · Workflow integrity (lessons learned)
 

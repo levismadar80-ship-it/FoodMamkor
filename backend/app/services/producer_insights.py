@@ -44,6 +44,7 @@ from app.models import (
 from app.models.events import GroupBuy, GroupBuyCommit
 from app.services.analytics import israel_day_of, unique_views_count
 from app.services.analytics_rollup import rollup_snapshot
+from app.services.count_start import comparable, counted  # MEH-4467
 from app.utils.clock import israel_today, utc_now
 
 # The three windows the dashboard shows for every metric.
@@ -121,7 +122,7 @@ def count_in_window(
         )
     else:
         counter = func.count(model.id)
-    q = db.query(counter).filter(model.producer_id == producer_id)
+    q = db.query(counter).filter(model.producer_id == producer_id, counted(time_col))
     rolled_up = 0
     if window.days is not None:
         cutoff = (window.now or utc_now()) - timedelta(days=window.days)
@@ -208,7 +209,13 @@ def metric_count_between(
     """One metric over [start, end) — naive UTC, the columns' shape. Raw rows
     only (no roll-up arm), so `start` must be inside the 90-day raw retention
     (analytics_rollup.RAW_RETENTION_DAYS); the monthly owner email reads last
-    month and the month before it, at most 69 days back (MEH-3194, MEH-4404)."""
+    month and the month before it, at most 69 days back (MEH-3194, MEH-4404).
+
+    0 when the clean count began inside the period (MEH-4467): one counted day
+    of a month is not the month's number, and the next period would read as
+    growth."""
+    if not comparable(span[0]):
+        return 0
     model, time_col, kwargs = _metric_specs()[metric]
     kwargs = {k: v for k, v in kwargs.items() if k != "rollup_col"}
     start, end = span
@@ -219,6 +226,17 @@ def metric_count_between(
     return count_in_window(
         db, model, time_col, producer_id, WindowFilter(extra_filter=in_span, **kwargs)
     )
+
+
+def whole_window_count(
+    db: Session, producer_id: UUID, metric: str, days: int, now: datetime
+) -> int:
+    """metric_count for an email, which says «השבוע» about the whole window:
+    0 until the clean count covers all of it (MEH-4467). The emails leave a
+    zero out, and the weekly one is not sent without views."""
+    if not comparable(now - timedelta(days=days)):
+        return 0
+    return metric_count(db, producer_id, metric, days, now)
 
 
 def metric_windows(db: Session, producer_id: UUID) -> dict[str, dict[str, int]]:
@@ -262,6 +280,10 @@ def previous_windows(
             if days is None:
                 continue
             span = (anchor - timedelta(days=2 * days), anchor - timedelta(days=days))
+            # MEH-4467: no key rather than 0, which the card would print as
+            # «0 in the period before»; without it the line is not drawn.
+            if not comparable(span[0]):
+                continue
             out[metric][label] = metric_count_between(db, producer_id, metric, span)
     return out
 
@@ -315,16 +337,20 @@ def weekly_numbers(
 ) -> WeeklyNumbers:
     """The last-7-days column of the dashboard, for the weekly email.
 
-    Same calls the analytics endpoint makes for `last_7d` and
-    `new_followers_this_week` — not a copy of their queries. `now` is naive
-    UTC (the columns' shape) and defaults to `utc_now()`, the dashboard's
-    clock; the weekly job passes its run time so one run counts one window.
+    Same counts the analytics endpoint makes for `last_7d` and
+    `new_followers_this_week` — not a copy of their queries; the views and
+    clicks wait for a whole week of the clean count (whole_window_count).
+    `now` is naive UTC (the columns' shape) and defaults to `utc_now()`, the
+    dashboard's clock; the weekly job passes its run time so one run counts
+    one window.
     """
     now = now or utc_now()
     return {
-        "profile_views": metric_count(db, producer_id, "profile_views", 7, now),
-        "whatsapp_clicks": metric_count(db, producer_id, "whatsapp_clicks", 7, now),
-        "contact_clicks": metric_count(db, producer_id, "contact_clicks", 7, now),
+        "profile_views": whole_window_count(db, producer_id, "profile_views", 7, now),
+        "whatsapp_clicks": whole_window_count(
+            db, producer_id, "whatsapp_clicks", 7, now
+        ),
+        "contact_clicks": whole_window_count(db, producer_id, "contact_clicks", 7, now),
         "new_followers": new_followers_since(db, producer_id, now - timedelta(days=7)),
     }
 
@@ -349,6 +375,7 @@ _SOURCE_OF_TAG: dict[str, str] = {
     "instagram": "social",
     "facebook": "social",
     "email": "email",
+    "cart-reminder": "email",  # Refs MEH-4069
     "other-site": "other_site",
 }
 # The order the card lists them in: what the site brought, what the owner
@@ -402,6 +429,7 @@ def traffic_sources(
             .filter(
                 ProducerPageView.producer_id == producer_id,
                 ProducerPageView.created_at >= anchor - timedelta(days=days),
+                counted(ProducerPageView.created_at),
             )
             .group_by(ProducerPageView.referrer)
             .all()

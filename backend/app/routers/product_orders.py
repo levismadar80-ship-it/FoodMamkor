@@ -22,7 +22,7 @@ deployed.
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.auth import require_admin, require_producer
@@ -47,7 +47,9 @@ from app.services.edit_conflict import (  # MEH-3625
     ORDER_SETTINGS_LINKED,
     merge_row_edit,
 )
+from app.services.seller_details import check_seller_address
 from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
+from app.services.product_order_guards import own_producer_id
 
 me_router = APIRouter(tags=["product-orders"])
 admin_router = APIRouter(prefix="/admin", tags=["product-orders"])
@@ -59,16 +61,6 @@ def _with_waiting(db: Session, settings_row: Any) -> dict[str, Any]:
     out = ProducerOrderSettingsOut.model_validate(settings_row).model_dump()
     out["slot_alerts_waiting"] = slot_alerts.waiting_count(db, out["producer_id"])
     return out
-
-
-def _own_producer_id(user: User) -> Any:
-    """The caller's own business. There is no producer id in the path, so there
-    is no other business's row to reach — the ownership check is structural."""
-    if not user.producer_id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=NO_BUSINESS_DETAIL
-        )
-    return user.producer_id
 
 
 @me_router.get(
@@ -83,7 +75,7 @@ def get_my_order_settings(
     db: Session = Depends(get_db),
 ) -> Any:
     """The business's ordering settings; the defaults (off) if never saved."""
-    producer_id = _own_producer_id(user)
+    producer_id = own_producer_id(user)
     return _with_waiting(
         db, order_settings(db, producer_id) or default_order_settings(db, producer_id)
     )
@@ -98,12 +90,16 @@ def get_my_order_settings(
 def put_my_order_settings(
     request: Request,
     body: ProducerOrderSettingsIn,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Any:
     """Save the whole settings form. `alcohol_licensed` is not in the body and
     is never touched here — only the admin route writes it."""
-    producer_id = _own_producer_id(user)
+    producer_id = own_producer_id(user)
+    check_seller_address(
+        db, background_tasks, db.get_one(Producer, producer_id), user, body
+    )
     row = order_settings_for_write(db, producer_id)
     body = merge_row_edit(
         db, row, body, ProducerOrderSettingsOut, linked=ORDER_SETTINGS_LINKED

@@ -36,7 +36,7 @@ const MENU = {
   min_order_agorot: null,
   cancel_cutoff_hours: 12,
   lead_time_hours: 0,
-  business_id_number: "512345678",
+  business_id_number: "512345679",
   products: [
     product(BREAD),
     product(PRETZEL, { name: "קראנץ' בייגלה מלוח", image_url: PHOTO, price_min_agorot: 5000, price_max_agorot: 5000 }),
@@ -196,7 +196,7 @@ describe("a note for one dish (MEH-4073)", () => {
 
   it("1 line, closed: the link, no field", () => {
     renderSheet({ [BREAD]: 1 });
-    expect(within(lines()[0]).getByTestId("order-sheet-add-line-note")).toHaveTextContent("+ הערה למוצר");
+    expect(within(lines()[0]).getByTestId("order-sheet-add-line-note")).toHaveTextContent(/^הערה למוצר$/);
     expect(screen.queryByTestId("order-sheet-line-note")).toBeNull();
   });
 

@@ -4,10 +4,10 @@
 # '<line>: updated — <where>' or '<line>: n/a — <reason>' (scripts/checks/text-map-guard.sh).
 # The rule-5a reviewer reads the answer against the diff; no machine can judge prose.
 # New text that describes the site = new surface here, not a new guard.
-backend/app/routers/menu_import.py	faq	FAQ	frontend/messages/he.json → join.faq.a_integrations (products from a menu photo or PDF, or screenshots of a WhatsApp catalog)
-frontend/components/MenuImport.jsx	faq	FAQ	frontend/messages/he.json → join.faq.a_integrations (products from a menu photo or PDF, or screenshots of a WhatsApp catalog)
-frontend/components/CatalogSync.jsx	faq	FAQ	frontend/messages/he.json → join.faq.a_integrations (Google Sheet / CSV import: updates when the owner taps «עדכון עכשיו» or uploads a file; no nightly run yet)
-backend/app/services/catalog_*	faq	FAQ	frontend/messages/he.json → join.faq.a_integrations (Google Sheet sync: connect once, price and stock update on «עדכון עכשיו»; no nightly run yet)
+backend/app/routers/menu_import.py	faq	FAQ	frontend/messages/he.json → join.faq.a_integrations (products from a menu photo or PDF, an Excel file, a CSV or a Google Sheet, or screenshots of a WhatsApp catalog)
+frontend/components/MenuImport.jsx	faq	FAQ	frontend/messages/he.json → join.faq.a_integrations (products from a menu photo or PDF, an Excel file, a CSV or a Google Sheet, or screenshots of a WhatsApp catalog)
+frontend/components/CatalogSync.jsx	faq	FAQ	frontend/messages/he.json → join.faq.a_integrations (a connected Google Sheet or CSV: a sheet updates when the owner taps «עדכון עכשיו» (the once-a-day update is not said there yet, MEH-4821), a CSV when she uploads a file)
+backend/app/services/catalog_*	faq	FAQ	frontend/messages/he.json → join.faq.a_integrations (Google Sheet sync: connect once, price and stock update on «עדכון עכשיו»; the once-a-day update is not said there yet, MEH-4821)
 backend/app/models/*	privacy	Privacy	frontend/messages/he.json → privacy
 backend/alembic/versions/*	privacy	Privacy	frontend/messages/he.json → privacy
 backend/pyproject.toml	privacy	Privacy	frontend/messages/he.json → privacy
@@ -34,7 +34,7 @@ backend/app/services/menu_reader.py	privacy	Privacy	frontend/messages/he.json �
 backend/app/services/product_photo_reader.py	privacy	Privacy	frontend/messages/he.json → privacy (third_parties.items.anthropic + collection_notice)
 backend/app/services/ai_text.py	privacy	Privacy	frontend/messages/he.json → privacy (third_parties.items.anthropic + collection_notice)
 backend/app/services/owner_assistant*	privacy	Privacy	frontend/messages/he.json → privacy (third_parties.items.anthropic + collection_notice)
-docs/compliance/database-definitions.md	privacy	Privacy	frontend/messages/he.json → privacy (third_parties.transfer names the vendors with a processing agreement in force)
+docs/legal/README.md	privacy	Privacy	frontend/messages/he.json → privacy (third_parties.transfer names the vendors with a processing agreement in force)
 backend/app/services/semantic_search.py	privacy	Privacy	frontend/messages/he.json → privacy
 backend/app/services/kashrut_cert_*	privacy	Privacy	frontend/messages/he.json → privacy
 backend/app/services/google_*	privacy	Privacy	frontend/messages/he.json → privacy

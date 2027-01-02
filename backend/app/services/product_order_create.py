@@ -101,7 +101,6 @@ from app.services.product_order_state import (
     record_created,
 )
 from app.utils.clock import utc_now
-from app.utils.phone import canonical_il_msisdn
 
 # Sapir's decisions of 14/11: three open orders to one phone across the site
 # (the no-show rule: product_order_no_show); a request the business does not
@@ -496,16 +495,24 @@ def _delivery_fee(  # noqa: PLR0913 — MEH-4467: who writes it decides the mini
     body: OrderCreateIn,
     subtotal: int,
     owner: Actor | None,
+    repeat_id: Any,
 ) -> tuple[int, str | None, str | None]:
     """(fee in agorot, city as stored, address) — all empty for a pickup."""
     if body.fulfilment == "shipping":
         # MEH-4293 stage 0: any city in the country, the business's one fee.
         city = canonical_city(body.delivery_city) or body.delivery_city
+        if owner is None:
+            shipping.hold_to_page(db, producer, city, subtotal)  # MEH-4467
         return shipping.fee(row, subtotal), city, body.delivery_address
     if body.fulfilment != "delivery":
         return 0, None, None
-    city = canonical_city(body.delivery_city) or ""
     try:
+        city = delivery.buyer_city(
+            db,
+            producer,
+            body.delivery_city,
+            as_typed=owner is not None or repeat_id is not None,
+        )
         fee = delivery.quote(
             delivery.facts_for(db, producer, city),
             city,
@@ -596,16 +603,6 @@ def _locked_business(
     return producer, row
 
 
-def account_phone_verified(user: User | None, phone: str) -> bool:
-    """True when `user` is logged in, her account phone is verified
-    (MEH-3301 `phone_verified_at`), and it is the same number as `phone`
-    once both are in canonical form. A phone change clears the timestamp, so
-    an old verification never covers a new number."""
-    if user is None or not user.phone_verified:
-        return False
-    return canonical_il_msisdn(str(user.phone)) == phone
-
-
 def _codeless_orders_left(db: Session, phone: str) -> bool:
     """MEH-3680 review: without a code, orders to one phone were bounded by
     the 3 codes an hour. The codeless path keeps that bound: from the 4th
@@ -651,7 +648,9 @@ def _phone_proof(  # noqa: PLR0913 — each way a phone can be proved
     is refused without counting a wrong try."""
     if repeat_id is not None:
         return None
-    if account_phone_verified(user, phone) and _codeless_orders_left(db, phone):
+    if user_phone_verify.account_phone_verified(user, phone) and _codeless_orders_left(
+        db, phone
+    ):
         return None
     # A code she typed anyway is checked, and starts the 30 days again.
     if body.code is None and guest_device_proves(db, user, device, phone):
@@ -734,7 +733,7 @@ def spend_code(
     """Spend the phone code that proved this order (a twin request that spent
     it first gets 422). A signed-in buyer who proved her phone with it keeps
     it on her account, verified, so her next order asks no code
-    (services/user_phone_verify.keep_order_proved_phone). Shared by the order
+    (services/user_phone_verify.keep_proved_phone). Shared by the order
     and the custom request (product_order_custom.py). Returns the row id a
     guest's browser may remember (MEH-3684), None for an account."""
     if code_row is None:
@@ -747,7 +746,7 @@ def spend_code(
         )
     if user is None:
         return proof_id
-    user_phone_verify.keep_order_proved_phone(user, phone)
+    user_phone_verify.keep_proved_phone(db, user, phone)
     return None
 
 
@@ -968,7 +967,9 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     lines = [*lines, *free_lines(free_items)]  # MEH-4518
     has_alcohol = _check_alcohol(body, lines, slot)
     subtotal = _checked_subtotal(row, lines, owner)
-    fee, city, address = _delivery_fee(db, producer, row, body, subtotal, owner)
+    fee, city, address = _delivery_fee(
+        db, producer, row, body, subtotal, owner, repeat_id
+    )
     _refuse_changed_price(body, subtotal + fee)
     if agreed not in (None, (subtotal, fee)):
         raise _conflict(PRICE_MOVED_DETAIL)

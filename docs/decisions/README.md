@@ -19,23 +19,39 @@ Permanent architectural decisions recorded once, never re-litigated.
 
 ## When a decision changes
 
-A new decision that changes what Mehamakor is, promises or charges is done only
-when every place says it. In this order:
+A new decision that changes what Mehamakor is, promises or charges, how the work
+is done or how the site looks is done only when every place says it. In this order:
 
 1. **Decision.** Write the ADR; mark the old one `Superseded by`.
 2. **Old wording.** Add each replaced sentence to
    [`scripts/checks/retired-wording.tsv`](../../scripts/checks/retired-wording.tsv)
    and run `bash scripts/checks/retired-wording-guard.sh`: its red list is the
-   to-do list. A paraphrase is not caught, so the PR's cold read also gets the
-   question «does any sentence contradict this decision?».
+   to-do list. A paraphrase is not caught, so also search for the subject by its
+   names in Hebrew and in English, by its number or old value, and by the names
+   of the files and labels in it, read what comes up, and give the PR's cold read
+   the question «does any sentence contradict this decision?».
+   A second copy of a rule becomes a link to its one home; it is not updated.
+   The PR body says `Replaces: <row id>`, or `Replaces: nothing — <why>`
+   (`retired-wording-guard.sh`). An edited text of the site is looked up without
+   a row: `scripts/checks/replaced_wording.py` lists who still says its old words. A new name
+   for a thing, or a fact that changed (a price, a number of days): change its row in
+   `scripts/checks/concepts.tsv` first, and the same script lists every text that says it in any of its names.
+   Tried on 30/12/2026 on 35 known contradictions, not worth another try as is:
+   nearest paragraph by words found 3 of 35 from the new rule and 39% from the
+   old one; a small model that read everything found none; the shared-paragraph
+   check gave 65 pairs, most of them pointers.
 3. **Code first, then text.** A number lives in a constant; the sentence follows
    (`frontend/__tests__/TextFactsMatchCode.test.js`).
 4. **Outside the repo.** Walk [MAP.md §2](../MAP.md) from top to bottom, and write
    the month in «Last checked» for the outside places.
-5. **Drive.** Fix the documents in use; an old document gets a first line that
-   says it is old and links the current one, and moves to the archive folder.
+5. **Drive and project memory.** Search both for the old wording and the old value.
+   In a document or a note still in use, the fact becomes a link to its home in
+   the repo, not a corrected copy (ADR-035). An old document's title starts with
+   «ישן, לא לשימוש ·». The PR body says `Outside: <what was searched and changed>`
+   next to a `Replaces:` line that names a row (`retired-wording-guard.sh`).
 6. **Pasted copies.** The project settings hold a pasted copy of
-   [PROJECT_INSTRUCTIONS.md](../PROJECT_INSTRUCTIONS.md): paste it again.
+   [PROJECT_INSTRUCTIONS.md](../PROJECT_INSTRUCTIONS.md): when that file changed,
+   ask the project's main chat to update the settings from it.
 7. **Promises already made.** A message or terms a business already got under the
    old wording are not changed by an edit: decide if the promise stands or a
    notice goes out.
@@ -76,6 +92,7 @@ Re-check: 03/2027
 | [026](./ADR-026-error-color-token.md) | Error color token — AA-passing cream + on-dark pair (narrows ADR-019) | Accepted | 2026-07-09 | MEH-1073 |
 | [027](./ADR-027-revenue-model.md) | Revenue model — base free forever, no transaction fees, trigger-gated premium | Accepted | 2026-07-12 | MEH-1147 |
 | [028](./ADR-028-qa-gates-per-tier.md) | QA gates per-tier — CI replaces manual mobile QA for GREEN/YELLOW (amends ADR-016 DoD) | Accepted | 2026-07-13 | MEH-1185 |
+| [029](./ADR-029-demo-data-staging-only.md) | Demo data lives on staging only; production holds real, approved businesses | Accepted | 2026-07-13 | MEH-1199 |
 | [031](./ADR-031-outbound-contact-unobservable.md) | Outbound contact is unobservable — copy constraint + CI lexicon gate | Accepted | 2026-07-28 | MEH-1652 |
 | [032](./ADR-032-autonomous-remediation-mode.md) | Autonomous remediation mode — CC finds → fixes → proves → merges; Sapir sees exceptions only | Accepted | 2026-07-28 | MEH-1741 |
 | [033](./ADR-033-analytics-single-writer.md) | One choke point for every analytics write, enforced by an AST test | Accepted | 2026-08-23 | MEH-2160 |

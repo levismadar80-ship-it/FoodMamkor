@@ -52,8 +52,9 @@ from app.models.order_destinations import (
     ProductOrderDestinationDelivery,
 )
 from app.models.product_orders import (
-    ProductOrderEvent,
+    PRODUCT_ORDER_CALLED_OFF_STATUSES,
     ProductOrder,
+    ProductOrderEvent,
     ProductOrderNotification,
 )
 from app.services.business_owner import owner_account
@@ -66,9 +67,11 @@ from app.services import email as email_service, email_link_token, whatsapp
 from app.services import whatsapp_templates as wt
 from app.services.order_scope import scope_of
 from app.services.outbound_guard import scheduled_send_blocked
+from app.services.owner_notices import order_copies_stopped, owe_owner
 from app.services.product_order_clock import active_deadline
 from app.services.product_order_copy import BUSINESS_SUBJECT
 from app.services.product_order_customers import orders_so_far  # MEH-3962
+from app.services.product_order_whatsapp_buttons import with_buttons
 from app.utils.clock import utc_now
 
 log = logging.getLogger(__name__)
@@ -220,7 +223,7 @@ def _skip_code(
     ):
         return "not_relevant"
     over = {  # MEH-3768, MEH-4467: as on the owner's route
-        "new_order": ("cancelled", "declined", "expired"),
+        "new_order": PRODUCT_ORDER_CALLED_OFF_STATUSES,
         "change_accepted": ("cancelled", "no_show"),
     }
     if status in over.get(str(row.kind), ()):
@@ -285,6 +288,14 @@ def by_fulfilment(
     return parcel(**fields), (template,)
 
 
+def choices(
+    db: Session, order: ProductOrder, producer: Producer, template: wt.WhatsAppTemplate
+) -> tuple[wt.WhatsAppTemplate, ...]:
+    """What to send the business, first choice first. Both lanes use it."""
+    first, rest = by_fulfilment(order, template)
+    return with_buttons(db, order, producer, (first, *rest))
+
+
 def _compose_copy(
     db: Session,
     row: ProductOrderDestinationDelivery,
@@ -329,9 +340,9 @@ def _compose_copy(
         if approved is None:
             return "auto_confirmed"  # the template asks for approval
         template = approved
-    first, rest = by_fulfilment(order, template)
+    first, *rest = choices(db, order, producer, template)
     return owner_lane._Message(
-        owner_lane._wa(f"+{destination.address}", first, test, rest)
+        owner_lane._wa(f"+{destination.address}", first, test, tuple(rest))
     )
 
 
@@ -376,7 +387,8 @@ def _count_copy(
         )
         return
     if outcome == whatsapp.OUTCOME_OPTED_OUT:
-        _pause(db, destination, "opted_out", now)
+        if _pause(db, destination, "opted_out", now):
+            _tell_owner_stopped(db, destination, opted_out=True)
         return
     if str(row.outcome) != "failed" or _owner_route_failed(db, row, destination):
         return
@@ -387,26 +399,40 @@ def _count_copy(
         .values(failures=ProducerOrderDestination.failures + 1)
         .returning(ProducerOrderDestination.failures)
     ).scalar_one()
-    if failures >= ORDER_DESTINATION_PAUSE_AFTER:
-        _pause(db, destination, "failures", now)
+    if failures >= ORDER_DESTINATION_PAUSE_AFTER and _pause(
+        db, destination, "failures", now
+    ):
+        _tell_owner_stopped(db, destination, opted_out=False)
+
+
+def _tell_owner_stopped(
+    db: Session, destination: ProducerOrderDestination, opted_out: bool
+) -> None:
+    """MEH-4467: the owner counts on the copies, and only the settings screen
+    said they had stopped."""
+    producer = db.query(Producer).filter(Producer.id == destination.producer_id).one()
+    owe_owner(db, producer, order_copies_stopped(destination, opted_out))
 
 
 def _pause(
     db: Session, destination: ProducerOrderDestination, reason: str, now: datetime
-) -> None:
-    db.execute(
+) -> bool:
+    """True when this call is the one that paused it."""
+    paused = db.execute(
         update(ProducerOrderDestination)
         .where(
             ProducerOrderDestination.id == destination.id,
             ProducerOrderDestination.paused_at.is_(None),
         )
         .values(paused_at=now, pause_reason=reason)
-    )
+        .returning(ProducerOrderDestination.id)
+    ).scalar_one_or_none()
     log.info(
         "[ORDER-DESTINATIONS] paused destination_id=%s reason=%s",
         destination.id,
         reason,
     )
+    return paused is not None
 
 
 def _handle_copy(
@@ -485,7 +511,7 @@ def opt_out_by_token(db: Session, token: str) -> bool:
     destination_id = destination_from_token(token)
     if destination_id is None:
         return False
-    db.execute(
+    stopped = db.execute(
         update(ProducerOrderDestination)
         .where(
             ProducerOrderDestination.id == destination_id,
@@ -495,7 +521,11 @@ def opt_out_by_token(db: Session, token: str) -> bool:
             ),
         )
         .values(paused_at=utc_now(), pause_reason="opted_out")
-    )
+        .returning(ProducerOrderDestination.id)
+    ).scalar_one_or_none()
+    destination = db.get(ProducerOrderDestination, stopped) if stopped else None
+    if destination is not None and destination.removed_at is None:
+        _tell_owner_stopped(db, destination, opted_out=True)
     db.commit()
     log.info("[ORDER-DESTINATIONS] opted out by link destination_id=%s", destination_id)
     return True

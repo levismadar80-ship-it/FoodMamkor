@@ -52,7 +52,7 @@ export default function AdminPhotoGrid({ images, onChange, onRemove }) {
             {/* raw img: admin-entered image URLs may be ANY host (the
                 MEH-1222 "https://bread.jpg" case). next/image throws on a src
                 outside remotePatterns instead of firing onError (MEH-1833). */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- admin grid photos Cloudinary already sized; next/image would resize them a second time */}
             <img
               src={optimizeCloudinary(url)}
               alt=""
@@ -74,7 +74,7 @@ export default function AdminPhotoGrid({ images, onChange, onRemove }) {
             <Pressable
               type="button"
               onClick={() => onChange(promoteToMain(images, url))}
-              className="text-xs text-action-primary underline underline-offset-2 min-h-touch text-start focus-ring rounded-sm"
+              className="text-xs text-action-primary text-link min-h-touch text-start focus-ring rounded-sm"
             >
               {t("producers.form.photos.make_main")}
             </Pressable>

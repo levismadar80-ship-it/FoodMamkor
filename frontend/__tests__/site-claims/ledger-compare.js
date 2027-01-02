@@ -112,7 +112,7 @@ export const COMPARE_CLAIMS = {
     sha: "d041cd926353",
     claims: [
       { says: "an order the business took itself (phone, WhatsApp) is not counted", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_an_order_the_business_entered_itself_is_not_counted" },
-      { says: "the price page says orders on WhatsApp, phone or another site are not counted", check: () => he.pricing.page.results_lead.includes("הזמנות בוואטסאפ, בטלפון או באתר אחר שלכם לא נספרות") },
+      { says: "the price page counts only orders that came through Mehamakor", check: () => he.pricing.page.results_lead.includes("בתשלום דרך מהמקור") },
       { says: "the shop without paid orders or sign-ups stays, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
     ],
   },
@@ -276,6 +276,17 @@ export const COMPARE_CLAIMS = {
       { says: "a product is searched", check: "pytest:tests/test_search.py::TestProducerSearch::test_matches_product_name" },
       { says: "a city is searched", check: "pytest:tests/test_search.py::TestSearchMatchesDeliveryCity::test_matches_delivery_city_when_own_city_differs" },
       { says: "the map draws the business", check: "vitest:__tests__/MapOnePinPerBusiness.test.jsx::draws one pin per business: the branch, or the first point of a pickup-only business" },
+    ],
+  },
+  "join.compare_page.site.rows.orders.topic": { sha: "9768efca1d4a", noClaim: "a table heading" },
+  "join.compare_page.site.rows.orders.other": { sha: "7e3232044103", noClaim: "describes what the business has today, not what the site does" },
+  "join.compare_page.site.rows.orders.ours": {
+    sha: "be084f57364e",
+    claims: [
+      { says: "a product marked sold out cannot be ordered", check: "pytest:tests/test_meh3216_order_quote.py::test_below_the_minimum_and_a_gone_product_answer_as_the_order_route_does" },
+      { says: "with the setting on, no hour on Shabbat is offered", check: "pytest:tests/test_meh3262_order_windows.py::test_shabbat_hours_are_dropped_only_for_an_observant_business" },
+      { says: "a holiday closes the same way", check: "pytest:tests/test_meh3296_order_notifications.py::test_rosh_hashana_into_shabbat_is_one_closed_stretch" },
+      { says: "an order nobody answered brings the business a reminder", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder_and_the_buyer_a_word" },
     ],
   },
   "join.compare_page.site.rows.payment.topic": { sha: "85184e631918", noClaim: "a table heading" },

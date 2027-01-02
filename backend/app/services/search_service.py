@@ -55,7 +55,7 @@ from app.models import Producer
 from app.allergens import FILTER_ALLERGENS
 from app.services import llm_query_fallback, semantic_search
 from app.services.listing_extra_filters import PRICE_LIMITS
-from app.services.natural_search import search_condition
+from app.services.natural_search import parse_query, search_condition
 from app.services.offer_supply import OFFER_KEYS
 from app.services.producer_listing import build_producers_query, is_business
 from app.services.spelling import correct_query  # MEH-1665, MEH-4562
@@ -194,6 +194,7 @@ def search_result(
     *,
     as_typed: bool = False,
     ai_fallbacks: bool = True,
+    log_search: bool = True,
 ) -> SearchResult:
     """The public business list for these filters, and the corrected query
     when the rows are for one.
@@ -208,6 +209,8 @@ def search_result(
     stops before the last two steps: they send the words to Google and to a
     second paid model call. WORDS_ONLY (the site chat) does the same and also
     leaves the words out of the search report: the chat keeps no questions.
+    `log_search=False` only leaves them out of the report: a bot or our own
+    browser tests, which are not customers (MEH-4467).
 
     # DO NOT move the spelling step after the meaning-based fallback: meaning
     # returns at most semantic_search.TOP_K businesses, so a typo of a word
@@ -215,7 +218,7 @@ def search_result(
     """
     words_only = WORDS_ONLY.get()
     rows, total = build_producers_query(
-        db, log_search=not words_only, **filters.as_kwargs()
+        db, log_search=log_search and not words_only, **filters.as_kwargs()
     )
     text = (filters.search_q or "").strip()
     if total or not text:
@@ -344,11 +347,17 @@ def _spelling_fallback(
         # The search is logged once, as typed, by the first query (MEH-99):
         # the zero-result row is what shows which words people misspell.
         rows, total = build_producers_query(db, **kwargs, log_search=False)
-    except Exception:  # noqa: BLE001
+    except Exception:
         db.rollback()
         logger.warning("[SPELLING] results-page correction failed", exc_info=True)
         return None
     return SearchResult(rows, total, corrected) if total else None
+
+
+def _must_hold(filters: SearchFilters) -> str | None:
+    """The part of the text a looser answer may not loosen: «עוגה בלי ביצים»
+    can become another cake, never one with eggs (MEH-4467)."""
+    return parse_query(filters.search_q or "").tag_words() or None
 
 
 def _llm_fallback(
@@ -369,8 +378,8 @@ def _llm_fallback(
     order: dict[Any, int] = {pid: i for i, pid in enumerate(ids)}
     kwargs = filters.as_kwargs()
     # REUSES: _semantic_fallback above — the ids go back through the same query.
-    kwargs.update(search_q=None, ids=ids, limit=len(ids), offset=0)
-    rows, _ = build_producers_query(db, **kwargs)
+    kwargs.update(search_q=_must_hold(filters), ids=ids, limit=len(ids), offset=0)
+    rows, _ = build_producers_query(db, **kwargs, log_search=False)
     if not rows:
         return None
     rows.sort(key=lambda p: order.get(p.id, len(order)))
@@ -391,8 +400,10 @@ def _semantic_fallback(
         return None
     score = {pid: s for pid, s in ranked}
     kwargs = filters.as_kwargs()
-    kwargs.update(search_q=None, ids=list(score), limit=len(score), offset=0)
-    rows, _ = build_producers_query(db, **kwargs)
+    kwargs.update(
+        search_q=_must_hold(filters), ids=list(score), limit=len(score), offset=0
+    )
+    rows, _ = build_producers_query(db, **kwargs, log_search=False)
     if not rows:
         return None
     rows.sort(key=lambda p: score.get(p.id, 0.0), reverse=True)

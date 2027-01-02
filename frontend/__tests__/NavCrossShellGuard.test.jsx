@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, cleanup, fireEvent, screen } from "@testing-library/react";
+import { render, cleanup, fireEvent, screen, within } from "@testing-library/react";
 
 import {
   NAV_ITEMS,
   NAV_PLATFORMS,
+  REQUIRED_NAV,
   NAV_SURFACES,
   itemsForSurface,
   platformsForItem,
@@ -107,6 +108,7 @@ vi.mock("@phosphor-icons/react", () => {
     return Icon;
   };
   return {
+    ArrowLeft: stub("ArrowLeft"), ArrowRight: stub("ArrowRight"), Check: stub("Check"), HeartStraight: stub("HeartStraight"),
     MagnifyingGlass: stub("MagnifyingGlass"), Sparkle: stub("Sparkle"), SealCheck: stub("SealCheck"),
     ShoppingBagOpen: stub("ShoppingBagOpen"),
     House: stub("House"), MapTrifold: stub("MapTrifold"), Tag: stub("Tag"), Flower: stub("Flower"), CalendarBlank: stub("CalendarBlank"), Basket: stub("Basket"),
@@ -115,6 +117,7 @@ vi.mock("@phosphor-icons/react", () => {
     Storefront: stub("Storefront"), SignIn: stub("SignIn"), SignOut: stub("SignOut"),
     ArrowUpLeft: stub("ArrowUpLeft"), Gauge: stub("Gauge"),
     Lock: stub("Lock"), // MEH-2070 — the AccountSheet admin row.
+    CaretLeft: stub("CaretLeft"), // the assistant row's arrow
     X: stub("X"), // MEH-3271 — the AccountSheet visible close.
     UsersThree: stub("UsersThree"), // MEH-3609 «הקבוצות שלי»
     Receipt: stub("Receipt"), // MEH-4315 — imported by the shared account-menu icon map
@@ -309,6 +312,53 @@ describe("MEH-1703 chunk 4 — every cross-platform asymmetry is declared", () =
     expect(declared.length).toBeGreaterThan(0);
     expect(symmetric.length).toBeGreaterThan(0);
   });
+});
+
+// ═════════ 1b. THE BUTTONS EVERY VISITOR HAS (Sapir 31/12/2026) ═════════
+
+/**
+ * «גלו» and «מפה» left the desktop header on 11/12 and every check stayed
+ * green: the guard above takes `only: "mobile"` with a note. For the ids in
+ * REQUIRED_NAV there is no such way out. Removing an id from that list is
+ * guardrail-shrink-guard.sh's to refuse.
+ */
+describe("REQUIRED_NAV — on every width, signed in or not", () => {
+  // How each shell offers it: a link by its address, a control by its name.
+  const inHeader = {
+    search: () => screen.queryAllByTestId("header-search").length,
+    account: (signedIn) => signedIn
+      ? screen.queryAllByLabelText("account.menu.aria").length
+      : screen.queryAllByRole("link", { name: "nav.login" }).length,
+  };
+  const inBottomBar = {
+    // The phone's search is the header's own pill, over the bottom bar.
+    search: () => { render(<Header />); return screen.queryAllByTestId("header-search-mobile").length; },
+    account: () => screen.queryAllByRole("button", { name: /^(nav\.account|account\.menu\.aria)/ }).length,
+  };
+  const linkIn = (container, id) => {
+    const { href } = NAV_ITEMS.find((i) => i.id === id);
+    return within(container).queryAllByRole("link", { hidden: true })
+      .filter((a) => a.getAttribute("href") === href && !within(a).queryAllByTestId(/^header-logo-/).length).length;
+  };
+
+  it("CONTROL — the list is not empty and names real items", () => {
+    expect(REQUIRED_NAV.length).toBeGreaterThan(0);
+    for (const id of REQUIRED_NAV) expect(NAV_ITEMS.map((i) => i.id)).toContain(id);
+  });
+
+  for (const id of REQUIRED_NAV) {
+    for (const who of ["guest", "consumer", "producer", "admin"]) {
+      it(`${id} is in the desktop header and on the phone, ${who}`, () => {
+        const { user, signedIn } = STATES[who];
+        userRef.current = user;
+        const header = render(<Header />).container;
+        expect(inHeader[id] ? inHeader[id](signedIn) : linkIn(header, id), "desktop header").toBeGreaterThan(0);
+        cleanup();
+        const bar = render(<BottomNav />).container;
+        expect(inBottomBar[id] ? inBottomBar[id]() : linkIn(bar, id), "phone").toBeGreaterThan(0);
+      });
+    }
+  }
 });
 
 // ═════════ 2. THE :placeholder INVARIANT — the chunk-2 reviewer's finding ═════════

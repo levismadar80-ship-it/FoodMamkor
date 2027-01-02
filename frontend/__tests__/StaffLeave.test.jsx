@@ -43,7 +43,7 @@ describe("StaffLeave (MEH-4242)", () => {
   it("open: names the business and cancel calls nothing", () => {
     open();
     expect(screen.getByText("לעזוב את הצוות של מאפיית הגליל?")).toBeTruthy();
-    fireEvent.click(screen.getByText("ביטול"));
+    fireEvent.click(screen.getByText("חזרה"));
     expect(screen.queryByText("לעזוב את הצוות של מאפיית הגליל?")).toBeNull();
     expect(apiMock.delete).not.toHaveBeenCalled();
   });
@@ -53,6 +53,7 @@ describe("StaffLeave (MEH-4242)", () => {
     open();
     fireEvent.click(screen.getByTestId("staff-leave-confirm"));
     await waitFor(() => expect(refreshUser).toHaveBeenCalledTimes(1));
+    expect(refreshUser).toHaveBeenCalledWith({ roleChanged: true });
     expect(apiMock.delete).toHaveBeenCalledWith("/users/me/staff-membership");
     expect(replace).toHaveBeenCalledWith("/");
     // home before the refresh, or the dashboard flashes «no access»
@@ -72,7 +73,7 @@ describe("StaffLeave (MEH-4242)", () => {
     apiMock.delete.mockReturnValue(new Promise(() => {}));
     open();
     fireEvent.click(screen.getByTestId("staff-leave-confirm"));
-    expect(screen.getByText("ביטול").closest("button").disabled).toBe(true);
+    expect(screen.getByText("חזרה").closest("button").disabled).toBe(true);
     expect(screen.getByTestId("staff-leave-confirm").getAttribute("aria-busy")).toBe("true");
   });
 

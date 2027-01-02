@@ -19,13 +19,16 @@
  *           — and sameWeeklyHours decides when two sets are one fact).
  */
 
+import { pad2 } from "@/lib/number-shape";
 import { israelNowParts } from "@/lib/order-window-status";
+import { DAY_KEYS } from "@/lib/weekday-keys";
+
+export { DAY_KEYS };
 
 // Day name constants. DAY_ABBR (English) is the API axis — used to parse
-// backend strings like "Sun-Thu 09:00-18:00". DAY_KEYS maps each index to
-// its translation key so display labels follow the active locale.
+// backend strings like "Sun-Thu 09:00-18:00". DAY_KEYS (lib/weekday-keys.js) maps
+// each index to its translation key so display labels follow the active locale.
 export const DAY_ABBR = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-export const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
 // MEH-1870: within a day group, extra ranges are separated by a SPACE:
 //   "Sun-Thu 09:00-18:00, Fri 09:00-13:00 16:00-19:00"
@@ -36,7 +39,8 @@ export const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 // `RANGE` is the single-range atom; `ENTRY` is a day label followed by one or
 // more of them. Anchored, so a malformed tail still makes the whole entry fail
 // rather than silently parsing a prefix.
-const RANGE = String.raw`\d{2}:\d{2}-\d{2}:\d{2}`;
+// One digit is read too («Fri 8:00-12:00»): skipping it dropped a whole day.
+const RANGE = String.raw`\d{1,2}:\d{2}-\d{1,2}:\d{2}`;
 const ENTRY_RE = new RegExp(
   String.raw`^([A-Za-z]+)(?:-([A-Za-z]+))?\s+(${RANGE}(?:\s+${RANGE})*)$`,
 );
@@ -55,19 +59,19 @@ const ENTRY_RE = new RegExp(
 const HE_DAY_LETTERS = String.fromCharCode(0x5d0, 0x5d1, 0x5d2, 0x5d3, 0x5d4, 0x5d5, 0x5e9);
 // Geresh U+05F3, plus the typographic ’ U+2019 phone keyboards substitute for '.
 // Both sit inside a regex character class below — never add "]" or "\\" here.
-const HE_GERESH = String.fromCharCode(0x5f3, 0x2019); // eslint-disable-line no-magic-numbers
+const HE_GERESH = String.fromCharCode(0x5f3, 0x2019); // eslint-disable-line no-magic-numbers -- the two code points are the data, as HE_DAY_LETTERS above
 const HE_DAY_INDEX = Object.fromEntries([...HE_DAY_LETTERS].map((letter, i) => [letter, i]));
 const HE_DAY = `([${HE_DAY_LETTERS}])['${HE_GERESH}]?`;
 const HE_RANGE = String.raw`\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}`;
 const HE_ENTRY_RE = new RegExp(
   String.raw`^${HE_DAY}(?:\s*[-–]\s*${HE_DAY})?\s+(${HE_RANGE}(?:\s+${HE_RANGE})*)$`,
 );
+// A day or a span with no hours: «ג׳, ה׳» before «ו׳ 07:00-13:00».
+const HE_DAYS_ONLY_RE = new RegExp(String.raw`^${HE_DAY}(?:\s*[-–]\s*${HE_DAY})?$`);
 const HE_RANGE_RE = /(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/g;
 const HEBREW_LETTER_RE = /[\u05D0-\u05EA]/;
 const MAX_HOUR = 24;
 const MINUTES_PER_HOUR = 60;
-
-const pad2 = (n) => String(n).padStart(2, "0");
 
 /** Strict clock validation for map status. Midnight is allowed as a close only. */
 function validMapRange(open, close) {
@@ -76,6 +80,25 @@ function validMapRange(open, close) {
     return minute < 60 && (hour < 24 || (allowEndOfDay && hour === 24 && minute === 0));
   };
   return validClock(open, false) && validClock(close, true) && open !== close;
+}
+
+/**
+ * A second group for a day it already has («א' 08:00-12:00, א' 14:00-17:00»):
+ * hours apart from the first are a second shift and join it; hours that overlap
+ * it correct it («Sun-Thu 09:00-17:00, Tue 09:00-13:00»), as before MEH-4821.
+ * Server twin: _join_day in backend/app/services/store_hours.py.
+ */
+function addRanges(map, day, ranges) {
+  const MINUTES_PER_DAY = MAX_HOUR * MINUTES_PER_HOUR;
+  const span = (r) => {
+    const [open, close] = [clockToMinutes(r.open), clockToMinutes(r.close)];
+    return [open, close < open ? close + MINUTES_PER_DAY : close];
+  };
+  const fresh = ranges.map((r) => ({ ...r }));
+  const before = map[day] ?? [];
+  const overlaps = before.some((one) => fresh.some((two) => span(one)[0] < span(two)[1] && span(two)[0] < span(one)[1]));
+  map[day] = overlaps ? fresh : [...before, ...fresh];
+  if (!overlaps && before.length) map[day].sort((one, two) => span(one)[0] - span(two)[0]);
 }
 
 /** One Hebrew group → { indices, ranges }, or null when it is not readable. */
@@ -110,14 +133,27 @@ function parseHebrewEntry(entry, allowOvernight) {
  * wrote «א'-ה' 9:00-17:00, ו' בתיאום» must not have Friday silently shown as
  * closed. One unreadable group → null → the whole string renders as typed
  * (OpeningHours' MEH-2604 raw fallback).
+ *
+ * Days listed before one set of hours share it («ג', ה', ו' 07:00-13:00»), as in
+ * OpenStreetMap's «Tu,Th,Fr 07:00-13:00». Days left with no hours after them → null.
  */
 function parseHebrewHours(entries, allowOvernight) {
   const map = {};
+  let waiting = [];
   for (const entry of entries) {
-    const parsed = parseHebrewEntry(entry, allowOvernight);
-    if (!parsed) return null;
-    for (const i of parsed.indices) map[i] = parsed.ranges.map((r) => ({ ...r }));
+    if (HE_DAYS_ONLY_RE.test(entry)) {
+      waiting.push(entry);
+      continue;
+    }
+    const own = parseHebrewEntry(entry, allowOvernight);
+    if (!own) return null;
+    const hours = entry.match(HE_ENTRY_RE)[3];
+    const group = [...waiting.map((days) => parseHebrewEntry(`${days} ${hours}`, allowOvernight)), own];
+    if (group.includes(null)) return null; // a reversed span
+    for (const { indices, ranges } of group) for (const i of indices) addRanges(map, i, ranges);
+    waiting = [];
   }
+  if (waiting.length > 0) return null;
   return Object.keys(map).length > 0 ? map : null;
 }
 
@@ -148,7 +184,7 @@ export function parseHours(raw, { allowOvernight = false } = {}) {
       : startIdx;
     if (endIdx === -1) continue;
     const ranges = rangesPart.split(/\s+/).map((r) => {
-      const [open, close] = r.split("-");
+      const [open, close] = r.split("-").map((time) => time.padStart("00:00".length, "0"));
       return { open, close };
     });
     if (allowOvernight && ranges.some(({ open, close }) => !validMapRange(open, close))) return null;
@@ -156,22 +192,21 @@ export function parseHours(raw, { allowOvernight = false } = {}) {
     const indices = endIdx >= startIdx
       ? Array.from({ length: endIdx - startIdx + 1 }, (_, i) => startIdx + i)
       : [startIdx];
-    // A later entry for the same day still REPLACES an earlier one, exactly as
-    // before — this grammar has no notion of accumulating across groups.
-    for (const i of indices) map[i] = ranges.map((r) => ({ ...r }));
+    for (const i of indices) addRanges(map, i, ranges);
   }
   return Object.keys(map).length > 0 ? map : null;
 }
 
 /**
  * MEH-4467: did parseHours read every group of this text? It skips an English
- * group it cannot read («Fri 9:00-13:00») and keeps only the first day of a
+ * group it cannot read («Fri by phone») and keeps only the first day of a
  * span that crosses Saturday («Thu-Sun»), so a day missing from its map is
  * «closed» only when this is true. The Hebrew grammar is all or nothing.
  * @param {string} raw
+ * @param {{ allowOvernight?: boolean }} [options] as given to parseHours
  */
-export function readsWholeWeek(raw) {
-  if (HEBREW_LETTER_RE.test(raw)) return parseHours(raw) !== null;
+export function readsWholeWeek(raw, options) {
+  if (HEBREW_LETTER_RE.test(raw)) return parseHours(raw, options) !== null;
   const day = (/** @type {string} */ name) => DAY_KEYS.indexOf(name.toLowerCase());
   return raw
     .split(",")

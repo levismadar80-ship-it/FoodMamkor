@@ -5,7 +5,7 @@
  */
 import { Activity } from "react";
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { render, screen, waitFor, cleanup, act } from "@testing-library/react";
+import { render, screen, waitFor, act } from "@testing-library/react";
 import EventsClient from "@/app/[locale]/events/EventsClient";
 import { FreshSwr } from "./helpers/fresh-swr";
 import api from "@/lib/api";
@@ -77,15 +77,15 @@ vi.mock("next/link", () => ({
   default: ({ children, href }) => <a href={href}>{children}</a>,
 }));
 // Phosphor icons EventsClient imports by name → inert stubs.
-vi.mock("@phosphor-icons/react", () => {
+vi.mock("@phosphor-icons/react", async (importOriginal) => {
   const Stub = () => null;
-  return Object.fromEntries(
+  return { ...(await importOriginal()), ...Object.fromEntries(
     [
       "ArrowCounterClockwise", "ArrowRight", "Basket", "ShoppingBagOpen", "CalendarBlank", "CalendarPlus",
       "CalendarX", "Faders", "CookingPot", "ChefHat", "Ticket", "ForkKnife", "MapTrifold", "Path", "Plant",
       "Plus", "Rows", "Storefront", "CaretDown", "MapPin", "Package", "PersonSimpleWalk", "Truck", "X", "UsersThree",
     ].map((name) => [name, Stub]),
-  );
+  ) };
 });
 // The row's save heart reads the auth context; not the subject here.
 vi.mock("@/components/SaveButton", () => ({ default: () => null }));
@@ -153,7 +153,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
-  cleanup();
 });
 
 // The page also asks for the tabs' counts; the list is the «/events» read.

@@ -19,11 +19,10 @@
  *           Refs MEH-3962 («לא הזמינו מזמן», 26/12/2026)
  */
 
+import ActionButton from "@/components/ui/ActionButton";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { DownloadSimple } from "@phosphor-icons/react";
 
-import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import ListLoadError from "@/components/ui/ListLoadError";
@@ -64,7 +63,7 @@ export default function OrderCustomersCard() {
         setCustomers(rows);
         setFailed(false);
       })
-      .catch(() => {}); // the message is still on screen
+      .catch(() => { /* the error message is still on screen with its retry button */ }); // the message is still on screen
 
   if (failed) {
     return (
@@ -76,8 +75,8 @@ export default function OrderCustomersCard() {
   }
   if (customers === null) return null;
   /** MEH-4038: save one customer's note and keep the list in step. */
-  const saveNote = async (/** @type {string} */ phone, /** @type {string} */ text) => {
-    const saved = await saveCustomerNote(phone, text);
+  const saveNote = async (/** @type {string} */ phone, /** @type {string} */ text, /** @type {string | null} */ opened) => {
+    const saved = await saveCustomerNote(phone, text, opened);
     // guard-ok: the phone of the row itself
     setCustomers((rows) => (rows ?? []).map((c) => (c.phone === phone ? { ...c, note: saved.note } : c)));
     return saved.note;
@@ -107,15 +106,9 @@ export default function OrderCustomersCard() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Heading level={2} size={4} id="orders-customers-title">{t("title")}</Heading>
         {customers.length > 0 && (
-          <Button
-            variant="outlined"
-            size="sm"
-            onClick={download}
-            leadingIcon={<DownloadSimple size={18} aria-hidden="true" />}
-            data-testid="orders-customers-csv"
-          >
+          <ActionButton action="download" onClick={download} data-testid="orders-customers-csv">
             {t("download")}
-          </Button>
+          </ActionButton>
         )}
       </div>
       {customers.length === 0 ? (
@@ -144,7 +137,7 @@ export default function OrderCustomersCard() {
                     </span>
                   )}
                 </div>
-                <OwnerNoteField kind="customer" note={c.note ?? null} onSave={(text) => saveNote(c.phone, text)} />
+                <OwnerNoteField kind="customer" note={c.note ?? null} onSave={(text, opened) => saveNote(c.phone, text, opened)} />
               </li>
             ))}
           </ul>

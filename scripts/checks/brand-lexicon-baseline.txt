@@ -51,7 +51,7 @@
 #     an approved table; each batch deletes its lines with --update-baseline.
 #     Admin copy and the outreach scripts to a named owner (he.json admin.*)
 #     may stay as they are: ADR-037 keeps admin copy and named people as is.
-#     backend/app/routers/chat.py SYSTEM_PROMPT lines («המשימה שלך: …») speak
+#     backend/app/services/chat_shared.py SYSTEM_PROMPT lines («המשימה שלך: …») speak
 #     to the model, not the reader — same as the producer_risk.py note above;
 #     a reword batch leaves them alone.
 #
@@ -111,10 +111,23 @@
 #   email-term · אימייל ×2 (frontend/messages/he.json dashboard.producer.search.account_words)
 #     Words an owner may type, never shown: the search finds «המייל של החשבון»
 #     for someone who writes it the other way.
-backend/app/routers/chat.py	singular-address	 שלך
-backend/app/routers/chat.py	singular-address	 שלך
-backend/app/routers/chat.py	singular-address	 שלך
-backend/app/routers/chat.py	singular-address	 שלך
+#
+# ADDED 31/12/2026 (approvals screen, MEH-2359)
+#
+#   singular-address · לך ×8, שלך ×3, אצלך ×1 (frontend/messages/he.json admin.approvals)
+#     The screen speaks to the one admin, in the layout Sapir approved on
+#     30/12/2026; ADR-037 keeps admin copy as is.
+#
+# ADDED 30/12/2026 (texts with a link button, Refs MEH-4467)
+#
+#   slash-gender · /ה ×2 (services/whatsapp_button_bodies.py BUTTONS)
+#     The same button «אני מגיע/ה לאסוף» on the new versions of the two pickup
+#     reminders, approved by Meta 30/12. Sapir kept their buttons as they are
+#     (30/12, «מאשרת»).
+backend/app/services/chat_shared.py	singular-address	 שלך
+backend/app/services/chat_shared.py	singular-address	 שלך
+backend/app/services/chat_shared.py	singular-address	 שלך
+backend/app/services/chat_shared.py	singular-address	 שלך
 backend/app/services/admin_digest.py	singular-address	 שלך
 backend/app/services/admin_user_writes.py	singular-address	 שלך
 backend/app/services/onboarding_followup.py	singular-address	 לך
@@ -124,6 +137,8 @@ backend/app/services/pricing_reader.py	licensed-term	מורשה
 backend/app/services/pricing_reader.py	licensed-term	מורשה
 backend/app/services/producer_recipe_moderation.py	yatzran	יצרנית
 backend/app/services/producer_recipe_moderation.py	yatzran	יצרנית
+backend/app/services/whatsapp_button_bodies.py	slash-gender	/ה 
+backend/app/services/whatsapp_button_bodies.py	slash-gender	/ה 
 backend/app/services/whatsapp_template_bodies.py	singular-address	 אותך
 backend/app/services/whatsapp_template_bodies.py	singular-address	 שלך
 backend/app/services/whatsapp_template_bodies.py	singular-address	 שלך
@@ -138,6 +153,15 @@ frontend/messages/he.json	email-term	אימייל
 frontend/messages/he.json	licensed-term	מורשה
 frontend/messages/he.json	licensed-term	מורשה
 frontend/messages/he.json	licensed-term	מורשה
+frontend/messages/he.json	singular-address	 אצלך
+frontend/messages/he.json	singular-address	 לך
+frontend/messages/he.json	singular-address	 לך
+frontend/messages/he.json	singular-address	 לך
+frontend/messages/he.json	singular-address	 לך
+frontend/messages/he.json	singular-address	 לך
+frontend/messages/he.json	singular-address	 לך
+frontend/messages/he.json	singular-address	 לך
+frontend/messages/he.json	singular-address	 לך
 frontend/messages/he.json	singular-address	 לך
 frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	singular-address	 שלך
@@ -145,9 +169,9 @@ frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	singular-address	 שלך
-frontend/messages/he.json	whatsapp-only-channel	כפתור הוואטסאפ
-frontend/messages/he.json	whatsapp-only-channel	כפתור הוואטסאפ
+frontend/messages/he.json	singular-address	 שלך
+frontend/messages/he.json	singular-address	 שלך
+frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	whatsapp-only-channel	כפתור הוואטסאפ
 frontend/messages/he.json	whatsapp-only-channel	לשאול בוואטסאפ
 frontend/messages/he.json	whatsapp-only-channel	לשאול בוואטסאפ
-frontend/messages/he.json	whatsapp-only-channel	פונים אליכם בוואטסאפ

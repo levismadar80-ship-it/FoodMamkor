@@ -77,6 +77,7 @@ function withFontVariables(tokenFontFamily) {
 // __tests__/ZTokenLedgerSync.test.js.
 const Z_INDEX = {
   decor: "1", // decorative overlay (about pages, photo shade), or one step above a photo
+  "orders-lists": "9", // the orders screen: its pinned row of lists, under the dashboard's own tabs
   "sticky-bar": "598", // producer contact bar · event sign-up bar
   "map-picked-card": "598", // phone map: picked-business card, under the sheet
   "map-sheet": "600", // /map bottom sheet
@@ -92,7 +93,6 @@ const Z_INDEX = {
   "map-attribution": "1001", // Leaflet attribution (globals.css)
   autocomplete: "1010", // address / city suggestion lists
   header: "1050", // global sticky header
-  "chat-launcher": "1050", // ChatWidget desktop launcher (inline style)
   "reading-progress": "1054", // ReadingProgress line on articles: above the header, under the navigation bar
   "cart-fly": "1054", // lib/fly-to-cart.js product photo on its way to the bag: over the header it lands on, under every sheet
   "nav-progress": "1055", // top bar while the next page loads (NavigationProgress)
@@ -161,6 +161,10 @@ module.exports = {
   },
   theme: {
     extend: {
+      // The three speeds and the one curve (docs/DESIGN.md «Motion»). Held by
+      // __tests__/StateTokensGuard.test.js: a class with its own ms is red.
+      transitionDuration: { fast: "180ms", base: "420ms", slow: "640ms" },
+      transitionTimingFunction: { quart: "cubic-bezier(0.25, 1, 0.5, 1)" },
       // MEH-4059: `h-screen` / `min-h-screen` / `max-h-screen` mean the
       // height with Safari's toolbar SHOWN (100svh), not Tailwind 3's 100vh,
       // which is taller than an iPhone screen while the toolbar shows. The

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { uuidFor } from "./helpers/contract-row";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 
 // MEH-1709 — the producer group-buys dashboard, seen by a business owner in
 // the window between registering and being approved.
@@ -136,19 +136,8 @@ describe("group-buys dashboard — gated empty state (MEH-1709)", () => {
       expect(screen.queryByText(K.closeForm)).toBeNull();
       // EmptyState CTA: gone (no ctaLabel).
       expect(screen.queryByText(K.emptyCta)).toBeNull();
-      // Nothing left on screen claims to create a group buy. The only button
-      // is the "מה זה?" disclosure, which is not a create affordance.
-      const buttons = screen.getAllByRole("button");
-      expect(buttons).toHaveLength(1);
-      expect(buttons[0].getAttribute("data-testid")).toBe("whats-this-group-buy");
-    });
-
-    it("leaves the WhatsThis disclosure untouched", async () => {
-      render(<ProducerGroupBuysPage />);
-      await screen.findByText(K.emptyTitle);
-      const disclosure = screen.getByTestId("whats-this-group-buy");
-      expect(disclosure.getAttribute("aria-expanded")).toBe("false");
-      expect(disclosure.textContent).toBe("whats_this.trigger");
+      // Nothing left on screen claims to create a group buy.
+      expect(screen.queryAllByRole("button")).toHaveLength(0);
     });
   });
 
@@ -166,17 +155,14 @@ describe("group-buys dashboard — gated empty state (MEH-1709)", () => {
     });
   });
 
-  describe("MEH-4821 · the two explanations share one row under the heading", () => {
-    it.each([["no group buys", 0], ["one group buy", 1]])("%s: the guide link sits beside «מה זה?», and the panel opens under both", async (_name, count) => {
+  describe("MEH-4821 · one explanation under the heading", () => {
+    it.each([["no group buys", 0], ["one group buy", 1]])("%s: the guide link alone, no «מה זה?» beside it", async (_name, count) => {
       fixture.status = "approved";
       fixture.groupBuys = count ? [groupBuy()] : [];
       render(<ProducerGroupBuysPage />);
       await screen.findByText(count ? K.openForm : K.emptyCta);
-      const row = screen.getByTestId("whats-this-group-buy-row");
-      expect(within(row).getByTestId("group-buys-guide-link")).toBeInTheDocument();
-      fireEvent.click(within(row).getByTestId("whats-this-group-buy"));
-      expect(screen.getByText("whats_this.group_buy")).toBeVisible();
-      expect(within(row).queryByText("whats_this.group_buy")).not.toBeInTheDocument();
+      expect(screen.getByTestId("group-buys-guide-link")).toBeInTheDocument();
+      expect(screen.queryByText("whats_this.trigger")).toBeNull();
     });
   });
 

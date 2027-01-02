@@ -151,7 +151,7 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
     try {
       await acceptStaffInvite(token);
       clearStaffInviteToken();
-      await refreshUser();
+      await refreshUser({ roleChanged: true });
       router.replace(ORDERS);
     } catch (err) {
       const status = /** @type {any} */ (err)?.response?.status;
@@ -193,9 +193,9 @@ function SignedInInvite({ accountEmail, otherAccount, title, intro, email, join,
       body={otherAccount || intro}
       bodyRole={otherAccount ? "alert" : undefined}
       primary={otherAccount ? change : join}
-      secondary={otherAccount ? { href: "/", label: t("home") } : change}
+      exit={otherAccount ? { href: "/", label: t("home") } : change}
     >
-      {email && !otherAccount && (
+      {email && (
         <p className="mt-3 text-text break-words">{t.rich("sent_to", { email: () => email })}</p>
       )}
       {accountEmail && (

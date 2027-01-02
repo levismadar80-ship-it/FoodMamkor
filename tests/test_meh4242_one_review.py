@@ -22,7 +22,7 @@ from conftest import auth_header, make_user
 from app.models.models import Producer, ProducerReview, RescueReview
 from app.models.product_orders import ProductOrder
 from app.utils.clock import utc_now
-from app.routers import reviews as reviews_mod
+from app.services import review_public_writes
 
 # Fixtures and the seed helper of the rescue suite, reused rather than copied.
 from test_rescue import _seed_offer, rescue_on, shop  # noqa: F401
@@ -91,7 +91,7 @@ def test_a_comment_is_the_review_body_and_is_not_kept_twice(
     rescue_on,  # noqa: F811
     monkeypatch,
 ):
-    monkeypatch.setattr(reviews_mod, "_moderate_review_body", lambda body: "APPROVED")
+    monkeypatch.setattr(review_public_writes, "_moderate_review_body", lambda body: "APPROVED")
     buyer, order = _handed_order(client, db, shop, "bag3@example.com")
     r = _rate(client, buyer, order, comment="לחם טרי ועוגיות מעולות")
     assert r.status_code == 201, r.text
@@ -100,7 +100,7 @@ def test_a_comment_is_the_review_body_and_is_not_kept_twice(
 
 
 def test_a_rejected_comment_writes_nothing(client, db, shop, rescue_on, monkeypatch):  # noqa: F811
-    monkeypatch.setattr(reviews_mod, "_moderate_review_body", lambda body: "REJECTED")
+    monkeypatch.setattr(review_public_writes, "_moderate_review_body", lambda body: "REJECTED")
     buyer, order = _handed_order(client, db, shop, "bag4@example.com")
     r = _rate(client, buyer, order, comment="טקסט שהמודל דוחה כאן")
     assert r.status_code == 422
@@ -115,7 +115,7 @@ def test_an_earlier_business_review_is_not_overwritten(
     rescue_on,  # noqa: F811
     monkeypatch,
 ):
-    monkeypatch.setattr(reviews_mod, "_moderate_review_body", lambda body: "APPROVED")
+    monkeypatch.setattr(review_public_writes, "_moderate_review_body", lambda body: "APPROVED")
     buyer, order = _handed_order(client, db, shop, "bag5@example.com")
     first = client.post(
         f"/producers/{shop['producer'].id}/reviews",
@@ -190,7 +190,7 @@ def test_a_handed_product_order_opens_the_business_review_form(
 ):
     """The product-order half of the gate: only an order she received."""
     status, expected = case
-    monkeypatch.setattr(reviews_mod, "_moderate_review_body", lambda body: "APPROVED")
+    monkeypatch.setattr(review_public_writes, "_moderate_review_body", lambda body: "APPROVED")
     buyer = make_user(db, email=f"po-{status}@example.com")
     db.commit()
     _product_order(db, shop, buyer, status)
@@ -213,7 +213,7 @@ def test_a_short_bag_comment_stays_with_the_bag(
 ):
     """Under the review form's 10 characters the business review is stars
     only, and the text is kept with the bag, not dropped and not published."""
-    monkeypatch.setattr(reviews_mod, "_moderate_review_body", lambda body: "APPROVED")
+    monkeypatch.setattr(review_public_writes, "_moderate_review_body", lambda body: "APPROVED")
     buyer, order = _handed_order(client, db, shop, "bag-short@example.com")
     r = _rate(client, buyer, order, comment="טעים")
     assert r.status_code == 201, r.text
@@ -304,7 +304,7 @@ def test_a_bag_photo_is_on_the_business_review_and_not_kept_twice(
     rescue_on,  # noqa: F811
     monkeypatch,
 ):
-    monkeypatch.setattr(reviews_mod, "_moderate_review_body", lambda body: "APPROVED")
+    monkeypatch.setattr(review_public_writes, "_moderate_review_body", lambda body: "APPROVED")
     buyer, order = _handed_order(client, db, shop, "bag-photo@example.com")
     url = _own_photo(buyer)
     r = _rate(client, buyer, order, comment="לחם טרי ועוגיות מעולות", photo_url=url)
@@ -313,6 +313,21 @@ def test_a_bag_photo_is_on_the_business_review_and_not_kept_twice(
     assert db.query(RescueReview).one().photo_url is None
     page = client.get(f"/producers/{shop['producer'].id}/reviews").json()
     assert page["reviews"][0]["photos"] == [url]
+
+
+@pytest.mark.parametrize("url", ["javascript:alert(1)", "https://example.com/x.jpg"])
+def test_a_private_bag_rating_takes_no_photo_from_elsewhere(
+    client,
+    db,
+    shop,  # noqa: F811
+    rescue_on,  # noqa: F811
+    url,
+):
+    """A private rating is kept on the bag, past the business review's check."""
+    buyer, order = _handed_order(client, db, shop, "bag-link@example.com")
+    r = _rate(client, buyer, order, photo_url=url, public=False)
+    assert r.status_code == 403, r.text
+    assert db.query(RescueReview).count() == 0
 
 
 def test_a_photo_that_skipped_the_check_writes_nothing(client, db, shop, rescue_on):  # noqa: F811
@@ -381,11 +396,11 @@ def test_a_review_that_won_the_race_gets_nothing_from_the_bag(
 ):
     """She sent the business form in another tab: the pair is taken between the
     check and the insert. Her text and photo stay with the bag."""
-    monkeypatch.setattr(reviews_mod, "_moderate_review_body", lambda body: "APPROVED")
+    monkeypatch.setattr(review_public_writes, "_moderate_review_body", lambda body: "APPROVED")
     buyer, order = _handed_order(client, db, shop, "bag-race@example.com")
     db.add(ProducerReview(producer_id=shop["producer"].id, user_id=buyer.id, stars=5))
     db.commit()
-    monkeypatch.setattr(reviews_mod, "_own_review", lambda *_a: None)
+    monkeypatch.setattr(review_public_writes, "_own_review", lambda *_a: None)
     url = _own_photo(buyer)
     r = _rate(client, buyer, order, comment="טקסט שנכתב על הסל", photo_url=url)
     assert r.status_code == 201, r.text
@@ -465,7 +480,7 @@ def test_one_writer_of_producer_reviews():
         if "ProducerReview(" in path.read_text(encoding="utf-8")
         and path.name != "engagement.py"  # the class definition itself
     )
-    assert writers == ["routers/reviews.py"], writers
+    assert writers == ["services/review_public_writes.py"], writers
 
 
 def _can_write_first(client, shop, viewer=None, page=1):  # noqa: F811
@@ -556,5 +571,5 @@ def test_the_page_says_no_to_a_competitor(client, db, shop, rescue_on, monkeypat
     db.flush()
     buyer.producer_id = other.id
     db.commit()
-    monkeypatch.setattr(reviews_mod, "_shares_category", lambda *_a: True)
+    monkeypatch.setattr(review_public_writes, "_shares_category", lambda *_a: True)
     assert _can_write_first(client, shop, buyer) is False

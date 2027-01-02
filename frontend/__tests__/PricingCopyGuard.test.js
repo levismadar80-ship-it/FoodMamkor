@@ -44,8 +44,11 @@ const OTHER_MEANING = {
 // They still may not carry a written digit, and he and en use the same values.
 const FROM_THE_NOTICE = [
   "admin.billing.notice.",
+  "admin.billing.ready_",
   "dashboard.producer.attention.billing",
   "dashboard.producer.billing.",
+  // What taking a refund off a bill does, on the admin screen: it names no price.
+  "admin.billing.statements.accept_refund.",
   // The answer to a report on the monthly summary: it names no price.
   "error.api.billing_report_closed",
 ];
@@ -179,8 +182,13 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     ["pricing.page.launch_title", ["nowFee"]],
     ["pricing.page.launch_body", ["noticeDays"]],
     ["pricing.page.step2_title", ["earlyMonths", "subPercent"]],
-    ["pricing.page.step2_body", ["monthAbove", "monthAboveSubFee", "threshold"]],
-    ["pricing.page.step3_body", ["monthly", "percent", "subPercent", "threshold"]],
+    ["pricing.page.step2_body", ["threshold"]],
+    ["pricing.page.table_fee", ["threshold"]],
+    ["pricing.page.table_sub_price", ["monthly", "yearly"]],
+    ["pricing.page.table_fee_plain", ["percent"]],
+    ["pricing.page.table_fee_sub", ["subPercent"]],
+    ["pricing.page.table_bag_plain", ["bagFee"]],
+    ["pricing.page.table_bag_sub", ["subBagFee"]],
     ["pricing.page.early_body", ["earlyMonths", "minCharge", "noticeDays", "subBagFee", "subPercent"]],
     ["pricing.page.early_body_no_rescue", ["earlyMonths", "minCharge", "noticeDays", "subPercent"]],
     ["pricing.page.dispute_body", ["disputeDays"]],
@@ -223,8 +231,6 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     const shown = pricingCopyValues(list);
     const above = Number(shown.monthAbove.replace(/,/g, "")) - list.thresholdPaidBookingsPerMonth;
     expect(Number(shown.monthAboveFee)).toBe((above * list.commission.paidBookingPercent) / 100);
-    expect(Number(shown.monthAboveSubFee)).toBe((above * list.subscriberCommission.paidBookingPercent) / 100);
-    expect(Number(shown.monthAboveSubFee)).toBeGreaterThanOrEqual(list.minCharge);
     // «עמלה מופחתת» has to be true: a subscriber's rate is below the plain one.
     expect(list.subscriberCommission.paidBookingPercent).toBeLessThan(list.commission.paidBookingPercent);
     expect(list.subscriberCommission.rescueBagFee).toBeLessThan(list.commission.rescueBagFee);

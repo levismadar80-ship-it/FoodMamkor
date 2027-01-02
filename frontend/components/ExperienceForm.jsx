@@ -41,6 +41,7 @@ import { OrganicHint, PriceVatHint } from "@/components/dashboard/ListingHints";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { AI_CHECKED_TIMEOUT_MS, createOnce } from "@/lib/create-once";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import useImageUpload from "@/lib/image-upload";
 import { Warning, Lightbulb, XCircle } from "@phosphor-icons/react";
@@ -63,27 +64,28 @@ import ExperienceMoreFields from "@/components/ExperienceMoreFields";
 import FormSection from "@/components/ui/FormSection";
 import FormFillBox from "@/components/FormFillBox";
 import { formKey, useKeptDraft } from "@/lib/use-kept-draft";
-import { applyExperienceDraft, experienceDraftKeys } from "@/lib/experience-draft";
+import { useChanged } from "@/lib/use-changed";
+import { applyExperienceDraft, experienceDraftKeys, foodPayload } from "@/lib/experience-draft";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
-import Pressable from "@/components/ui/Pressable";
-import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import ToggleChips from "@/components/ui/ToggleChips";
+import { useChoices } from "@/lib/choice-lists";
+import { WORKSHOP_PLACE } from "@/lib/owner-choice-lists";
 import { withSeen } from "@/lib/use-seen";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { scrollBehavior } from "@/lib/reduced-motion";
 import { clearFieldError, fieldSetter } from "@/lib/field-setter";
 import { MARKET } from "@/lib/site-region";
 import OptionalMark from "@/components/ui/OptionalMark";
-import RequiredNote from "@/components/ui/RequiredNote";
+import Notice from "@/components/ui/Notice";
 import { usePinTown } from "@/lib/use-pin-town";
 import SHARED from "@/lib/server-constants.json";
+import FORM_SHARED from "@/lib/server-form-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
+import PhotoField from "@/components/PhotoField";
+import { isWholeNumber } from "@/lib/number-shape";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
-
-const LOCATION_TYPE_KEYS = [
-  { value: "home", labelKey: "location_home" },
-  { value: "public", labelKey: "location_public" },
-];
 
 const EMPTY = {
   title: "",
@@ -106,6 +108,8 @@ const EMPTY = {
   max_participants: "",
   min_participants: "",
   requirements: "",
+  included: "",
+  allergens: [],
   is_recurring: false,
   recurring_schedule: "",
   // MEH-4020: «בתיאום מראש» — no date; is_recurring rides along (the API sets it).
@@ -183,6 +187,8 @@ function seed(initial) {
     max_participants: str(initial.max_participants),
     min_participants: str(initial.min_participants),
     requirements: initial.requirements ?? "",
+    included: initial.included ?? "",
+    allergens: initial.allergens ?? [],
     is_recurring: Boolean(initial.is_recurring),
     recurring_schedule: initial.recurring_schedule ?? "",
     by_arrangement: Boolean(initial.by_arrangement),
@@ -253,13 +259,12 @@ const EXPERIENCE_FIELD_ID = {
 // the owner filled in correctly. Server-side `_image_url_validator` (MEH-1222)
 // still governs what the API accepts.
 
-const isWholeNumber = (value) => Number.isInteger(Number(value));
-
 // http(s) only — the server's _url_scheme_validator refuses anything else.
 function isUrl(value) {
   try {
     return ["http:", "https:"].includes(new URL(value).protocol);
   } catch {
+    // not a URL, so not an http one
     return false;
   }
 }
@@ -269,7 +274,7 @@ function validateExperienceForm(f, t, tReg, isEdit) {
   const errors = {};
   if (f.title.trim().length < 4) errors.title = t("error_title_short");
   if (f.description.trim().length < 20) errors.description = t("error_description_short");
-  // MEH-2012: no image_url check — see the note above isWholeNumber. The value
+  // MEH-2012: no image_url check — see the note above the URL check. The value
   // comes from our own upload endpoint now, and an upload failure sets
   // fieldErrors.image_url directly from handleImageUpload.
   // MEH-3898: a course's date is its first meeting; it needs two whole ones.
@@ -335,6 +340,8 @@ function validateExperienceForm(f, t, tReg, isEdit) {
 // up front; a 403 still shows it (and re-mounts it focused) when the prop is stale.
 export default function ExperienceForm({ mode = "create", initial = null, onSuccess, cancelHref = "/experiences", emailUnverified = false, adminProducerId = null, onCancel = undefined }) {
   const t = useTranslations("experiences.new");
+  const workshopPlaces = useChoices(WORKSHOP_PLACE);
+  const tPhoto = useTranslations("settings.products.form"); // "image_replace", one key for every form
   const tReg = useTranslations("registration.form");
   const tApi = useTranslations("error.api");
   const tCat = useTranslations("experiences.categories");
@@ -349,6 +356,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   const [ownerConsent, setOwnerConsent] = useState(false);
   // Leaving the page unsaved keeps what she wrote; «ביטול» drops it.
   const [form, setForm, forgetForm] = useKeptDraft(formKey("experience", adminProducerId, mode, initial), seed(initial));
+  const changed = useChanged(form, seed(initial));
   const [verdict, setVerdict] = useState(null); // { status, reason, suggestion }
   const [checking, setChecking] = useState(false);
   // MEH-4467: the last whole town she had, under which the map point stands.
@@ -513,6 +521,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       max_participants: form.max_participants ? Number(form.max_participants) : null,
       min_participants: form.min_participants ? Number(form.min_participants) : null,
       requirements: form.requirements || null,
+      ...foodPayload(form),
       is_recurring: form.is_recurring,
       recurring_schedule: form.is_recurring ? form.recurring_schedule || null : null,
       // MEH-3447: only a recurring workshop has dates; a half-filled row is
@@ -550,10 +559,10 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       const r = adminProducerId
         ? isEdit
           ? await api.put(`/admin/experiences/${initial.id}`, withSeen({ ...payload, owner_consent: true }, opened))
-          : await api.post(`/admin/producers/${adminProducerId}/experiences`, { ...payload, owner_consent: true })
+          : await createOnce("experience", { ...payload, producer_id: adminProducerId }, (once) => api.post(`/admin/producers/${adminProducerId}/experiences`, { ...payload, owner_consent: true }, { ...once, timeout: AI_CHECKED_TIMEOUT_MS }))
         : isEdit
           ? await api.put(`/experiences/${initial.id}`, withSeen(payload, opened))
-          : await api.post("/experiences", payload);
+          : await createOnce("experience", payload, (once) => api.post("/experiences", payload, { ...once, timeout: AI_CHECKED_TIMEOUT_MS }));
       forgetForm();
       onSuccess?.(r.data);
     } catch (err) {
@@ -575,7 +584,6 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
-      <RequiredNote />
       {(unverifiedHits > 0 || emailUnverified) && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
       {serverError && (
         <InlineMessage ref={revealOnMount} as="div" variant="box" className="rounded-md p-3">{serverError}</InlineMessage>
@@ -591,6 +599,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
           <Input
             id="experience-title"
+            {...serverTextLimit(FORM_SHARED.field_max.ExperienceCreate.title)}
             label={t("field_title")}
             type="text"
             value={form.title}
@@ -602,7 +611,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           {/* MEH-2708: id ties the <label> to the control — without it axe
               reported select-name (critical) and a screen reader read no name. */}
           <Field id="experience-category" label={t("field_category")}>
-            <Select inline size="sm"
+            <Select inline size="md"
               id="experience-category"
               value={form.category}
               onChange={setField("category")}
@@ -618,10 +627,10 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           </Field>
         </div>
         <Field id="experience-description" label={t("field_description")} required error={fieldErrors.description}>
-          {/* eslint-disable-next-line design-system/no-placeholder-as-label -- labelled by the local <Field id> wrapper (<label htmlFor={id}>) */}
-          <Textarea
+          <Textarea counter={false}
             id="experience-description"
             aria-required={true}
+            {...serverTextLimit(SHARED.experience_description_max)}
             value={form.description}
             onChange={setField("description")}
             rows={5}
@@ -630,118 +639,42 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             required
             aria-describedby={fieldErrors.description ? "experience-description-error" : undefined}
           />
+          <p className="mt-1 text-xs text-fg-muted"><span dir="ltr" className="numeric">{form.description.length}/{SHARED.experience_description_max}</span></p>
         </Field>
         <OrganicHint texts={[form.title, form.description]} />
 
         {/* Live moderation feedback */}
         {checking && <p className="text-xs text-fg-muted">{t("checking_content")}</p>}
         {verdict?.status === "FLAGGED" && (
-          <div className="bg-warning-50 border border-warning-300 text-warning-800 rounded-md p-3 text-sm">
-            <Warning size={16} weight="fill" className="inline align-[-2px]" aria-hidden="true" /> {verdict.reason}
+          <Notice tone="warning" icon={Warning}>
+            {verdict.reason}
             {verdict.suggestion && (
-              <p className="text-xs text-warning-700 mt-1">
+              <p className="text-xs text-text mt-1">
                 <Lightbulb size={14} weight="fill" className="inline align-[-2px]" aria-hidden="true" /> {verdict.suggestion}
               </p>
             )}
-          </div>
+          </Notice>
         )}
         {verdict?.status === "REJECTED" && (
-          <div className="bg-danger-50 border border-danger-300 text-danger-800 rounded-md p-3 text-sm">
+          <InlineMessage as="div" variant="box" className="rounded-md p-3">
             <XCircle size={16} weight="fill" className="inline align-[-2px]" aria-hidden="true" /> {verdict.reason || t("rejected_fallback")}
-          </div>
+          </InlineMessage>
         )}
         {/* MEH-2012: was a free-text `type="url"` input asking for a Cloudinary
             address. REUSES: components/EventForm.jsx:364-399 (markup + states).
             Preview seeds from initial.image_url in edit mode for free, because
             `seed()` already puts it in form state. */}
         <div>
-          {/* The field name is a <label htmlFor> only while the input it names is
-              on screen. In the preview branch there is no `experience-image`
-              element, so a `htmlFor` there would point at nothing — a dangling
-              association reads to AT as a labelled control that does not exist.
-              A <span> carries the same visible copy with no such claim.
-              (CI reviewer, PR #2814.) */}
-          {form.image_url ? (
-            <span className="block text-sm font-medium text-text mb-1">
-              {t("field_image")}
-            </span>
-          ) : (
-            <label
-              htmlFor="experience-image"
-              className="block text-sm font-medium text-text mb-1"
-            >
-              {t("field_image")}
-            </label>
-          )}
-          {form.image_url ? (
-            <div className="flex items-center gap-3">
-              {/* raw img: upload preview. `form.image_url` is whatever POST
-                  /upload/image returned — a Cloudinary secure_url OR the local
-                  /placeholder-image.png fallback (upload.py:115). Mixed
-                  provenance, authenticated form chrome, 96px. */}
-              {/* NOT alt="" (decorative). A successful upload has no live region,
-                  so this preview appearing IS the success state — and with an
-                  empty alt a screen-reader user is told nothing at all, inferring
-                  it only from a "הסרת תמונה" button materialising nearby. The
-                  field label is reused rather than inventing copy, so there is no
-                  new key and the en twin already exists. EventForm.jsx has the
-                  same alt="" gap; not touched from here, noted on the PR.
-                  (CI reviewer, PR #2814.) */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={optimizeCloudinary(form.image_url, { width: 320 })}
-                alt={t("field_image")}
-                className="w-24 h-24 object-cover rounded-sm border border-border"
-              />
-              {/* No aria-label: it carried "הסרת התמונה" while the visible text
-                  is "הסרת תמונה", and WCAG 2.5.3 (Label in Name) requires the
-                  accessible name to CONTAIN the visible text — the definite ה
-                  breaks the substring, so a voice-control user saying what she
-                  reads would not match the control. The visible text is already
-                  a complete description, so the fix is to delete the override
-                  rather than to reword it. (EventForm.jsx:380 has the same
-                  mismatch; not touched from here — noted on the PR.)
-                  data-testid, not the Hebrew string, is what the QA harness
-                  targets, so a copy change cannot silently unhook it. */}
-              <Pressable
-                type="button"
-                onClick={() => setForm((f) => ({ ...f, image_url: "" }))}
-                data-testid="experience-image-remove"
-                className="inline-flex min-h-touch items-center gap-1 text-sm text-danger-600 hover:underline md:min-h-8"
-              >
-                <XCircle size={14} weight="bold" aria-hidden="true" />
-                {t("field_image_remove")}
-              </Pressable>
-            </div>
-          ) : (
-            /* `sr-only`, NOT `hidden`. `hidden` is display:none, which removes the
-               input from the tab order — and the wrapping <label> is not natively
-               focusable, so the whole upload control became unreachable by
-               keyboard. That is a regression this PR would have introduced: the
-               field it replaces was a text <Input>, which was reachable. sr-only
-               keeps the input focusable while invisible, and `focus-within` on the
-               wrapper renders the focus ring the sighted keyboard user needs —
-               the same idiom as AddressSearch.jsx:196 / CitiesAutocomplete.jsx:206.
-               EventForm.jsx has the original `hidden`; not touched from here, noted
-               on the PR. (CI reviewer, PR #2814.) */
-            <label className="flex flex-col items-center justify-center text-center text-sm text-fg-muted border border-dashed border-border rounded-sm px-4 py-6 cursor-pointer hover:bg-green-50 transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary">
-              <input
-                id="experience-image"
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                disabled={uploading}
-                onChange={handleImageUpload}
-                aria-invalid={fieldErrors.image_url ? true : undefined}
-                aria-describedby={fieldErrors.image_url ? "experience-image-error" : undefined}
-              />
-              {uploading ? (
-                <span>{t("field_image_uploading")}</span>
-              ) : (
-                <span>{t("field_image_upload_hint")}</span>
-              )}
-            </label>
-          )}
+          <label htmlFor="experience-image" className="block text-sm font-medium text-text mb-1">{t("field_image")}</label>
+          {/* alt is the field's name: the preview appearing is the success state (MEH-2012). */}
+          <PhotoField
+            url={form.image_url} alt={t("field_image")} id="experience-image"
+            words={{ add: t("field_image_upload_hint"), replace: tPhoto("image_replace"), busy: t("field_image_uploading"), remove: t("field_image_remove") }}
+            onPick={handleImageUpload} onRemove={() => setForm((f) => ({ ...f, image_url: "" }))} busy={uploading}
+            removeTestId="experience-image-remove"
+            aria-invalid={fieldErrors.image_url ? true : undefined}
+            aria-describedby={fieldErrors.image_url ? "experience-image-error" : undefined}
+          />
           {fieldErrors.image_url && (
             <span id="experience-image-error" role="alert" className="mt-1 block text-sm text-danger-600">
               {fieldErrors.image_url}
@@ -814,6 +747,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                 type="text"
                 aria-label={t("is_recurring")}
                 value={form.recurring_schedule}
+                {...serverTextLimit(FORM_SHARED.field_max.ExperienceCreate.recurring_schedule)}
                 onChange={setField("recurring_schedule")}
                 placeholder={t("recurring_placeholder")}
                 className="text-sm"
@@ -834,8 +768,8 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             id="experience-duration"
             label={<>{t("field_duration")} <OptionalMark /></>}
             type="number"
-            min={SHARED.field_range.ExperienceCreate.duration_minutes.min}
-            max={SHARED.field_range.ExperienceCreate.duration_minutes.max}
+            min={FORM_SHARED.field_range.ExperienceCreate.duration_minutes.min}
+            max={FORM_SHARED.field_range.ExperienceCreate.duration_minutes.max}
             value={form.duration_minutes}
             onChange={setField("duration_minutes")}
             placeholder={t("field_duration_placeholder")}
@@ -865,29 +799,16 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                 that attribute is radiogroup-only). */}
             <span className="sr-only">{t("required_sr")}</span>
           </span>
-          <div
-            className="flex flex-wrap gap-2"
-            role="group"
-            aria-labelledby="experience-location-type-label"
-            aria-describedby={fieldErrors.location_type ? "experience-location-type-error" : undefined}
-          >
-            {LOCATION_TYPE_KEYS.map((lt, i) => (
-              <Pressable
-                key={lt.value}
-                id={i === 0 ? EXPERIENCE_FIELD_ID.location_type : undefined}
-                type="button"
-                aria-pressed={form.location_type === lt.value}
-                onClick={() => setLocationType(lt.value)}
-                className={`min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm transition ${
-                  form.location_type === lt.value
-                    ? "bg-primary text-white"
-                    : "bg-surface text-text border border-border hover:bg-green-50"
-                }`}
-              >
-                {t(lt.labelKey)}
-              </Pressable>
-            ))}
-          </div>
+          <ToggleChips
+            tiles
+            firstId={EXPERIENCE_FIELD_ID.location_type}
+            labelledBy="experience-location-type-label"
+            describedBy={fieldErrors.location_type ? "experience-location-type-error" : undefined}
+            testIdPrefix="experience-location-type"
+            value={[form.location_type]}
+            onToggle={setLocationType}
+            options={workshopPlaces}
+          />
           {fieldErrors.location_type && (
             <span id="experience-location-type-error" className="text-xs text-error mt-1 block">
               {fieldErrors.location_type}
@@ -939,7 +860,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       </FormSection>
 
       <FormSection title={tEventForm("sections.price_signup")}>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))] gap-3 md:gap-4 items-start">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(12rem,100%),1fr))] gap-3 md:gap-4 items-start">
           <div>
             <Input
               id="experience-price"
@@ -995,6 +916,10 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           businessUrl={adminProducerId ? `/admin/producers/${adminProducerId}` : undefined}
         />
         <ExperienceMoreFields
+          included={form.included}
+          onIncluded={setField("included")}
+          allergens={form.allergens}
+          onAllergens={(allergens) => setForm((f) => ({ ...f, allergens }))}
           requirements={form.requirements}
           onRequirements={setField("requirements")}
           minimum={form.min_participants}
@@ -1047,6 +972,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
         disabled={submitting || uploading || verdict?.status === "REJECTED"}
         cancelLabel={t("cancel")}
         beforeCancel={forgetForm}
+        changed={changed}
         onCancel={onCancel}
         cancelHref={cancelHref}
       />

@@ -20,7 +20,7 @@ History:  MEH-3216 follow-up (creation, 15/12/2026). REUSES:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 from html import escape as html_escape
 from types import ModuleType
 from typing import Any
@@ -33,7 +33,7 @@ from app.models.product_order_slot_alerts import ProductOrderSlotAlert
 from app.models.utc_datetime import as_utc
 from app.sentry import capture_background_exception
 from app.data.site_languages import DEFAULT_LANGUAGE
-from app.services.buyer_language import notice_words, language_site_url, user_language
+from app.services.buyer_language import notice_words, user_language
 from app.services.email_branding import MUTED, TEXT
 from app.services.email_layout import button, frame, note_row
 from app.services.email_outbox import enqueue_email
@@ -44,6 +44,8 @@ from app.services.product_order_guards import (
 from app.services.product_order_menu import open_and_full_slots, takes_orders
 from app.services.product_order_slots import Slot
 from app.utils.clock import ISRAEL_TZ
+from app.utils.clock import utc_now
+from app.services.product_restock import _page_url
 
 # Open requests one account may hold (MEH-3022: nothing grows without bound).
 MAX_OPEN_SLOT_ALERTS = 10
@@ -64,11 +66,6 @@ def row_key(row: ProductOrderSlotAlert) -> SlotKey:
         str(row.location_key or ""),
         str(row.zone_name or ""),
     )
-
-
-def _alert_now() -> datetime:
-    # MEH-4443 C3: aware UTC, like Slot.start and the UtcDateTime columns.
-    return datetime.now(timezone.utc)
 
 
 def menu_state(
@@ -114,7 +111,7 @@ def waiting_count(db: Session, producer_id: Any) -> int:
         db.query(func.count(func.distinct(ProductOrderSlotAlert.user_id)))
         .filter(
             ProductOrderSlotAlert.producer_id == producer_id,
-            ProductOrderSlotAlert.slot_start > _alert_now(),
+            ProductOrderSlotAlert.slot_start > utc_now(),
         )
         .scalar()
         or 0
@@ -177,7 +174,7 @@ def notify_for_producer(db: Session, producer: Producer, now_utc: datetime) -> i
         locale = user_language(buyer)
         words = notice_words(locale)
         when = slot_text(start, end, str(fulfilment), words)
-        link = _alert_page_url(str(producer.id), locale)
+        link = _page_url(str(producer.id), locale)
         enqueue_email(
             db,
             "slot_freed",
@@ -196,7 +193,7 @@ def notify_for_producer(db: Session, producer: Producer, now_utc: datetime) -> i
 def notify_freed(db: Session, now_utc: datetime | None = None) -> int:
     """The order tick: drop requests whose slot has begun, then email the
     ones whose slot has room again, business by business."""
-    now = now_utc or _alert_now()
+    now = now_utc or utc_now()
     _drop_begun(db, now)
     producer_ids = [
         pid for (pid,) in db.query(ProductOrderSlotAlert.producer_id).distinct().all()
@@ -232,12 +229,6 @@ def slot_text(
     return f"{text}, {kind}" if kind else text
 
 
-def _alert_page_url(producer_id: str, locale: str) -> str:
-    # The UUID route, not the slug: it always resolves (REUSES:
-    # app/services/product_restock.py _page_url).
-    return f"{language_site_url(locale)}/producer/{producer_id}"
-
-
 def _alert_subject(business: str, words: ModuleType) -> str:
     return str(words.SLOT_SUBJECT.format(business=business))
 
@@ -254,7 +245,7 @@ def _alert_html(
 ) -> str:
     words = notice_words(locale)
     b, w = html_escape(business), html_escape(when)
-    para = f'style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 12px;"'
+    para = f'style="color:{TEXT};font-size:16px;line-height:1.7;margin:0 0 12px;"'
     small = f'style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 12px;"'
     lead = words.SLOT_LEAD.format(business=b, when=w)
     return frame(

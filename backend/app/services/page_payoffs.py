@@ -39,6 +39,8 @@ from sqlalchemy.orm import Session
 
 from app.models import Producer, ProducerAnalyticsDaily, Product
 from app.services.producer_listing import is_business
+from app.services.analytics import skip_insight
+from app.services.count_start import counted_day  # MEH-4467
 from app.utils.clock import israel_today
 
 # In the order the card lists them.
@@ -130,6 +132,7 @@ def _window_rows(db: Session, today: date) -> Sequence[Row[Any]]:
             is_business(),
             ProducerAnalyticsDaily.day >= start,
             ProducerAnalyticsDaily.day <= end,
+            counted_day(ProducerAnalyticsDaily.day),
         )
         .group_by(Producer.id, Producer.images, Producer.owner_photo_url)
         .having(views >= MIN_VIEWS)
@@ -217,8 +220,8 @@ def page_payoffs(db: Session, producer_id: UUID) -> list[Payoff]:
                 }
             )
         return out
-    except Exception:  # noqa: BLE001 — an insights extra never breaks the page
-        db.rollback()  # a failed statement aborts the transaction (review)
+    except Exception as exc:  # noqa: BLE001 — an insights extra never breaks the page
+        skip_insight(db, exc, "page_payoffs")
         return []
 
 

@@ -53,7 +53,7 @@ export const OUTSIDE_SCOPE = {
     "privacy", "terms", "terms_business",
   ],
   "a customer's working screens: labels, messages and errors; a few help lines make claims and are not covered yet": [
-    "a11y", "nav", "auth", "account", "error", "common", "category",
+    "a11y", "nav", "auth", "account", "error", "common",
     "category_names", "recipes", "group_buys", "map", "events", "experiences",
     "errors", "modals", "cuisine", "opening_hours", "trust", "forms",
     "producers", "reviews", "newsletter_unsubscribe", "newsletter_confirm",
@@ -64,9 +64,9 @@ export const OUTSIDE_SCOPE = {
     "gallery", "whatsapp", "footer", "stories", "filters", "chat", "organizers",
     "rescue", "contact_cta", "filter_axes", "map_category_chips",
     "hub_alert_hint", "empty_pages", "account_deleted", "order_status",
-    "order_again", "product_price", "my_orders", "prepay", "order_repeat",
+    "order_again", "product_price", "product_price_filter", "my_orders", "prepay", "order_repeat",
     "hub_faq", "time_of_day", "oauth_authorize", "dish_choice", "cart",
-    "choice_disclosure", "punch_card", "list_view",
+    "choice_disclosure", "punch_card", "list_view", "ticket",
   ],
   "the public business page: its badge lines and notices do make claims, and are not covered yet": [
     "producer",
@@ -91,7 +91,7 @@ function claimKeys(messages) {
 const valueAt = (key) => key.split(".").reduce((o, k) => o?.[k], he);
 const sha12 = (text) => createHash("sha256").update(text, "utf8").digest("hex").slice(0, 12);
 
-const UNBACKED_MAX = 1443;
+const UNBACKED_MAX = 1426;
 
 function readUnbacked() {
   const file = path.join(__dirname, "site-claims", "unbacked.txt");

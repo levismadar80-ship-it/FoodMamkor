@@ -38,8 +38,8 @@ on:
     types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled, edited]
     branches: [staging, main]
 
-# MEH-485: dorny/paths-filter@v3 needs pull-requests:read on pull_request
-# triggers (calls the PR Files API). Same shape as e2e.yml.
+# MEH-485: pull-requests:read was for dorny/paths-filter. Since MEH-4467 the
+# filter compares in git and does not call the PR Files API. Same shape as e2e.yml.
 permissions:
   contents: read
   pull-requests: read
@@ -295,9 +295,20 @@ jobs:
         with:
           fetch-depth: 2  # MEH-4467: step `pick` diffs the merge commit against its first parent
           persist-credentials: true  # paths-filter fetches the base commit on push events
+      # MEH-4467: on a PR, list its files from the checkout, not from GitHub's
+      # API. The API read broke off mid-page («other side closed», 30/12) and
+      # turned a whole batch red. HEAD is the merge commit, so its first parent
+      # is the base this PR is measured against; same list as the API gives.
+      - name: Base commit of this PR
+        id: base
+        if: github.event_name == 'pull_request'
+        run: echo "sha=$(git rev-parse --verify 'HEAD^1')" >> "$GITHUB_OUTPUT"
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         with:
+          # empty on a PR = compare in git, no network
+          token: ${{ github.event_name != 'pull_request' && github.token || '' }}
+          base: ${{ steps.base.outputs.sha }}
           filters: |
             frontend:
               - 'frontend/**'
@@ -351,12 +362,16 @@ jobs:
               - 'frontend/app/**/page.js*'              # test_site_pages_registry (backend page list = page files), test_owner_assistant (dashboard pages), test_privacy_column_ledger (privacy/page.js), test_public_cache_and_gzip (producers/page.jsx)
               - 'frontend/app/sitemap.js'               # test_indexnow
               - 'frontend/app/**/AdminDraftLinkAge.jsx'   # test_meh2496_claim_link_sent_at
-              - 'frontend/app/**/ImagesCard.jsx'          # test_meh2911_last_photo_guard
+              - 'frontend/components/**/ImagesCard.jsx'   # test_meh2911_last_photo_guard
               - 'frontend/lib/badges.js'                # test_meh4354_badge_registry
               - 'frontend/lib/brand-profiles.js'        # test_meh297_admin_scan
               - 'frontend/lib/business-features.js'     # test_meh3012_chat_feature_coverage, test_action_map_complete
               - 'frontend/lib/dashboard-edit-anchors.js'  # test_owner_assistant
               - 'frontend/lib/dietary-scope-conflict.js'  # test_meh3982_dietary_scope_conflict
+              - 'frontend/data/place-names-en.json'       # test_english_places
+              - 'frontend/lib/towns-holding-a-town.json'  # test_meh3959_address_line
+              - 'frontend/data/*-from-server.js'          # generated from the backend's towns (test_shared_constants)
+              - 'frontend/lib/server-lists.js'            # generated from the backend's lists (2936, 3474, 3982, 4423, 4821)
               - 'frontend/lib/owner-pages.js'           # test_owner_assistant
               - 'frontend/lib/pricing.js'               # test_meh3179_pricing_mirror
               - 'frontend/lib/product-price.js'         # test_meh2936_product_unit, test_meh3474_pack_unit, test_meh4423_price_units
@@ -947,7 +962,7 @@ jobs:
           echo "${#files[@]} test files related to this change"
           run() { local rc=0; backend/.venv/bin/python -m pytest "${files[@]}" --tb=long --timeout=60 "$@" || rc=$?; [ "$rc" = 0 ] || [ "$rc" = 5 ]; }
           run -n auto -m "not serial" --durations=15
-          if [ "$SHARD" = 1 ]; then unset PYTEST_SHARD; run -m serial; fi
+          if [ "$SHARD" = 1 ]; then unset PYTEST_SHARD; run -m serial --durations=15; fi
         env:
           FILES: ${{ needs.changes.outputs.pytest_files }}
           SHARD: ${{ matrix.shard }}
@@ -981,6 +996,7 @@ jobs:
             -m serial \
             --cov=backend/app --cov-append \
             --cov-report= \
+            --durations=15 \
             --tb=long --timeout=60
         env:
           TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_test
@@ -1108,12 +1124,12 @@ jobs:
 
   # ─────────────────────────────────────────────
   # JOB 2a: pytest-frontend-readers (MEH-3694, Sapir 18/12)
-  # Nine pytest files walk ALL of frontend/ source (new npm deps, outside
+  # Eleven pytest files read frontend/ source (new npm deps, outside
   # hosts, env vars, ?from= tags, analytics events, module headers, test
   # honesty …), so any UI PR can break them, while the `backend` filter keeps
-  # the full suite skipped on such a PR. This leg runs only those nine, with
+  # the full suite skipped on such a PR. This leg runs only those eleven, with
   # no Postgres: `--noconftest` skips tests/conftest.py, whose autouse
-  # fixtures build the schema; none of the nine uses a conftest fixture
+  # fixtures build the schema; none of the eleven uses a conftest fixture
   # (measured 18/12: 61 passed in ~25 s with DATABASE_URL pointing at a
   # closed port). When backend or workflows match, the full pytest leg runs
   # these files anyway, so this one skips. The list and the reason:
@@ -1144,7 +1160,7 @@ jobs:
 
       # DATABASE_URL points at a closed port on purpose: a test that starts
       # needing the database fails here loudly instead of passing by luck.
-      - name: Run the nine frontend-reading tests (no database)
+      - name: Run the frontend-reading tests (no database)
         run: |
           backend/.venv/bin/python -m pytest --noconftest \
             tests/test_privacy_recipients.py \
@@ -1156,6 +1172,8 @@ jobs:
             tests/test_meh2952_is_test_guards.py \
             tests/test_one_line_lists_guard.py \
             tests/test_meh3295_test_honesty.py \
+            tests/test_meh4821_server_lists.py \
+            tests/test_meh4821_status_groups.py \
             --tb=long --timeout=60
         env:
           PYTHONPATH: backend
@@ -1392,14 +1410,14 @@ jobs:
         if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: frontend/.eslintcache
+          path: frontend/node_modules/.cache/eslint-ratchet
           key: eslint-${{ hashFiles('frontend/package-lock.json', 'frontend/eslint.config.*', 'frontend/eslint-rules/**') }}-${{ github.sha }}
           restore-keys: |
             eslint-${{ hashFiles('frontend/package-lock.json', 'frontend/eslint.config.*', 'frontend/eslint-rules/**') }}-
 
       - name: Knip ratchet (baseline frozen; only NEW findings fail)
         env:
-          ESLINT_CACHE_LOCATION: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && format('{0}/frontend/.eslintcache', github.workspace) || '' }}
+          ESLINT_CACHE_LOCATION: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && format('{0}/frontend/node_modules/.cache/eslint-ratchet', github.workspace) || '' }}
         run: npm run lint:ratchet
 
   # ─────────────────────────────────────────────
@@ -1633,10 +1651,10 @@ jobs:
       - name: pip-audit
         # One dated exception: CVE-2026-137940 (Pillow ImageMath divide crash) has no
         # fixed release yet, and nothing in backend/ or its installed packages uses
-        # ImageMath. It lapses by itself on 2027-01-05; every other finding still fails.
+        # ImageMath. It lapses by itself on 2027-01-19 (Sapir 31/12: two more weeks, with unfixed-cve-guard.sh failing any ImageMath use); every other finding still fails.
         run: |
           args=()
-          if [[ "$(date -u +%F)" < "2027-01-05" ]]; then args+=(--ignore-vuln CVE-2026-137940); fi
+          if [[ "$(date -u +%F)" < "2027-01-19" ]]; then args+=(--ignore-vuln CVE-2026-137940); fi
           uv run --with pip-audit pip-audit "${args[@]}"
         working-directory: backend
 
@@ -1965,7 +1983,7 @@ jobs:
           fi
 
           # MEH-3694: mirror the leg's own `if:`. On a frontend-only stack the
-          # full pytest leg is skipped, so the nine tests that read all of
+          # full pytest leg is skipped, so the eleven tests that read
           # frontend/ must have run here. With backend or workflows touched
           # the full suite ran them and this leg is `skipped` — not read.
           if [ "$FRONTEND_TOUCHED" = "true" ] && [ "$BACKEND_TOUCHED" != "true" ] && [ "$WORKFLOWS_TOUCHED" != "true" ]; then

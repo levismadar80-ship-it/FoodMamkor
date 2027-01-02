@@ -21,10 +21,14 @@ History:  one-time-secrets card (deferred, Linear limit, 03/12/2026):
 import hashlib
 import hmac
 import secrets
+from datetime import timedelta
 
 from app.config import settings
 
 CODE_DIGITS = 6
+# How long a code sent to a phone from the site lives: her own number and the
+# business's number share one card (PhoneVerifyCard.jsx), so one number.
+PHONE_CODE_TTL = timedelta(minutes=10)
 
 
 def token_hash(raw: str) -> str:

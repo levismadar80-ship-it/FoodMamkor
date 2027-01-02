@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+part	ui/DateCalendar	look	2	passed	2026-12-31	4095b450e	project-files:hidden-issues-3112/parts/sheet-390-0..2.jpg		Chromium, 390 ו-1280, מקומי עם נתוני דמה, דף אחד של כל הרכיבים, גם כהה ב-390, axe ניגודיות נקי

@@ -36,7 +36,7 @@ def mails(monkeypatch):
     monkeypatch.setattr(
         notifications,
         "_send_email",
-        lambda to, subject, body, test_cause=False, kind=None: sent.append((to, subject, body)),
+        lambda to, subject, body, test_cause=False, kind=None, about=None: sent.append((to, subject, body)),
     )
     return sent
 
@@ -215,7 +215,9 @@ def test_freeze_stamps_the_reached_tier_and_mails_each_participant(db, mails):
     assert expiry.freeze_tier_prices(db, now=NOW) == 1
     db.refresh(gb)
     assert gb.final_price_per_unit == Decimal("70.00")
-    assert sorted(m[0] for m in mails) == ["a@example.com", "b@example.com"]
+    told = {m[0] for m in mails}
+    assert len(mails) == 3  # the two members and the business (MEH-4467)
+    assert {"a@example.com", "b@example.com"} < told
     assert "המחיר הסופי ליחידה: 70₪ (במקום 90₪)" in mails[0][2]
     assert str(gb.id) in mails[0][2]
 
@@ -345,8 +347,14 @@ def test_a_group_back_to_open_closes_payment(client, db):
 # --- a cap below the goal (MEH-4467) --------------------------------------------
 
 
-@pytest.mark.parametrize("cap", ["max_participants", "max_units"])
-def test_a_cap_below_the_goal_is_refused(client, db, cap):
+@pytest.mark.parametrize(
+    ("cap", "says"),
+    [
+        ("max_participants", "לא יכול להיות קטן מהיעד (10 משתתפים)"),
+        ("max_units", "לא יכול להיות קטן ממספר המשתתפים שביעד (10)"),
+    ],
+)
+def test_a_cap_below_the_goal_is_refused(client, db, cap, says):
     """The group could never reach its goal, and the deadline job would cancel
     it for everyone who joined."""
     _, user = _owner(db)
@@ -356,7 +364,7 @@ def test_a_cap_below_the_goal_is_refused(client, db, cap):
         headers=auth_header(user),
     )
     assert res.status_code == 422, res.text
-    assert "לא יכול להיות קטן מהיעד (10 משתתפים)" in res.text
+    assert says in res.text
     assert db.query(GroupBuy).count() == 0
 
 

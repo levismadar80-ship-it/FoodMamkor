@@ -7,7 +7,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 
 vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: (url) => url === "/cities" ? Promise.resolve({ data: [] }) : Promise.reject(new Error("offline")) } }));
 
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
@@ -32,7 +32,7 @@ const menu = (over = {}) => ({
   min_order_agorot: null,
   cancel_cutoff_hours: 12,
   lead_time_hours: 0,
-  business_id_number: "512345678",
+  business_id_number: "512345679",
   products: [product(OIL, "שמן זית", true), product(CHEESE, "גבינה רכה", false)],
   slots: [{ start: PICKUP, end: "2026-12-20T09:00:00Z", fulfilment: "pickup", alcohol_ok: true }, day(MON), day(SUN)],
   shipping: { fee_agorot: 3500, free_above_agorot: 20000, transit_days: 3 },

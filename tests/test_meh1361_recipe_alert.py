@@ -7,12 +7,12 @@ unpublishes). The alert fires there, on the false→true `published`
 transition.
 
 Monkeypatch boundaries:
-  - app.routers.alerts.fire_alerts — for once-semantics tests. The
+  - app.services.alert_sends.fire_alerts — for once-semantics tests. The
     MEH-1338 per-(user, producer) 24h cap would ALSO suppress a
     second delivery, so asserting at the channel level could green a
     broken transition guard; capturing fire_alerts invocations isolates
     the guard itself.
-  - app.services.push.send_push_notification + app.routers.alerts
+  - app.services.push.send_push_notification + app.services.alert_sends
     .send_template — for the end-to-end fan-out tests (REUSES:
     tests/test_alerts.py).
 """
@@ -58,7 +58,7 @@ def _capture_fire_alerts(monkeypatch):
     def fake_fire_alerts(db, producer_id, alert_type, content, target_cities=None):
         calls.append({"alert_type": alert_type, "content": content})
 
-    monkeypatch.setattr("app.routers.alerts.fire_alerts", fake_fire_alerts)
+    monkeypatch.setattr("app.services.alert_sends.fire_alerts", fake_fire_alerts)
     return calls
 
 
@@ -167,7 +167,7 @@ class TestNewRecipeFanOut:
             lambda sub, **kw: pushes.append({"sub": sub, **kw}) or "sent",
         )
         monkeypatch.setattr(
-            "app.routers.alerts.send_template", lambda to, tmpl, **kw: True
+            "app.services.alert_sends.send_template", lambda to, tmpl, **kw: True
         )
         return pushes
 

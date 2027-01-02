@@ -51,6 +51,17 @@ describe("member card: what happens next (MEH-3734)", () => {
     expect(text("group-buy-member-next")).toBeNull();
   });
 
+  it("shows her the note she wrote, and nothing when there is none or the group is off (MEH-4467)", () => {
+    const { unmount } = panel({ user_commit: { quantity: 1, note: "אלרגיה לאגוזים" } });
+    expect(text("group-buy-my-note")).toMatch(/^my_note .*אלרגיה לאגוזים/);
+    unmount();
+    const { unmount: closePlain } = panel();
+    expect(text("group-buy-my-note")).toBeNull();
+    closePlain();
+    panel({ status: "cancelled", user_commit: { quantity: 1, note: "אלרגיה לאגוזים" } }, false);
+    expect(text("group-buy-my-note")).toBeNull();
+  });
+
   it("says nothing is paid now, with the page's existing pay line", () => {
     panel();
     expect(text("group-buy-member-pay")).toBe("pay_line");

@@ -82,6 +82,22 @@
 
 import { parseNaiveUtc } from "./dates";
 
+// Display-only metadata = none. Labels + tooltips resolve via
+// t(`kashrut.badges.${key}.label`/`tooltip`). The `code` axis is the
+// API contract from the backend. MEH-4352 removed `artisan-dairy` and MEH-4159
+// `organic-kosher`; a stored unknown code is skipped wherever this is read,
+// never rendered.
+// Here and not in KashrutBadgeStrip.jsx: every card reads it, and from there it
+// brought the certificate viewer into the first load of every list (30/12/2026).
+export const CODE_TO_KEY = {
+  rabanut: "rabanut",
+  badatz: "badatz",
+  chalak: "chalak",
+  mehadrin: "mehadrin",
+  shmitta: "shmitta",
+  kilayim: "kilayim",
+};
+
 // MEH-2740: each badge's label and tooltip live in messages/{he,en}.json under
 // `badges.<key>.label` / `badges.<key>.tooltip` — read them with useBadgeCopy()
 // (lib/use-badge-copy.js). This registry holds only logic and metadata.

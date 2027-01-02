@@ -49,7 +49,8 @@ vi.mock("next/image", () => ({
   default: (props) => <img data-testid="sheet-image" src={props.src} alt={props.alt} />,
 }));
 
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()),
   ShareNetwork: () => null, // MEH-3622: ProductSheet's share button
   Check: () => null, // MEH-3622: ProductSheet's share button
   WhatsappLogo: () => <span data-testid="wa-logo" />,

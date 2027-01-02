@@ -22,6 +22,8 @@ import json
 import logging
 from typing import Any
 
+from app.services.kashrut_status import kashrut_status
+from app.services.ai_client import log_stopped
 from app.config import ai_fast_request_kwargs
 from app.services import ai_budget
 from app.services.menu_reader import _get_client, as_fast  # REUSES: one client
@@ -109,9 +111,15 @@ def page_facts(data: dict[str, Any], producer: Any) -> dict[str, Any]:
     """The facts of chat_business_context.facts, without what cannot be
     contradicted, and with the page's kashrut line."""
     page = {k: v for k, v in data.items() if k not in _NOT_COMPARED}
-    if getattr(producer, "kashrut_verified_at", None):
+    # MEH-4821: the one rule, so an expired certificate is not «מאומתת».
+    status = kashrut_status(
+        getattr(producer, "kashrut_none_declared_at", None),
+        getattr(producer, "kashrut_verified_at", None),
+        getattr(producer, "kashrut_expires_at", None),
+    )
+    if status == "certified":
         page["kashrut"] = "תעודת כשרות מאומתת"
-    elif getattr(producer, "kashrut_none_declared_at", None):
+    elif status == "no_certificate":
         page["kashrut"] = "בלי תעודת כשרות"
     return page
 
@@ -139,7 +147,7 @@ def conflicts(faqs: list[Any], page: dict[str, Any]) -> list[dict[str, Any]]:
             messages=[{"role": "user", "content": content}],
         )
         if response.stop_reason != "end_turn":
-            logger.warning("[faq-check] stopped: %s", response.stop_reason)
+            log_stopped("faq-check", response.stop_reason)
             return []
         raw = next((b.text for b in response.content if b.type == "text"), "")
         compared = json.loads(raw)["compared"]

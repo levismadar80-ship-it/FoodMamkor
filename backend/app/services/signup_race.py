@@ -94,22 +94,22 @@ def email_taken_error(user: User, tried: str) -> HTTPException:
     if user.password_hash:
         detail = api_error_detail(
             "oauth_email_has_password",
-            "מייל זה כבר רשום עם סיסמה. התחברו עם סיסמה במקום.",
+            "המייל הזה כבר רשום עם סיסמה. היכנסו עם הסיסמה.",
         )
     elif tried != "google" and user.google_id:
         detail = api_error_detail(
             "oauth_email_has_google",
-            "המייל הזה כבר רשום דרך Google. התחברו עם Google.",
+            "המייל הזה כבר רשום דרך Google. היכנסו עם Google.",
         )
     elif tried != "apple" and user.apple_id:
         detail = api_error_detail(
             "oauth_email_has_apple",
-            "המייל הזה כבר רשום דרך Apple. התחברו עם Apple.",
+            "המייל הזה כבר רשום דרך Apple. היכנסו עם Apple.",
         )
     else:
         detail = api_error_detail(
             "oauth_email_other_identity",
-            "המייל הזה כבר רשום בדרך אחרת. קבעו סיסמה דרך «שכחתם סיסמה?» בעמוד ההתחברות.",
+            "המייל הזה כבר רשום בדרך אחרת. קבעו סיסמה דרך «שכחתם סיסמה?» בעמוד הכניסה.",
         )
     return HTTPException(status_code=409, detail=detail)
 

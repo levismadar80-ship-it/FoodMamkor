@@ -1,9 +1,13 @@
 import { test, expect } from "./_cloudinary-stub";
 import { hydrated } from "./_hydrated";
+import { fingerDrag } from "./_real-touch";
+import { cardBadges } from "../../lib/badges";
+import type { ProducerSummary } from "../../types/entities";
 
 /**
  * MEH-4467 (Sapir 28/12/2026): on a phone the line above a list of businesses
- * chooses two cards in a row, one large card, or the map.
+ * chooses two cards in a row or one large card, with one button (31/12); the
+ * map is the bottom bar's.
  * WHAT IT CHECKS, in a real layout (BusinessListBar.test.jsx has the logic):
  *  1. The choice is painted on the first frame of the next page: a list that
  *     starts with two and turns into one would move under the finger.
@@ -27,7 +31,7 @@ test.beforeEach(async ({ page }, info) => {
 
 test("the large card is kept from the list to home, from the first paint", async ({ page }) => {
   await page.goto("/producers");
-  const large = page.locator('[data-view-option="large"]');
+  const large = page.getByTestId("list-view-toggle");
   await hydrated(large, "large view button");
   expect(await columns(page, "producers-grid")).toBe(2);
   await large.click();
@@ -35,7 +39,7 @@ test("the large card is kept from the list to home, from the first paint", async
   const photo = (await page.getByTestId("producer-card-media").first().boundingBox())!;
   expect(photo.width / photo.height).toBeCloseTo(4 / 3, 1);
   expect(photo.width).toBeGreaterThan(PHONE.width * 0.85);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 
   // Before any script of the page ran: the server's HTML is already one in a row.
   await page.goto("/", { waitUntil: "commit" });
@@ -48,9 +52,9 @@ test("one «מפה» stays at hand once the line has scrolled away, and Back ret
   await page.goto("/producers");
   const bar = page.getByTestId("bottom-nav");
   const atHand = bar.getByRole("link", { name: "מפה" });
-  await hydrated(page.getByTestId("list-view-map"), "map link");
+  await hydrated(page.getByTestId("list-view-toggle"), "view button");
   await page.evaluate(() => window.scrollTo(0, 1200));
-  await expect(page.getByTestId("list-view-map")).not.toBeInViewport();
+  await expect(page.getByTestId("list-view-switch")).not.toBeInViewport();
   await expect(page.getByTestId("producers-map-link")).toBeHidden(); // the wide screens' button
   await expect(atHand).toBeInViewport();
   const before = await page.evaluate(() => window.scrollY);
@@ -61,7 +65,7 @@ test("one «מפה» stays at hand once the line has scrolled away, and Back ret
   await expect.poll(() => new URL(page.url()).pathname).toBe("/producers");
   await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(120);
   await page.goForward();
-  await page.getByTestId("map-bottom-sheet").locator('[data-view-option="two"]').click();
+  await page.getByTestId("map-bottom-sheet").getByTestId("list-view-toggle").click();
   await expect.poll(() => new URL(page.url()).pathname).toBe("/producers");
 });
 
@@ -77,12 +81,31 @@ test("a finger on the large card brings in a product with its name and price", a
     });
   });
   await page.addInitScript(() => localStorage.setItem("meh_card_view", "large"));
-  await page.goto("/producers");
-  const card = page.getByTestId("producer-card").filter({ has: page.getByTestId("card-photo-swipe") }).first();
+  // It has badges, which must give their place to the product's name and price. It
+  // is searched for by name: businesses that earlier tests opened come first in the
+  // list, and can fill its first page with cards that have none.
+  const badged = rows.find((row: ProducerSummary) => row.images?.some(Boolean) && cardBadges(row, new Date()).length > 0);
+  expect(badged, "a business with a photo and a badge").toBeTruthy();
+  await page.goto(`/producers?q=${encodeURIComponent(badged.name)}`);
+  // Held by its address: the cards get their rows of photos in no fixed order, so
+  // «the first card with a row» can become another card in the middle of the test.
+  const address = await page.getByTestId("producer-card").filter({ has: page.getByTestId("card-photo-product") }).filter({ has: page.getByTestId("card-badge-strip") }).first().locator("a[href]").first().getAttribute("href");
+  const card = page.getByTestId("producer-card").filter({ has: page.locator(`a[href="${address}"]`) });
   const strip = card.getByTestId("card-photo-swipe");
   await expect(strip).toBeVisible();
   await strip.scrollIntoViewIfNeeded();
-  await strip.evaluate((el) => el.scrollTo({ left: (getComputedStyle(el).direction === "rtl" ? -1 : 1) * el.clientWidth, behavior: "instant" }));
+  const badges = card.getByTestId("card-badge-strip");
+  await expect(badges).toBeVisible();
+  const start = (await strip.boundingBox())!;
+  const y = start.y + start.height / 2;
+  // On a Hebrew page the next photo waits on the left: the finger goes right, past
+  // the half, because one that stops before it goes back to the photo it was on.
+  const real = await fingerDrag(page, { x: start.x + start.width * 0.15, y }, 0, start.width * 0.7);
+  // WebKit in Playwright has no real finger, so there the strip is scrolled.
+  // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the engine, which the page cannot move; what is checked after it is the same
+  if (!real) await strip.evaluate((el) => el.scrollTo({ left: -el.clientWidth, behavior: "instant" }));
+  await expect.poll(() => strip.evaluate((el) => Math.round(Math.abs(el.scrollLeft)) - el.clientWidth), "one whole photo further").toBe(0);
+  await expect(badges).toBeHidden();
   const label = card.getByTestId("card-photo-product");
   await expect(label).toBeInViewport();
   await expect(label).toContainText("25");

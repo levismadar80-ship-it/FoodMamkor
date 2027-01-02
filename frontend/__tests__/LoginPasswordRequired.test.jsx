@@ -7,7 +7,7 @@ import LoginClient from "@/app/[locale]/login/LoginClient";
  *
  * `LoginClient.jsx` used to compute
  *   passwordTouched && password.length > 0 && password.length < 1
- * which no integer satisfies, so «הזינו סיסמה» (`password_required`) and the
+ * which no integer satisfies, so «כתבו את הסיסמה» (`forms.missing.password`) and the
  * field's `aria-invalid` were dead code from this surface. The predicate is
  * now `passwordTouched && password.length === 0`.
  *
@@ -40,6 +40,17 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("next/link", () => ({ default: ({ children }) => children }));
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowsClockwise: () => null,
+  CalendarPlus: () => null,
+  Copy: () => null,
+  DownloadSimple: () => null,
+  PencilSimple: () => null,
+  Plus: () => null,
+  Printer: () => null,
+  ShareNetwork: () => null,
+  Trash: () => null,
+  ArrowLeft: () => <span />,
+  Check: () => <span />,
   CaretDown: () => <span />,
   ArrowRight: () => null,
   EnvelopeSimple: () => null,
@@ -49,7 +60,7 @@ vi.mock("@phosphor-icons/react", () => ({
 }));
 vi.mock("@/components/GoogleAuthButton", () => ({ default: () => null }));
 vi.mock("@/components/AppleAuthButton", () => ({ default: () => null }));
-vi.mock("@/components/ButtonSpinner", () => ({ default: () => null }));
+vi.mock("@/components/ui/ButtonSpinner", () => ({ default: () => null }));
 
 describe("MEH-2256 — /login password touched-empty is an accessible error state", () => {
   it("blurring the empty password field renders the required alert and aria-invalid", () => {
@@ -63,7 +74,7 @@ describe("MEH-2256 — /login password touched-empty is an accessible error stat
     fireEvent.focus(pw);
     fireEvent.blur(pw);
 
-    expect(screen.getByRole("alert")).toHaveTextContent("password_required");
+    expect(screen.getByRole("alert")).toHaveTextContent("password");
     expect(pw).toHaveAttribute("aria-invalid", "true");
   });
 

@@ -47,6 +47,8 @@ Fulfilment = Literal["pickup", "delivery"]
 # MEH-4293 stage 0: an order (not a window, not a custom request) may also be
 # «משלוח לכל הארץ». Its slot is a dispatch day (product_order_shipping).
 OrderFulfilment = Literal["pickup", "delivery", "shipping"]
+# MEH-4821: named, so scripts/server_lists.py can write it for the site.
+RunsOutChoice = Literal["remove", "replace", "ask"]
 
 TOO_MANY_LINES_DETAIL = f"אפשר להזמין עד {PRODUCT_ORDER_MAX_LINES} מוצרים בהזמנה אחת"
 DUPLICATE_PRODUCT_DETAIL = api_error_detail(
@@ -185,7 +187,7 @@ class OrderCreateIn(BaseModel):
     # MEH-4876: the order is a gift for someone else.
     gift: GiftIn | None = None
     # MEH-4875: what to do when a product runs out; «remove» is the default.
-    runs_out: Literal["remove", "replace", "ask"] | None = None
+    runs_out: RunsOutChoice | None = None
 
     @field_validator("channel", mode="before")
     @classmethod
@@ -457,8 +459,13 @@ class BuyerOrderOut(_OrderOut):
     seen_by_business: bool = False
     # MEH-4467: what ran out and came off this order; [] = nothing.
     removed_items: list[RemovedItemOut] = []
+    # Her number asked us to stop: no WhatsApp about this open order will come.
+    whatsapp_off: bool = False
     # MEH-4008: the seller's business number (§14ג record after the order).
     seller_id_number: str | None = None
+    # MEH-4467: the address the owner typed for «פרטי המוכר»; None = none.
+    seller_address: str | None = None
+    seller_city: str | None = None
     # MEH-4467: what a friend who collects it pays there; None when paid,
     # partly paid, asked for ahead or not final (product_order_paid.due_at_pickup).
     due_at_pickup_agorot: int | None = None
@@ -518,6 +525,9 @@ class BusinessOrderOut(_OrderOut):
     buyer_says_came: bool = False
     # MEH-4867: when the buyer sent a private thank-you; None = she did not.
     thanked_at: datetime | None = None
+    # No channel took our message about the order's status to the buyer, so the
+    # card says to call (services/product_order_reach.py).
+    buyer_not_reached: bool = False
     # MEH-3962: taken on and not marked paid (services/product_order_paid.is_owed).
     owed: bool = False
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added it).

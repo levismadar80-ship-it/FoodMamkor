@@ -27,6 +27,8 @@ const fetchMyOrders = vi.fn();
 const get = vi.fn();
 
 vi.mock("@/i18n/navigation", () => ({
+  // The business row prefetches on intent (BusinessLink → useRouter).
+  useRouter: () => ({ prefetch: () => {} }),
   Link: ({ href, children, ...rest }) => (
     <a href={typeof href === "string" ? href : "#"} {...rest}>
       {children}
@@ -143,11 +145,12 @@ describe("the /rescue list", () => {
     expect(within(screen.getByTestId("rescue-list-group-today")).getAllByTestId("rescue-bag-row")).toHaveLength(1);
   });
 
-  it("only tomorrow's: the «מחר» heading alone", async () => {
+  it("only tomorrow's: no heading over one group, each row says «מחר» itself", async () => {
     fetchOffers.mockResolvedValue([offer({ id: "t1", date: TOMORROW })]);
     render(<RescueList />);
     await screen.findAllByTestId("rescue-bag-row");
-    expect(screen.getAllByTestId("rescue-list-day").map((el) => el.textContent)).toEqual([he.events.list.when_tomorrow]);
+    expect(screen.queryByTestId("rescue-list-day")).toBeNull();
+    expect(screen.getByTestId("rescue-bag-row").textContent).toContain(he.rescue.offer_page.pickup_title_tomorrow);
   });
 });
 
@@ -202,11 +205,12 @@ describe("a page left open across midnight (MEH-3805)", () => {
       fetchOffers.mockResolvedValue([offer({ id: "t1", date: "2026-12-11" })]);
       render(<RescueList />);
       await screen.findAllByTestId("rescue-bag-row");
-      expect(screen.getByTestId("rescue-list-group-tomorrow")).toBeTruthy();
+      const saysTomorrow = () => screen.getByTestId("rescue-bag-row").textContent.includes(he.rescue.offer_page.pickup_title_tomorrow);
+      expect(saysTomorrow()).toBe(true);
       act(() => {
         vi.advanceTimersByTime(2 * 60_000); // 00:01 on 11/12
       });
-      expect(screen.queryByTestId("rescue-list-group-tomorrow")).toBeNull();
+      expect(saysTomorrow()).toBe(false);
       expect(screen.getAllByTestId("rescue-bag-row")).toHaveLength(1);
     } finally {
       vi.useRealTimers();

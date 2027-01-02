@@ -1,6 +1,7 @@
 // @ts-check
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import HolidayHoursConfirmClient from "./HolidayHoursConfirmClient";
+import { HOLIDAY_HOURS_CHOICES } from "@/lib/server-lists";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -11,9 +12,6 @@ export const instant = false;
 // («פתוחים כרגיל» / «סגורים בחג» / «לא לשלוח לי תזכורות לפני חג»).
 // REUSES: app/[locale]/freshness/confirm/page.js — a utility page reached only
 // from an email, kept out of the index (it carries a token).
-
-/** @type {readonly ("as_usual" | "closed" | "stop")[]} */
-const CHOICES = ["as_usual", "closed", "stop"];
 
 /** @param {{ params: Promise<{ locale: string }> }} props */
 export async function generateMetadata({ params }) {
@@ -37,6 +35,6 @@ export default async function HolidayHoursConfirmPage({ params, searchParams }) 
   const sp = await searchParams;
   const token = typeof sp?.token === "string" ? sp.token : "";
   const raw = typeof sp?.choice === "string" ? sp.choice : "";
-  const choice = CHOICES.find((option) => option === raw);
+  const choice = HOLIDAY_HOURS_CHOICES.find((option) => option === raw);
   return <HolidayHoursConfirmClient token={choice ? token : ""} choice={choice ?? "as_usual"} />;
 }

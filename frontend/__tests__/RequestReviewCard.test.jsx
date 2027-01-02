@@ -94,7 +94,15 @@ describe("RequestReviewCard", () => {
   it("a rejected fetch (e.g. 403 for a business that is not approved) shows the error", async () => {
     api.get.mockRejectedValue({ response: { status: 403 } });
     renderWithIntl(<RequestReviewCard />);
-    expect(await screen.findByTestId("request-review-error")).toHaveTextContent(he.error.generic);
+    expect(await screen.findByTestId("request-review-error")).toHaveTextContent(he.dashboard.producer.section_errors.tools);
+  });
+
+  it("«נסו שוב» after a failed read asks again, and the link can be copied", async () => {
+    api.get.mockRejectedValueOnce(new Error("network")).mockResolvedValue({ data: { url: LINK } });
+    renderWithIntl(<RequestReviewCard />);
+    fireEvent.click(await screen.findByTestId("request-review-error-retry"));
+    await waitFor(() => expect(screen.getByTestId("request-review-copy")).toBeEnabled());
+    expect(screen.queryByTestId("request-review-error")).not.toBeInTheDocument();
   });
 
   it("a rejected clipboard write is surfaced, not swallowed", async () => {
@@ -119,23 +127,12 @@ describe("RequestReviewCard", () => {
   });
 });
 
-describe("Dashboard tools tab — where the card appears", () => {
+describe("Dashboard tools tab — rows only (MEH-4821: the card is on the reviews page)", () => {
   const dashboard = (status) => ({
     data: { producer: { id: "p-1", name: "משק", status }, favorites_count: 0, whatsapp_clicks_week: 0 },
   });
 
-  it("approved business → the card is on the tools tab", async () => {
-    api.get.mockImplementation((url) =>
-      url === "/producers/me/dashboard"
-        ? Promise.resolve(dashboard("approved"))
-        : Promise.resolve({ data: { url: LINK } }),
-    );
-    renderWithIntl(<ToolsPage />);
-    expect(await screen.findByTestId("request-review-card")).toBeInTheDocument();
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith("/producers/me/review-link"));
-  });
-
-  it.each(["pending", "draft", "rejected"])(
+  it.each(["approved", "pending", "draft", "rejected"])(
     "%s business → no card, and the link endpoint is never called",
     async (status) => {
       api.get.mockImplementation((url) =>

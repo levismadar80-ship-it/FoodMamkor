@@ -83,10 +83,13 @@ def test_both_model_checks_are_the_model_tuple(model):
 
 
 def test_the_frontend_list_is_the_model_tuple():
-    source = (REPO / "frontend/lib/product-price.js").read_text(encoding="utf-8")
-    found = re.search(r"PRICE_UNITS = \[(.*?)\]", source, re.S)
+    # Generated since MEH-4821: product-price.js takes it from server-lists.js.
+    source = (REPO / "frontend/lib/server-lists.js").read_text(encoding="utf-8")
+    found = re.search(r"const PRICE_UNITS = .*?\(\[(.*?)\]\)", source)
     assert found
     assert tuple(re.findall(r'"([a-z0-9]+)"', found.group(1))) == PRODUCT_PRICE_UNITS
+    user = (REPO / "frontend/lib/product-price.js").read_text(encoding="utf-8")
+    assert 'import { PRICE_UNITS } from "@/lib/server-lists"' in user
 
 
 # ── The owner sets it ──────────────────────────────────────────────────────
@@ -173,7 +176,7 @@ def test_only_weighed_units_make_an_exact_price_an_estimate(
     _, producer = _owner(db)
     db.add(
         ProducerOrderSettings(
-            producer_id=producer.id, enabled=True, business_id_number="512345678"
+            producer_id=producer.id, enabled=True, business_id_number="512345679"
         )
     )
     db.add(Product(producer_id=producer.id, name="מוצר", price_min=40, price_max=40, price_unit=unit))

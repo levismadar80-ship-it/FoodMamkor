@@ -21,13 +21,15 @@ import { Gift } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import MarkedText from "@/components/ui/MarkedText";
 import { isolate } from "@/lib/bidi";
 import { detailToMessage } from "@/lib/errors";
 import { markPunchGift } from "@/lib/punch-card";
+import { ORDER_ACCEPTED_STATUSES } from "@/lib/server-lists";
 
 // The customer is about to stand at the counter. On an order already handed
 // over only the one that filled the card asks, or every past order would.
-const ASKS_IN = new Set(["confirmed", "ready"]);
+const ASKS_IN = new Set(ORDER_ACCEPTED_STATUSES);
 
 /** @param {any} order @returns {string | null} the order to mark, when a gift waits */
 function giftToGive(order) {
@@ -78,7 +80,7 @@ export default function OrderPunchGift({ order, onChanged }) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2" aria-live="polite">
         {done ? (
           <>
-            <span className="text-sm font-medium text-primary" data-testid="punch-gift-given">{already ? t("already") : `✓ ${t("given")}`}</span>
+            <span className="text-sm font-medium text-primary" data-testid="punch-gift-given">{already ? t("already") : <MarkedText mark="done">{t("given")}</MarkedText>}</span>
             {canUndo && (
               <Button variant="text" size="sm" loading={busy} onClick={() => press(done, false)} data-testid="punch-gift-undo">
                 {tRescue("unmark_paid")}

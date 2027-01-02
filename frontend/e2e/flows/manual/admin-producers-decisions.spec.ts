@@ -260,7 +260,7 @@ const approveBtn = (page: Page, name: string) => rowOf(page, name).getByRole("bu
 const modal = (page: Page) => page.getByTestId("decision-modal");
 const checklistToggle = (page: Page) => page.getByRole("button", { name: /^רשימת בדיקה לפני אישור/ });
 const itemBox = (page: Page, label: string) => page.getByRole("checkbox", { name: new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) });
-const approveDialog = (page: Page) => page.getByRole("dialog", { name: /סעיפים לא מסומנים|רשימת הבדיקה לא נטענה/ });
+const approveDialog = (page: Page) => page.getByRole("dialog", { name: /סעיפים לא מסומנים|לא הצלחנו לטעון את רשימת הבדיקה/ });
 const posts = (writes: Rec[], tail: string) => writes.filter((w) => w.method === "POST" && w.url.endsWith(tail));
 
 async function openQueue(page: Page): Promise<void> {
@@ -318,7 +318,7 @@ test.describe("decision modal — reject", () => {
     await openKebab(page, "כבר מאושר");
     await expect(page.getByRole("menu")).toBeVisible();
     await expect(page.getByRole("menuitem", { name: "דחייה" })).toHaveCount(0);
-    await expect(page.getByRole("menuitem", { name: "מחקו" }), "control: the approved row's menu did open").toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "מחיקה" }), "control: the approved row's menu did open").toBeVisible();
   });
 
   // MT:MEH-226:2 — the reasons come from the server. ⚠️ STALE on the layout (D1): four labels across two groups + «אחר» in each.
@@ -350,8 +350,8 @@ test.describe("decision modal — reject", () => {
     await expect(submit).toHaveText("דחייה ושליחת מייל");
   });
 
-  // MT:MEH-226:4 — no mail without the confirm step; «ביטול» returns to the form; confirming is what POSTs.
-  test("the reject asks «להמשיך?» first, sends nothing until confirmed, and «ביטול» returns to the form", async ({ page }) => {
+  // MT:MEH-226:4 — no mail without the confirm step; «חזרה» returns to the form; confirming is what POSTs.
+  test("the reject asks «להמשיך?» first, sends nothing until confirmed, and «חזרה» returns to the form", async ({ page }) => {
     const writes: Rec[] = [];
     await stubAdmin(page, { rows: [row({ id: 301, name: "ממתין לבדיקה" })], writes });
     await openQueue(page);
@@ -360,7 +360,7 @@ test.describe("decision modal — reject", () => {
     await modal(page).getByTestId("decision-submit").click();
     await expect(modal(page).getByTestId("decision-confirm-message")).toHaveText("פעולה זו תשלח מייל לבית העסק. להמשיך?");
     await expectNoPost(writes, "/reject", "the confirm step must not have sent anything yet");
-    await modal(page).getByRole("button", { name: "ביטול" }).click();
+    await modal(page).getByRole("button", { name: "חזרה" }).click();
     await expect(modal(page).getByRole("radio", { name: "עסק לא עומד בתנאי הפלטפורמה" }), "cancel must return to the form with the choice intact").toBeChecked();
     await expect(modal(page).getByTestId("decision-confirm-message")).toHaveCount(0);
     await modal(page).getByTestId("decision-submit").click();

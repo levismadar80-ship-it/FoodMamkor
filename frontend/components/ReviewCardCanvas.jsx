@@ -34,9 +34,10 @@
  * card prints no URL at all. The brand lockup is this card's attribution.)
  */
 
+import ActionButton from "@/components/ui/ActionButton";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DownloadSimple } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
+import ListLoadError from "@/components/ui/ListLoadError";
 import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
 import * as Sentry from "@/lib/sentry-capture";
 import { Link as LocaleLink } from "@/i18n/navigation";
@@ -51,10 +52,10 @@ import {
   wrapText,
 } from "@/components/StoryCardCanvas";
 import useCopied from "@/lib/use-copied";
+import { saveCanvasImage } from "@/lib/canvas-image";
 import { COLOR } from "@/lib/color-tokens";
 import Select from "@/components/ui/Select";
 import ActionRow from "@/components/ui/ActionRow";
-import Button from "@/components/ui/Button";
 
 const W = 1080;
 const H = 1920;
@@ -264,10 +265,12 @@ export async function drawReviewCard(canvas, producer, review, strings) {
 export default function ReviewCardCanvas({ producer }) {
   const t = useTranslations("story.canvas");
   const tError = useTranslations("error");
+  const tFailed = useTranslations("dashboard.producer.section_errors");
   const canvasRef = useRef(null);
   // null = in flight, [] = none to share, [...] = shareable
   const [reviews, setReviews] = useState(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [index, setIndex] = useState(0);
   const [rendered, setRendered] = useState(false);
   const { copy, copied: captionCopied } = useCopied({ ms: COPIED_MS });
@@ -332,7 +335,12 @@ export default function ReviewCardCanvas({ producer }) {
       alive = false;
       controller.abort();
     };
-  }, [producerId]);
+  }, [producerId, attempt]);
+
+  const retry = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
 
   const review = reviews?.[index] ?? null;
 
@@ -352,12 +360,10 @@ export default function ReviewCardCanvas({ producer }) {
       .catch(() => setRendered(false));
   }, [producerName, review, t]);
 
+  // MEH-4821: on a phone the share sheet (Photos, Instagram), else a download.
   const download = () => {
     if (!canvasRef.current) return;
-    const link = document.createElement("a");
-    link.download = `${producer?.slug || producerId}-review-card.jpg`;
-    link.href = canvasRef.current.toDataURL("image/jpeg", JPEG_QUALITY);
-    link.click();
+    saveCanvasImage(canvasRef.current, { filename: `${producer?.slug || producerId}-review-card.jpg`, quality: JPEG_QUALITY });
   };
 
   const copyCaption = useCallback(() => {
@@ -389,9 +395,7 @@ export default function ReviewCardCanvas({ producer }) {
       <p className="text-sm font-semibold text-text mb-3">{t("owner.review_title")}</p>
 
       {failed && (
-        <p className="text-sm text-fg-muted" role="alert" data-testid="review-card-error">
-          {tError("generic")}
-        </p>
+        <ListLoadError inline message={tFailed("tools")} onRetry={retry} testId="review-card-error" />
       )}
 
       {!failed && reviews === null && (
@@ -410,7 +414,7 @@ export default function ReviewCardCanvas({ producer }) {
             link: (chunks) => (
               <LocaleLink
                 href="/producer/dashboard/tools"
-                className="text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+                className="text-primary font-medium text-link"
                 data-testid="review-card-empty-cta"
               >
                 {chunks}
@@ -477,24 +481,14 @@ export default function ReviewCardCanvas({ producer }) {
           </div>
 
           <ActionRow>
-            <Button
-              type="button"
-              onClick={download}
-              disabled={!rendered}
-              data-testid="review-card-download"
-              variant="outlined" size="sm"
-            >
-              <DownloadSimple size={16} aria-hidden="true" />
+            <ActionButton action="download" onClick={download} disabled={!rendered} data-testid="review-card-download">
               {t("owner.download_review")}
-            </Button>
-            <Button
-              type="button"
-              onClick={copyCaption}
-              data-testid="review-card-copy-caption"
-              variant="outlined" size="sm"
+            </ActionButton>
+            <ActionButton action="copy" done={captionCopied}
+              onClick={copyCaption} data-testid="review-card-copy-caption"
             >
               {captionCopied ? t("owner.copied") : t("owner.copy_caption")}
-            </Button>
+            </ActionButton>
           </ActionRow>
         </div>
       )}

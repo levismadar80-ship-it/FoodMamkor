@@ -72,6 +72,11 @@ def _is_public(ex: Experience) -> bool:
     )
 
 
+# A workshop its host cancelled or the admin turned down is not the answer to a
+# repeated create (services/create_once.py).
+LIVE_WORKSHOP = (Experience.is_active, Experience.status != "rejected")
+
+
 def _enforce_workshop_cap(db: Session, host_id: Any) -> None:
     """MEH-3022: cap on upcoming (or recurring) experiences this host holds;
     rejected ones never reach the page and do not count."""
@@ -158,7 +163,7 @@ def submit_experience_for(  # noqa: PLR0913 — the save, its actor, its tasks, 
             status_code=400,
             detail={
                 "error": "experience_rejected",
-                "reason": verdict.get("reason") or "התוכן לא מתאים לפלטפורמה",
+                "reason": verdict.get("reason") or "התוכן לא מתאים למהמקור",
             },
         )
 
@@ -195,6 +200,8 @@ def submit_experience_for(  # noqa: PLR0913 — the save, its actor, its tasks, 
         price_per_person=data.price_per_person,
         price_on_request=data.price_on_request,  # MEH-4423
         requirements=data.requirements,
+        included=data.included,
+        allergens=data.allergens,
         is_recurring=data.is_recurring,
         by_arrangement=data.by_arrangement,  # MEH-4019
         recurring_schedule=data.recurring_schedule,
@@ -286,6 +293,7 @@ _REVIEWED_FIELDS = (
     "title",
     "description",
     "requirements",
+    "included",
     "recurring_schedule",
     "address",
     "registration_url",
@@ -448,10 +456,11 @@ def _places_taken(db: Session, ex: Experience, payload: dict[str, Any]) -> int:
     """MEH-4467: the places a lower cap is refused for: the site's sign-ups and
     the owner's off-site number together, per date when there are dates. 0 while
     her list does not show her that number, as on an event (event_writes
-    _outside_in_new_cap): the cap then trims it (_clamp_tally)."""
+    _outside_in_new_cap): the cap then trims it (_clamp_tally). The list shows
+    it beside a cap or a minimum above 1 (countMatters, WorkshopDateCounts.jsx)."""
     shown = (
         payload.get("max_participants", ex.max_participants) != ex.max_participants
-        and ex.max_participants is not None
+        and (ex.max_participants is not None or (ex.min_participants or 0) > 1)
         and ex.status == "approved"
         and payload.get("is_active", ex.is_active)
     )
@@ -506,6 +515,7 @@ def _moderate_again(ex: Experience) -> bool:
             # MEH-4150: free text the page shows, now that a verdict
             # can publish without the admin reading it.
             "requirements": ex.requirements,
+            "included": ex.included,
             "recurring_schedule": ex.recurring_schedule,
             "address": ex.address,
         }

@@ -4,6 +4,7 @@ paths:
   - "backend/app/services/*notification*.py"
   - "backend/app/services/*email*.py"
   - "backend/app/services/push.py"
+  - "backend/app/services/*_send*.py"
   - "backend/app/services/product_order_outbox.py"
   - "backend/app/services/rescue_digest.py"
   - "backend/app/services/auto_reply_watchdog.py"
@@ -14,7 +15,7 @@ paths:
 
 # Notification channels: who gets WhatsApp and who gets email (MEH-3596)
 
-Sapir's decision of 21/11/2026. Use this file when you add a message, move one
+Sapir's decision of 21/11. Use this file when you add a message, move one
 to another channel, or propose a WhatsApp template. Do not ask Sapir again.
 
 ## The channel table
@@ -26,15 +27,16 @@ to another channel, or propose a WhatsApp template. Do not ask Sapir again.
 | The admin | Anything | Email only |
 
 - **A buyer's «מוכנה» and «בוטלה» are WhatsApp only (MEH-4345, Sapir
-  06/12/2026).** One message per event: the WhatsApp goes to every buyer, and
+  06/12).** One message per event: the WhatsApp goes to every buyer, and
   a buyer with an account gets the email (`ready_email`, `closed_email`) only
   when the WhatsApp cannot reach her (opted out, not set up, refused by Meta,
-  failed for good). «נשלחה» and «אושרה» keep their email.
+  failed for good). «אושרה» keeps its email.
   `tests/test_meh4345_whatsapp_only_ready_closed.py` holds it.
-- **Admin alerts are email only.** Meta reads an internal message to the
+- **«נשלחה» goes once:** verified email, else WhatsApp.
+- **Admin alerts are email only.** Meta reads a message to the
   admin as Marketing, because it is not about the recipient's own order or
-  account. `admin_update_v1` was flagged as Marketing in both wordings on
-  21/11 and was never submitted.
+  account. `admin_update_v1` was flagged Marketing in both wordings and
+  never submitted.
 - **The one exemption** is `admin_business_pending_v1` (MEH-3147), which
   predates the decision. Whether it moves to email too is Sapir's call. Until
   then it is the only entry in `ADMIN_WHATSAPP_EXEMPT` in
@@ -51,6 +53,8 @@ to another channel, or propose a WhatsApp template. Do not ask Sapir again.
   claimed, an invite accepted with the page live) is no email; it is in
   `/admin`. A new admin notice defaults to the digest. Digest copy needs her
   word-for-word approval (rule 22).
+- **One email that can wait per address a day:** a row in
+  `docs/email-one-a-day.tsv`.
 - WhatsApp outside Meta's 24-hour window must be an approved template.
   Free-text `send_text` there is dropped (131047).
 

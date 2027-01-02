@@ -6,7 +6,8 @@ Purpose:   The owner's catalog sources under /producers/me/catalog-connections
 Touches:   catalog_connections; products and catalog_sync_runs through
            services/catalog_ingest.ingest_snapshot.
 Does NOT:  Fetch or parse (services/catalog_sources.py), apply items
-           (services/catalog_ingest.py), or run on a schedule (a later card).
+           (services/catalog_ingest.py), or run on a schedule
+           (services/catalog_daily.py).
 Related:   tests/test_catalog_sheet_door.py · docs/features/catalog-sync.md.
 """
 
@@ -14,9 +15,11 @@ from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi import BackgroundTasks
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.body_limit import FORM_LIMITS
 from app.auth import require_producer
 from app.database import get_db
 from app.api_errors import api_error_detail
@@ -35,6 +38,7 @@ from app.services.catalog_ingest import (
     IngestRefused,
     SourceItem,
     ingest_snapshot,
+    publish_approved_drafts_task,
     record_failure,
 )
 from app.services.producer_queries import business_not_found
@@ -42,14 +46,17 @@ from app.services.catalog_sources import (
     MAX_SOURCE_BYTES,
     ParsedSource,
     SourceError,
-    fetch_sheet_csv,
     parse_csv,
     parse_sheet_url,
+    read_sheet,
 )
 from app.utils.clock import utc_now
 from app.utils.db_worker import run_db_worker_anyio
+from app.services.catalog_source_errors import CATALOG_TOO_BIG, source_error
 
-router = APIRouter(prefix="/producers/me", tags=["producer-management"])
+router = APIRouter(
+    prefix="/producers/me", tags=["producer-management"], form_limits=FORM_LIMITS
+)
 
 # Copy: frontend/messages/he.json error.api.<code>; the message equals it word
 # for word (scripts/checks/backend-error-copy-guard.sh).
@@ -79,75 +86,21 @@ CATALOG_RUN_BUSY = api_error_detail(
     "המוצרים מתעדכנים עכשיו. אפשר לנסות שוב בעוד דקה.",
 )
 
-CATALOG_BAD_URL = api_error_detail(
-    "catalog_bad_url",
-    "זה לא קישור לגיליון בגוגל שיטס. את הקישור מעתיקים מהכפתור «שיתוף» בגיליון.",
-)
 
-CATALOG_NOT_PUBLIC = api_error_detail(
-    "catalog_not_public",
-    "אין לנו גישה לגיליון. בכפתור «שיתוף» בגיליון בוחרים «כל מי שיש לו את הקישור», ואז מנסים שוב.",
-)
-
-CATALOG_UNREACHABLE = api_error_detail(
-    "catalog_unreachable",
-    "לא הצלחנו לקרוא את הגיליון כרגע. אפשר לנסות שוב בעוד כמה דקות.",
-)
-
-CATALOG_TOO_BIG = api_error_detail(
-    "catalog_too_big",
-    "הקובץ גדול מדי. אפשר להעלות קובץ של עד 5MB.",
-)
-
-CATALOG_BAD_FILE = api_error_detail(
-    "catalog_bad_file",
-    "לא הצלחנו לקרוא את הקובץ. באקסל בוחרים «שמירה בשם» ואז «CSV UTF-8», ומעלים שוב.",
-)
-
-CATALOG_NO_NAME_COLUMN = api_error_detail(
-    "catalog_no_name_column",
-    "לא מצאנו עמודה של שם המוצר. כתבו בשורה הראשונה «שם», ואם רוצים גם «מחיר», «יחידה», «במלאי», «תיאור» ו«מק״ט».",
-)
-
-CATALOG_SHEET_TOO_BIG = api_error_detail(
-    "catalog_sheet_too_big",
-    "הגיליון גדול מדי. כדאי להשאיר בלשונית רק את רשימת המוצרים.",
-)
 CATALOG_NO_ITEMS = api_error_detail(
     "catalog_no_items",
     "לא מצאנו מוצרים. מתחת לשורת הכותרות צריכה להיות שורה לכל מוצר.",
 )
-_SOURCE_DETAIL = {
-    "bad_url": CATALOG_BAD_URL,
-    "not_public": CATALOG_NOT_PUBLIC,
-    "unreachable": CATALOG_UNREACHABLE,
-    "too_big": CATALOG_TOO_BIG,
-    "bad_file": CATALOG_BAD_FILE,
-    "no_name_column": CATALOG_NO_NAME_COLUMN,
-}
 
 
 CSV_SOURCE_KEY = "upload"
-
-
-# A sheet is not a file the owner saved: its size and format errors say so.
-_SHEET_DETAIL = {
-    **_SOURCE_DETAIL,
-    "too_big": CATALOG_SHEET_TOO_BIG,
-    "bad_file": CATALOG_UNREACHABLE,
-}
-
-
-def _source_error(exc: SourceError, *, sheet: bool) -> HTTPException:
-    table = _SHEET_DETAIL if sheet else _SOURCE_DETAIL
-    return HTTPException(status_code=400, detail=table[exc.code])
 
 
 def _read_sheet(db: Session, url: str) -> ParsedSource:
     """Fetch and parse a sheet with no transaction open: the fetch can take
     seconds and must not hold a database connection (ADR-044 §6)."""
     db.rollback()
-    return parse_csv(fetch_sheet_csv(parse_sheet_url(url)))
+    return read_sheet(url)
 
 
 def _own_connection(db: Session, user: User, connection_id: UUID) -> CatalogConnection:
@@ -216,12 +169,13 @@ def _connect(
     return conn
 
 
-def _ingest(
+def _ingest(  # noqa: PLR0913 — MEH-4821: adopt is one more input of the run
     db: Session,
     conn: CatalogConnection,
     parsed: ParsedSource,
     now: datetime,
     confirm_shrink: bool,
+    adopt: bool = False,
 ) -> CatalogRunOut:
     items: list[SourceItem] = parsed.items
     try:
@@ -231,6 +185,7 @@ def _ingest(
             items,
             now,
             allow_shrink=confirm_shrink,
+            adopt=adopt,
             # MEH-4467: None = too many unread rows to list; none is «gone».
             unread=None if parsed.unread_overflow else parsed.unread_ids,
         )
@@ -247,6 +202,16 @@ def _ingest(
         row_errors=[CatalogRowError(row=r, reason=why) for r, why in parsed.row_errors],
         row_errors_truncated=parsed.row_errors_truncated,
     )
+
+
+def _then_publish(
+    background_tasks: BackgroundTasks, out: CatalogRunOut
+) -> CatalogRunOut:
+    """New products go live after the response, once the AI read them: a full
+    list takes it longer than the owner should wait on a spinner."""
+    if out.outcome == "ok":
+        background_tasks.add_task(publish_approved_drafts_task, out.connection.id)
+    return out
 
 
 def _require_items(parsed: ParsedSource) -> None:
@@ -267,6 +232,7 @@ def list_catalog_connections(
 def connect_sheet(
     request: Request,  # required by slowapi
     body: SheetConnectionCreate,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> CatalogRunOut:
@@ -278,17 +244,19 @@ def connect_sheet(
         ref = parse_sheet_url(body.url)
         parsed = _read_sheet(db, body.url)
     except SourceError as exc:
-        raise _source_error(exc, sheet=True)
+        raise source_error(exc, sheet=True)
     _require_items(parsed)
     now = utc_now()
     conn = _connect(db, user, ("sheet", body.url.strip(), ref.source_key), now)
-    return _ingest(db, conn, parsed, now, confirm_shrink=False)
+    out = _ingest(db, conn, parsed, now, confirm_shrink=False, adopt=body.adopt)
+    return _then_publish(background_tasks, out)
 
 
 @router.post("/catalog-connections/csv", response_model=CatalogRunOut)
 @limiter.limit("20/hour")
 async def upload_catalog_csv(  # noqa: PLR0913 — FastAPI params: two form fields + file
     request: Request,  # required by slowapi
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     consent: bool = Form(...),
     confirm_shrink: bool = Form(False),
@@ -305,7 +273,8 @@ async def upload_catalog_csv(  # noqa: PLR0913 — FastAPI params: two form fiel
     name = (file.filename or "catalog.csv")[:300]
     # MEH-4715: parsing up to 5 MB and writing up to 2000 rows runs in the
     # thread pool, off the event loop; only the upload read is awaited.
-    return await run_db_worker_anyio(_ingest_csv, db, user, (raw, name), confirm_shrink)
+    out = await run_db_worker_anyio(_ingest_csv, db, user, (raw, name), confirm_shrink)
+    return _then_publish(background_tasks, out)
 
 
 def _ingest_csv(
@@ -315,7 +284,7 @@ def _ingest_csv(
     try:
         parsed = parse_csv(raw)
     except SourceError as exc:
-        raise _source_error(exc, sheet=False)
+        raise source_error(exc, sheet=False)
     _require_items(parsed)
     now = utc_now()
     conn = _connect(db, user, ("csv", name, CSV_SOURCE_KEY), now)
@@ -324,9 +293,10 @@ def _ingest_csv(
 
 @router.post("/catalog-connections/{connection_id}/run", response_model=CatalogRunOut)
 @limiter.limit("30/hour")
-def run_catalog_connection(
+def run_catalog_connection(  # noqa: PLR0913 — FastAPI-injected parameters
     request: Request,  # required by slowapi
     connection_id: UUID,
+    background_tasks: BackgroundTasks,
     confirm_shrink: bool = False,
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
@@ -346,13 +316,15 @@ def run_catalog_connection(
     except SourceError as exc:
         conn = _own_connection(db, user, connection_id)
         record_failure(db, conn, f"{exc.code}: {exc}", utc_now())
-        raise _source_error(exc, sheet=True)
+        raise source_error(exc, sheet=True)
     now = utc_now()
     conn = _own_connection(db, user, connection_id)
     if conn.status == "revoked":  # disconnected while the sheet was read
         raise HTTPException(status_code=409, detail=CATALOG_CONNECTION_REVOKED)
     conn.status = "active"  # type: ignore[assignment]
-    return _ingest(db, conn, parsed, now, confirm_shrink)
+    return _then_publish(
+        background_tasks, _ingest(db, conn, parsed, now, confirm_shrink)
+    )
 
 
 @router.delete("/catalog-connections/{connection_id}", status_code=204)

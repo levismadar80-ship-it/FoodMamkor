@@ -33,7 +33,7 @@ export default function GuideCard({ guide, minutes, title, preview, headingLevel
       className="group flex items-start gap-4 rounded-sm py-5 focus-ring"
     >
       <span className="min-w-0 flex-1">
-        <Heading className="font-headline-md text-lg font-bold leading-snug text-text underline-offset-4 group-hover:underline">{title}</Heading>
+        <Heading className="font-headline-md text-lg font-bold leading-snug text-text group-hover:underline">{title}</Heading>
         <span className="mt-1 block max-w-[31em] leading-relaxed text-text/85">{preview}</span>
         <span className="mt-1.5 block text-sm text-fg-muted">{minutes}</span>
       </span>

@@ -33,6 +33,7 @@ REQUESTS = {
     "POST /producers/{producer_id}/delivery-waitlist": {
         "json": {"email": "dana@example.com", "city": "חיפה"}
     },
+    "POST /producers/{producer_id}/ownership-request": {"json": VISITOR},
     "POST /producers/{producer_id}/report": {
         "json": {"reason": "המוצר הגיע מקולקל", "category": "food_safety"}
     },
@@ -81,7 +82,7 @@ def spent(monkeypatch):
     monkeypatch.setattr(
         "app.routers.chat._global_chat_allowed", lambda: calls.append("chat")
     )
-    monkeypatch.setattr("app.routers.chat._get_client", lambda: object())
+    monkeypatch.setattr("app.services.chat_shared._get_client", lambda: object())
     return calls
 
 

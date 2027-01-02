@@ -26,14 +26,16 @@ import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 import { formErrorMessage } from "@/lib/errors";
 import { AppleReauth, GoogleReauth, PROVIDER_LABEL } from "@/components/IdentityReauth";
-import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
+import OptionalMark from "@/components/ui/OptionalMark";
+import Textarea from "@/components/ui/Textarea";
+import SHARED from "@/lib/server-form-constants.json";
 import PasswordField from "@/components/ui/PasswordField";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 import SectionHeading from "@/components/ui/SectionHeading";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 // The availability switch lives on the dashboard home (dashboard/page.js).
 const PAUSE_HREF = "/producer/dashboard#availability-heading";
@@ -76,7 +78,7 @@ function OwnerWarning({ name }) {
       <p className="text-danger-700">{t("business_warning", { name })}</p>
       <p className="text-fg-muted">
         {t("pause_offer")}{" "}
-        <Link href={PAUSE_HREF} className="text-primary underline underline-offset-[5px]">
+        <Link href={PAUSE_HREF} className="text-primary text-link">
           {t("pause_cta")}
         </Link>
       </p>
@@ -90,9 +92,11 @@ export default function AccountDeleteCard() {
   const tPw = useTranslations("settings.security.password");
   const tCommon = useTranslations("settings.security.common");
   const tErr = useTranslations("error");
+  const tBack = useTranslations("common");
   const [open, setOpen] = useState(false);
   const [emailInput, setEmailInput] = useState("");
   const [password, setPassword] = useState("");
+  const [reason, setReason] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const isOwner = Boolean(user?.producer_id);
@@ -111,7 +115,7 @@ export default function AccountDeleteCard() {
     setLoading(true);
     setError(null);
     try {
-      await deleteAccount(body); // navigates to /account-deleted on success
+      await deleteAccount({ ...body, reason: reason.trim() || undefined }); // navigates to /account-deleted on success
     } catch (/** @type {any} */ error_) {
       setError(formErrorMessage(error_, tErr, tCommon("error_retry")));
       setLoading(false);
@@ -121,6 +125,7 @@ export default function AccountDeleteCard() {
     setOpen(false);
     setEmailInput("");
     setPassword("");
+    setReason("");
     setError(null);
   };
 
@@ -159,17 +164,23 @@ export default function AccountDeleteCard() {
           {/* Nothing can be deleted before the business is known, so its error
               stands alone: no fields that lead nowhere under it. */}
           {!business.failed && (<>
-          <RequiredNote />
-          <label htmlFor="danger-email" className="block text-sm font-medium text-text">
-            {t("confirm_email_label")}
-          </label>
-          <Input
+          {/* MEH-4467: one optional question, before the fields that delete. */}
+          <Textarea
+            id="danger-reason"
+            label={<>{t("reason_label")} <OptionalMark /></>}
+            helperText={t("reason_help")}
+            maxLength={SHARED.field_max.StepAnswerIn.text}
+            rows={2}
+            value={reason}
+            onChange={(/** @type {any} */ e) => setReason(e.target.value)}
+          />
+          <EmailField
             id="danger-email"
-            type="email"
+            label={t("confirm_email_label")}
+            required
             value={emailInput}
             onChange={(e) => setEmailInput(e.target.value)}
             placeholder={user.email || ""}
-            dir="ltr"
             autoComplete="off"
           />
           {!provider && (
@@ -191,7 +202,7 @@ export default function AccountDeleteCard() {
               </p>
               {provider === "google" && <GoogleReauth onToken={(id_token) => submit({ id_token })} onError={setError} testId="delete-reauth-google" />}
               {provider === "apple" && (
-                <AppleReauth onToken={(id_token) => submit({ id_token })} testId="delete-reauth-apple" />
+                <AppleReauth onToken={(id_token) => submit({ id_token })} onError={setError} testId="delete-reauth-apple" />
               )}
             </div>
           )}
@@ -212,7 +223,7 @@ export default function AccountDeleteCard() {
               <Button variant="outlined" size="sm" onClick={business.retry}>{tErr("retry")}</Button>
             )}
             <Button variant="outlined" size="sm" onClick={close}>
-              {tCommon("cancel")}
+              {tBack("back")}
             </Button>
           </ActionRow>
         </form>

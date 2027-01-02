@@ -13,6 +13,9 @@
  *   3. one label names one place (MEH-4467): «חזרה לשיתוף» led to the
  *      dashboard's first page from two screens that borrowed the QR card's
  *      label, whose words had changed since.
+ *   4. a back label says where it leads («חזרה להזמנות»), as Shopify asks of
+ *      its own: never «הזמנות» or «חזרה» alone (Sapir 01/01/2027);
+ *   5. a button that steps back with its own arrow is <BackLink onClick>.
  * Blind spot: a back link whose key does not start with "back"; for 3, a
  * href or a namespace that is not written as a string.
  */
@@ -32,9 +35,6 @@ const EXEMPT_FILES = new Set([
   "app/[locale]/experiences/[id]/ExperienceDetailClient.jsx",
 ]);
 const EXEMPT_KEYS = new Set([
-  "events.detail.back_to_all", // #4422
-  "experiences.detail.back_to_all", // #4422
-  "group_buys.detail.back_to_list_arrow", // unused key, no caller
 ]);
 
 export function handRolledBackLinks(src) {
@@ -82,6 +82,20 @@ export function backTargets(src, messages) {
     const text = `${names[t]}.${key}`.split(".").reduce((node, part) => node?.[part], messages);
     return typeof text === "string" ? [[text, href]] : [];
   });
+}
+
+/** Buttons that draw the back arrow themselves. */
+export function handMadeBackButtons(src) {
+  const hits = [];
+  traverse(parse(src, { sourceType: "module", plugins: ["jsx"] }), {
+    JSXElement(p) {
+      if (p.node.openingElement.name.name !== "ArrowRight") return;
+      const button = p.findParent((up) => up.isJSXElement() && ["Pressable", "button"].includes(up.node.openingElement.name.name));
+      const text = button && src.slice(button.node.start, button.node.end);
+      if (text && /\bltr:rotate-180\b/.test(text) && /\bt\w*\("[\w.]*back\w*"/.test(text)) hits.push(button.node.loc.start.line);
+    },
+  });
+  return hits;
 }
 
 /** Labels that lead to more than one place. */
@@ -143,6 +157,22 @@ describe("MEH-3060 — back links are <BackLink>", () => {
     expect(pairs.length, "corpus control").toBeGreaterThan(20);
     expect(labelsWithTwoTargets(pairs)).toEqual([]);
   });
+
+  it("a back label says where it leads", () => {
+    const messages = JSON.parse(fs.readFileSync(path.join(ROOT, "messages", "he.json"), "utf8"));
+    const named = (/** @type {string} */ text) => /^חזרה ל\S/.test(text);
+    expect(["הזמנות", "חזרה", "חזרה להזמנות"].map(named)).toEqual([false, false, true]);
+    const pairs = ["app", "components"].flatMap((d) => walk(path.join(ROOT, d))).flatMap((f) => backTargets(fs.readFileSync(f, "utf8"), messages));
+    expect(pairs.filter(([text]) => !named(text))).toEqual([]);
+  });
+
+  it("no button draws its own back arrow", () => {
+    const own = 'const X = () => <Pressable onClick={f}><ArrowRight className="ltr:rotate-180" />{tAcc("hub_back")}</Pressable>;';
+    expect(handMadeBackButtons(own)).toEqual([1]);
+    expect(handMadeBackButtons('const X = () => <BackLink onClick={f} label={tAcc("hub_back")} />;')).toEqual([]);
+    const offenders = ["app", "components"].flatMap((d) => walk(path.join(ROOT, d))).flatMap((f) => handMadeBackButtons(fs.readFileSync(f, "utf8")).map((line) => `${path.relative(ROOT, f)}:${line}`));
+    expect(offenders).toEqual([]);
+  }, 60_000);
 
   it("no back label carries a typed arrow (BackLink draws it)", () => {
     for (const lang of ["he", "en"]) {

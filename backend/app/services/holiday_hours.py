@@ -34,7 +34,9 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models import HolidayHoursReminder, Producer
+from app.database import rollback_or_log
+from app.models import HolidayHoursReminder, Producer, ProductOrder
+from app.models.product_orders import PRODUCT_ORDER_CODE_STATUSES
 from app.schemas.schemas import _special_hours_validator
 from app.services.business_owner import link_still_hers, verified_owner
 from app.services import owner_email_prefs as prefs
@@ -48,7 +50,9 @@ from app.services.hebrew_calendar import (
     TISHRI,
     hebrew_to_gregorian,
 )
-from app.utils.clock import ISRAEL_TZ, israel_today
+from app.sentry import capture_background_exception
+from app.utils.clock import ISRAEL_TZ, israel_day_start, israel_today
+from app.utils.weekdays import DAY_KEYS_FROM_MONDAY, DAY_NAMES_HE_FROM_MONDAY
 
 logger = logging.getLogger(__name__)
 
@@ -86,15 +90,6 @@ CHOICES = ("as_usual", "closed")
 CONFIRM_PATH = "/holiday-hours/confirm"
 EDIT_PATH = "/producer/dashboard/edit?group=location"
 
-_DAY_KEYS = (
-    "monday",
-    "tuesday",
-    "wednesday",
-    "thursday",
-    "friday",
-    "saturday",
-    "sunday",
-)  # date.weekday() order
 
 # ---------------------------------------------------------------------------
 # Copy — approved word for word by Sapir on 11/12/2026 (workflow rule 22).
@@ -113,7 +108,6 @@ SEASON_NAMES = {
     "pesach": "פסח",
     "shavuot": "שבועות",
 }
-_WEEKDAYS_HE = ("שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון")
 _MONTHS_HE = (
     "בינואר",
     "בפברואר",
@@ -204,7 +198,7 @@ def _weekday_ranges(order_window: Any, day: date) -> list[dict[str, str]]:
     legacy single-dict row is read as one range)."""
     if not isinstance(order_window, dict):
         return []
-    hours = order_window.get(_DAY_KEYS[day.weekday()])
+    hours = order_window.get(DAY_KEYS_FROM_MONDAY[day.weekday()])
     if isinstance(hours, dict):
         hours = [hours]
     if not isinstance(hours, list):
@@ -313,6 +307,30 @@ def apply_choice(
     return [h.day.isoformat() for h in days]
 
 
+def orders_on_closed_days(
+    db: Session, producer_id: UUID, days: list[str]
+) -> int | None:
+    """How many accepted orders still ahead fall on the days just closed, for
+    an owner who answered from the email and may be signed out. None when the
+    read failed: the hours are saved, and the page says it could not check."""
+    try:
+        starts = [
+            slot
+            for (slot,) in db.query(ProductOrder.slot_start).filter(
+                ProductOrder.producer_id == producer_id,
+                ProductOrder.status.in_(PRODUCT_ORDER_CODE_STATUSES),
+                ProductOrder.slot_end > datetime.now(timezone.utc),
+                ProductOrder.slot_start
+                >= israel_day_start(date.fromisoformat(min(days))),
+            )
+        ]
+    except Exception as exc:  # noqa: BLE001 — the choice is saved, never undone here
+        capture_background_exception(exc, task="holiday_hours_orders")
+        rollback_or_log(db, "holiday hours orders")
+        return None
+    return sum(s.astimezone(ISRAEL_TZ).date().isoformat() in days for s in starts)
+
+
 # ---------------------------------------------------------------------------
 # The signed link. Its own scope: it cannot confirm a page, claim or log in.
 # ---------------------------------------------------------------------------
@@ -379,7 +397,7 @@ def stop_holiday_reminders(
 
 def format_day(h: HolidayDay) -> str:
     d = h.day
-    return f"יום {_WEEKDAYS_HE[d.weekday()]}, {d.day} {_MONTHS_HE[d.month - 1]}: {HOLIDAY_NAMES[h.name]}"
+    return f"יום {DAY_NAMES_HE_FROM_MONDAY[d.weekday()]}, {d.day} {_MONTHS_HE[d.month - 1]}: {HOLIDAY_NAMES[h.name]}"
 
 
 def build_holiday_email(
@@ -428,7 +446,7 @@ def _unclaim_season(db: Session, producer_id: Any, season: str) -> None:
             HolidayHoursReminder.season == season,
         ).update({"season": None, "sent_at": None}, synchronize_session=False)
         db.commit()
-    except Exception:  # noqa: BLE001
+    except Exception:
         db.rollback()
         logger.warning(
             "[HOLIDAY-HOURS] producer_id=%s claim not undone",

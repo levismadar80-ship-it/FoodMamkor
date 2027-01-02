@@ -149,6 +149,11 @@ def _seed_businesses_and_users(db: Any) -> dict[str, Producer]:
             COPY["biz_pending"],
             "pending",
             submitted_for_review_at=now - timedelta(days=2),
+            # A page the admin wrote, and the day its owner took it (MEH-3180).
+            owner_joined_on=israel_today() - timedelta(days=5),
+            # Asked for changes, reminded, and then said they are done (MEH-4467).
+            changes_reminder_sent_at=now - timedelta(days=4),
+            changes_done_at=now - timedelta(days=3),
         ),
         "rejected": _business(
             db,
@@ -163,6 +168,18 @@ def _seed_businesses_and_users(db: Any) -> dict[str, Producer]:
     _user(db, "blocked", role="consumer", is_blocked=True)
     # MEH-4467: she uses the English site, so her emails come in English.
     _user(db, "unverified", role="consumer", email_verified=False, locale="en")
+    # A move to a new address that waits for its link, after an earlier one that
+    # was used. The token is random and mailed to nobody.
+    _user(
+        db,
+        "moving",
+        role="consumer",
+        email_changed_at=now - timedelta(days=30),
+        pending_email=STATE_EMAIL.format("moving-new"),
+        pending_email_token=secrets.token_urlsafe(32)[:64],
+        pending_email_expires=now + timedelta(days=1),
+        pending_email_version=1,
+    )
     return businesses
 
 
@@ -184,6 +201,24 @@ def _seed_product_rules(db: Any, paused: Producer) -> None:
             available_until=today + timedelta(days=60),
             min_order_qty=6,
             order_qty_step=3,
+        )
+    )
+    # Strong alcohol, and a synced draft whose price cell was not understood.
+    db.add(
+        Product(
+            producer_id=paused.id,
+            name=COPY["gb_funded"],
+            contains_alcohol=True,
+            alcohol_strong=True,
+            price_min=120,
+        )
+    )
+    db.add(
+        Product(
+            producer_id=paused.id,
+            name=COPY["gb_cancelled"],
+            is_draft=True,
+            publish_hold="price",
         )
     )
     _seed_product_discounts(db, paused)
@@ -237,9 +272,33 @@ def _seed_experiences(db: Any, host: User) -> Experience:
 
     exp(COPY["exp_rejected"], "rejected", 14)
     exp(COPY["exp_cancelled"], "approved", 9, is_active=False)
-    exp(COPY["exp_past"], "approved", -7)
+    past = exp(
+        COPY["exp_past"],
+        "approved",
+        -7,
+        min_participants=2,
+        min_notice_for=today - timedelta(days=9),
+    )
+    # A guest who came, and was asked for a review the day after.
+    db.add(
+        Registration(
+            experience_id=past.id,
+            name="Demo guest 5",
+            phone="0500000000",
+            email=STATE_EMAIL.format("guest-5"),
+            cancel_token=secrets.token_urlsafe(32)[:64],
+            status="registered",
+            review_requested_at=utc_now() - timedelta(days=6),
+        )
+    )
     full = exp(
-        COPY["exp_full"], "approved", 12, max_participants=2, participants_count=2
+        COPY["exp_full"],
+        "approved",
+        12,
+        max_participants=2,
+        participants_count=2,
+        included=COPY["exp_full"],
+        allergens=["gluten", "milk"],
     )
     return full
 
@@ -258,6 +317,7 @@ def _seed_registrations(db: Any, full: Experience) -> list[Registration]:
             status=status,
             party_size=party,
             cancelled_at=utc_now() if status == "cancelled" else None,
+            note="Demo note" if status == "registered" else None,
         )
         db.add(row)
         rows.append(row)
@@ -364,6 +424,7 @@ def _seed_group_buys(db: Any, demo: Producer, buyers: list[User]) -> None:
                         group_buy_id=gb.id,
                         user_id=buyer.id,
                         quantity=1,
+                        note="Demo note" if seat == 0 else None,
                         pickup_code=f"{2001 + seat:04d}",
                     )
                 )
@@ -460,6 +521,8 @@ def _seed_billing(db: Any, demo: Producer, registrations: list[Registration]) ->
                 price_list_version=version,
                 status=status,
                 voided_at=utc_now() if status == "voided" else None,
+                # The owner changed the day after it took place: it stays counted.
+                held_at=utc_now() - timedelta(days=1) if status == "counted" else None,
             )
         )
 

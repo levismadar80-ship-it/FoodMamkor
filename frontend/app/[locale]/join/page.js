@@ -8,7 +8,6 @@ import EditorialPhoto from "@/components/EditorialPhoto";
 import JoinFaqRow from "@/components/join/JoinFaqRow";
 import JoinBenefits from "@/components/join/JoinBenefits";
 import JoinStickyBar from "@/components/join/JoinStickyBar";
-import OwnerLoginLink from "@/components/join/OwnerLoginLink";
 import JoinTypeLinks from "@/components/join/JoinTypeLinks";
 import JoinViewBeacon from "@/components/join/JoinViewBeacon";
 import JoinCompare, { SHORT_ROWS } from "@/components/join/JoinCompare";
@@ -20,6 +19,7 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH } from "@/lib/pricing";
 import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import PageTitle from "@/components/ui/PageTitle";
+import ClickToPlayVideo from "@/components/join/ClickToPlayVideo";
 import { JOIN_CTA } from "@/components/join/join-cta";
 import PRODUCT_SHOTS from "@/lib/product-shots.json";
 
@@ -100,16 +100,12 @@ function JoinVideo({ ariaLabel, sampleLabel, testId }) {
         {sampleLabel}
       </figcaption>
       <div className="aspect-[4/5] overflow-hidden rounded-md border border-border bg-border">
-        <video
-          className="h-full w-full object-cover"
+        <ClickToPlayVideo
           src={PRODUCT_SHOTS["clip-video-shop"].src}
           poster={PRODUCT_SHOTS["clip-video-shop"].poster}
           width={VIDEO_WIDTH}
           height={VIDEO_HEIGHT}
-          aria-label={ariaLabel}
-          controls
-          playsInline
-          preload="none"
+          ariaLabel={ariaLabel}
         />
       </div>
     </figure>
@@ -142,7 +138,7 @@ export default async function JoinPage({ params }) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "join" });
   const tPricing = await getTranslations({ locale, namespace: "pricing" });
-  // The existing «כבר רשומים? התחברו» of the add-an-event dialog, one key for both.
+  // The existing «כבר רשומים? היכנסו» of the add-an-event dialog, one key for both.
   const tGate = await getTranslations({ locale, namespace: "events.list.host_gate" });
   const faqQ = (key) => t(`faq.q_${key}`);
   const pricingValues = await pricingCopyValuesToday();
@@ -160,13 +156,13 @@ export default async function JoinPage({ params }) {
         {/* ── Hero (unchanged copy; MEH-2799 adds only the marker the sticky bar observes) ── */}
         <header className="mb-8 sm:mb-10 sm:text-center" data-testid="join-hero">
           <p className="text-sm font-medium text-accent mb-3">{t("eyebrow")}</p>
-          <PageTitle kind="hero" tone="primary" className="mb-5">
+          <PageTitle kind="hero" className="mb-5">
             {t("h1")}
           </PageTitle>
           <p className="text-text/85 leading-relaxed max-w-read sm:mx-auto mb-8">{t("subhead")}</p>
           {/* MEH-1489: auth-state-aware — producer sees a dashboard link,
               admin sees nothing; guest keeps the join-cta testid. */}
-          <span data-join-hero-cta className="inline-block">
+          <span data-join-hero-cta className="block md:inline-block">
             <BusinessCtaLink
               href="/register/producer"
               trackPlacement="join-hero"
@@ -180,20 +176,7 @@ export default async function JoinPage({ params }) {
               <ArrowRight size={20} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
             </BusinessCtaLink>
           </span>
-          {/* MEH-4590 (Sapir 22/12): one link to the signup opener, where the
-              draft request is one way of four (site, menu, Wolt, draft). */}
-          <BusinessCtaLink
-            href="/register/producer?import=1"
-            trackPlacement="join-hero-import"
-            hideForProducer
-            data-testid="join-hero-import-cta"
-            className="-ms-2 mt-1 flex w-fit min-h-touch items-center justify-center gap-1 sm:mx-auto rounded-md px-2 text-sm font-semibold text-primary focus-ring"
-          >
-            <span className="underline underline-offset-4">{t("import_link")}</span>
-            <ArrowRight size={14} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
-          </BusinessCtaLink>
-          <p className="text-sm text-fg-muted mt-3">{t("trust_hint")}</p>
-          <OwnerLoginLink>{tGate("login")}</OwnerLoginLink>
+          <p className="mt-4 text-sm text-fg-muted" data-testid="join-hero-import-note">{t("import_link")}</p>
         </header>
 
         {/* MEH-2597: a person at work, under the CTA so the CTA stays in the
@@ -326,6 +309,7 @@ export default async function JoinPage({ params }) {
         ctaTestId="join-closing-cta"
         meta={t("meta_line")}
         contact
+        login={tGate("login")}
       />
 
       <JoinStickyBar />

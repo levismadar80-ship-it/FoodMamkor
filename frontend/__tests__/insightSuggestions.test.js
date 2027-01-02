@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildSuggestions, MAX_SUGGESTIONS } from "@/lib/insight-suggestions";
+import { buildSuggestions, MAX_SUGGESTIONS, suggestionHint } from "@/lib/insight-suggestions";
 
 // MEH-4614 — «הצעות בשבילכם»: each rule fires on its own numbers only, small
 // numbers fire nothing, and at most three show, in rule order.
@@ -23,7 +23,7 @@ describe("buildSuggestions", () => {
 
   it("no contacts after many views", () => {
     const [s] = buildSuggestions({ ...base, profile_views: w(40) });
-    expect(s).toEqual({ id: "no_contacts", values: { views: 40 }, action: "edit" });
+    expect(s).toEqual({ id: "no_contacts", values: { views: 40 }, action: "edit", count: 40 });
     expect(ids({ profile_views: w(40), whatsapp_clicks: w(1) })).not.toContain("no_contacts");
   });
 
@@ -36,7 +36,7 @@ describe("buildSuggestions", () => {
       last_month: [],
     };
     const [s] = buildSuggestions({ ...base, search_terms });
-    expect(s).toEqual({ id: "search_few_clicks", values: { term: "גבינות", shown: 30 }, action: "edit" });
+    expect(s).toEqual({ id: "search_few_clicks", values: { term: "גבינות", shown: 30 }, action: "edit", count: 30 });
     search_terms.this_month[1].clicked = 5;
     expect(ids({ search_terms })).toEqual([]);
   });
@@ -58,6 +58,14 @@ describe("buildSuggestions", () => {
   it("ask for reviews once people got in touch and none exist", () => {
     expect(ids({ contact_clicks: w(3), total_reviews: 0 })).toEqual(["ask_reviews"]);
     expect(ids({ contact_clicks: w(3), total_reviews: 1 })).toEqual([]);
+  });
+
+  it("a hidden one stays away until its number doubled, and the next takes its place", () => {
+    const a = { profile_views: w(40), total_reviews: 0, agent_appearances: { last_30d: { shown: 20, opened: 0, assistants: [] } } };
+    const hints = [suggestionHint(buildSuggestions({ ...base, ...a })[0])];
+    expect(hints).toEqual(["insight:no_contacts:40"]);
+    expect(ids({ ...a, profile_views: w(79) }, { hints })).toEqual(["ai_not_opened"]);
+    expect(ids({ ...a, profile_views: w(80) }, { hints })).toEqual(["no_contacts", "ai_not_opened"]);
   });
 
   it("keeps at most three, in rule order", () => {

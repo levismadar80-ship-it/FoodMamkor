@@ -34,6 +34,17 @@ vi.mock("@/lib/api", () => ({
 }));
 
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowRight: () => null,
+  ArrowsClockwise: () => null,
+  CalendarPlus: () => null,
+  Check: () => null,
+  Copy: () => null,
+  DownloadSimple: () => null,
+  PencilSimple: () => null,
+  Plus: () => null,
+  Printer: () => null,
+  ShareNetwork: () => null,
+  Trash: () => null,
   EnvelopeSimple: () => null,
   CheckCircle: () => null,
   LinkBreak: () => null,
@@ -98,17 +109,22 @@ describe("verify-email next step (MEH-2492)", () => {
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/"), { timeout: PAST_REDIRECT_MS });
   });
 
-  it("auth still resolving: neither CTA, no redirect", async () => {
+  // Refs MEH-4467: the link is used only once it is known who is signed in.
+  it("auth still resolving: the link waits, neither CTA, no redirect", async () => {
     authRef.current = { user: null, loading: true };
-    render(<VerifyEmailClient />);
+    const { rerender } = render(<VerifyEmailClient />);
 
-    await screen.findByTestId("verify-email-success");
-    // MEH-2567: rendered through the shared status layout.
-    expect(screen.getByTestId("verify-email-success").querySelector('[data-testid="status-page"]')).not.toBeNull();
+    await new Promise((r) => setTimeout(r, PAST_REDIRECT_MS));
+    expect(apiPost).not.toHaveBeenCalled();
     expect(screen.queryByTestId("verify-email-login")).toBeNull();
     expect(screen.queryByTestId("verify-email-continue")).toBeNull();
-    await new Promise((r) => setTimeout(r, PAST_REDIRECT_MS));
     expect(assign).not.toHaveBeenCalled();
+
+    authRef.current = { user: null, loading: false };
+    rerender(<VerifyEmailClient />);
+    // MEH-2567: rendered through the shared status layout.
+    const page = await screen.findByTestId("verify-email-success");
+    expect(page.querySelector('[data-testid="status-page"]')).not.toBeNull();
   });
 
   // MEH-3087 — the link signs its holder in. With the old page each case

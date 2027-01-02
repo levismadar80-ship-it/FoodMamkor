@@ -70,9 +70,14 @@ class OwnerPostOut(ProducerPostOut):
     """MEH-4467: the owner's own list also says what the alert did. Never on
     the public page: `ProducerPostOut` stays without these two."""
 
-    # People the alert went to; null when nothing is known (none sent, or the
-    # ledger row is past its 30 days).
+    # People the alert went to; 0 only when it is certain that nobody got it.
+    # Null when that is not known: still waiting or being sent, cut short, a
+    # send that failed, an update from before this was kept, or ledger rows
+    # past their 30 days.
     alerted: int | None = None
     # How many of them ordered in the week after; null until that week is
     # over, and null under RARE_BELOW.
     ordered_after: int | None = None
+    # When a held alert goes out (night, Shabbat, a holiday); null once it went,
+    # or when nobody would get it then (services/producer_posts.py held_alert).
+    alert_at: datetime | None = None

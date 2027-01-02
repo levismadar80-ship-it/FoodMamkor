@@ -10,20 +10,21 @@ import { GOOGLE_TIMING_SOURCE, splitAfter } from "@/lib/answer-tip";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import SampleScreen, { SHOP_SCREENS } from "@/components/join/SampleScreen";
-import { brandNameFor } from "@/lib/constants";
 import { SITE_URL, serializeJsonLd } from "@/lib/seo";
-import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
+import { buildAlternates, buildEntityTitle } from "@/lib/i18n-seo";
+import { linkPreview } from "@/lib/share-card-metadata";
 // MEH-1113: unify inbound routing — the bottom line points business owners at
 // the contact form + email instead of an Instagram DM (untracked, no record).
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { PRICING_PATH } from "@/lib/pricing";
 import { pricingCopyValuesToday } from "@/lib/pricing-today";
-import { siteOgImageUrl } from "@/lib/og-site-image";
 import PageTitle from "@/components/ui/PageTitle";
+import MarkedText from "@/components/ui/MarkedText";
 import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
 import { JOIN_CTA } from "@/components/join/join-cta";
+import ContactUsLink from "@/components/ContactUsLink";
 
 // MEH-475 PR-C4b/chunk-4: for-businesses FAQ i18n. First production
 // pattern for JSON-LD that consumes translation keys via a t() pass.
@@ -37,22 +38,13 @@ export async function generateMetadata({ params }) {
     // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
     title: t("meta_title"),
     description: t("meta_description"),
-    openGraph: {
+    ...linkPreview({
       title: buildEntityTitle(t("og_title"), locale),
       description: t("og_description"),
+      path: "/about/for-businesses",
+      locale,
       type: "article",
-      siteName: brandNameFor(locale),
-      locale: OG_LOCALE[locale],
-      images: [siteOgImageUrl(locale)],
-    },
-    // MEH-1060 (SEO-10): explicit Twitter card mirroring og (was inheriting the
-    // layout's generic site card).
-    twitter: {
-      card: "summary_large_image",
-      title: buildEntityTitle(t("og_title"), locale),
-      description: t("og_description"),
-      images: [siteOgImageUrl(locale)],
-    },
+    }),
     alternates: buildAlternates("/about/for-businesses", locale),
   };
 }
@@ -115,37 +107,6 @@ function renderAnswer(text, tip = null, tipAfter = "") {
 const PHONE_CUT = "flex h-72 items-end md:block md:h-auto";
 const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 
-// MEH-1285 legal-gated: «verified» returns after the lawyer's decision on the
-// two-tier model (brief Q2.2); its he/en keys stay.
-const SHOWCASE_ITEMS = ["photos", "story", "products", "delivery", "reviews"];
-
-/**
- * MEH-1074 Wave 3: what a complete shop holds, beside a part of the demo shop
- * itself. No link to a live shop on purpose: a hardcoded slug would rot.
- */
-function Showcase({ t, tJoin }) {
-  return (
-    <section aria-labelledby="showcase-heading" data-testid="about-business-showcase" className="bg-background-alt">
-      <div className={`${WRAP} grid items-center gap-x-16 gap-y-10 py-14 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:py-24`}>
-        <div>
-          <SectionHeading id="showcase-heading">{t("showcase.heading")}</SectionHeading>
-          <p className="mt-4 max-w-[31em] text-base leading-relaxed text-text/90">{t("showcase.intro")}</p>
-          <ul className="mt-6 divide-y divide-text/15 border-y border-text/15">
-            {SHOWCASE_ITEMS.map((key) => (
-              <li key={key} className="py-4">
-                <p className="font-semibold text-text">{t(`showcase.items.${key}.title`)}</p>
-                <p className="mt-0.5 leading-relaxed text-text/85">{t(`showcase.items.${key}.desc`)}</p>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-5 max-w-[31em] text-sm leading-relaxed text-fg-muted">{t("showcase.nudge")}</p>
-        </div>
-        <SampleScreen screen={SHOP_SCREENS.spicesProducts} alt={t("showcase.products_alt")} label={tJoin("features.sample_label")} />
-      </div>
-    </section>
-  );
-}
-
 // MEH-476 PR 3b2: async + setRequestLocale + getTranslations enables ● SSG.
 export default async function FaqForBusinessesPage({ params }) {
   const { locale } = await params;
@@ -175,7 +136,7 @@ export default async function FaqForBusinessesPage({ params }) {
               (join.cta), so the two join links carry different labels on purpose.
               MEH-1489: auth-state-aware (producer -> dashboard, admin -> hidden). */}
           <p className="mt-6">
-            <BusinessCtaLink href="/register/producer" trackPlacement="for-businesses-hero" className={`${JOIN_CTA} w-full md:w-auto`}>
+            <BusinessCtaLink href="/register/producer" trackPlacement="for-businesses-hero" className={JOIN_CTA}>
               {t("cta")}
             </BusinessCtaLink>
           </p>
@@ -188,7 +149,7 @@ export default async function FaqForBusinessesPage({ params }) {
         <div className="flex flex-col gap-12 md:gap-16">
           {BUSINESS_FAQ_CATEGORIES.map((cat) => (
             <section key={cat.key} className="grid gap-x-12 gap-y-4 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
-              <SectionHeading size="content" className="text-primary md:pt-4">
+              <SectionHeading size="content" className="md:pt-4">
                 {t(`categories.${cat.key}`)}
               </SectionHeading>
               <FaqList as="ul">
@@ -212,7 +173,7 @@ export default async function FaqForBusinessesPage({ params }) {
                         <p className="mt-3">
                           <Link
                             href={JOIN_TOOLS_PATH}
-                            className="tap-area font-semibold text-primary underline underline-offset-2 hover:no-underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            className="tap-area font-semibold text-primary text-link rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                             data-testid="for-businesses-tools-link"
                           >
                             {tPricing("page.tools_link")}
@@ -223,7 +184,7 @@ export default async function FaqForBusinessesPage({ params }) {
                         <p className="mt-3">
                           <Link
                             href={PRICING_PATH}
-                            className="tap-area font-semibold text-primary underline underline-offset-2 hover:no-underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            className="tap-area font-semibold text-primary text-link rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                             data-testid="for-businesses-pricing-link"
                           >
                             {tPricing("link_full")}
@@ -240,18 +201,25 @@ export default async function FaqForBusinessesPage({ params }) {
 
       </div>
 
-      <Showcase t={t} tJoin={tJoin} />
-
       <div className={`${WRAP} py-12`}>
         {/* MEH-1284: surface the /about/for-businesses/guides index (MEH-539,
             3 guides) — previously reachable only from onboarding emails. */}
+        {/* What a shop holds is told once, on /join; here only the way to real ones (Sapir 1/1/2027). */}
+        <p className="mb-3 text-base">
+          <Link
+            href="/producers"
+            className="tap-area inline-block text-primary font-semibold hover:underline focus-ring rounded-sm"
+            data-testid="for-businesses-real-shops"
+          >
+            <MarkedText mark="next">{tJoin("video.real_pages_link")}</MarkedText>
+          </Link>
+        </p>
         <p className="text-base">
           <Link
             href="/about/for-businesses/guides"
-            className="tap-area inline-flex items-center gap-1 underline text-primary focus-ring rounded-sm"
+            className="tap-area inline-block text-primary font-semibold hover:underline focus-ring rounded-sm"
           >
-            {t("guides_link")}
-            <span aria-hidden="true">←</span>
+            <MarkedText mark="next">{t("guides_link")}</MarkedText>
           </Link>
         </p>
 
@@ -261,16 +229,11 @@ export default async function FaqForBusinessesPage({ params }) {
               voice per ADR-024. Site-wide footer Instagram link is untouched. */}
           <p className="text-base mb-4 text-text/90">
             {t("footer_questions_prefix")}{" "}
-            <Link
-              href="/contact?topic=business"
-              className="underline text-primary"
-            >
-              {t("footer_form_link")}
-            </Link>{" "}
+            <ContactUsLink topic="business" />{" "}
             {t("footer_or_email")}{" "}
             <ExternalLink
               href={`mailto:${CONTACT_EMAIL}`}
-              className="underline text-primary"
+              className="text-link text-primary"
               dir="ltr"
             >
               <EmailAddress email={CONTACT_EMAIL} />

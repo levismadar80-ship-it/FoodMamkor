@@ -117,6 +117,21 @@ beforeEach(() => {
   fixture.gb = {};
 });
 
+// MEH-4467: the business reads the note beside the pickup code, so a group with
+// delivery alone, which has no code list, asks for none.
+describe("the note to the business", () => {
+  it.each([
+    [{}, true],
+    [{ fulfillment_note: null, pickup_note: "חדרה", delivery_note: "עד הבית" }, true],
+    [{ fulfillment_note: null, pickup_note: null, delivery_note: "עד הבית" }, false],
+  ])("group %j: asked %s", async (gb, asked) => {
+    fixture.gb = gb;
+    await renderPage();
+    expect(Boolean(screen.queryByTestId("group-buy-note"))).toBe(asked);
+    expect(Boolean(screen.queryByTestId("group-buy-note-notice"))).toBe(asked);
+  });
+});
+
 // #8046 (CLS 0.113 at 1280): the server reads the business with the group, so
 // the map is in the first frame and nothing under it moves after load.
 describe("the business read on the server", () => {
@@ -197,7 +212,7 @@ describe("moving to another group", () => {
       return Promise.reject(new Error(`unexpected GET ${url}`));
     });
     rerender(<GroupBuyDetailClient id="gb-2" />);
-    await screen.findByText(by("רפת הגליל"));
+    await screen.findByText("רפת הגליל");
     await act(async () => {});
     observer.disconnect();
     expect(overlaps).toHaveLength(0);
@@ -260,7 +275,7 @@ describe("the pickup and delivery section", () => {
     expect(section.querySelector("h2").textContent).toBe(TITLE);
     expect(section.textContent).toContain(GB.fulfillment_note);
     expect(section.contains(map)).toBe(true);
-    const row = screen.getByTestId("group-buy-producer-link");
+    const row = screen.getByTestId("group-buy-business");
     expect(section.contains(row)).toBe(false);
     // DOCUMENT_POSITION_PRECEDING: the business row is earlier in reading order.
     expect(section.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();

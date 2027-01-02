@@ -23,8 +23,9 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 const OWNER = { id: "u-1", email: "owner@example.com", role: "user", producer_id: null, is_producer: false };
+const session = vi.hoisted(() => ({ user: null, loading: false }));
 vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: OWNER, loading: false, logout: vi.fn(), refreshUser: vi.fn().mockResolvedValue(undefined) }),
+  useAuth: () => ({ ...session, logout: vi.fn(), refreshUser: vi.fn().mockResolvedValue(undefined) }),
 }));
 vi.mock("@/components/GoogleAuthButton", () => ({ default: () => null }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
@@ -36,13 +37,12 @@ const P = he.phone_verify;
 const TOKEN = "K7m2Qx9aPbR4";
 const PREVIEW = { name: "מאפיית הגבעה", city: null, short_description: null, image: null, category_names: ["מאפים"] };
 
-function wrap() {
-  return render(
-    <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
-      <ClaimClient />
-    </NextIntlClientProvider>,
-  );
-}
+const page = () => (
+  <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+    <ClaimClient />
+  </NextIntlClientProvider>
+);
+const wrap = () => render(page());
 
 const claimCall = () => api.post.mock.calls.find(([url]) => url === "/producer-claim");
 
@@ -60,6 +60,7 @@ function serve(preview, { sendFails = null, sendDetail = {} } = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  Object.assign(session, { user: OWNER, loading: false });
   window.sessionStorage.clear();
   window.sessionStorage.setItem("mehamakor.claimToken", TOKEN);
 });
@@ -74,6 +75,48 @@ describe("the WhatsApp-code step", () => {
     fireEvent.click(screen.getByTestId("claim-submit"));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/producer/dashboard"));
     expect(claimCall()[1]).not.toHaveProperty("phone_code");
+  });
+
+  it("MEH-4467: signing in on this page asks again, and an account that proved the number sees no code step", async () => {
+    session.user = null;
+    serve({ ...PREVIEW, phone_code_required: true, phone_hint: "567" });
+    const { rerender } = wrap();
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+    serve({ ...PREVIEW, phone_code_required: false, phone_hint: null });
+    session.user = OWNER;
+    rerender(page());
+    await screen.findByTestId("claim-form");
+    expect(screen.queryByTestId("claim-phone")).not.toBeInTheDocument();
+    expect(api.post).toHaveBeenCalledTimes(2);
+  });
+
+  it("MEH-4467: the page is read only once the sign-in state is known, so an expired session never answers it", async () => {
+    Object.assign(session, { user: null, loading: true });
+    serve({ ...PREVIEW, phone_code_required: false, phone_hint: null });
+    const { rerender } = wrap();
+    expect(screen.getByTestId("claim-loading")).toBeInTheDocument();
+    expect(api.post).not.toHaveBeenCalled();
+    Object.assign(session, { user: OWNER, loading: false });
+    rerender(page());
+    await screen.findByTestId("claim-form");
+    expect(api.post).toHaveBeenCalledTimes(1);
+  });
+
+  it("MEH-4467: another account proved the number meanwhile: the code step appears, and the ticks stay", async () => {
+    serve({ ...PREVIEW, phone_code_required: false, phone_hint: null });
+    wrap();
+    fireEvent.click(await screen.findByTestId("claim-consent"));
+    api.post.mockImplementation((url) =>
+      url === "/producer-claim/preview"
+        ? Promise.resolve({ data: { ...PREVIEW, phone_code_required: true, phone_hint: "567" } })
+        : Promise.reject(
+            Object.assign(new Error("x"), { response: { status: 422, data: { detail: { code: "claim_phone_code_needed", message: he.error.api.claim_phone_code_needed } } } }),
+          ),
+    );
+    fireEvent.click(screen.getByTestId("claim-submit"));
+    expect(await screen.findByTestId("claim-phone")).toHaveTextContent("567");
+    expect(screen.getByTestId("claim-error")).toHaveTextContent(he.error.api.claim_phone_code_needed);
+    expect(screen.getByTestId("claim-consent")).toBeChecked();
   });
 
   it("names the last three digits, and refuses to claim before a code is typed", async () => {
@@ -118,7 +161,7 @@ describe("the WhatsApp-code step", () => {
     expect(screen.getByTestId("claim-submit")).toBeDisabled();
   });
 
-  it("«צרו קשר» opens WhatsApp to the support number, or the contact page without one", async () => {
+  it("«כתבו לנו» opens WhatsApp to the support number, or the contact page without one", async () => {
     serve({ ...PREVIEW, phone_code_required: true, phone_hint: "567" });
     const { unmount } = wrap();
     const link = await screen.findByTestId("claim-phone-contact");

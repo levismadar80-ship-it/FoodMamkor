@@ -14,12 +14,12 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 import { isolate } from "@/lib/bidi";
 import { parseHours } from "@/lib/hours";
-import LocationHoursField, { WHERE_KEY_BY_KIND } from "@/app/[locale]/producer/dashboard/edit/LocationHoursField";
+import LocationHoursField, { WHERE_KEY_BY_KIND } from "@/components/dashboard/edit/LocationHoursField";
 import { LocationInputSchema } from "@/lib/schemas";
 import he from "@/messages/he.json";
 import en from "@/messages/en.json";
 import { setTime, timeFields, timeValue } from "./helpers/time-of-day";
-import LocationsEditor from "@/app/[locale]/producer/dashboard/edit/LocationsEditor";
+import LocationsEditor from "@/components/dashboard/edit/LocationsEditor";
 
 // Same harness as __tests__/LocationsEditor.test.jsx (URL-aware api, echoing
 // translator, AddressSearch + MiniMap stubs) — REUSES its :22-104.
@@ -98,7 +98,7 @@ describe("LocationHoursField — prefill (MEH-2805 AC 3)", () => {
   });
 
   it.each([
-    ["a day the parser skips", "Sun-Thu 09:00-18:00, Fri 9:00-14:00", 5],
+    ["a day the parser skips", "Sun-Thu 09:00-18:00, Fri by phone", 5],
     ["a span across Saturday", "Thu-Sun 09:00-18:00", 0],
   ])("%s looks closed below, so the stored text is shown", (_, value, closedDay) => {
     const { onChange } = renderField(value);
@@ -234,9 +234,9 @@ const ROW = { id: 7, kind: "branch", city: "חיפה", lat: 32.818, lng: 34.999,
 async function openEditForm(row) {
   apiMock.state.locations = [row];
   render(<LocationsEditor />);
-  await waitFor(() => screen.getByLabelText("settings.locations.edit_aria"));
+  await screen.findByLabelText("settings.locations.edit_aria");
   fireEvent.click(screen.getByLabelText("settings.locations.edit_aria"));
-  await waitFor(() => screen.getByTestId("location-form"));
+  await screen.findByTestId("location-form");
 }
 
 describe("LocationsEditor + LocationHoursField (MEH-2805 AC 3 + AC 4)", () => {

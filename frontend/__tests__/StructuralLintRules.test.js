@@ -54,6 +54,9 @@ describe("structural/card-rail-owner", () => {
     ["<li className={`${wide ? 'w-full' : 'w-80'} shrink-0 lg:w-auto lg:[&:nth-child(n+4)]:hidden`} />", "hides"],
     ['<div className="max-md:flex max-md:overflow-x-auto md:grid" />', "wraps"],
     ['const LOOK = { list: "flex overflow-x-auto\\n md:grid" };', "wraps"],
+    // Each row with a width of its own: one card alone filled the home page.
+    ['<CardRail className="mt-4 auto-cols-[100%]" />', "width"],
+    ["const COLS = 'sm:max-md:auto-cols-[20rem]';", "width"],
   ])("reports %s", (code, id) => {
     expect(ids(R, code)).toEqual([id]);
   });
@@ -62,6 +65,7 @@ describe("structural/card-rail-owner", () => {
     '<div className="grid grid-cols-1 gap-4 md:grid-cols-3" />',
     '<div className="flex overflow-x-auto md:grid-cols-3" />',
     '<table className="overflow-x-auto md:gridline" />',
+    '<div className="sm:auto-cols-[minmax(min-content,1fr)]" />',
   ])("leaves %s alone", (code) => {
     expect(ids(R, code)).toEqual([]);
   });
@@ -326,7 +330,7 @@ describe("structural/date-format-owner", () => {
   });
   it("only the frontend's own lib/: a route folder named lib/ or a checkout under /var/lib/ is checked", () => {
     const code = 'const f = new Intl.DateTimeFormat("he-IL");';
-    expect(ids(R, code, "frontend/app/[locale]/producer/[id]/lib/producer-format.js")).toEqual(["date"]);
+    expect(ids(R, code, "frontend/lib/producer-format.js")).toEqual(["date"]);
     expect(ids(R, code, "var/lib/runner/repo/frontend/components/X.jsx")).toEqual(["date"]);
   });
 });

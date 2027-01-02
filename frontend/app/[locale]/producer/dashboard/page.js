@@ -3,7 +3,7 @@
 
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Eye, PauseCircle, WhatsappLogo } from "@phosphor-icons/react";
+import { Eye, PauseCircle, ShareNetwork } from "@phosphor-icons/react";
 // MEH-956: locale-aware Link for the load-error CTA — preserves the active
 // locale on /contact (bare next/link drops it for `en` under as-needed).
 import { useLocale, useTranslations } from "next-intl";
@@ -18,13 +18,14 @@ import { showToast } from "@/lib/toast";
 import { warnClosedDayOrders } from "@/lib/closed-day-orders"; // MEH-3770
 import { getUpcomingHoliday } from "@/lib/holidays";
 import HolidayIcon from "@/components/HolidayIcon";
-import ProfileCompletenessCard from "@/components/ProfileCompletenessCard";
+import ProfileCompletenessCard, { draftIsReady } from "@/components/ProfileCompletenessCard";
 import CustomerQuestionsCard from "@/components/producer/CustomerQuestionsCard";
 import PresenceGaps from "@/components/producer/PresenceGaps"; // MEH-4407
 import OwnerAttentionCard from "@/components/producer/OwnerAttentionCard";
 import MonthValueLine from "@/components/producer/MonthValueLine";
 import WhatsNewCard from "@/components/producer/WhatsNewCard";
 import OrdersIntroCard from "@/components/producer/OrdersIntroCard";
+import OpeningQuestion from "@/components/producer/OpeningQuestion";
 import { loadSettings } from "@/lib/product-orders";
 import WhatsNewRow from "@/components/producer/WhatsNewRow";
 import CommunityRow from "@/components/producer/CommunityRow";
@@ -49,16 +50,17 @@ import { MISSING_EMAIL_VERIFIED, hasWorkshops, sellsOnlyWorkshops, submissionMis
 import { SITE_URL } from "@/lib/env";
 import { shareOrCopy } from "@/lib/share-link";
 import { copyOrThrow } from "@/lib/clipboard";
-import { getWhatsAppChatHref } from "@/lib/utils";
 import AvailabilityStatusCard from "@/components/dashboard/AvailabilityStatusCard"; // MEH-2697 · MEH-4467
 import OpeningDateField from "@/components/dashboard/OpeningDateField"; // MEH-4571
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import OwnerAssistantNudge from "@/components/owner-assistant/OwnerAssistantNudge";
 import OwnerPasskeyOffer, { usePasskeyOffer } from "@/components/producer/OwnerPasskeyOffer"; // MEH-4467
-import ExternalLink from "@/components/ui/ExternalLink";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import Notice from "@/components/ui/Notice";
 import { SkeletonDashboardPage, SkeletonRows } from "@/components/Skeleton";
+import MarkedText from "@/components/ui/MarkedText";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 /**
  * Module:   producer/dashboard/page (Overview / סקירה index)
@@ -95,7 +97,7 @@ function SectionFetchError({ message, retryLabel, onRetry, testid }) {
       <Pressable
         type="button"
         onClick={onRetry}
-        className="tap-area text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
+        className="tap-area text-sm text-primary font-medium text-link shrink-0"
       >
         {retryLabel}
       </Pressable>
@@ -225,7 +227,7 @@ export default function ProducerDashboardPage() {
   // submit): re-read both copies of the business, like markSubmitted flips both.
   useOwnerPageUpdated(() => {
     setProfileAttempt((n) => n + 1);
-    api.get("/producers/me/dashboard").then((r) => setData(r.data)).catch(() => {});
+    api.get("/producers/me/dashboard").then((r) => setData(r.data)).catch(() => { /* the dashboard keeps what it shows; lib/api.js reported a 5xx */ });
   });
 
   useEffect(() => {
@@ -350,7 +352,7 @@ export default function ProducerDashboardPage() {
       showToast.error(detailToMessage(err?.response?.data?.detail) || t("error_availability_update"));
       // MEH-2229: roll the optimistic value back to the last server-confirmed
       // state FIRST, from memory. Before this the only thing undoing the
-      // optimistic write was the refetch below — and its `.catch(() => {})`
+      // optimistic write was the refetch below — and its empty catch handler
       // meant a refetch that failed (network, 401 mid-refresh, 500) left the
       // rejected state lit on screen next to an error toast saying it was
       // rejected. The screen must never keep a state the server refused.
@@ -442,7 +444,7 @@ export default function ProducerDashboardPage() {
             <LocaleLink
               href="/contact"
               data-testid="dashboard-load-error-cta"
-              className="inline-flex items-center min-h-touch text-primary font-semibold underline"
+              className="inline-flex items-center min-h-touch text-primary font-semibold text-link"
             >
               {t("load_error.cta")}
             </LocaleLink>
@@ -579,7 +581,7 @@ export default function ProducerDashboardPage() {
   // (business copy). MEH-3659: a draft sees only the welcome, with its
   // checklist inside (MEH-4467); after it is closed, the checklist alone.
   const welcomeCard = welcomeShown && (
-    <OwnerWelcomeCard onClose={welcome.dismiss} onSupport={() => setSupportOpen(true)} stage={welcomeStage}>
+    <OwnerWelcomeCard onClose={welcome.dismiss} ready={draftIsReady(profile)} stage={welcomeStage}>
       {welcomeHostsChecklist ? checklist(true) : null}
     </OwnerWelcomeCard>
   );
@@ -664,7 +666,7 @@ export default function ProducerDashboardPage() {
           <p className="font-semibold text-text mb-1">{t("states.zero_activity_title")}</p>
           <div className="flex items-center gap-3">
             <Eye size={20} className="text-primary shrink-0" aria-hidden="true" />
-            <p className="text-sm text-fg-muted">{t("states.zero_activity")}</p>
+            <p className="text-sm text-fg-muted">{t(isOrganizer ? "states.zero_activity_organizers" : "states.zero_activity")}</p>
           </div>
           {/* Same gate as «הלינק שלי» on «שיתוף» (slug + complete + approved):
               with the profile incomplete that card shows «share locked», and a
@@ -739,14 +741,15 @@ export default function ProducerDashboardPage() {
           // (MEH-2461); /{slug} is the business route and 404s it.
           href={`/organizers/${slug}`}
           target="_blank"
+          aria-describedby={NEW_WINDOW_ID}
           rel="noopener noreferrer"
           data-testid="view-public-link"
-          className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm text-primary hover:underline"
         >
           <Eye size={16} aria-hidden="true" />
-          {/* MEH-2882 (8): one name for the public page everywhere — the tab
-              bar's «צפייה בדף» (approved by Sapir 10/11). */}
-          {t("nav.view_page")}
+          {/* Only organizers read this link, and theirs is «העמוד» and not
+              «החנות» (BRAND.md §11). */}
+          {t("nav.view_page_organizers")}
         </LocaleLink>
       )}
 
@@ -794,7 +797,7 @@ export default function ProducerDashboardPage() {
           data-testid="status-inactive-banner"
           actions={
             <Button onClick={() => setSupportOpen(true)} data-testid="status-inactive-support">
-              {t("status.inactive.support_cta")}
+              <MarkedText mark="next">{t("help_row.cta")}</MarkedText>
             </Button>
           }
         >
@@ -832,16 +835,16 @@ export default function ProducerDashboardPage() {
         // draft→pending transition needs to assert WHICH banner won, and a
         // Hebrew-text locator is the anti-pattern docs/E2E-LOCATORS.md names.
         // Opportunistic conversion, per that file's migration policy.
-        <div
-          className="bg-warning-50 border border-warning-200 rounded-lg p-4 text-sm"
+        <Notice
+          tone="warning"
           role="status"
           data-testid="status-pending-banner"
         >
-          <p className="font-semibold text-warning-800 mb-1">{t("status.pending.title")}</p>
+          <p className="font-semibold text-text mb-1">{t("status.pending.title")}</p>
           {/* MEH-1347: informational only — the completeness card below owns
               the single "להשלמת העמוד" CTA (audit found two clashing CTAs
               with opposite arrows on one screen). */}
-          <p className="text-warning-700">
+          <p className="text-text">
             {t("status.pending.body")}
           </p>
           {/* MEH-3073: where she stands, not only that she waits. An ordered
@@ -865,7 +868,7 @@ export default function ProducerDashboardPage() {
               </li>
             ))}
           </ol>
-        </div>
+        </Notice>
       )}
 
       {/* MEH-4467: a shop on a break says so before anything else. */}
@@ -893,6 +896,10 @@ export default function ProducerDashboardPage() {
       )}
 
       {isApproved && !welcomeShown && !welcomeSeen && passkeyOffer.show && <OwnerPasskeyOffer onClose={passkeyOffer.close} />}
+
+      {/* MEH-4467: one optional question once the shop was sent for approval, under
+          what waits for the owner. */}
+      {producer.status === "pending" && !profile?.requested_changes && <OpeningQuestion producerId={producer.id} />}
 
       {numbers}
 
@@ -922,7 +929,7 @@ export default function ProducerDashboardPage() {
                 href={sellsOnlyWorkshops(profile) ? "/producer/dashboard/experiences/new" : "/producer/dashboard/edit#products"}
                 className="tap-area text-xs mt-1 inline-block hover:underline text-gold-deep"
               >
-                {t(sellsOnlyWorkshops(profile) ? "holiday_workshop_cta" : "holiday_catalog_cta")}
+                <MarkedText mark="next">{t(sellsOnlyWorkshops(profile) ? "holiday_workshop_cta" : "holiday_catalog_cta")}</MarkedText>
               </LocaleLink>
             </div>
           </div>
@@ -998,7 +1005,7 @@ export default function ProducerDashboardPage() {
             type="button"
             data-testid="dashboard-help-cta"
             onClick={() => setSupportOpen(true)}
-            className="min-h-touch inline-flex items-center text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
+            className="min-h-touch inline-flex items-center text-sm text-primary font-medium text-link shrink-0"
           >
             {t("help_row.cta")}
           </Pressable>
@@ -1044,37 +1051,12 @@ function ZeroStateShareButton({ slug }) {
   return (
     <Button
       type="button"
-      data-testid="overview-zero-share"
+      leadingIcon={<ShareNetwork size={16} aria-hidden="true" />} data-testid="overview-zero-share"
       onClick={() => shareOrCopy({ url, text: tVanity("wa_text_template", { url: "" }).trim(), copy })}
       size="sm" className="mt-4"
     >
       {tShare("trigger")}
     </Button>
-  );
-}
-
-// MEH-964 1C → MEH-2884: the WhatsApp nudge that used to head the separate
-// activity-pulse card, right after the strip. Rulings kept (Sapir, 03/07):
-// bound to whatsapp_clicks.last_7d (never .total — the "new" claim must be
-// truthful), and the wa.me CTA shows only with it. The pulse's presence rows
-// (a «צפייה בפרופיל» line, a «קליק על כפתור הוואטסאפ» line) are dropped:
-// the strip's numbers already say it (FLAG-1).
-function WeekWhatsappNudge({ count }) {
-  const t = useTranslations("dashboard.producer.pulse");
-  if (count <= 0) return null;
-  return (
-    <Card data-testid="week-whatsapp-nudge" className="space-y-3">
-      <p className="font-semibold text-text">{t("hero", { count })}</p>
-      <ExternalLink
-        href={getWhatsAppChatHref()}
-        newTab
-        data-testid="week-whatsapp-cta"
-        className="btn-whatsapp inline-flex items-center justify-center gap-2 min-h-touch px-6 rounded-full text-sm font-medium"
-      >
-        <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
-        {t("cta")}
-      </ExternalLink>
-    </Card>
   );
 }
 
@@ -1154,13 +1136,10 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
             data-testid="week-all-insights"
             className="inline-flex items-center min-h-touch mx-3 text-sm font-medium text-primary hover:underline focus-ring rounded"
           >
-            {tWeek("all_insights")}
+            <MarkedText mark="next">{tWeek("all_insights")}</MarkedText>
           </LocaleLink>
         )}
       </div>
-      {/* After the strip: above it, this card cut the month's line off from the
-          numbers it belongs to and left it alone between two cards. */}
-      <WeekWhatsappNudge count={whatsapp_clicks?.last_7d ?? 0} />
     </div>
   );
 }

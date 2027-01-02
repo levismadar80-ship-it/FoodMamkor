@@ -1,13 +1,18 @@
 """
 Module:   test_meh339_producer_video
-Purpose:  The business video (MEH-339): link parsing, the owner -> admin
-          review loop, and that the public page never shows an unreviewed or
-          broken video.
+Purpose:  The business video (MEH-339): link parsing, that an owner's link is
+          on the page at once with one digest line for the admin (Sapir
+          30/12/2026), the review of links sent before that, and that the
+          public page never shows a broken video.
 """
 
 import pytest
 
-from app.services.producer_video import canonical_url, parse_video_url
+from app.models.email_outbox import EmailOutbox
+from app.services import admin_digest
+from app.services.producer_video import parse_video_url
+from app.utils.video_link import canonical_url
+from app.utils.clock import utc_now
 from tests.conftest import auth_header, make_producer, make_user
 
 # ---------- parser: every link shape named after the input it covers ----------
@@ -88,7 +93,7 @@ def test_canonical_url_parses_back_to_itself(raw, provider, key):
     assert again is not None and (again.provider, again.key) == (provider, key)
 
 
-# ---------- the owner -> admin loop ----------
+# ---------- the owner's link ----------
 
 YT = "https://youtu.be/dQw4w9WgXcQ"
 YT2 = "https://www.youtube.com/watch?v=aaaaaaaaaaa"
@@ -103,21 +108,79 @@ def _owner(db):
     return p, u
 
 
+def _waiting(db, p, url):
+    """A link sent before 30/12/2026, when a new one waited for the admin."""
+    parsed = parse_video_url(url)
+    p.video_pending_provider, p.video_pending_id = parsed.provider, parsed.key
+    p.video_pending_at = utc_now()
+    db.commit()
+
+
+def _digest_lines(db):
+    rows = db.query(EmailOutbox).filter(EmailOutbox.kind == admin_digest.DIGEST_KIND)
+    return [(row.subject, row.body) for row in rows]
+
+
 def _public_video(client, p):
     r = client.get(f"/producers/{p.id}")
     assert r.status_code == 200, r.text
     return r.json()["video"]
 
 
-def test_owner_link_waits_for_admin_and_is_not_public(client, db):
+def test_owner_link_is_on_the_page_at_once(client, db):
     p, u = _owner(db)
     r = client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
     assert r.status_code == 200, r.text
-    body = r.json()
-    assert body["live"] is None
-    assert body["pending"]["provider"] == "youtube"
-    assert body["pending"]["url"] == "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-    assert _public_video(client, p) is None
+    assert r.json()["pending"] is None
+    assert r.json()["live"]["url"] == "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    assert _public_video(client, p)["id"] == "dQw4w9WgXcQ"
+
+
+def test_a_new_link_replaces_the_live_one_and_drops_a_waiting_one(client, db):
+    p, u = _owner(db)
+    client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
+    _waiting(db, p, IG)
+    r = client.put("/producers/me/video", json={"url": YT2}, headers=auth_header(u))
+    assert r.json()["pending"] is None
+    assert _public_video(client, p)["id"] == "aaaaaaaaaaa"
+
+
+@pytest.fixture
+def admin_mail(monkeypatch):
+    monkeypatch.setattr(admin_digest.settings, "admin_email", "admin@example.com")
+
+
+def test_each_new_video_is_one_digest_line_with_the_way_to_remove_it(
+    client, db, admin_mail
+):
+    p, u = _owner(db)
+    p.name = "מאפיית\nהכפר"
+    db.commit()
+    for _ in range(2):  # the same link again is no news
+        client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
+    ((section, line),) = _digest_lines(db)
+    assert section == admin_digest.CHECK
+    assert line.startswith("סרטון חדש: מאפיית הכפר. להסרה: http")
+    assert line.endswith(f"/admin/producers/{p.id}/edit")
+
+
+def test_a_paused_page_gets_its_line_before_it_is_back(client, db, admin_mail):
+    p, u = _owner(db)
+    p.status = "inactive"
+    db.commit()
+    client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
+    assert len(_digest_lines(db)) == 1
+
+
+@pytest.mark.parametrize("change", [{"status": "pending"}, {"is_test": True}])
+def test_a_page_that_is_not_public_adds_no_digest_line(client, db, admin_mail, change):
+    p, u = _owner(db)
+    for field, value in change.items():
+        setattr(p, field, value)
+    db.commit()
+    r = client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
+    assert r.json()["live"]["id"] == "dQw4w9WgXcQ"
+    assert _digest_lines(db) == []
 
 
 def test_unsupported_link_is_422_with_code(client, db):
@@ -132,9 +195,9 @@ def test_unsupported_link_is_422_with_code(client, db):
 
 
 def test_admin_approve_makes_it_public(client, db):
-    p, u = _owner(db)
+    p, _ = _owner(db)
     admin = make_user(db, role="admin")
-    client.put("/producers/me/video", json={"url": IG}, headers=auth_header(u))
+    _waiting(db, p, IG)
     queue = client.get("/admin/videos/pending", headers=auth_header(admin)).json()
     assert [row["producer_id"] for row in queue] == [str(p.id)]
     r = client.post(
@@ -157,12 +220,7 @@ def test_live_video_stays_while_new_link_waits(client, db):
     p, u = _owner(db)
     admin = make_user(db, role="admin")
     client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
-    client.post(
-        f"/admin/producers/{p.id}/video/approve",
-        json=_rev(YT),
-        headers=auth_header(admin),
-    )
-    client.put("/producers/me/video", json={"url": YT2}, headers=auth_header(u))
+    _waiting(db, p, YT2)
     assert _public_video(client, p)["id"] == "dQw4w9WgXcQ"
     r = client.post(
         f"/admin/producers/{p.id}/video/reject",
@@ -177,13 +235,8 @@ def test_live_video_stays_while_new_link_waits(client, db):
 
 def test_resubmitting_the_live_link_clears_pending(client, db):
     p, u = _owner(db)
-    admin = make_user(db, role="admin")
     client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
-    client.post(
-        f"/admin/producers/{p.id}/video/approve",
-        json=_rev(YT),
-        headers=auth_header(admin),
-    )
+    _waiting(db, p, YT2)
     r = client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
     assert r.json()["pending"] is None
     assert r.json()["live"]["id"] == "dQw4w9WgXcQ"
@@ -191,13 +244,7 @@ def test_resubmitting_the_live_link_clears_pending(client, db):
 
 def test_owner_remove_takes_it_off_at_once(client, db):
     p, u = _owner(db)
-    admin = make_user(db, role="admin")
     client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
-    client.post(
-        f"/admin/producers/{p.id}/video/approve",
-        json=_rev(YT),
-        headers=auth_header(admin),
-    )
     r = client.delete("/producers/me/video", headers=auth_header(u))
     assert r.status_code == 200
     assert _public_video(client, p) is None
@@ -205,13 +252,7 @@ def test_owner_remove_takes_it_off_at_once(client, db):
 
 def test_broken_video_is_hidden(client, db):
     p, u = _owner(db)
-    admin = make_user(db, role="admin")
     client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
-    client.post(
-        f"/admin/producers/{p.id}/video/approve",
-        json=_rev(YT),
-        headers=auth_header(admin),
-    )
     assert _public_video(client, p)["plays_in_page"] is True
     db.refresh(p)
     p.video_status = "broken"
@@ -233,7 +274,7 @@ def test_approve_with_nothing_pending_is_409(client, db):
 
 def test_owner_cannot_use_admin_routes(client, db):
     p, u = _owner(db)
-    client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
+    _waiting(db, p, YT)
     r = client.post(
         f"/admin/producers/{p.id}/video/approve", json=_rev(YT), headers=auth_header(u)
     )
@@ -250,13 +291,13 @@ def test_consumer_cannot_set_a_video(client, db):
 
 def test_admin_dashboard_counts_pending_videos(client, db):
     """The «סרטונים» queue shows in the admin sidebar only while this is > 0."""
-    _, u = _owner(db)
+    p, _ = _owner(db)
     admin = make_user(db, role="admin")
     stats = lambda: client.get("/admin/dashboard", headers=auth_header(admin)).json()[
         "stats"
     ]  # noqa: E731
     before = stats()["pending_videos"]
-    client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
+    _waiting(db, p, YT)
     assert stats()["pending_videos"] == before + 1
 
 
@@ -268,10 +309,9 @@ def _rev(url):
 
 def test_approve_refuses_a_link_swapped_after_review(client, db):
     """MEH-4251 review: the owner swaps A for B while the admin looks at A."""
-    p, u = _owner(db)
+    p, _ = _owner(db)
     admin = make_user(db, role="admin")
-    client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
-    client.put("/producers/me/video", json={"url": YT2}, headers=auth_header(u))
+    _waiting(db, p, YT2)
     r = client.post(
         f"/admin/producers/{p.id}/video/approve",
         json=_rev(YT),
@@ -289,18 +329,18 @@ def test_approve_refuses_a_link_swapped_after_review(client, db):
     assert r.json()["detail"]["code"] == "video_pending_changed"
 
 
-def test_resending_the_waiting_link_keeps_its_place(client, db):
-    _, u = _owner(db)
-    first = client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
-    again = client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
-    assert first.json()["pending_at"] is not None
-    assert again.json()["pending_at"] == first.json()["pending_at"]
+def test_resending_the_waiting_link_puts_it_on_the_page(client, db):
+    p, u = _owner(db)
+    _waiting(db, p, YT)
+    r = client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
+    assert (r.json()["pending"], r.json()["pending_at"]) == (None, None)
+    assert _public_video(client, p)["id"] == "dQw4w9WgXcQ"
 
 
 def test_admin_remove_clears_a_rejection(client, db):
-    p, u = _owner(db)
+    p, _ = _owner(db)
     admin = make_user(db, role="admin")
-    client.put("/producers/me/video", json={"url": YT}, headers=auth_header(u))
+    _waiting(db, p, YT)
     r = client.post(
         f"/admin/producers/{p.id}/video/reject",
         json={**_rev(YT), "reason": "לא מתאים"},

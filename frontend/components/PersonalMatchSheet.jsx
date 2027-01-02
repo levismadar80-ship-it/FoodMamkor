@@ -17,17 +17,21 @@
 import { useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import { X } from "@phosphor-icons/react";
 
 import Dialog from "@/components/ui/Dialog";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
-import Heading from "@/components/ui/Heading";
 import PillChoice from "@/components/ui/PillChoice";
-import Checkbox from "@/components/ui/Checkbox";
-import IconButton from "@/components/ui/IconButton";
+import { allergenOptions } from "@/lib/allergen-icons";
+import { chipIcon } from "@/lib/chip-icons";
+import { wayIcon } from "@/lib/fulfillment-icons";
+import ToggleChips from "@/components/ui/ToggleChips";
+import WindowHead from "@/components/ui/WindowHead";
 import CitySearch from "@/components/CitySearch";
+import MoreAllergens from "@/components/MoreAllergens";
 import {
   ALLERGEN_OPTIONS,
+  COMMON_ALLERGENS,
   DIET_OPTIONS,
   RECEIVE_OPTIONS,
   emptyProfile,
@@ -44,38 +48,35 @@ import {
  */
 const DIET_AXIS = { vegan: "vegan_all", vegetarian: "vegetarian_all", gluten_free: "gluten_free", lactose_free: "lactose_free" };
 
+const MORE_ALLERGENS = ALLERGEN_OPTIONS.filter((code) => !COMMON_ALLERGENS.includes(code));
+
 /**
  * @param {{ allergens: string[], onChange: (next: string[]) => void, label: string }} props
  */
 function AllergenChoice({ allergens, onChange, label }) {
   const t = useTranslations("producers.personal_match");
-  /** @param {string} code @param {boolean} on */
-  const toggle = (code, on) =>
-    onChange(on ? [...allergens, code] : allergens.filter((c) => c !== code));
+  const questionId = useId();
+  /** @param {string} code */
+  const toggled = (code) =>
+    allergens.includes(code) ? allergens.filter((c) => c !== code) : [...allergens, code];
+  const choice = {
+    tiles: true,
+    labelledBy: questionId,
+    testIdPrefix: "personal-match-allergen",
+    value: allergens.length ? allergens : ["none"],
+    onToggle: (/** @type {string} */ code) => onChange(code === "none" ? [] : toggled(code)),
+  };
+  /** @param {string[]} codes */
+  const optionsOf = (codes) => allergenOptions(codes, (code) => t(`allergen.${code}`));
   return (
-    <fieldset data-testid="personal-match-allergens">
-      <legend className="text-sm font-medium text-text mb-2">{label}</legend>
-      <div className="grid grid-cols-2 gap-x-4">
-        {ALLERGEN_OPTIONS.map((code) => (
-          <Checkbox
-            key={code}
-            checked={allergens.includes(code)}
-            onChange={(e) => toggle(code, e.target.checked)}
-            data-testid={`personal-match-allergen-${code}`}
-          >
-            {t(`allergen.${code}`)}
-          </Checkbox>
-        ))}
-        {/* «אין» clears the rest; it is the answer when nothing is picked. */}
-        <Checkbox
-          checked={allergens.length === 0}
-          onChange={() => onChange([])}
-          data-testid="personal-match-allergen-none"
-        >
-          {t("allergen.none")}
-        </Checkbox>
-      </div>
-    </fieldset>
+    <div data-testid="personal-match-allergens">
+      <p id={questionId} className="text-sm font-medium text-text m-0 mb-2">{label}</p>
+      {/* «אין» clears the rest; it is the answer when nothing is picked. */}
+      <ToggleChips {...choice} options={optionsOf([...COMMON_ALLERGENS, "none"])} />
+      <MoreAllergens testId="personal-match-more-allergens" picked={allergens.filter((c) => MORE_ALLERGENS.includes(c)).length}>
+        <ToggleChips {...choice} options={optionsOf(MORE_ALLERGENS)} />
+      </MoreAllergens>
+    </div>
   );
 }
 
@@ -95,10 +96,12 @@ export default function PersonalMatchSheet({ open, profile, onApply, onClose, on
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
   const dietOptions = DIET_OPTIONS.map((v) => ({
     value: v,
+    icon: v ? chipIcon(v) : allergenOptions(["none"], String)[0].icon,
     label: DIET_AXIS[v] ? tr(`filter_axes.${DIET_AXIS[v]}.label`) : t(`diet.${v || "none"}`),
   }));
   const receiveOptions = RECEIVE_OPTIONS.map((v) => ({
     value: v,
+    icon: wayIcon(v),
     label: v === "pickup" ? tr("map.producer_card.fulfillment.pickup") : t(`receive.${v}`),
   }));
 
@@ -115,20 +118,10 @@ export default function PersonalMatchSheet({ open, profile, onApply, onClose, on
       testId="personal-match-sheet"
       closeOnBackdrop={false}
     >
-      <div className="relative pe-10">
-        <Heading level={2} size={3} id={titleId}>{t("title")}</Heading>
-        <IconButton
-          label={tr("producer.detail.order_sheet.close")}
-          onClick={onClose}
-          className="absolute top-0 end-0"
-          data-testid="personal-match-close"
-        >
-          <X size={20} aria-hidden="true" />
-        </IconButton>
-      </div>
-      <p className="text-sm text-fg-muted mt-2 mb-5">{t("intro")}</p>
+      <WindowHead id={titleId} title={t("title")} onClose={onClose} closeLabel={tr("producer.detail.order_sheet.close")} closeTestId="personal-match-close" className="mb-5">{t("intro")}</WindowHead>
       <div className="space-y-6">
         <PillChoice
+          layout="tiles"
           label={t("q_diet")}
           value={draft.diet}
           options={dietOptions}
@@ -154,6 +147,7 @@ export default function PersonalMatchSheet({ open, profile, onApply, onClose, on
           suggestSavedCity
         />
         <PillChoice
+          layout="tiles"
           label={t("q_receive")}
           value={draft.receive}
           options={receiveOptions}
@@ -161,12 +155,12 @@ export default function PersonalMatchSheet({ open, profile, onApply, onClose, on
           testId="personal-match-receive"
         />
       </div>
-      <div className="flex flex-wrap items-center gap-3 mt-6">
+      <ActionRow className="mt-6">
         <Button type="submit" data-testid="personal-match-apply">{t("show")}</Button>
         {profile && (
           <Button variant="ghost" onClick={onClear} data-testid="personal-match-clear">{t("clear")}</Button>
         )}
-      </div>
+      </ActionRow>
     </Dialog>,
     document.body,
   );

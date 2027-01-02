@@ -31,6 +31,7 @@ import { useEffect } from "react";
 import { usePathname, Link, useRouter } from "@/i18n/navigation";
 import { NextIntlClientProvider, useTranslations, useLocale, useMessages } from "next-intl";
 import { useSlowLoading } from "@/lib/slow-loading";
+import useHeightVar from "@/lib/use-height-var";
 import { useDashboardTitle } from "@/lib/use-dashboard-title";
 import {
   SquaresFour,
@@ -40,7 +41,6 @@ import {
   Eye,
   Storefront,
   CalendarBlank,
-  SignOut,
   Basket,
 } from "@phosphor-icons/react";
 import { isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
@@ -55,7 +55,6 @@ import { useEntryPlaceholderShown } from "@/lib/use-placeholder-shown";
 import { useNewTools } from "@/hooks/useWhatsNew";
 import { dashboardTabForHref } from "@/lib/business-features";
 import OwnerAssistant from "@/components/owner-assistant/OwnerAssistant";
-import Pressable from "@/components/ui/Pressable";
 import { localePrefix } from "@/i18n/languages";
 import DashboardSearch from "@/components/producer/DashboardSearch";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
@@ -83,6 +82,7 @@ const TABS = [
       "/producer/dashboard/reviews", // MEH-3107
       "/producer/dashboard/google-profile", // MEH-3641
       "/producer/dashboard/share", // MEH-3749
+      "/producer/dashboard/qr-card", // opened from «שיתוף»
       "/producer/dashboard/offer", // MEH-3785
       "/producer/dashboard/punch-card",
     ],
@@ -202,14 +202,14 @@ export default function ProducerDashboardLayout({ children }) {
   const tDenied = useTranslations("errors.access_denied.producer");
   const tHome = useTranslations("errors.not_found");
   const tA11y = useTranslations("a11y");
-  const tAccount = useTranslations("account.menu");
   const tNewTool = useTranslations("dashboard.producer.new_tool");
   // MEH-3200 part 2: a dot on «כלים» while a tool from a recent release is new.
   const newTools = useNewTools();
   const router = useRouter();
   const pathname = usePathname();
+  const navRef = useHeightVar("--dash-nav-h");
   const markedPath = useMarkedPath(pathname, isOwnerDashboardRoute);
-  const { user, loading: authLoading, logout, authUnreachable } = useAuth();
+  const { user, loading: authLoading, authUnreachable } = useAuth();
   // MEH-3191: each screen gets its own <title> — the active tab's label.
   const locale = useLocale();
   const staff = isOrderStaff(user);
@@ -317,6 +317,7 @@ export default function ProducerDashboardLayout({ children }) {
       {/* MEH-4467: one tab is no choice (order staff), so there is no row. */}
       {tabs.length > 1 && (
       <nav
+        ref={navRef}
         aria-label={t("aria")}
         // MEH-2728: stick BELOW the site's sticky header. At top-0 the header
         // (z-[1050]) covered the whole bar once the page scrolled, so on a
@@ -414,31 +415,6 @@ export default function ProducerDashboardLayout({ children }) {
       </nav>
       )}
       {children}
-      {/* MEH-2490: below md the dashboard had no way out. The header avatar
-          menu is md+ only (Header.jsx UserMenu `hidden md:block`), and the
-          consumer BottomNav, whose account sheet carried «התנתקות», is gated
-          off this subtree (MEH-2431). Same key and icon as that sheet row; no
-          new copy. After logout the gate above sends her to /login.
-          MEH-2728: once, at the bottom of «סקירה» — not under every working
-          screen — and muted, not red. Sign-out is a rare action and belongs
-          at the end of the account surface (Airbnb: last row of Profile); a
-          red button beside working controls invites a mis-tap. Every tab is
-          one tap from the overview, so it stays reachable. */}
-      {/* MEH-3526: staff never see «סקירה», so theirs sits under the orders. */}
-      {(pathname === "/producer/dashboard" || staff) && (
-        // MEH-4112: data-after-page — hidden while the page under it still loads (globals.css).
-        <div className="md:hidden print:hidden flex justify-center px-4 pt-2 pb-6" data-after-page="">
-          <Pressable
-            type="button"
-            data-testid="dashboard-mobile-logout"
-            onClick={logout}
-            className="inline-flex items-center gap-2 min-h-touch px-4 text-sm font-medium text-fg-muted hover:text-text focus-ring rounded-sm"
-          >
-            <SignOut size={18} aria-hidden="true" />
-            {tAccount("logout")}
-          </Pressable>
-        </div>
-      )}
     </div>
   );
 }

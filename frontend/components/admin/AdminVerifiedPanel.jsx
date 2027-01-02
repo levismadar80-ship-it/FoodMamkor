@@ -14,6 +14,7 @@ import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import Select from "@/components/ui/Select";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { VERIFICATION_DOC_TYPES } from "@/lib/server-lists";
 
 /**
  * Module:   AdminVerifiedPanel
@@ -31,8 +32,6 @@ import InlineMessage from "@/components/ui/InlineMessage";
  *           to set verified_at, and nothing in the site called it — found by
  *           the unwired-route guard (MEH-3523).
  */
-
-const DOC_TYPES = ["license", "exemption", "cosmetics"];
 
 /**
  * @param {{
@@ -107,7 +106,7 @@ export default function AdminVerifiedPanel({ producerId, kind = "producer", veri
         <InlineMessage ref={revealOnMount} className="mb-4" data-testid="verified-error">{error}</InlineMessage>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-3">
         <Select
           label={t("doc_label")}
           value={choice}
@@ -116,15 +115,15 @@ export default function AdminVerifiedPanel({ producerId, kind = "producer", veri
           className="sm:w-64"
           disabled={busy}
         >
-          {DOC_TYPES.map((d) => (
+          {VERIFICATION_DOC_TYPES.map((d) => (
             <option key={d} value={d}>{t(`doc_${d}`)}</option>
           ))}
         </Select>
-        <Button type="button" variant="primary" size="sm" onClick={grant} disabled={busy} data-testid="verified-grant">
+        <Button type="button" variant="primary" size="sm" onClick={grant} disabled={busy} className="shrink-0 whitespace-nowrap" data-testid="verified-grant">
           {busy && !confirming ? t("saving") : on ? t("regrant") : t("grant")}
         </Button>
         {on && !confirming && (
-          <Button type="button" variant="outlined" size="sm" onClick={() => setConfirming(true)} busy={busy} data-testid="verified-revoke">
+          <Button type="button" variant="outlined" size="sm" onClick={() => setConfirming(true)} busy={busy} className="shrink-0 whitespace-nowrap" data-testid="verified-revoke">
             {t("revoke")}
           </Button>
         )}

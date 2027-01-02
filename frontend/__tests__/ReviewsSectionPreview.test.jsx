@@ -26,3 +26,8 @@ it.each([["the page itself", false], ["the preview", true]])("no reviews, the ow
   await waitFor(() => expect(api.get).toHaveBeenCalledWith(expect.stringContaining(`p-${preview}`), expect.anything()));
   await waitFor(() => expect(Boolean(screen.queryByText(he.reviews.owner_empty_cta))).toBe(!preview));
 });
+
+it("sends the owner to the review-request link, not to the shop link, which not every customer can write from", async () => {
+  render(<NextIntlClientProvider locale="he" messages={he} onError={() => {}}><ReviewsSection producerId="p-cta" isOwner /></NextIntlClientProvider>);
+  expect(await screen.findByRole("link", { name: he.reviews.owner_empty_cta })).toHaveAttribute("href", "/producer/dashboard/reviews");
+});

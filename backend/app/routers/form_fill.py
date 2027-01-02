@@ -30,14 +30,15 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from sqlalchemy.orm import Session
 
+from app.body_limit import FORM_LIMITS
 from app.auth import require_admin
 from app.database import get_db
 from app.data.cities import city_key
 from app.models import Product, User
 from app.models.models import City
 from app.rate_limit import limiter
-from app.routers.menu_import import read_upload  # REUSES: size + magic bytes
-from app.routers.product_describe import _business_key, _mark_owner  # REUSES
+from app.services.menu_upload import read_upload  # REUSES: size + magic bytes
+from app.services.ai_helper_limits import _business_key, _mark_owner  # REUSES
 from app.schemas.form_fill import (
     FormFillImageOut,
     FormFillIn,
@@ -51,7 +52,7 @@ from app.services import form_filler, pricing_reader
 from app.services.producer_queries import get_producer_or_404
 from app.utils.db_worker import run_db_read_snapshot, run_db_worker_anyio
 
-router = APIRouter(tags=["producer-management"])
+router = APIRouter(tags=["producer-management"], form_limits=FORM_LIMITS)
 
 # Hebrew in `detail=` is required — backend/app/routers/CLAUDE.md. The same
 # text as page fill: the card reuses its approved failure message.

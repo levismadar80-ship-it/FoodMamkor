@@ -20,6 +20,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
+from app.market import MARKET
 from app.config import ai_fast_request_kwargs
 from app.services import chat_public_tools
 from app.utils.clock import israel_today
@@ -56,7 +57,9 @@ def cached_text_block(text: str) -> dict[str, Any]:
 
 
 def log_cache_usage(label: str, response: Any) -> None:
-    """Log the prompt-cache counters of one response at debug level.
+    """Log the prompt-cache counters of one response. Info level:
+    production does not print debug, and these numbers say whether the fixed
+    part of the prompt is paid for in full each time.
 
     Read defensively: a fake client in tests, an older SDK or a usage object
     without the fields must never break the reply path."""
@@ -65,7 +68,7 @@ def log_cache_usage(label: str, response: Any) -> None:
     written = getattr(usage, "cache_creation_input_tokens", None)
     if not isinstance(read, int) and not isinstance(written, int):
         return
-    logger.debug(
+    logger.info(
         "%s prompt cache: read=%s written=%s",
         label,
         read if isinstance(read, int) else 0,
@@ -74,7 +77,7 @@ def log_cache_usage(label: str, response: Any) -> None:
 
 
 ROUTER_PROMPT = (
-    "You route questions for the chat of mehamakor.co.il, a Hebrew directory "
+    f"You route questions for the chat of {MARKET.site_domain}, a Hebrew directory "
     "of local food businesses. Call ONE tool when the question needs CURRENT "
     "site data: which businesses, events, workshops, group buys or recipes "
     "there are now, or how many. For anything else call no tool and answer "

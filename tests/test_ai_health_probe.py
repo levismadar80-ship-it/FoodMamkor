@@ -115,8 +115,13 @@ def test_a_refused_paid_call_is_a_503_and_a_busy_moment_is_not(
 
 def test_the_real_factory_gets_past_init(monkeypatch):
     """No fake here: the real make_anthropic_client with the installed SDK.
-    The network call may fail in CI (no egress) — that is stage "call". What
-    must never happen is stage "init": that is the #5154 failure."""
+    The network call itself is refused here — that is stage "call". What must
+    never happen is stage "init": that is the #5154 failure."""
+
+    def refuse(*_args, **_kwargs):
+        raise httpx2.ConnectError("no network in tests")
+
+    monkeypatch.setattr(httpx2.Client, "send", refuse)
     monkeypatch.setattr(health_mod.settings, "anthropic_api_key", "sk-test")
     monkeypatch.setattr(ai_client.settings, "anthropic_api_key", "sk-test")
     _status, body = health_mod._ai_probe()

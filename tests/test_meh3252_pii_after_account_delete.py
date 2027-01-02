@@ -31,7 +31,7 @@ from app.models.models import (
 from app.auth import create_access_token
 from app.models.email_events import EmailLog
 from app.services.email_log import address_hash
-from app.services.user_phone_verify import is_opted_out
+from app.services.user_phone_verify import TAP_BODY, is_opted_out
 from app.utils.clock import utc_now
 
 
@@ -134,7 +134,8 @@ def test_the_opt_out_of_a_phone_she_never_proved_stays(client, db, verified, lef
     user = make_user(db, email="typed-a-number@example.com")
     user.phone = "0501234567"
     user.phone_verified_at = utc_now() if verified else None
-    for body, minutes in (("היי", 9), ("הסר", 5)):
+    # The tap on a template's button came after, and is not her last word.
+    for body, minutes in (("היי", 9), ("הסר", 5), (TAP_BODY, 1)):
         db.add(
             InboundMessage(
                 from_phone="972501234567",
@@ -300,9 +301,9 @@ def test_email_change_to_a_strangers_address_then_delete_keeps_her_rows(
     assert r.status_code == 200, r.text
     client.cookies.clear()
     db.refresh(user)
-    assert (user.email, user.email_verified) == (email, False)
+    # Asked for and never proved: the wish is no proof either.
+    assert (user.email, user.pending_email) == ("mover@example.com", email)
 
-    # The change signed every older token out.
     token = create_access_token(user.id, user.token_version)
     r = client.post(
         "/auth/me/delete",
@@ -312,7 +313,9 @@ def test_email_change_to_a_strangers_address_then_delete_keeps_her_rows(
 
     assert r.status_code == 200, r.text
     assert db.query(User).filter_by(email=email).count() == 0
-    _assert_untouched(db, email, removed)
+    # Her own, proved address leaves the mailing list; the stranger's stays.
+    assert removed == ["mover@example.com"]
+    _assert_untouched(db, email, [])
 
 
 def test_admin_delete_of_an_unverified_account_keeps_the_strangers_rows(

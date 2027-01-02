@@ -32,8 +32,9 @@ import { validateIsraeliPhone } from "@/lib/validators";
 import PhoneVerifyCard, { isUserOtpPending } from "@/components/PhoneVerifyCard";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
-import Input from "@/components/ui/Input";
+import PhoneField from "@/components/ui/PhoneField";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { useLatestPhoneProof } from "@/lib/use-latest-phone-proof";
 import { useMissingFields } from "@/lib/use-missing-fields";
 
 /** @param {{ onVerified: () => void }} props */
@@ -41,7 +42,9 @@ export default function GuestOrdersByPhone({ onVerified }) {
   const t = useTranslations("my_orders.guest_link");
   const tRoot = useTranslations();
   const tMissing = useTranslations("forms.missing");
-  const { user, updateProfile, refreshUser } = useAuth();
+  const auth = useAuth();
+  const { user, updateProfile, refreshUser } = auth;
+  useLatestPhoneProof(auth, true);
   const bodyId = useId();
   // Reading the code in WhatsApp can make a phone reload this tab: with a code
   // on its way the row comes back open, on the code box. Safe in the first
@@ -104,22 +107,18 @@ export default function GuestOrdersByPhone({ onVerified }) {
           ) : (
             <div className="space-y-3">
               <p className="text-sm text-fg-muted">{t("add_phone_description")}</p>
-              <Input
+              <PhoneField
                 size="sm"
                 id="my-orders-guest-phone"
                 error={missing.of("my-orders-guest-phone")}
-                type="tel"
                 autoComplete="tel"
-                dir="ltr"
-                className="text-start"
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
-                aria-label={t("phone_label")}
-                placeholder="050-1234567"
+                label={t("phone_label")}
                 data-testid="my-orders-guest-phone"
               />
               {failed && <InlineMessage>{t("save_error")}</InlineMessage>}
-              <Button size="sm" onClick={save} busy={saving} data-testid="my-orders-guest-phone-save">
+              <Button size="sm" className="w-full sm:w-auto" onClick={save} busy={saving} data-testid="my-orders-guest-phone-save">
                 {t("save")}
               </Button>
             </div>

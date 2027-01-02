@@ -11,6 +11,7 @@ import { getCtaVariant } from "@/components/ContactCtaVariants";
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 import Button from "@/components/ui/Button";
 import ExternalLink from "@/components/ui/ExternalLink";
+import { sideColumnBar } from "@/components/ui/side-card";
 import { scrollToProducts, takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-4001
 
 // MEH-1411: the sticky CTA mirrors the inline button's per-method icon.
@@ -44,6 +45,7 @@ export default function StickyContactBar({
   isVacation,
   isBarVisible,
   cardButtonGone = isBarVisible,
+  sideColumn = false,
 }) {
   const isPreview = usePreviewMode(); // MEH-2916
   const t = useTranslations();
@@ -90,7 +92,7 @@ export default function StickyContactBar({
       // (Sapir, 13/11). A pill's ends follow the screen corner instead.
       // pointer-events-none on the shell + auto on the pill: the transparent
       // gutter band passes taps through to the page (MEH-1253's BottomNav fix).
-      className={`vv-pin fixed bottom-0 md:bottom-[var(--cookie-banner-h,0px)] inset-x-0 z-sticky-bar flex justify-center px-[14px] pointer-events-none md:[&>*]:max-w-md ${fromMd(cardButtonGone)}`}
+      className={`vv-pin fixed bottom-0 md:bottom-[var(--cookie-banner-h,0px)] inset-x-0 z-sticky-bar flex justify-center px-[14px] pointer-events-none md:[&>*]:max-w-md ${sideColumnBar(sideColumn)} ${fromMd(cardButtonGone)}`}
       data-testid="sticky-contact-bar"
       style={{
         // MEH-2148: with the bar flush, its own height is the whole distance it
@@ -111,7 +113,6 @@ export default function StickyContactBar({
         // MEH-3027: + 16px, the BottomNav gutter — the inset alone is 0 here.
         paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)",
         // MEH-4467: the same rule as ContactCard, a working order button is not greyed.
-        opacity: isVacation && !(takesSiteOrdersFirst(producer) && producer.vacation_until) ? 0.85 : 1,
       }}
       // MEH-1333: when parked off-screen the bar must be non-focusable, not just
       // aria-hidden — a bare aria-hidden left the sticky CTA tabbable inside a
@@ -179,7 +180,7 @@ export default function StickyContactBar({
           // a green haze along the bottom of a page with the bar "hidden".
           // MEH-76 chunk 1: the vacation pale-green CTA fork was an ADR-019
           // violation (state-color fill + raw hex). The CTA keeps its normal
-          // colour — the whole bar is already dimmed via opacity.
+          // colour — the pill in the card above says «בחופשה».
           className={`${variant.className} pointer-events-auto w-full text-center ${isBarVisible ? PILL_SHADOW : ""}`}
         >
           <CtaIcon size={20} />

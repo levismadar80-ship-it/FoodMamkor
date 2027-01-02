@@ -28,10 +28,9 @@ import api from "@/lib/api";
 import { israelToday } from "@/lib/israel-date";
 import useIsraelToday from "@/lib/use-israel-today";
 import { notifyClientStore, useStoredValue } from "@/lib/use-client-store";
+import { GOOGLE_PROFILE_FIELDS, GOOGLE_PROFILE_VERDICTS } from "@/lib/server-lists";
 
 const TOOL = "/producer/dashboard/google-profile";
-const FIELDS = /** @type {const} */ (["name", "phone", "website"]);
-const VERDICTS = ["same", "different", "missing"];
 /** After a failed check (Google off, rate limit), try again an hour later. */
 const RETRY_MS = 60 * 60 * 1000;
 
@@ -51,9 +50,9 @@ export function verdictsOf(data) {
   /** @type {Record<string, string>} */
   const out = {};
   for (const row of Array.isArray(data?.rows) ? data.rows : []) {
-    if (FIELDS.includes(row?.field) && VERDICTS.includes(row?.verdict)) out[row.field] = row.verdict;
+    if (GOOGLE_PROFILE_FIELDS.includes(row?.field) && GOOGLE_PROFILE_VERDICTS.includes(row?.verdict)) out[row.field] = row.verdict;
   }
-  return FIELDS.every((f) => out[f]) ? out : null;
+  return GOOGLE_PROFILE_FIELDS.every((f) => out[f]) ? out : null;
 }
 
 /**
@@ -83,6 +82,7 @@ function parseSavedCheck(raw) {
     const v = JSON.parse(raw);
     return v && typeof v.day === "string" && (v.verdicts || typeof v.failedAt === "number") ? v : null;
   } catch {
+    // garbled record: no saved check
     return null;
   }
 }
@@ -147,7 +147,7 @@ export default function GoogleDetailsCheck({ producer, quiet = false, exceptDiff
     </Link>
   );
 
-  const off = fresh ? FIELDS.filter((f) => fresh.verdicts?.[f] !== "same") : [];
+  const off = fresh ? GOOGLE_PROFILE_FIELDS.filter((f) => fresh.verdicts?.[f] !== "same") : [];
   if (quiet && off.length === 0) return null;
   if (exceptDifference && off.length > 0) return null;
   if (!placeId) {

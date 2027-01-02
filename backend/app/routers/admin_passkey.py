@@ -19,11 +19,7 @@ History:   MEH-3305 (creation); MEH-3305 follow-up: adding a passkey signs
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from fastapi.background import BackgroundTasks
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
-
+from app.api_errors import api_error_detail
 from app.auth import (
     end_presented_session,
     require_admin,
@@ -31,15 +27,12 @@ from app.auth import (
 )
 from app.database import get_db
 from app.models import User
-from app.models.admin_passkeys import AdminPasskey
 from app.rate_limit import limiter
-from app.routers.auth import issue_session
 from app.schemas.admin_passkey import (
     CeremonyOptions,
     LoginRecovery,
     LoginVerify,
     PasskeyList,
-    PasskeyOut,
     RecoveryCodes,
     Registered,
     RegisterVerify,
@@ -47,18 +40,20 @@ from app.schemas.admin_passkey import (
 )
 from app.schemas.registration import Token
 from app.services import admin_passkey as pk
-from app.services.auth_emails import send_admin_access_notice
 from app.services import email_change_guard
-from app.api_errors import api_error_detail
+from app.services.auth_emails import send_admin_access_notice
+from app.services.login_session import issue_session
+from app.services.passkey_answers import _CAP, _FAILED, _OFF, _out, _own_passkey
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.background import BackgroundTasks
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/auth/passkey", tags=["auth"])
 
-_OFF = "מפתח גישה לא זמין בסביבה הזאת"
-_FAILED = "האימות לא הצליח. אפשר לנסות שוב"
-_EXPIRED = "עבר יותר מדי זמן. צריך להתחבר מחדש"
+_EXPIRED = "עבר יותר מדי זמן. צריך להיכנס מחדש"
 _CODE_WRONG = "קוד השחזור לא נכון או שכבר השתמשת בו"
 _STEP_UP = "צריך לאשר את הזהות לפני השינוי"
-_CAP = "אפשר לשמור עד 10 מפתחות גישה"
 _TOO_MANY = "יותר מדי ניסיונות. אפשר לנסות שוב בעוד כמה דקות"
 
 
@@ -78,31 +73,6 @@ def _tell_her(tasks: BackgroundTasks, user: User, change: str) -> None:
         change=change,
         test_cause=bool(user.is_test),
     )
-
-
-def _out(row: AdminPasskey) -> PasskeyOut:
-    return PasskeyOut(
-        id=row.id,
-        name=row.name,
-        synced=bool(row.backup_eligible),
-        created_at=row.created_at,
-        last_used_at=row.last_used_at,
-    )
-
-
-def _own_passkey(db: Session, user: User, passkey_id: UUID) -> AdminPasskey:
-    row = (
-        db.query(AdminPasskey)
-        .filter(AdminPasskey.id == passkey_id, AdminPasskey.user_id == user.id)
-        .first()
-    )
-    # Another account's passkey answers exactly like a missing one.
-    if row is None:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("admin_passkey_not_found", "מפתח הגישה לא נמצא"),
-        )
-    return row
 
 
 def _issue_session(

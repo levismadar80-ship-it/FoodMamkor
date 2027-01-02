@@ -15,14 +15,14 @@
 
 import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ShareNetwork, X } from "@phosphor-icons/react";
+import { ShareNetwork } from "@phosphor-icons/react";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import CopyButton from "@/components/ui/CopyButton";
+import CopyLine from "@/components/ui/CopyLine";
 import Dialog from "@/components/ui/Dialog";
-import Heading from "@/components/ui/Heading";
-import IconButton from "@/components/ui/IconButton";
 import InlineMessage from "@/components/ui/InlineMessage";
+import WindowHead from "@/components/ui/WindowHead";
 import { routing } from "@/i18n/routing";
 import api from "@/lib/api";
 import { FavoritesShareSchema } from "@/lib/api-responses";
@@ -33,7 +33,7 @@ import { useUserApi } from "@/lib/use-api";
 
 const PATH = "/users/me/favorites-share";
 const TITLE_ID = "favorites-share-title";
-const LINK_ID = "favorites-share-link";
+const LINK_ID = "favorites-share-url";
 
 /** @param {unknown} data @returns {string | null} */
 const readToken = (data) => FavoritesShareSchema.parse(data).token ?? null;
@@ -63,6 +63,7 @@ function LiveLink({ token, fresh }) {
   const url = sharedUrl(useLocale(), token);
   // Drawn only after a tap, so there is no server render to disagree with.
   const hasSheet = hasShareSheet();
+  const copyLabels = { copy: t("copy"), copied: tShare("copied_toast"), copyFailed: tFollowers("share_error") };
   const send = async () => {
     if ((await tryNativeShare({ text: tShared("og_title"), url })) === "unavailable") {
       showToast.error(t("send_failed"));
@@ -70,27 +71,23 @@ function LiveLink({ token, fresh }) {
   };
   return (
     <div ref={fresh ? focusHere : undefined} tabIndex={-1} role="group" aria-labelledby={LINK_ID} className="space-y-3 focus:outline-none" data-testid="favorites-share-live">
-      {/* The link opens the list to whoever holds it: keep it out of Clarity's recordings. */}
-      <p id={LINK_ID} dir="ltr" data-clarity-mask="true" className="[overflow-wrap:anywhere] rounded-md bg-background p-2 text-sm text-text">
-        {url}
-      </p>
-      <ActionRow className="[&>:only-child]:justify-self-start">
-        {hasSheet && (
+      {hasSheet ? (
+        <>
+          <CopyLine value={url} testId="favorites-share" labels={copyLabels} className="text-sm" />
           <Button size="sm" onClick={send} data-testid="favorites-share-send">
             {t("send")}
           </Button>
-        )}
-        {/* One cell, so the «not copied» line stays under its button. */}
-        <div className="grid">
-          <CopyButton
-            value={url}
-            testId="favorites-share"
-            variant={hasSheet ? "outlined" : "primary"}
-            describedBy={LINK_ID}
-            labels={{ copy: t("copy"), copied: tShare("copied_toast"), copyFailed: tFollowers("share_error") }}
-          />
-        </div>
-      </ActionRow>
+        </>
+      ) : (
+        <>
+          {/* The link opens the list to whoever holds it: keep it out of Clarity's recordings. */}
+          <p id={LINK_ID} dir="ltr" data-clarity-mask="true" className="[overflow-wrap:anywhere] rounded-md bg-background p-2 text-sm text-text">
+            {url}
+          </p>
+          {/* No share sheet: copying is the only thing to do here, so it keeps its word. */}
+          <CopyButton value={url} testId="favorites-share" variant="primary" describedBy={LINK_ID} labels={copyLabels} />
+        </>
+      )}
     </div>
   );
 }
@@ -194,7 +191,7 @@ export default function FavoritesShare({ count }) {
   return (
     <>
       <Button
-        variant="outlined"
+        variant="text"
         size="sm"
         onClick={show}
         aria-haspopup="dialog"
@@ -204,15 +201,8 @@ export default function FavoritesShare({ count }) {
         {tShare("quiet_label")}
       </Button>
       <Dialog open={open} onClose={close} labelledBy={TITLE_ID} fallbackFocus={mainContent} mobileSheet testId="favorites-share-panel">
-        <div className="relative space-y-4">
-          <IconButton
-            label={tCommon("close")}
-            onClick={close}
-            className="absolute -top-2 -end-2 flex h-11 w-11 items-center justify-center rounded-full text-fg-muted hover:bg-primary/5"
-          >
-            <X size={20} aria-hidden="true" />
-          </IconButton>
-          <Heading level={2} size={3} id={TITLE_ID} className="pe-10">{t("title")}</Heading>
+        <div className="space-y-4">
+          <WindowHead id={TITLE_ID} title={t("title")} onClose={close} closeLabel={tCommon("close")} />
           {token === undefined ? (
             error && !isValidating ? (
               <div className="space-y-2">
@@ -233,7 +223,7 @@ export default function FavoritesShare({ count }) {
                 </>
               ) : (
                 <div ref={fresh ? focusButton : undefined}>
-                  <Button onClick={start} loading={busy} data-testid="favorites-share-create">{t("create")}</Button>
+                  <Button className="w-full sm:w-auto" onClick={start} loading={busy} data-testid="favorites-share-create">{t("create")}</Button>
                 </div>
               )}
               {failure && <InlineMessage>{failure}</InlineMessage>}

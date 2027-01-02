@@ -31,7 +31,7 @@
 >   - MEH-4368: `GET /producers` takes repeatable `cuisine=<code>` («סגנון מטבח», OR within the axis); every producer output carries `cuisine_styles`. Chunk B: the owner `PUT /producers/me` takes `cuisine_styles` (0–3 codes, repeats counted once, else 422).
 >   - MEH-4467: `GET /producers` takes repeatable `supervisor=<code>` («מי משגיח»); every public producer output carries `kashrut_supervision`; the owner's `POST /producers/me/kashrut-request` and the admin's `POST /admin/producers/{id}/kashrut` take `supervisor_name`.
 >   - MEH-1665: `GET /search` corrects a misspelt word to a catalog word when nothing matched (`services/spelling.py`, pg_trgm), answered with `corrected_query`; no new field.
->   - 14/12/2026: `GET /search/products` (public, 60/min) — up to 8 product cards for the results page, 2 per business, `can_add` when one tap can add the product to its business's saved cart (`services/product_search.py`).
+>   - 14/12/2026: `GET /search/products` (public, 60/min) — up to 8 product cards for the results page, 2 per business, `can_add` when one tap can add the product to its business's saved cart (`services/product_search.py`). 30/12: `sort=price_asc|price_desc` and `price_up_to`, over every match before the cap.
 >   - MEH-3080: `GET /search?offers=true` also returns `offers` — upcoming events, listed experiences, open group buys and surprise bags whose title, business, town or category match, each read from its own public list's query (`services/offer_search.py`). No new route.
 
 ## 1. Registered routers at a glance
@@ -50,9 +50,10 @@ graph LR
     App --> PageFill[page_fill.router<br/>/producers/me/page-fill/read POST · /admin/producers/:id/page-fill/read POST<br/>MEH-3483 Claude drafts the page fields from the owner's text, nothing saved]
     App --> FormFill[form_fill.router<br/>/producers/me/ai-fill/:form POST<br/>MEH-3740 Claude drafts a dashboard form from the owner's text, one field map per form, nothing saved; MEH-4057 form=delivery checks cities against the cities table; 04/12 /admin/producers/:id/ai-fill/:form POST, event + experience only, for the admin's on-behalf forms; /producers/me/ai-fill-image + /admin/producers/:id/ai-fill-image POST, a post's photo to its text; MEH-4124 /pricing/ai-fill POST, public, the pricing calculator from free text, then questions and fixes on it; /pricing/ai-fill-image POST, public, a photo of the message to its text]
     App --> ReviewReplySuggest[review_reply_suggest.router<br/>/reviews/:id/reply/suggest POST<br/>MEH-3480 Claude drafts the owner's reply to a review, nothing saved]
-    App --> Billing[billing.router<br/>/producers/me/billing/summary · /admin/billing/overview · /admin/billing/signals<br/>MEH-3181 read-only monthly count of bookings — nothing is charged]
+    App --> Billing[billing.router<br/>/producers/me/billing/summary · /admin/billing/overview · /admin/billing/notices · /admin/billing/signals<br/>MEH-3181 read-only monthly count of bookings — nothing is charged]
     App --> BillingStatements[billing_statements.router<br/>/producers/me/billing/statements · /producers/me/billing/receipts · /admin/billing/statements · /admin/billing/reports/:id/answer<br/>MEH-3180 monthly summaries, reports and answers — nothing is charged]
-    App --> ProducerClaim[producer_claim.router<br/>/admin/producers/:id/claim-link · /producer-claim/preview · /producer-claim/new-link-request (MEH-3122: lapsed link, tells the admin only) · /producer-claim/phone-code (MEH-4370: WhatsApp code to the draft's phone, a /v/ code claims only with it) · /producer-claim<br/>MEH-2322 owner-claim link: 14-day scope=producer_claim (MEH-3896: short /c/&lt;code&gt;, a share_links row; old HS256 links still read), draft + ownerless only (MEH-3945: or approved via publish-with-consent, stays approved),<br/>claim stamps her declaration + terms, a draft stays draft; MEH-3410 alerts the admin]
+    App --> BillingPayments[billing_payments.router<br/>/admin/billing/accounts · /admin/billing/accounts/:ref/payments · /admin/billing/payments/:id/reverse<br/>MEH-3180 what a business owes and paid, written by hand — switched off]
+    App --> ProducerClaim[producer_claim.router<br/>/admin/producers/:id/claim-link · /producer-claim/preview · /producer-claim/new-link-request (MEH-3122: lapsed link, tells the admin only) · /producer-claim/phone-code (MEH-4370: WhatsApp code to the draft's phone, a /v/ code claims only with it, or by an account that proved the number) · /producer-claim<br/>MEH-2322 owner-claim link: 14-day scope=producer_claim (MEH-3896: short /c/&lt;code&gt;, a share_links row; old HS256 links still read), draft + ownerless only (MEH-3945: or approved via publish-with-consent, stays approved),<br/>claim stamps her declaration + terms, a draft stays draft; MEH-3410 alerts the admin]
     App --> DraftPreview[producer_draft_preview.router<br/>/admin/producers/:id/preview-link · /producer-preview/:token (+ /events, MEH-4181) · /admin/producers/:id/publish-with-consent<br/>MEH-3377: read-only 14-day scope=producer_draft_preview (MEH-4370: a short /v/ code also claims an ownerless draft via /producer-claim) (MEH-3896: short /v/&lt;code&gt;; MEH-4072: old HS256 links no longer read) for an ownerless draft;<br/>publish-with-consent = draft → approved with a recorded consent note, approval gates kept]
     App --> OwnerInvite[producer_owner_invite.router · .public_router<br/>/admin/producers/:id/owner-invite[/resend] · /auth/owner-invite/:token · …/email-code · …/accept<br/>MEH-2974 owner invite: APPROVED or INACTIVE + ownerless, sha256 of a token_urlsafe on the producer row,<br/>7 days, single-use, revoked by resend / cancel / suspension. NO users row until acceptance;<br/>v3 the address is optional on the invite and proved by a 6-digit code sha256 on the row 10 min 5 attempts;<br/>acceptance creates the user, stamps her declaration + terms, PUBLISHES a hidden page (MEH-3268: unless it lost its photo / required licence — then held hidden, owner still linked), and logs her in;<br/>MEH-3256 …/email-code-existing · …/accept-existing (producer_owner_invite_existing.router): a SIGNED-IN<br/>verified account accepts instead — code to her own address (MEH-3675: or a Google sign-in ≤ 5 min old of the same linked Google identity), no admin, one business per account, token_version bumped]
     App --> ProducerStaff[producer_staff.owner_router · .invite_router · .member_router<br/>GET·POST /producers/me/staff · PATCH (which orders, MEH-4467)·DELETE /producers/me/staff/:id · POST /staff-invites/preview · POST /staff-invites/accept · DELETE /users/me/staff-membership<br/>MEH-3526 orders-only staff: owner invites up to 5 by email (same answer with or without an account), sha256 of a token_urlsafe, 7 days, single-use conditional UPDATE;<br/>preview (no sign-in, MEH-4137) answers the business and the masked invited address; accept needs the invited address verified on a plain consumer account; staff reach only the routes of product_order_business.py via require_order_access]
@@ -75,7 +76,7 @@ graph LR
     App --> BusinessPush[business_push.router<br/>/producers/me/push-subscription GET·POST·DELETE 👤 owner or active order staff, POST/DELETE 30/hour · /test POST 5/hour<br/>MEH-4650 new-order Web Push: one row per browser, max 20 per business. The outbox pushes on the first attempt of the new_order email row; 404/410 deletes the row. MEH-4882 /test: one trial push to the calling browser. 404 while the flag is off]
     App --> ProductOrderNotes[product_order_notes.router<br/>/producers/me/product-orders/:id/owner-note PUT · /producers/me/product-orders/customers/note PUT<br/>MEH-4038 the business's private notes: owner or staff on an order, owner only on a customer; never in a buyer view. 404 while the flag is off]
     App --> ProductOrderPayments[product_order_payments.router<br/>/producers/me/product-orders/:id/payments POST · /producers/me/product-orders/:id/payments/:payment_id DELETE<br/>MEH-3962 the business's payment log (deposit, balance), owner or staff, 240/hour; paid in full sets paid_at. 404 while the flag is off]
-    App --> NameRequests[producer_name_requests.router<br/>/producers/me/name-change-requests<br/>/admin/name-change-requests]
+    App --> NameRequests[producer_name_requests.router<br/>/producers/me/name-change-requests (live at once when the AI approves)<br/>/admin/name-change-requests]
     App --> Favorites[favorites.router<br/>/users/me/favorites/*]
     App --> FavoritesShare[favorites_share.router<br/>/users/me/favorites-share, /shared-favorites/token, MEH-4783]
     App --> Saved[saved_items.router<br/>/users/me/saved/* MEH-2557]
@@ -142,8 +143,8 @@ graph TD
 
     GProducer --> GReviews[GET /producers/{id}/reviews<br/>🌐 paginated · JWT optional · MEH-3221<br/>no user_id · server-shortened user_name · is_mine<br/>MEH-4127 ordered_here = handed order from this business]
     GProducer --> Reports_post[POST /producers/{id}/report<br/>🌐 rate-limited, robot check for guests (MEH-1266)<br/>MEH-3223: emails admin_email (open count)]
-    GProducer --> ReportInfo[POST /reports/producer-info<br/>🌐 rate-limited 5/day<br/>MEH-1443 email-only, no persist<br/>404 for an organizer MEH-2465]
-    GProducer --> ReportReview[POST /reports/review<br/>🌐 rate-limited 5/day<br/>MEH-3260 email-only, repeat collapsed]
+    GProducer --> ReportInfo[POST /reports/producer-info<br/>🌐 rate-limited 5/day<br/>MEH-1443 email + a row without the reply address (MEH-4467)<br/>404 for an organizer MEH-2465]
+    GProducer --> ReportReview[POST /reports/review<br/>🌐 rate-limited 5/day<br/>MEH-3260 email + a row without the review text (MEH-4467), repeat collapsed]
     GProducer --> ReportItem[POST /reports/{kind}/{item_id}<br/>🔑 5/hour · recipe, experience, event, group_buy<br/>MEH-4182: public items only (404) · one per visitor (409)<br/>flag by distinct reporters · emails admin_email]
 ```
 
@@ -156,7 +157,9 @@ graph TD
     SignUp[/register page] --> RegConsumer[POST /auth/register<br/>🌐 rate-limited 10/hour<br/>📧 per-email 5/15 min (MEH-624)<br/>MEH-328: returns RegisterAck no token<br/>MEH-3975: optional claim_code rides on the verify link]
     SignUp --> RegProducer[POST /auth/register/producer<br/>🌐 multi-step form<br/>🌐 rate-limited 10/hour (MEH-1635)<br/>routers/auth_register_producer.py (MEH-3293)<br/>📧 per-email 5/15 min (MEH-624)<br/>MEH-328: non-upgrade RegisterAck, upgrade Token<br/>creates Producer+User on new-email branch only]
     SignUp --> IdentityCheck[POST /producer-identity-check<br/>🌐 MEH-3884 phone / own account email vs every business, any status, owned or not<br/>returns one masked owner email, never reads an email from the body;<br/>register + submit-for-review also email the admin per suspected pair]
-    IdentityCheck --> AccessRequest[POST /producer-access-request<br/>🌐 MEH-4096 «בקשת גישה»: the same match, found again from the phone;<br/>emails its owner name + address + where to add to the team; grants nothing]
+    IdentityCheck --> AccessRequest[POST /producer-access-request<br/>🌐 MEH-4096 «בקשת גישה»: the same match, found again from the phone;<br/>emails its owner (or the admin when it has no account, MEH-4590); grants nothing]
+    ShopPage[/business page, live, no owner/] --> OwnershipRequest[POST /producers/:id/ownership-request<br/>🌐 MEH-4590 «לניהול החנות» at the end of «אודות»;<br/>emails the admin with the saved contact; grants nothing<br/>test shop: a code or a link to the saved contact]
+    OwnershipRequest --> OwnershipCode[POST /producers/:id/ownership-request/code<br/>🌐 the code from the saved phone;<br/>answers with an owner-invite token]
     SignUp --> OAuthG[POST /auth/google<br/>🌐 id_token + terms_accepted?]
     SignUp --> OAuthGC[POST /auth/google/code<br/>🌐 code → id_token, MEH-3690]
     SignUp --> OAuthA[POST /auth/apple<br/>🌐 identity_token + terms_accepted?<br/>App Store requirement]
@@ -193,7 +196,7 @@ graph TD
     Dashboard --> Avail[POST /producers/me/availability-state<br/>👤 pause-only write: accepting_orders or on_vacation MEH-2758]
     Dashboard --> AvailConfirm[POST /producers/me/availability-confirm<br/>👤 stamps availability_confirmed_at, changes nothing else MEH-2697<br/>caller: dashboard «עדיין נכון»; a vacation that ended by itself hides the stamp]
     Dashboard --> Update[PUT /producers/me<br/>👤 edit own profile<br/>city: organizer only MEH-2475]
-    Dashboard --> UploadImg[POST /upload/image<br/>🔑 Cloudinary, magic-byte validated<br/>copy to R2 by crop and width MEH-4190<br/>20/hour per IP · admin 200/hour per user MEH-3906]
+    Dashboard --> UploadImg[POST /upload/image<br/>🔑 magic-byte validated, cleaned and kept in R2 with all sizes MEH-4225<br/>Cloudinary only for a link, a HEIC, faces, or when R2 fails<br/>20/hour per IP · admin 200/hour per user MEH-3906]
     Dashboard --> UploadOwner[POST /upload/owner-photo<br/>👤 MEH-1335 owner photo — no freemium gate,<br/>square crop, writes producers.owner_photo_url]
     AdminEdit[/admin/producers/:id/edit] --> UploadProductImg[POST /upload/product-image/:product_id<br/>🛡️ MEH-3456 admin-only product photo, any business;<br/>same size cap + magic-byte sniff, writes products.image_url]
     Dashboard --> ReqReview[POST /producers/me/request-review<br/>👤 MEH-1236 resubmit ping — pending: notification-only, no DB write;<br/>MEH-2210 rejected: cap 3 → 409, completeness gate → 422, else → pending + resubmission_count+1; other statuses 409; 3/hr]
@@ -219,7 +222,8 @@ graph TD
 
 ```mermaid
 graph TD
-    Dashboard[/admin «מה מחכה לטיפול» page + admin layout] --> AdminDash[GET /admin/dashboard<br/>🛡️ stats + pending_producers preview +<br/>monthly_producers + daily_active_users +<br/>top_cities + server_health + pending_moderation_count;<br/>MEH-2359 per-queue keys: pending_category_requests,<br/>pending_name_change_requests, undelivered_whatsapp_7d,<br/>experiences_awaiting_review, recipes_awaiting_review —<br/>the page reads stats + pending_producers only;<br/>the layout reads stats for the sidebar pills + queue filter]
+    Dashboard[/admin «מה מחכה לטיפול» page + admin layout] --> AdminDash[GET /admin/dashboard<br/>🛡️ stats + pending_producers preview +<br/>monthly_producers + daily_active_users +<br/>top_cities + server_health + pending_moderation_count;<br/>MEH-2359 per-queue keys: pending_category_requests,<br/>pending_name_change_requests, undelivered_whatsapp_7d,<br/>experiences_awaiting_review, recipes_awaiting_review —<br/>the page reads stats only;<br/>the layout reads stats for the sidebar pills + queue filter]
+    Dashboard --> Approvals[GET /admin/approvals<br/>🛡️ MEH-2359: everything that waits, one ordered list;<br/>read by the home card and by /admin/approvals]
 
     Producers[/admin/producers page] --> AdminPList[GET /admin/producers/pending<br/>🛡️]
     Producers --> Approve[POST /admin/producers/{id}/approve<br/>🛡️ ?slug= — 422 slug_required when no English address exists yet (MEH-3914)]
@@ -239,10 +243,11 @@ graph TD
     Producers --> GrantVerified[POST /admin/producers/{id}/grant-verified<br/>🛡️ MEH-762 stamp verified_at + doc_type;<br/>MEH-2459: 409 for kind=organizer;<br/>MEH-3524: called from AdminVerifiedPanel on the edit page]
     Producers --> GrantKashrut[POST /admin/producers/{id}/kashrut<br/>🛡️ MEH-3081: attach a certificate + badge for a business with no account;<br/>called from AdminKashrutPanel on the edit page]
     Producers --> ReadKashrutCert[POST /admin/kashrut/read-cert<br/>🛡️ MEH-4238: AI reads a certificate photo for the approval dialog;<br/>advisory, stores nothing, 503 = admin types the date]
+    Producers --> AdminRequests[GET /admin/requests · POST /admin/requests/answered<br/>🛡️ MEH-4467 messages people wrote to us: contact_messages + inbound_messages, and the mark «נענה»]
     Producers --> ProductStamps[GET /admin/product-stamps · POST …/{id}/approve · …/{id}/reject<br/>🛡️ MEH-4254 product package stamps pending review, on /admin/kashrut;<br/>approve may correct the body name; never the business kashrut badge (ADR-022)]
-    Producers --> HolidayCampaigns[GET/POST /admin/holiday-campaigns · PUT …/{id} · POST …/{id}/approve · …/{id}/cancel · GET …/audience<br/>🛡️ MEH-4210: holiday emails to consented subscribers; only an approved campaign is sent, by the hourly job; no Shabbat/holiday send_at]
+    Producers --> HolidayCampaigns[GET /admin/holiday-campaigns · PUT …/{holiday_key} · POST …/{holiday_key}/cancel · …/restore<br/>🛡️ MEH-4210: holiday emails to consented subscribers, written approved by the calendar; the admin changes, cancels or restores one; the hourly job sends; no Shabbat/holiday send]
     HolidayCampaigns --> NewsletterOneClick[POST /newsletter/unsubscribe/one-click?token=<br/>MEH-4210: RFC 8058 target of the campaign List-Unsubscribe header; GET only redirects]
-    Producers --> Video[PUT /producers/me/video → GET /admin/videos/pending → POST /admin/producers/{id}/video/approve or /reject<br/>MEH-339: one video link per business, live only after approval]
+    Producers --> Video[PUT /producers/me/video → GET /admin/videos/pending → POST /admin/producers/{id}/video/approve or /reject<br/>MEH-339: one video link per business, live at once; the queue holds only links sent before 30/12/2026]
     Producers --> Faqs[POST /producers/me/faqs · PUT/DELETE /producers/me/faqs/{id} · POST /producers/me/faqs/check · POST /producers/me/faqs/{id}/confirm · POST /producers/me/faqs/from-site · GET/DELETE /admin/producers/{id}/faqs<br/>MEH-3506: up to 10 questions the business answers itself; AI check before save; read on the page and by the chat; `topic` on POST clears that unanswered topic]
     Producers --> SocialConsent[GET/PUT /producers/me/social-consent · PUT /admin/producers/{id}/social-consent<br/>MEH-3326: consent to a brand post; off cancels the queued social_posts row; on for a live business queues it (MEH-3327)]
     Producers --> SocialPosts[GET /admin/social-posts · POST /admin/social-posts/{id}/approve · POST /admin/social-posts/{id}/outcome<br/>🛡️ MEH-3327: posts queued on approval / un-pause / consent (12:00 Israel, one a day);<br/>Sapir approves, the social-publish-noon job publishes through Meta; a hand-sent post is recorded; delist_business cancels]
@@ -260,7 +265,6 @@ graph TD
     AuditLog[GET /admin/audit-log<br/>🛡️ MEH-3306: every successful admin change, newest first, with actor_email; keyset cursor before+before_id — the row is scheduled in get_current_user for every change by an admin account]
 
     Content[/admin/content page] --> AdminCats[GET/POST/PUT/DELETE /admin/categories<br/>🛡️ CRUD; POST takes an English slug, 400 if taken or reserved (MEH-3911)]
-    AdminPages[GET/PUT /admin/pages/{slug}<br/>🛡️ no screen calls it since MEH-4467; slug must be English (MEH-3911)]
 
     Reports[/admin/reports page] --> AdminReports[GET /admin/reports<br/>🛡️ >=1 open report; auto_flagged >=3]
     Reports --> Resolve[POST /admin/reports/{id}/resolve<br/>🛡️ 409 if closed]
@@ -342,6 +346,7 @@ the buyer pays the business at the counter (03/11 pilot ruling).
 graph LR
     Dash[business dashboard · chunk 5] --> Publish[POST /rescue/offers<br/>✅👤 approved business only<br/>pickup point must be location_precision=exact MEH-829<br/>qty_total 1..20 · one active bag per point per day → 409]
     Dash --> OwnerHistory[GET /producers/me/rescue/history<br/>👤 owner · MEH-4461 · the 30 days before today, max 300 rows<br/>counts only: reserved / handed / no-show, never a buyer or a code<br/>feeds «הסתיימו» of the orders tab MEH-4464]
+    Dash --> BagRatings[GET /producers/me/rescue/ratings<br/>👤 owner · MEH-4467 · sums only: count, average, per star, ticked contents<br/>only ratings whose buyer was told the business sees them]
     Dash --> OfferCancel[POST /rescue/offers/:id/cancel<br/>👤 owner or admin · 409 after pickup_end<br/>cancels every open reservation with it, handed stays handed<br/>after commit: one email per buyer MEH-2738 · no WhatsApp]
 
     List[/rescue list · chunk 4] --> Browse[GET /rescue/offers?city=&lat=&lng=<br/>🌐 today's active bags with stock<br/>distance is to THE pickup point, not the nearest branch<br/>+ producer summary + typical_items]

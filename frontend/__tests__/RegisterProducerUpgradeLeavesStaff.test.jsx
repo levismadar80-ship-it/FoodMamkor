@@ -5,6 +5,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import RegisterProducerClient from "@/app/[locale]/register/producer/RegisterProducerClient";
 import { FreshSwr } from "./helpers/fresh-swr";
+import { iconPaths } from "./helpers/icon-paths";
+import { UserCircle } from "@phosphor-icons/react";
 import api from "@/lib/api";
 
 // MEH-866: wizard coverage for the B/C/D wirings that shipped with zero tests —
@@ -44,10 +46,12 @@ vi.mock("next-intl", () => ({
   },
 }));
 
+const search = vi.hoisted(() => ({ now: "" }));
 // The component reads useRouter + useSearchParams (Suspense-wrapped body).
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  // way=form: past the list of ways (openerStart.js)
+  useSearchParams: () => new URLSearchParams(search.now || "way=form"),
 }));
 
 // MEH-1285: terms/privacy links now use Link from @/i18n/navigation
@@ -230,7 +234,9 @@ const K = "auth.register.producer";
 // calls it, and a global override could mask a future assertion elsewhere.
 const scrollToSpy = vi.fn();
 window.scrollTo = scrollToSpy;
-const ph = (key) => screen.getByPlaceholderText(`${K}.fields.${key}`);
+// The email and the phone have no example inside them (MEH-4821).
+const BY_ID = { email: "register-account-email", phone: "register-details-phone" };
+const ph = (key) => (BY_ID[key] ? screen.getByTestId(BY_ID[key]) : screen.getByPlaceholderText(`${K}.fields.${key}`));
 const nextBtn = () => screen.getByText(`${K}.actions.next`);
 
 beforeEach(() => {
@@ -242,6 +248,7 @@ beforeEach(() => {
   api.get.mockResolvedValue({ data: [{ id: 1, name: "ביצים" }] });
   // Non-upgrade ack: no access_token in the response → CONFIRM (non-upgrade).
   api.post.mockResolvedValue({ data: {} });
+  search.now = "";
   authState.user = null; // MEH-994: upgrade-variant test mutates this
   // MEH-1814: clearAllMocks() clears call history but NOT implementations, so
   // the role-flipping refreshUser below would leak into every later test in
@@ -309,6 +316,14 @@ describe("MEH-4138 upgrade banner: registering leaves the team", () => {
     await screen.findByText(/upgrade_banner\.attached_to_account/);
     expect(screen.queryByTestId("register-upgrade-leaves-staff")).toBeNull();
   });
+
+  // Sapir 30/12: a leaf beside words it has nothing to do with.
+  it("the account line has the account icon", async () => {
+    authState.user = { email: "dana@example.com", staff_of: null };
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
+    const notice = await screen.findByTestId("register-account-notice");
+    expect(notice.innerHTML).toContain(iconPaths(UserCircle));
+  });
 });
 
 // MEH-4467: the jump past the account step when the sign-in resolves late now
@@ -331,5 +346,38 @@ describe("MEH-4467 late sign-in jumps past the account step", () => {
     authState.user = { email: "dana@example.com", staff_of: null };
     rerender(<RegisterProducerClient />);
     expect(screen.getByTestId("city")).toBeInTheDocument();
+  });
+});
+
+// Sapir 30/12: «כדאי ש2 ההודעות האלו לא יהיו אחת אחרי השנייה».
+describe("a personal link that filled in the business (MEH-4467)", () => {
+  const FILLED = "auth.register.producer.prefill_notice";
+  const link = (answer) => {
+    search.now = "prefill=abc";
+    api.get.mockImplementation((url) => (url.includes("/prefill/") ? answer() : Promise.resolve({ data: [] })));
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
+  };
+
+  it("signed in: the account and the filled form are one box", async () => {
+    authState.user = { email: "dana@example.com", staff_of: null };
+    link(() => Promise.resolve({ data: { name: "מאפיית הגבעה" } }));
+    await screen.findByText(FILLED);
+    const notice = within(screen.getByTestId("register-account-notice"));
+    expect(notice.getByText(/upgrade_banner\.attached_to_account/)).toBeInTheDocument();
+    expect(notice.getByText(FILLED)).toBeInTheDocument();
+    expect(screen.getAllByText(FILLED)).toHaveLength(1);
+  });
+
+  it("a guest gets the filled notice in a box of its own", async () => {
+    link(() => Promise.resolve({ data: { name: "מאפיית הגבעה" } }));
+    expect(await screen.findByTestId("register-prefill-notice")).toHaveTextContent(FILLED);
+    expect(screen.queryByText(/upgrade_banner/)).toBeNull();
+  });
+
+  it("an unknown link does not say the details were filled in", async () => {
+    link(() => Promise.reject(new Error("404")));
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith("/register/producer/prefill/abc"));
+    await screen.findByTestId("register-hero-heading");
+    expect(screen.queryByText(FILLED)).toBeNull();
   });
 });

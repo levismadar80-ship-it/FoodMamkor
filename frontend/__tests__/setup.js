@@ -3,6 +3,7 @@ import { beforeEach, vi } from "vitest";
 import { _resetExistenceLookup } from "../lib/existence-lookup";
 import "./helpers/waitfor-last-check";
 import { installStallReport } from "./helpers/stall-report";
+import { installRepeatedLines } from "./helpers/repeated-lines";
 import { installWindowWords } from "./helpers/window-words";
 
 // A failed test reports sampled timer lateness (stall-report.js).
@@ -10,6 +11,9 @@ installStallReport();
 
 // A window left open with too much explaining text fails its test (window-words.js).
 installWindowWords();
+
+// A sentence left on screen three times fails its test (repeated-lines.js).
+installRepeatedLines();
 
 // MEH-4605: the middleware's existence-lookup cache and timeout breaker live
 // at module level; many tests mock fetch differently for the same slug.
@@ -21,13 +25,13 @@ beforeEach(() => {
 // test in the file would find it. Imported here and not at the top: a module
 // loaded before a test file's vi.mock keeps the real imports.
 beforeEach(async () => {
-  (await import("../lib/use-kept-draft")).forgetKeptDrafts();
+  (await import("../lib/kept-drafts")).forgetKeptDrafts();
 });
 
 // The filter panel's numbers are shared for a few seconds between callers of
 // the same list (lib/use-facet-counts.js); each test asks afresh.
 beforeEach(async () => {
-  (await import("../lib/use-facet-counts")).resetFacetCountsShare();
+  (await import("../lib/facet-counts-share")).resetFacetCountsShare();
 });
 
 // MEH-729: jsdom omits a few browser APIs that components touch during
@@ -84,12 +88,13 @@ vi.mock("@/i18n/navigation", async () => {
   };
 });
 
-// MEH-3987: `cacheLife` (next/cache) throws outside a Next build with
+// MEH-3987: `cacheLife` and `cacheTag` (next/cache) throw outside a Next build with
 // `cacheComponents`. Files that are cached (`"use cache"`: app/sitemap.js,
-// lib/llms-text.js, the locale layout) call it; under vitest the
-// directive is a plain string and the call is a no-op. A test that needs
+// lib/llms-text.js, the locale layout) call them; under vitest the
+// directive is a plain string and the calls are no-ops. A test that needs
 // another part of next/cache still vi.mock()s it in its own file.
 vi.mock("next/cache", async (importOriginal) => ({
   ...(await importOriginal()),
   cacheLife: () => {},
+  cacheTag: () => {},
 }));

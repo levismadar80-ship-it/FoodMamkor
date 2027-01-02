@@ -34,25 +34,110 @@ SITE_PAGES: Final[tuple[tuple[str, str, str], ...]] = (
     ("group_buys", "/group-buys", "קבוצות רכישה"),
     ("favorites", "/favorites", "המועדפים שלי"),
     ("register", "/register", "הרשמה ללקוחות"),
-    ("login", "/login", "התחברות"),
+    ("login", "/login", "כניסה"),
     ("join", "/join", "הצטרפות לבתי עסק"),
     ("register_business", "/register/producer", "טופס ההרשמה לבתי עסק"),
     ("pricing", "/join/pricing", "מחירון לבתי עסק"),
     ("dashboard", "/producer/dashboard", "לוח הבקרה של בית העסק"),
     ("recommend", "/recommend", "המלצה על בית עסק"),
     ("about", "/about", "אודות"),
-    ("contact", "/contact", "יצירת קשר"),
+    ("contact", "/contact", "כתבו לנו: הטופס לפנייה אלינו"),
     ("terms", "/terms", "תנאי השימוש"),
     ("terms_business", "/terms/business", "התנאים לבתי עסק"),
     ("privacy", "/privacy", "מדיניות הפרטיות"),
     ("accessibility", "/accessibility", "הצהרת נגישות"),
+    # MEH-4821 (Sapir 01/01/2027): the pages a shopper or a business asks about.
+    ("producers", "/producers", "רשימת כל בתי העסק"),
+    ("categories", "/categories", "כל הקטגוריות"),
+    ("season", "/producers/season", "מה בעונה עכשיו"),
+    ("my_orders", "/my-orders", "ההזמנות שלי (אחרי כניסה לחשבון)"),
+    ("cart", "/cart", "העגלות שלי"),
+    ("settings", "/settings", "הגדרות החשבון (אחרי כניסה לחשבון)"),
+    ("help", "/help", "מרכז העזרה"),
+    ("cancel_deal", "/help/cancel", "ביטול עסקה"),
+    ("badges", "/about/badges", "מה אומרים התגים"),
+    ("process", "/about/process", "איך בודקים ומאשרים בתי עסק"),
+    ("join_tools", "/join/tools", "כל הכלים לבתי עסק"),
+    ("join_orders", "/join/orders", "לבתי עסק: איך מקבלים הזמנות דרך מהמקור"),
+    ("join_group_buys", "/join/group-buys", "לבתי עסק: איך פותחים קבוצת רכישה"),
+    (
+        "join_compare",
+        "/join/compare",
+        "לבתי עסק: מה חנות במהמקור מוסיפה לרשתות, לטלפון ולאתר משלהם",
+    ),
+    ("join_check", "/join/check", "בדיקה חינמית לבתי עסק: כמה קל למצוא אותם ברשת"),
+    ("guides", "/about/for-businesses/guides", "כל המדריכים לבתי עסק"),
+    (
+        "guide_business_story",
+        "/about/for-businesses/guides/business-story",
+        "מדריך: איך לכתוב סיפור טוב על העסק",
+    ),
+    (
+        "guide_product_photography",
+        "/about/for-businesses/guides/product-photography",
+        "מדריך: איך לצלם את המוצרים בטלפון",
+    ),
+    (
+        "guide_customer_messages",
+        "/about/for-businesses/guides/customer-messages",
+        "מדריך: איך להגיב להודעות שמגיעות אליכם",
+    ),
+    (
+        "guide_asking_for_reviews",
+        "/about/for-businesses/guides/asking-for-reviews",
+        "מדריך: איך לבקש ביקורות מלקוחות",
+    ),
+    (
+        "guide_product_pricing",
+        "/about/for-businesses/guides/product-pricing",
+        "מדריך: איך לתמחר מוצר",
+    ),
+    (
+        "guide_getting_found",
+        "/about/for-businesses/guides/getting-found",
+        "מדריך: איך לקוחות מוצאים אתכם",
+    ),
+    (
+        "guide_seasonal_calendar",
+        "/about/for-businesses/guides/seasonal-calendar",
+        "מדריך, לוח שנה לחגים: מה להכין ומתי",
+    ),
+    (
+        "guide_delivery_days",
+        "/about/for-businesses/guides/delivery-days",
+        "מדריך: נקודות איסוף וימי משלוח",
+    ),
+    (
+        "guide_whatsapp_replies",
+        "/about/for-businesses/guides/whatsapp-replies",
+        "מדריך: תשובות מוכנות בוואטסאפ ביזנס",
+    ),
+    (
+        "guide_events_workshops",
+        "/about/for-businesses/guides/events-workshops",
+        "מדריך: איך מפרסמים סדנה או אירוע באתר",
+    ),
+    (
+        "guide_getting_paid",
+        "/about/for-businesses/guides/getting-paid",
+        "מדריך: איך מקבלים תשלום מלקוחות",
+    ),
+    (
+        "guide_self_check",
+        "/about/for-businesses/guides/self-check",
+        "מדריך, בדיקה עצמית: איפה העסק שלכם מופיע",
+    ),
 )
 
 # MEH-3004: /rescue answers 404 while the pilot is off, so it joins the
 # prompt's list only when the rescue paragraph does (chat._base_system_prompt).
-RESCUE_PAGE: Final = ("rescue", "/rescue", "סלי הפתעה")
+# The businesses' page about bags answers 404 with it (lib/tool-guides.js).
+RESCUE_PAGES: Final = (
+    ("rescue", "/rescue", "סלי הפתעה"),
+    ("join_rescue", "/join/rescue", "לבתי עסק: איך מוכרים סלי הפתעה"),
+)
 
-PATHS: Final = frozenset(path for _, path, _ in (*SITE_PAGES, RESCUE_PAGE))
+PATHS: Final = frozenset(path for _, path, _ in (*SITE_PAGES, *RESCUE_PAGES))
 
 # MEH-3528: every static page on the site is either on the list above or here,
 # with the reason the assistant does not send visitors to it.
@@ -64,25 +149,8 @@ PATHS: Final = frozenset(path for _, path, _ in (*SITE_PAGES, RESCUE_PAGE))
 _FLOW = "reached from an email or a step in a flow, not a place to send a visitor"
 _ABOUT = "a content page under /about; the assistant points to /about or /join"
 NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
-    "/about/badges": _ABOUT,
     "/about/for-businesses": _ABOUT,
-    "/about/for-businesses/guides": _ABOUT,
-    "/about/for-businesses/guides/business-story": _ABOUT,
-    "/about/for-businesses/guides/customer-messages": _ABOUT,
-    "/about/for-businesses/guides/product-photography": _ABOUT,
-    "/about/for-businesses/guides/asking-for-reviews": _ABOUT,
-    "/about/for-businesses/guides/product-pricing": _ABOUT,
-    "/about/for-businesses/guides/getting-found": _ABOUT,
-    "/about/for-businesses/guides/seasonal-calendar": _ABOUT,
-    "/about/for-businesses/guides/delivery-days": _ABOUT,
-    "/about/for-businesses/guides/whatsapp-replies": _ABOUT,
-    "/about/for-businesses/guides/events-workshops": _ABOUT,
-    "/about/for-businesses/guides/getting-paid": _ABOUT,
-    "/about/for-businesses/guides/self-check": _ABOUT,
-    "/about/process": _ABOUT,
     "/about/why-local": _ABOUT,
-    "/help": "questions and answers the assistant gives itself, linked from the footer",
-    "/help/cancel": "how to cancel; the assistant gives these steps itself, linked from the footer",
     "/account-deleted": _FLOW,
     "/business-gone": _FLOW,
     # MEH-4232: the handover list, opened only from the owner's private link.
@@ -95,25 +163,13 @@ NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
     "/forgot-password": "reached from /login",
     "/freshness/confirm": _FLOW,
     "/holiday-hours/confirm": _FLOW,  # MEH-4568
-    "/join/orders": "a guide page for businesses, linked from /join; the assistant points to /join",
-    "/join/tools": "the full tool list for businesses, linked from /join (MEH-4024); the assistant points to /join",
-    "/join/compare": "Social media, phone or an own site compared with a shop here, for businesses, linked from /join (MEH-4574); the assistant points to /join",
-    "/join/rescue": "a guide page for businesses on surprise bags, linked from the dashboard (MEH-4316); the assistant points to /join",
-    "/join/group-buys": "a guide page for businesses on group buys, linked from the dashboard (MEH-4316); the assistant points to /join",
-    "/join/check": "the free presence check for business owners, linked from the top of /join/tools (MEH-4619); the assistant points to /join",
     "/messages": "redirects to the questions on /about; the site has no inbox",
     "/my-group-buys": "the signed-in visitor's own group buys, reached from the header menu",
-    "/cart": "the carts saved in this browser, one per business, reached from the header",
-    "/my-orders": "the signed-in buyer's own orders, reached from the header menu",
     "/newsletter/confirm": _FLOW,
     "/newsletter/unsubscribe": _FLOW,
     "/owner-invite": _FLOW,
-    "/producers": "the directory list; the assistant sends visitors to /map",
-    "/categories": "every category as a tile (MEH-4615), linked from /producers and the home grid; the assistant sends visitors to /map",
-    "/producers/season": "the in-season hub (MEH-4406), linked from the home seasonal section and the holiday pages; the assistant sends visitors to /map",
     "/register/organizer": "event organizers are outside the assistant's knowledge",
     "/reset-password": _FLOW,
-    "/settings": "the signed-in visitor's own settings, reached from the header",
     "/staff-invite": _FLOW,
     "/oauth/authorize": _FLOW,  # owner MCP consent, opened by Claude/ChatGPT
     "/order-destinations/verify": _FLOW,  # MEH-4432: the e-mailed confirm link
@@ -126,7 +182,7 @@ NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
 
 
 def pages_prompt_section(*, include_rescue: bool = False) -> str:
-    pages = (*SITE_PAGES, RESCUE_PAGE) if include_rescue else SITE_PAGES
+    pages = (*SITE_PAGES, *RESCUE_PAGES) if include_rescue else SITE_PAGES
     lines = "\n".join(
         f"{path} — {name}"  # dash-ok: a prompt line, no reader sees it
         for _, path, name in pages

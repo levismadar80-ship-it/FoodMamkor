@@ -16,19 +16,20 @@ import path from "node:path";
 const ROOT = path.resolve(__dirname, "..");
 const HOOK = /\buseKeptDraft\(/;
 const WINDOW = /<Dialog\b/;
-const TEXT_FIELD = /<(Textarea|Input|textarea)\b/;
+const TEXT_FIELD = /<(Textarea|Input|EmailField|PhoneField|textarea)\b/;
 
 /** Windows that need no draft: file → why. */
 const NO_DRAFT = {
-  "components/public/OrderSheet.jsx": "has its own drafts (MEH-3640)",
   "components/ReportButton.jsx": "its text lives in the button, which stays on the page",
   "components/CategoryRequestModal.jsx": "stays mounted while closed, so its text stays",
   "components/admin/AdminFeedbackModal.jsx": "admin only, and a tap outside does not close it",
   "app/[locale]/admin/producers/ProducerDecisionModal.jsx": "admin only, and a tap outside does not close it",
   "app/[locale]/admin/producers/DeleteProducerDialog.jsx": "a word typed to confirm",
   "app/[locale]/admin/producers/SlugConfirmDialog.jsx": "one short address, filled in from the page",
+  "app/[locale]/admin/approvals/DecisionDialogs.jsx": "its text lives in the queue, one draft for each item, and a tap outside does not close it",
   "app/[locale]/admin/kashrut/page.js": "admin only, and a tap outside does not close it",
   "app/[locale]/admin/name-change-requests/page.js": "admin only, and a tap outside does not close it",
+  "components/admin/BillingPayments.jsx": "admin only, and a tap outside does not close it",
   "components/admin/BillingStatementsAdmin.jsx": "admin only, and a tap outside does not close it",
   "app/[locale]/admin/content/page.js": "the fields are on the page, not in the window",
   "app/[locale]/admin/users/page.js": "the field is the page's search",

@@ -105,7 +105,7 @@ describe("ProducerCard — «שעות נוספות» line (MEH-4563)", () => {
     vi.setSystemTime(THU_1000_ISRAEL);
     render(<ProducerCard producer={{ ...base, order_window: NURSERY_WINDOW, extra_hours: FRIDGE }} />);
     expect(EXTRA()).toBeNull();
-    expect(screen.queryByTestId("card-order-window")).not.toBeNull();
+    expect(screen.getByTestId("card-order-window")).not.toBeNull();
   });
 
   it("on vacation: no fridge line", () => {

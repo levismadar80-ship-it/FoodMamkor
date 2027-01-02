@@ -8,10 +8,11 @@
  *   many × open   — «אירועים» opened shows exactly its two tools
  *   1             — MEH-4461: group buys and bags are a tile each, a plain
  *                   link; bags off → no bags tile
- *   0             — a pending business has no «ביקורות מלקוחות» section
+ *   0             — a pending business has no «ביקורות» row
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within, fireEvent } from "@testing-library/react";
+import { act, render, screen, within, fireEvent } from "@testing-library/react";
+import api from "@/lib/api";
 import ToolsPage from "@/app/[locale]/producer/dashboard/tools/page";
 import DashboardLayout from "@/app/[locale]/producer/dashboard/DashboardLayoutClient";
 
@@ -85,20 +86,37 @@ describe("«כלים» grouped by task (MEH-3669)", () => {
   // MEH-3749: «שיתוף» became a tile. MEH-3787: it has its own group,
   // «להביא לקוחות», between reviews and content.
   // MEH-4031: «תוכן» is gone; recipes moved into «להביא לקוחות».
-  it("shows the groups in order: offer → reviews → reach", async () => {
+  // MEH-4467: the share tile used to come in when the second read answered, and
+  // pushed «מתכונים» down under the finger.
+  it.each([["answers", true], ["fails", false]])("nothing is drawn before the profile %s, so no tile comes in later", async (_how, ok) => {
+    const usual = api.get.getMockImplementation();
+    let settle;
+    api.get.mockImplementation((url) => (url === "/producers/me" ? new Promise((resolve, reject) => {
+      settle = () => (ok ? resolve(usual(url)) : reject(new Error("500")));
+    }) : usual(url)));
+    render(<ToolsPage />);
+    await act(async () => { await Promise.resolve(); }); // the dashboard's own answer is in
+    expect(screen.queryByTestId("tools-grid")).toBeNull();
+    await act(async () => settle());
+    expect(screen.getByTestId("tools-grid")).toBeInTheDocument();
+    expect(Boolean(screen.queryByTestId("tools-share-tile"))).toBe(ok);
+    api.get.mockImplementation(usual);
+  });
+
+  it("shows the groups in order: promos → more ways to sell → reach", async () => {
     render(<ToolsPage />);
     await screen.findByTestId("tools-grid");
     const h2 = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(h2).toEqual([`${G}.offer_heading`, `${G}.reviews_heading`, `${G}.reach_heading`]);
+    expect(h2).toEqual([`${G}.promos_heading`, "dashboard.producer.guides.groups.more_ways", `${G}.reach_heading`, "dashboard.producer.guides.heading"]);
     expect(screen.queryByTestId("tools-group-content")).toBeNull();
   });
 
   // MEH-3787: the reach group holds only «שיתוף»; with the tile gated off
   // there is no heading left behind.
-  it("«להביא לקוחות» holds the share tile and recipes (many)", async () => {
+  it("«להביא לקוחות» holds reviews, the share tile and recipes (many)", async () => {
     render(<ToolsPage />);
     const reach = await screen.findByTestId("tools-group-reach");
-    expect(hrefs(reach)).toEqual(["/producer/dashboard/share", "/producer/dashboard/recipes"]);
+    expect(hrefs(reach)).toEqual(["/producer/dashboard/reviews", "/producer/dashboard/share", "/producer/dashboard/recipes"]);
   });
 
   // 29/11/2026: the guides card closes the tab (Sapir chose placement A).
@@ -164,6 +182,7 @@ describe("«כלים» grouped by task (MEH-3669)", () => {
     await screen.findByTestId("tool-group-events");
     expect(screen.queryByTestId("tool-group-group-buys")).toBeNull();
     expect(screen.queryByTestId("tool-group-rescue")).toBeNull();
+    expect(screen.queryByTestId("tools-group-promos")).toBeNull();
   });
 
   it("MEH-4461: bags on → a bags tile beside it, one link each", async () => {
@@ -176,21 +195,22 @@ describe("«כלים» grouped by task (MEH-3669)", () => {
     expect(hrefs(screen.getByTestId("tool-group-group-buys"))).toEqual(["/producer/dashboard/group-buys"]);
   });
 
-  it("the reviews group holds the reviews tile and the request-a-review card", async () => {
+  // MEH-4821: the page is rows only; asking for a review is on the reviews page.
+  it("offers and the punch card are a group of their own, and no card sits between the rows", async () => {
     render(<ToolsPage />);
-    const section = await screen.findByTestId("tools-group-reviews");
-    expect(hrefs(section)).toEqual(["/producer/dashboard/reviews"]);
-    expect(within(section).getByTestId("request-review-stub")).toBeInTheDocument();
+    const promos = await screen.findByTestId("tools-group-promos");
+    expect(hrefs(promos)).toEqual(["/producer/dashboard/offer", "/producer/dashboard/punch-card"]);
+    expect(screen.queryByTestId("request-review-stub")).toBeNull();
     // MEH-3723: the Google profile tile moved to the edit tab.
     expect(screen.queryByTestId("tools-google-profile-tile")).toBeNull();
   });
 
-  it("a pending business has no reviews group, and «הזדמנויות» carries the locked line (0 items)", async () => {
+  it("a pending business has no reviews row, and «הזדמנויות» carries the locked line (0 items)", async () => {
     state.status = "pending";
     render(<ToolsPage />);
     const card = await screen.findByTestId("tool-group-group-buys");
     expect(within(card).getByTestId("tool-locked-line")).toBeInTheDocument();
-    expect(screen.queryByTestId("tools-group-reviews")).toBeNull();
+    expect(hrefs(screen.getByTestId("tools-grid"))).not.toContain("/producer/dashboard/reviews");
   });
 
   // MEH-3753: a draft is refused group buys and bags like a pending business,
@@ -264,7 +284,8 @@ describe("«כלים» grouped by task (MEH-3669)", () => {
       "/producer/dashboard/offer", // MEH-3785
       "/producer/dashboard/punch-card",
     ]));
-    for (const spoke of spokes) {
+    // Opened from «שיתוף», one step further in.
+    for (const spoke of [...spokes, "/producer/dashboard/qr-card"]) {
       NAV.pathname = spoke;
       const view = render(<DashboardLayout><div /></DashboardLayout>);
       expect(screen.getByTestId("dashboard-tab-tools").getAttribute("aria-current"), spoke).toBe("page");

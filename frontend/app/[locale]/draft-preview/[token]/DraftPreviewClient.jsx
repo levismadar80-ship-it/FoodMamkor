@@ -20,6 +20,7 @@ import ProducerDetail from "@/app/[locale]/producer/[id]/ProducerDetail";
 import StatusPage from "@/components/StatusPage";
 import BrandLoader from "@/components/BrandLoader";
 import MoreDetails from "@/components/join/MoreDetails";
+import { useContactUs } from "@/components/ContactUsLink";
 
 /**
  * Module:   DraftPreviewClient
@@ -47,6 +48,7 @@ const NO_ACTIVITIES = { events: [], experiences: [], groupBuys: [] };
 export default function DraftPreviewClient({ token }) {
   const t = useTranslations("draft_preview");
   const tA11y = useTranslations("a11y");
+  const contact = useContactUs("business");
   // undefined = loading, null = dead link, object = the draft.
   const [producer, setProducer] = useState(undefined);
   const [activities, setActivities] = useState(NO_ACTIVITIES);
@@ -63,7 +65,7 @@ export default function DraftPreviewClient({ token }) {
       api
         .get(`/producer-preview/${code}/events`)
         .then((r) => (Array.isArray(r.data) ? r.data : []))
-        .catch(() => []),
+        .catch(() => /* the preview shows the page without its events; lib/api.js reported a 5xx */ []),
     ])
       .then(([page, events]) => {
         if (cancelled) return;
@@ -103,7 +105,7 @@ export default function DraftPreviewClient({ token }) {
         icon={LinkBreak}
         title={t("invalid.title")}
         body={t("invalid.body")}
-        primary={{ href: "/contact?topic=business", label: t("invalid.contact") }}
+        primary={contact}
       />
     );
   }
@@ -156,7 +158,7 @@ function AboutMehamakor({ token }) {
       data-testid="draft-preview-about"
       className="mx-4 mb-2 rounded-md border border-border bg-surface px-4 py-3 text-sm text-text text-start"
     >
-      <Heading level={2} size={4} variant="sans" id="draft-preview-about-title" className="font-semibold text-primary-dark mb-1">
+      <Heading level={2} size={4} variant="sans" id="draft-preview-about-title" className="font-semibold mb-1">
         {t("title")}
       </Heading>
       <p className="leading-relaxed">{t("body")}</p>
@@ -170,7 +172,7 @@ function AboutMehamakor({ token }) {
           <NavLink
             href={`/c/${token}`}
             data-testid="draft-preview-claim-link"
-            className={`${buttonLook("primary", "sm")} mt-2`}
+            className={`${buttonLook("primary", "sm")} mt-2 w-full sm:w-auto`}
           >
             {t("claim_cta")}
           </NavLink>

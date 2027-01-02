@@ -69,6 +69,7 @@ from app.services.rescue_reads import (
     reserve_days,
 )
 from app.utils.clock import israel_today, utc_now
+from app.models.rescue import RESCUE_ORDER_HELD_STATUSES
 
 # The router's `_offer_for_update`, passed in (see the module docstring).
 OfferLock = Callable[[Session, UUID], RescueOffer]
@@ -187,6 +188,13 @@ def issue_order(  # noqa: PLR0913 — the lock, the day and what is reserved
     )
 
 
+def _order_not_found() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=api_error_detail("rescue_order_not_found", "ההזמנה לא נמצאה"),
+    )
+
+
 def order_or_404(db: Session, order_id: UUID) -> RescueOrder:
     order = (
         db.query(RescueOrder)
@@ -195,10 +203,16 @@ def order_or_404(db: Session, order_id: UUID) -> RescueOrder:
         .first()
     )
     if not order:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=api_error_detail("rescue_order_not_found", "ההזמנה לא נמצאה"),
-        )
+        raise _order_not_found()
+    return order
+
+
+def buyers_order_or_404(db: Session, order_id: UUID, user: User) -> RescueOrder:
+    """The buyer's own order. Someone else's reads as a missing one, so the
+    answer never tells whether an order id exists (MEH-2949)."""
+    order = order_or_404(db, order_id)
+    if order.user_id != user.id:
+        raise _order_not_found()
     return order
 
 
@@ -439,7 +453,7 @@ def refuse_reservation(
         .filter(
             RescueOrder.offer_id == offer.id,
             RescueOrder.user_id == user.id,
-            RescueOrder.status.in_(("reserved", "handed")),
+            RescueOrder.status.in_(RESCUE_ORDER_HELD_STATUSES),
         )
         .scalar()
         or 0
@@ -652,12 +666,7 @@ def buyer_cancel(
 ) -> tuple[RescueOrder, RescueOffer]:
     """The buyer's free cancel, until `cancel_until`; puts the bags back and
     commits."""
-    order = order_or_404(db, order_id)
-    if order.user_id != user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=api_error_detail("forbidden", "אין הרשאה"),
-        )
+    order = buyers_order_or_404(db, order_id, user)
     if order.status != "reserved":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -693,18 +702,13 @@ def buyer_cancel(
 
 
 def reviewable_order(db: Session, *, user: User, order_id: UUID) -> RescueOrder:
-    """The buyer's own collected order, or 404 / 403 / 409.
+    """The buyer's own collected order, or 404 / 409.
 
     Split from add_review so the photo ownership check (MEH-3247) stays in the
     handler, between these checks and the write, where
     tests/test_meh3247_own_uploads_only.py reads it (MEH-3554).
     """
-    order = order_or_404(db, order_id)
-    if order.user_id != user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=api_error_detail("forbidden", "אין הרשאה"),
-        )
+    order = buyers_order_or_404(db, order_id, user)
     if order.status != "handed":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -736,8 +740,10 @@ def add_review(
         order_id=order.id,
         rating=body.rating,
         contents_tags=body.contents_tags,
+        contents_text=body.contents_text,
         photo_url=None if public.photo else body.photo_url,
         comment=None if public.comment else body.comment,
+        owner_sees=body.owner_sees,
     )
     db.add(review)
     try:

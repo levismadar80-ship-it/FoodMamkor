@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -20,11 +20,13 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/contact",
 }));
 
+const support = vi.hoisted(() => ({ NEXT_PUBLIC_SUPPORT_PHONE: /** @type {string | undefined} */ ("972501112233") }));
+vi.mock("@/lib/env", async (orig) => ({ ...(await orig()), env: support }));
+
 const { openAssistant } = vi.hoisted(() => ({ openAssistant: vi.fn() }));
 vi.mock("@/lib/owner-page-updated", async (orig) => ({ ...(await orig()), openOwnerAssistant: openAssistant }));
 
 import SupportContactSheet from "@/components/SupportContactSheet";
-import OwnerWelcomeCard from "@/components/producer/OwnerWelcomeCard";
 import ContactClient from "@/app/[locale]/contact/ContactClient";
 
 const wrap = (ui) => render(<NextIntlClientProvider locale="he" messages={he}>{ui}</NextIntlClientProvider>);
@@ -56,7 +58,7 @@ describe("SupportContactSheet (MEH-3720)", () => {
   it("«סגרו» calls onClose", () => {
     const onClose = vi.fn();
     wrap(<SupportContactSheet onClose={onClose} />);
-    fireEvent.click(screen.getByRole("button", { name: "סגרו" }));
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
     expect(onClose).toHaveBeenCalledOnce();
   });
 
@@ -68,17 +70,6 @@ describe("SupportContactSheet (MEH-3720)", () => {
   });
 });
 
-describe("OwnerWelcomeCard question line (MEH-3720)", () => {
-  it("opens the support sheet instead of linking straight to wa.me", () => {
-    const onSupport = vi.fn();
-    wrap(<OwnerWelcomeCard onClose={() => {}} onSupport={onSupport} />);
-    const line = screen.getByTestId("owner-welcome-support");
-    expect(line.tagName).toBe("BUTTON");
-    fireEvent.click(line);
-    expect(onSupport).toHaveBeenCalledOnce();
-  });
-});
-
 describe("/contact WhatsApp row (MEH-3720)", () => {
   it("shows WhatsApp before the email address, with the same copy as the sheet", () => {
     wrap(<ContactClient />);
@@ -87,6 +78,24 @@ describe("/contact WhatsApp row (MEH-3720)", () => {
     expect(wa.getAttribute("href")).toMatch(/^https:\/\/wa\.me\//);
     const mail = screen.getAllByRole("link").find((a) => a.getAttribute("href") === "mailto:contact@mehamakor.co.il");
     expect(wa.compareDocumentPosition(mail) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("no support number configured (MEH-4467)", () => {
+  beforeEach(() => { support.NEXT_PUBLIC_SUPPORT_PHONE = undefined; });
+  afterEach(() => { support.NEXT_PUBLIC_SUPPORT_PHONE = "972501112233"; });
+
+  it("the sheet has no WhatsApp row, and the other ways stay", () => {
+    wrap(<SupportContactSheet onClose={() => {}} />);
+    const rows = within(screen.getByTestId("support-contact-sheet")).getAllByRole("link");
+    expect(rows.map((r) => r.dataset.testid)).toEqual(["support-guides", "support-email", "support-form"]);
+  });
+
+  it("/contact has no WhatsApp line, and the email stays", () => {
+    wrap(<ContactClient />);
+    expect(screen.queryByTestId("contact-whatsapp")).toBeNull();
+    expect(screen.queryByText(he.contact.whatsapp_hours)).toBeNull();
+    expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toContain("mailto:contact@mehamakor.co.il");
   });
 });
 

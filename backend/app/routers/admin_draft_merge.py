@@ -22,27 +22,27 @@ History:  MEH-3865 (creation; industry: Google merges an unclaimed listing
           person approves every merge).
 """
 
+from typing import Any
 from uuid import UUID
 
 import structlog
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
-from sqlalchemy.orm import Session
-
+from app.api_errors import api_error_detail
 from app.auth import require_admin
 from app.database import get_db
 from app.limits import MAX_PRODUCTS
 from app.models import Producer, Product, User
 from app.rate_limit import limiter
-from app.routers.admin import admin_delete_producer
 from app.schemas.schemas import DraftMergeOut, DraftMergeRequest
-from app.services import admin_audit, product_lead_days
+from app.services import admin_audit, billing_track, product_lead_days
 from app.services import draft_merge_policy as policy
+from app.services.business_delete import delete_business
 from app.services.draft_merge_emails import send_owner_draft_merged
+from app.services.producer_queries import get_producer_or_404
 from app.services.product_order_guards import refuse_delete_with_open_orders
 from app.services.review_conflicts import recompute_after_owner_linked
 from app.services.submission_gate import submission_missing_items
-from app.services.producer_queries import get_producer_or_404
-from app.api_errors import api_error_detail
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from sqlalchemy.orm import Session
 
 logger = structlog.get_logger("mehamakor.admin_draft_merge")
 
@@ -171,6 +171,9 @@ def merge_draft_into_owner(  # noqa: PLR0913 — request + path + body + three F
     policy.copy_fields(
         draft, target, her_delivery=delivery, her_pickup=pickup, stands=stands
     )
+    # MEH-3180: she joined when her own page did, not when the draft was written.
+    joined: Any = billing_track.joined_on(target)
+    draft.owner_joined_on = joined
     owner.producer_id = draft.id
     db.flush()
     moved = policy.move_rows(db, draft, target, delivery=delivery, pickup=pickup)
@@ -195,7 +198,7 @@ def merge_draft_into_owner(  # noqa: PLR0913 — request + path + body + three F
         str(url) for url in [target.logo_url, *(target.images or [])] if url
     ]
     # Commits the merge together with the delete (one transaction).
-    admin_delete_producer(body.target_producer_id, background_tasks, user, db)
+    delete_business(body.target_producer_id, background_tasks, db)
     from app.cloudinary_utils import destroy_image
 
     for url in losing_images:

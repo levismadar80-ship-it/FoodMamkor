@@ -108,7 +108,7 @@ describe("the review checklist settings", () => {
     expect(field).toHaveAttribute("aria-invalid", "true");
     fireEvent.change(field, { target: { value: "צילום המטבח" } });
     fireEvent.click(screen.getByRole("button", { name: "שמירת הרשימה" }));
-    expect(await screen.findByText("נשמר ✓")).toHaveAttribute("role", "status");
+    expect(await screen.findByText("נשמר")).toHaveAttribute("role", "status");
   });
 });
 
@@ -190,7 +190,7 @@ describe("a refused save on the business edit page puts her where the mistake is
 
   it("a new business: a locked save says why beside the button", async () => {
     show(<ProducerForm />);
-    const save = await screen.findByRole("button", { name: "צרי עסק" });
+    const save = await screen.findByRole("button", { name: "שמירת טיוטה" });
     const place = within(screen.getByTestId("business-type-section")).getAllByRole("checkbox")[0];
     expect(save).toBeEnabled();
     expect(screen.queryByTestId("producer-save-locked")).toBeNull();

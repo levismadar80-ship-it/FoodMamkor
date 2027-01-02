@@ -1,5 +1,9 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
-import { buttonGroupChecks, loneButtonChecks, navRowChecks, headingSpaceChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
+import { loneButtonPlaceChecks } from "../_lone-button-check.mjs";
+import { emptyStripChecks } from "../_empty-strip-check.mjs";
+import { entityCardChecks } from "../_entity-card-check.mjs";
+import { axeChecks, buttonGroupChecks, loneButtonChecks, navRowChecks, headingSpaceChecks, looseBetweenCardsChecks, noticeStackChecks, repeatedCardChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
+import { lineChecks } from "../_line-checks.mjs";
 
 /**
  * MEH-3816 — self-test for `screenChecks`, the measurement the
@@ -43,6 +47,13 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     expect(r.problems.join("\n")).toContain("Horizontal overflow");
   });
 
+  test("a page a little too wide is flagged too: a phone zooms out to fit it", async ({ page }) => {
+    const width = page.viewportSize()?.width ?? 0;
+    await load(page, doc(`${CLEAN}<div style="width:${width + 200}px;height:10px;background:#2e6853"></div>`));
+    const r = await screenChecks(page, "a little overflow");
+    expect(r.problems.join("\n")).toContain("Horizontal overflow");
+  });
+
   test("a 30px button is flagged as a small tap target", async ({ page }) => {
     await load(page, doc(`${CLEAN}<button type="button" style="min-width:0;min-height:0;width:30px;height:30px">x</button>`));
     const r = await screenChecks(page, "tap");
@@ -60,6 +71,23 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     const r = await screenChecks(page, "alt");
     expect(r.problems.join("\n")).toContain("Image without alt");
   });
+
+  // 30/12 (MEH-4467): a shot 34px down the page had the header «overlapping» it by 34px.
+  for (const [what, position, y, found] of [
+    ["a sticky header at the top of the page is not an overlap", "sticky", 0, false],
+    ["nor is it after a small scroll", "sticky", 34, false],
+    ["a fixed header that hides the page's first lines is flagged", "fixed", 0, true],
+    ["and it is still flagged after a small scroll", "fixed", 34, true],
+  ] as const) {
+    test(what, async ({ page }) => {
+      const header = `<header style="position:${position};top:0;left:0;right:0;height:60px;background:#ffffff">מהמקור</header>`;
+      await load(page, doc(`${CLEAN}<div style="height:3000px"></div>`).replace("<main>", `${header}<main>`));
+      await page.evaluate((to) => window.scrollTo(0, to), y);
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(y);
+      const lines = (await screenChecks(page, "header")).problems.join("\n");
+      expect(lines.includes("Header/footer overlaps body")).toBe(found);
+    });
+  }
 
   test("text ending in a literal ... is flagged as truncation", async ({ page }) => {
     await load(page, doc(`${CLEAN}<p>ועוד הרבה דברים...</p>`));
@@ -111,6 +139,26 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     await load(page, doc(`${CLEAN}<p>אפשר לקרוא עוד על כך <a href="#x">כאן</a> ובעמוד העזרה של האתר.</p>`));
     const r = await screenChecks(page, "inline");
     expect(r.problems).toEqual([]);
+  });
+
+  // MEH-4467: on /map axe's contrast rule crashed and the scan came back clean.
+  test("faint text on a page with a map is found, and a rule of axe that crashes is an error", async ({ page }) => {
+    const withPicture = (cls: string) =>
+      doc(`${CLEAN}<div style="position:relative;height:60px;background:#fff"><img class="${cls}" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="position:absolute;width:300px;height:60px;mix-blend-mode:plus-lighter"><p style="position:relative;z-index:1;background:#fff">words over the map</p></div><p style="background:#fff;color:#bbb">planted faint text</p>`);
+    await load(page, withPicture("leaflet-tile"));
+    expect((await axeChecks(page)).map((v) => v.id)).toContain("color-contrast");
+    await load(page, withPicture("other-picture"));
+    await expect(axeChecks(page)).rejects.toThrow("axe did not finish");
+  });
+
+  // MEH-4467: a clause of /terms is a <div> with words of its own.
+  test("a <div> holding a sentence is running text, a <div> of controls is not", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const link = `<a href="#x">כאן</a>`;
+    await load(page, doc(`${CLEAN}<div>אפשר לקרוא עוד על כך ${link} ובעמוד העזרה של האתר.</div>`));
+    expect((await screenChecks(page, "clause")).problems).toEqual([]);
+    await load(page, doc(`${CLEAN}<div>${link}</div>`));
+    expect((await screenChecks(page, "row")).problems.join("\n")).toContain("Tap target < 44px");
   });
 
   test("a hit area widened by ::before counts at its widened size", async ({ page }) => {
@@ -664,11 +712,44 @@ test.describe("repeatedFactChecks self-test (MEH-4467)", () => {
   });
 });
 
+/** Sapir 29/12, the empty cart: «אתה רואה כאן כפילויות?». */
+test.describe("repeatedCardChecks self-test (MEH-4467)", () => {
+  const card = (n: number, line = "", town = `עיר ${n}`) =>
+    `<div data-card-action-surface=""><a href="https://x.test/b${n}"><p>עסק ${n}</p><p data-card-place="">${town}</p>${line && `<p>${line}</p>`}</a></div>`;
+  const row = (title: string, cards: string[]) => `<section><h2>${title}</h2><div>${cards.join("")}</div></section>`;
+  const three = [1, 2, 3];
+  for (const [what, body, found] of [
+    ["the same businesses in two rows", row("צפית לאחרונה", three.map((n) => card(n))) + row("עוד", three.map((n) => card(n))), 3],
+    ["one business in two rows", row("צפית לאחרונה", [1, 2, 3].map((n) => card(n))) + row("עוד", [3, 4, 5].map((n) => card(n))), 1],
+    ["different businesses", row("צפית לאחרונה", three.map((n) => card(n))) + row("עוד", [4, 5, 6].map((n) => card(n))), 0],
+    ["one business on its own in a second row", row("צפית לאחרונה", three.map((n) => card(n))) + row("הכירו", [card(3)]), 1],
+    ["a shelf beside the page's own list", `<section><h2>הכול</h2><div data-card-grid="">${three.map((n) => card(n)).join("")}</div></section>` + row("עוד", three.map((n) => card(n))), 0],
+    ["a short line on every card", row("עוד", three.map((n) => card(n, "חנות"))), 1],
+    ["a line on two of three cards", row("עוד", [card(1, "חנות"), card(2, "חנות"), card(3)]), 0],
+    ["two cards are not a row", row("עוד", [card(1, "חנות"), card(2, "חנות")]), 0],
+    ["the same town", row("עוד", three.map((n) => card(n, "", "חיפה"))), 0],
+  ] as const) {
+    test(what, async ({ page }) => {
+      await load(page, doc(body));
+      const r = await repeatedCardChecks(page);
+      expect(r.metrics.cards, "no card was read").toBeGreaterThan(0);
+      expect(r.out.map((f) => f.detail)).toHaveLength(found);
+    });
+  }
+
+  test("screenChecks lists it", async ({ page }) => {
+    await load(page, doc(CLEAN + row("עוד", three.map((n) => card(n, "חנות")))));
+    expect((await screenChecks(page, "cards")).problems.join("\n")).toContain("Same line on every card");
+  });
+});
+
 /** Sapir 27/12: «למה עכשיו בעונה צמוד». */
 test.describe("headingSpaceChecks self-test", () => {
   const BAND = '<div style="background:#2e6853;height:120px"></div>';
   const CARDS = '<div style="background:#ffffff;height:120px;border:1px solid #999999">כרטיס</div>';
   const head = (above: number, below: number, text = "עכשיו בעונה") => `<h2 style="margin:${above}px 0 ${below}px;line-height:1.2">${text}</h2>`;
+  /** Tailwind's `sr-only`. */
+  const unseen = (body: string) => `<div style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">${body}</div>`;
   for (const [what, body, found] of [
     ["a heading 4px under a colour band, 32px over its cards", `${BAND}${head(4, 32)}${CARDS}`, 1],
     ["the same heading with 48px over it", `${BAND}${head(48, 32)}${CARDS}`, 0],
@@ -677,7 +758,12 @@ test.describe("headingSpaceChecks self-test", () => {
     ["a paragraph between the band and the heading", `${BAND}<p style="margin:0 0 20px">פסקה</p>${head(4, 32)}${CARDS}`, 0],
     ["a section of the page's own colour is not a block", `<div style="height:120px"></div>${head(4, 32)}${CARDS}`, 0],
     ["a card's heading is not measured from the card before it", `${CARDS}<div style="background:#eeeeee;padding:4px">${head(0, 32)}<p>תוכן</p></div>`, 0],
+    ["a heading for screen readers only", `${BAND}<h2 style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">רשימת בתי העסק</h2><div style="height:60px"></div>${CARDS}`, 0],
     ["the name on a card in a list", `<ul><li><div style="background:#dddddd;height:80px"></div>${head(4, 32, "דבש")}<p>תוכן</p></li></ul>`, 0],
+    ["a heading for a screen reader only", `${BAND}${unseen(head(4, 32))}<div style="height:120px"></div>${CARDS}`, 0],
+    ["a heading named for a screen reader, but drawn", `${BAND}${head(4, 32).replace("<h2", '<h2 class="sr-only"')}${CARDS}`, 1],
+    ["a heading under words for a screen reader", `${BAND}${unseen("<p>רשימה</p>")}${head(4, 32)}${CARDS}`, 1],
+    ["a heading for screen readers only, 32px over the cards", `${BAND}<h2 style="position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;margin:-1px">רשימת בתי העסק</h2><div style="height:32px"></div>${CARDS}`, 0],
     ["a heading in a closed details", `${BAND}<details><summary>פתיחה</summary>${head(4, 32)}${CARDS}</details>`, 0],
   ] as const) {
     test(what, async ({ page }) => {
@@ -689,5 +775,184 @@ test.describe("headingSpaceChecks self-test", () => {
   test("screenChecks lists it", async ({ page }) => {
     await load(page, doc(`${CLEAN}${BAND}${head(4, 32)}${CARDS}`));
     expect((await screenChecks(page, "heading")).problems.join("\n")).toContain("Heading pressed under the block above it");
+  });
+});
+
+/** Sapir 31/12: «יש עוד מקומות שכדאי לתקן», in the whole site. */
+test.describe("lineChecks self-test (MEH-4821)", () => {
+  const DOT = "Lone dot at the edge of a row";
+  const TITLE = "Line repeats the title above it";
+  const row = (width: number, dot = "<span>·</span>") => `<p style="display:flex;flex-wrap:wrap;gap:4px;width:${width}px"><span style="width:90px">שוק גלם</span>${dot}<span style="width:90px">חיפה</span></p>`;
+  // What components/ui/DotFacts.jsx draws: the dot in the room before its fact, clipped at a row's start.
+  const fact = (text: string, dot = "") => `<span style="position:relative;padding-inline-start:12px;width:90px">${dot}${text}</span>`;
+  const dotLine = (width: number) => `<p style="width:${width}px"><span style="display:block;overflow-x:clip"><span style="display:flex;flex-wrap:wrap;margin-inline-start:-12px">${fact("שוק גלם")}${fact("חיפה", '<span style="position:absolute;inset-inline-start:0;width:12px;text-align:center"> · </span>')}</span></span></p>`;
+  const card = (line: string) => `<ul><li><h3>סדנת קומבוצ'ה</h3>${line}</li></ul>`;
+  for (const [what, body, found] of [
+    ["a dot between two facts on one row", row(300), []],
+    ["the second fact fell, the dot ends the row", row(110), [DOT]],
+    ["the dot fell with the second fact and starts its row", row(110, "").replace("<span style=\"width:90px\">חיפה", "<span style=\"width:90px\">· חיפה"), [DOT]],
+    ["a plain sentence that breaks right after its dot", '<p style="width:80px">שוק גלם · חיפה</p>', [DOT]],
+    ["DotFacts on one row", dotLine(300), []],
+    ["DotFacts over two rows: the dot is clipped", dotLine(110), []],
+    ["a dot typed as a bullet", '<p style="white-space:pre-line">מוצרים\n· חלה\n· עוגה</p><p>· דבש</p>', []],
+    ["a line of a card that says its title again", card("<p>סדנת קומבוצ'ה.</p>"), [TITLE]],
+    ["a line that says more than the title", card("<p>סדנת קומבוצ'ה, בתיאום מראש</p>"), []],
+    ["the title of another card", `${card("<p>טעימות</p>")}${card("<p>טעימות</p>")}`, []],
+    ["a name plate in place of a photo", card("<div aria-hidden=\"true\"><span>סדנת קומבוצ'ה</span></div>"), []],
+    ["a repeat that is not painted", card("<p style=\"display:none\">סדנת קומבוצ'ה</p>"), []],
+  ] as const) {
+    test(what, async ({ page }) => {
+      await load(page, doc(body));
+      expect((await lineChecks(page)).out.map((f) => f.checkName)).toEqual(found);
+    });
+  }
+
+  test("screenChecks lists it", async ({ page }) => {
+    await load(page, doc(`${CLEAN}${row(110)}`));
+    expect((await screenChecks(page, "line")).problems.join("\n")).toContain(DOT);
+  });
+});
+
+/** Sapir 30/12: is there a rule for when a button stands at the side and when in the middle. */
+test.describe("loneButtonPlaceChecks self-test", () => {
+  const WIDE = "Main button alone, not full width on a phone";
+  const SIDE = "Button alone, not on the side of its text";
+  const main = (css = "") => `<button style="background:#2e6853;color:#fff;border-radius:24px;border:0;min-height:44px;padding:0 20px;${css}">שמירה</button>`;
+  const text = (css = "") => `<button style="background:none;border:0;min-height:44px;padding:0;${css}">הוסיפו אירוע</button>`;
+  const card = (body: string, css = "") => `<div style="padding:16px;${css}"><p style="margin:0 0 12px">פרטים של העסק</p>${body}</div>`;
+  const centred = (body: string) => `<div style="display:flex;justify-content:center">${body}</div>`;
+  const CASES: [string, number, string, string[]][] = [
+    ["a short main button on a phone", 390, card(main()), [WIDE]],
+    ["the same button full width", 390, card(main("width:100%")), []],
+    ["the same short button on a computer", 1280, card(main()), []],
+    ["a centred button under text at the side, on a computer", 1280, card(centred(main())), [SIDE]],
+    ["a centred text button under text at the side", 390, card(centred(text())), [SIDE]],
+    ["a text button at the side of its text", 390, card(text()), []],
+    ["a centred button under centred text", 1280, card(centred(main()), "text-align:center"), []],
+    ["a button at the side under centred text", 1280, card(`<div style="text-align:start">${main()}</div>`, "text-align:center"), [SIDE]],
+    ["«show more» in the middle of a list", 390, card(centred(text().replace("<button", "<button data-show-more"))), []],
+    ["two buttons in a row", 390, card(`<div style="display:flex;gap:8px">${main()}${text()}</div>`), []],
+    ["a button beside its text", 390, `<div style="display:flex;gap:8px;padding:16px"><p>פרטים</p>${main()}</div>`, []],
+  ];
+  for (const [what, width, body, found] of CASES) {
+    test(`${what}: ${found.length ? "flagged" : "clean"}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await load(page, doc(body));
+      expect((await loneButtonPlaceChecks(page)).out.map((f) => f.checkName)).toEqual(found);
+    });
+  }
+
+  test("screenChecks reports it", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await load(page, doc(card(main())));
+    expect((await screenChecks(page, "lone-place")).problems.join("\n")).toContain(WIDE);
+  });
+});
+
+/** Sapir 29/12: «למה יש את הרווח הזה». */
+test.describe("emptyStripChecks self-test", () => {
+  const band = (colour = "#2e6853") => `<div style="background:${colour};color:#fff;height:120px">פס</div>`;
+  const space = (px: number, inside = "") => `<div style="height:${px}px">${inside}</div>`;
+  for (const [what, body, found] of [
+    ["48px of the page's colour between two green bands", `${band()}${space(48)}${band()}`, 1],
+    ["the same strip with a 1px marker in it", `${band()}<div aria-hidden="true" style="height:1px"></div>${space(47)}${band()}`, 1],
+    ["the bands touch", `${band()}${band()}`, 0],
+    ["a heading stands between them", `${band()}${space(80, "<h2>מפה</h2>")}${band()}`, 0],
+    ["two bands of different colours", `${band()}${space(48)}${band("#1c1a17")}`, 0],
+    ["one band and the page's end", `${band()}${space(48)}`, 0],
+  ] as const) {
+    test(what, async ({ page }) => {
+      await load(page, doc(body));
+      expect((await emptyStripChecks(page)).out).toHaveLength(found);
+    });
+  }
+
+  test("screenChecks lists it", async ({ page }) => {
+    await load(page, doc(`${CLEAN}${band()}${space(48)}${band()}`));
+    expect((await screenChecks(page, "strip")).problems.join("\n")).toContain("Empty strip between two bands of one colour");
+  });
+});
+
+/** Sapir 31/12: the business's row looked different on every page. */
+test.describe("entityCardChecks self-test", () => {
+  const shop = (size: number) => `<div data-business-link style="display:flex"><span style="width:${size}px;height:${size}px;background:#ddd"></span><b>מאפייה</b></div>`;
+  const part = (css: string) => `margin:0 16px;padding:16px;background:#fff;${css}`;
+  const sheet = ({ over = 44, logo = 44, gap = 0, side = 16, line = "dashed", first = "", ticket = true } = {}) =>
+    `<div data-entity-photo style="height:210px;background:#333"></div>
+     <div data-entity-head="over-photo" data-testid="x-head" style="position:relative;${part(`margin-top:-${over}px`)}">${first}<h1 style="margin:0">סדנת לחם</h1>${shop(logo)}</div>
+     ${ticket ? `<div data-entity-ticket style="${part(`margin:${gap}px ${side}px 0`)}"><div data-testid="ticket-stub" style="border-top:2px ${line} #a85">220</div></div>` : ""}`;
+  const CASES: [string, string, string | null][] = [
+    ["the card in its shape", sheet(), null],
+    ["a head with no ticket (a recipe)", sheet({ ticket: false }), null],
+    ["a card under the photo", sheet({ over: 0 }), "covers 0px"],
+    ["a smaller picture of the business", sheet({ logo: 32 }), "is 32px"],
+    ["two cards with a gap", sheet({ gap: 12 }), "12px between"],
+    ["halves of two widths", sheet({ side: 8 }), "not one width"],
+    ["a plain line before the price", sheet({ line: "solid" }), "no dashed line"],
+    ["the business above the title", sheet().replace(/(<h1.*<\/h1>)(<div data-business-link.*?<\/div>)/, "$2$1"), "above the title"],
+  ];
+  for (const [what, body, found] of CASES) {
+    test(`${what}: ${found ?? "clean"}`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await load(page, doc(body));
+      const { out, metrics } = await entityCardChecks(page);
+      expect(metrics.heads).toBe(1);
+      expect(out.map((f) => f.detail).join()).toEqual(found ? expect.stringContaining(found) : "");
+    });
+  }
+});
+
+/** Sapir 30/12, the order page: «החלק הזה נראה לא קשור». */
+test.describe("looseBetweenCardsChecks self-test", () => {
+  const card = (text: string) => `<div style="background:#ffffff;border:1px solid #999999;border-radius:12px;min-height:80px;padding:16px">${text}</div>`;
+  const LOOSE = "<div><p>פרטי המוכר</p></div>";
+  for (const [what, body, found] of [
+    ["a line between two cards", `<div>${card("בית העסק")}${LOOSE}${card("עזרה")}</div>`, 1],
+    ["two loose parts in a row are two findings", `<div>${card("בית העסק")}${LOOSE}<button>לבטל</button>${card("עזרה")}</div>`, 2],
+    ["the same line inside the card", `<div>${card(`בית העסק${LOOSE}`)}${card("עזרה")}</div>`, 0],
+    ["a section with its own heading", `<div>${card("בית העסק")}<div><h2>עזרה</h2><p>כתבו לנו</p></div>${card("עזרה")}</div>`, 0],
+    ["an opening line above the first card", `<div>${LOOSE}${card("בית העסק")}${card("עזרה")}</div>`, 0],
+    ["a line after the last card", `<div>${card("בית העסק")}${card("עזרה")}${LOOSE}</div>`, 0],
+    ["a caption close under its photo", `<div>${card("תמונה")}<p style="margin:6px 0 40px">בתמונה: משק</p>${card("שאלות")}</div>`, 0],
+    ["a closed fold, too low to be a card", `<div>${card("מדריך")}<details style="border:1px solid #999999;border-radius:12px"><summary>דוגמה</summary>ריבה</details>${card("מחשבון")}</div>`, 0],
+    ["a band with its own ground", `<div>${card("קבוצה")}<div style="background:#ede4d0"><p>כמה זה עולה?</p></div>${card("שאלות")}</div>`, 0],
+    ["three columns side by side", `<div style="display:flex">${card("א")}<div>ועוד</div>${card("ב")}</div>`, 0],
+  ] as const) {
+    test(what, async ({ page }) => {
+      await load(page, doc(body));
+      expect((await looseBetweenCardsChecks(page)).out).toHaveLength(found);
+    });
+  }
+
+  test("screenChecks lists it", async ({ page }) => {
+    await load(page, doc(`${CLEAN}<div>${card("בית העסק")}${LOOSE}${card("עזרה")}</div>`));
+    expect((await screenChecks(page, "loose")).problems.join("\n")).toContain("Loose between two cards");
+  });
+});
+
+test.describe("noticeStackChecks self-test", () => {
+  const box = (words: string, style = "", inside = "") =>
+    `<div style="background:#e8f2de;border:1px solid #9fc3b4;padding:12px;margin:0 0 16px;${style}">${words}${inside}</div>`;
+  const ACCOUNT = box("אתם מחוברים עם dana@example.com");
+  const FILLED = box("מילאנו עבורכם את פרטי העסק", "color:#2e6853");
+  for (const [what, body, found] of [
+    ["two notices 16px apart", `${ACCOUNT}${FILLED}`, 1],
+    ["one notice", ACCOUNT, 0],
+    ["two notices with a step title between them", `${ACCOUNT}<h2>פרטי העסק</h2>${FILLED}`, 0],
+    ["two notices far apart", `${ACCOUNT}<div style="height:1px;margin-top:60px"></div>${FILLED}`, 0],
+    ["a green one and a yellow one say different things", `${ACCOUNT}${box("העמוד מחכה לאישור", "background:#fdf3d8")}`, 0],
+    ["a list of three alike", `${ACCOUNT}${ACCOUNT}${ACCOUNT}`, 0],
+    ["white cards", `${box("כרטיס", "background:#ffffff")}${box("כרטיס", "background:#ffffff")}`, 0],
+    ["a box with a field in it", `${ACCOUNT}${box("עיר", "", '<input aria-label="עיר">')}`, 0],
+  ] as const) {
+    test(what, async ({ page }) => {
+      await load(page, doc(body));
+      expect((await noticeStackChecks(page)).out).toHaveLength(found);
+    });
+  }
+
+  test("screenChecks lists it", async ({ page }) => {
+    await load(page, doc(`${CLEAN}${ACCOUNT}${FILLED}`));
+    expect((await screenChecks(page, "notices")).problems.join("\n")).toContain("Two message boxes one under the other");
   });
 });

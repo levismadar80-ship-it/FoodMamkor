@@ -8,42 +8,15 @@
  * Touches:  nothing: a pure function of the menu slots and the business's
  *           delivery_areas.
  * Related:  backend/app/services/order_delivery_days.py (the same rule; the
- *           server refuses an hour this would hide) · lib/handover-options.js
- *           (a looser city match).
+ *           server refuses an hour this would hide).
  * History:  MEH-4207 (creation); Refs MEH-4467 (an hour whose city stopped
  *           taking orders for that day is not offered).
  */
 
-import { CITY_ALIASES } from "@/data/cities";
 import { DELIVERY_DAYS } from "./delivery-days";
 import { cutoffMoment, cutoffOfRow, cutoffPassed } from "./next-delivery";
 import { israelWeekday } from "./product-weekdays";
-
-/** backend/app/data/cities.py city_key: geresh/gershayim, dashes and «קריית»
- *  evened out, spaces collapsed. @param {string | null | undefined} value */
-function plainKey(value) {
-  return (value || "")
-    .replace(/׳/g, "'")
-    .replace(/״/g, '"')
-    .replace(/[-־–—]/g, " ")
-    .replace(/(^|\s)(קרי)י(ת)(?=\s|$)/g, "$1$2$3") // drop the double yod: a regex, not copy (MEH-1687)
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
-}
-
-const ALIAS_BY_KEY = new Map(Object.entries(CITY_ALIASES).map(([alias, city]) => [plainKey(alias), city]));
-
-/**
- * The form a city is compared in, the same as the server's (alias folded,
- * then city_key), so «קרית גת» finds a row saved as «קריית גת».
- * @param {string | null | undefined} value
- */
-export function cityMatchKey(value) {
-  const key = plainKey(value);
-  const official = ALIAS_BY_KEY.get(key);
-  return official ? plainKey(official) : key;
-}
+import { findByTown } from "./town-key";
 
 /**
  * The buyer's city as the delivery rules see it.
@@ -52,20 +25,27 @@ export function cityMatchKey(value) {
  * @returns {{ zone: string | null, days: Set<number>, cutoff: { dayIndex: number, close: string } | null }}
  */
 export function cityDays(areas, city) {
-  const wanted = cityMatchKey(city);
-  const row = wanted ? (areas || []).find((a) => a && cityMatchKey(a.city) === wanted) : null;
+  const row = findByTown(areas, (a) => a?.city, city);
   if (!row) return { zone: null, days: new Set(), cutoff: null };
   const days = new Set((row.delivery_days || []).map((/** @type {string} */ d) => DELIVERY_DAYS.indexOf(d)).filter((/** @type {number} */ i) => i >= 0));
   return { zone: row.zone_name || null, days, cutoff: cutoffOfRow(row) };
 }
 
 /**
- * Whether the delivery hours depend on the city at all: some area is in a zone
- * or names its days. When not, the form need not ask the city first.
+ * Whether the delivery hours depend on the city at all: some area is in a zone,
+ * closes on its own hour, or is not served on every day on offer. When not,
+ * the form need not ask the city first. MEH-4821: the page now names the days
+ * of the shared hours for every city, so naming days is no difference by itself.
  * @param {any[] | null | undefined} areas
+ * @param {{ start: string, fulfilment: string }[]} slots the times on offer
  */
-export function deliveryVariesByCity(areas) {
-  return (areas || []).some((a) => a && (a.zone_name || (a.delivery_days || []).length > 0));
+export function deliveryVariesByCity(areas, slots) {
+  const offered = new Set(slots.filter((s) => s.fulfilment === "delivery").map((s) => israelWeekday(s.start)));
+  return (areas || []).some((a) => {
+    if (!a) return false;
+    const { zone, days, cutoff } = cityDays([a], a.city);
+    return Boolean(zone || cutoff) || (days.size > 0 && [...offered].some((day) => !days.has(day)));
+  });
 }
 
 /**

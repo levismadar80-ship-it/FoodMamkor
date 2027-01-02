@@ -3,7 +3,7 @@
  * kosher anywhere a supervising body is named (Kashrut (Prohibition of Deceit)
  * Law 1983, section 3), and one with a certificate gets the name beside it.
  */
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -48,7 +48,7 @@ describe("the words on the business page", () => {
 
   it("with a rabbinate certificate: only who supervises, for the end of the kosher line", () => {
     wrap(<SupervisedBy supervision={{ bodies: [yosef], kosher_shown: true }} />);
-    expect(screen.getByTestId("kashrut-supervised-by").textContent).toBe("· בהשגחת בד״ץ בית יוסף");
+    expect(screen.getByTestId("kashrut-supervised-by").textContent).toBe("בהשגחת בד״ץ בית יוסף");
   });
 });
 
@@ -58,14 +58,14 @@ describe("the kosher line with a named body", () => {
     return screen.getByTestId("kashrut-quiet-line").textContent;
   };
   it("the name replaces the bare «בד״ץ» label", () => {
-    expect(line()).toBe("כשר מרבנות· בהשגחת בד״ץ בית יוסף");
+    expect(line()).toBe("כשר מרבנות · בהשגחת בד״ץ בית יוסף");
   });
   it("«בד״ץ» stays when it opens a certificate, when it is the only label, and when nobody is named", () => {
-    expect(line({ certs: [{ badge_code: "badatz" }] })).toContain("·בד״ץ");
+    expect(line({ certs: [{ badge_code: "badatz" }] })).toContain("· בד״ץ");
     cleanup();
     expect(line({ badges: ["badatz"] })).toMatch(/^בד״ץ/);
     cleanup();
-    expect(line({ supervision: null })).toBe("כשר מרבנות·בד״ץ");
+    expect(line({ supervision: null })).toBe("כשר מרבנות · בד״ץ");
   });
 });
 
@@ -116,7 +116,7 @@ describe("the owner's card", () => {
       ],
     });
     wrap(<SupervisorCard />);
-    await waitFor(() => expect(screen.getByTestId("supervisors-requests")).toBeInTheDocument());
+    expect(await screen.findByTestId("supervisors-requests")).toBeInTheDocument();
     const items = within(screen.getByTestId("supervisors-requests")).getAllByRole("listitem").map((li) => li.textContent);
     expect(items).toHaveLength(2);
     expect(items[0]).toContain("בד״ץ א");

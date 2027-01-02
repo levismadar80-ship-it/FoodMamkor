@@ -36,6 +36,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import KashrutBadgeStrip from "@/components/KashrutBadgeStrip";
 import { CERT_CODES, KASHRUT_CODES, MAX_SUPERVISOR_NAME, OTHER_SUPERVISOR, SUPERVISOR_REQUEST_CODES, isSupervisorCode, useBadgeCodeLabel } from "@/lib/use-badge-code-label";
 import { isKashrutCurrent } from "@/lib/badges";
+import PhotoField from "@/components/PhotoField";
 
 
 /**
@@ -140,7 +141,7 @@ function useGrantForm(producerId, t, tOwner, setState) {
   };
 
   const ready = Boolean(code && certUrl && expiresOn && (!needsName || bodyName.trim())) && !busy;
-  return { code, setCode, bodyName, setBodyName, needsName, certUrl, expiresOn, setExpiresOn: typeDate, fillFromCert, busy, error, done, upload, submit, ready };
+  return { code, setCode, bodyName, setBodyName, needsName, certUrl, expiresOn, setExpiresOn: typeDate, fillFromCert, busy, uploading, error, done, upload, submit, ready };
 }
 
 /**
@@ -245,17 +246,11 @@ function CertUpload({ form, t, tOwner }) {
   return (
     <div className="space-y-1.5">
       <span className="text-sm font-medium block">{t("cert_label")}</span>
-      <div className="flex items-center gap-3">
-        {form.certUrl && (
-          /* raw img: an admin-only preview of the photo she just uploaded. */
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img src={form.certUrl} alt={t("cert_label")} className="w-16 h-16 rounded-sm object-cover border border-border" />
-        )}
-        <label className="inline-flex items-center gap-2 text-sm font-medium text-primary cursor-pointer">
-          <input type="file" accept="image/*" className="sr-only" onChange={form.upload} disabled={form.busy} data-testid="kashrut-grant-file" />
-          <span aria-live="polite">{form.certUrl ? tOwner("upload_replace_cta") : tOwner("upload_cta")}</span>
-        </label>
-      </div>
+      <PhotoField
+        url={form.certUrl} alt={t("cert_label")} shape="tile" contain raw
+        words={{ add: tOwner("upload_cta"), replace: tOwner("upload_replace_cta"), busy: tOwner("uploading") }}
+        onPick={form.upload} busy={form.uploading} disabled={form.busy} data-testid="kashrut-grant-file"
+      />
     </div>
   );
 }

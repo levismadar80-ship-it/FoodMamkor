@@ -21,6 +21,7 @@ import { israelDay } from "@/lib/product-orders";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { parseNaiveUtc } from "@/lib/dates";
 import { israelDaysBetween } from "@/lib/israel-date";
+import { GROUP_BUY_ENDED_STATUSES, GROUP_BUY_LIVE_STATUSES } from "@/lib/server-lists";
 
 // The tools' own screens: a group buy opens its card there (?gb=<id>, MEH-4462).
 const GROUP_BUYS_PATH = "/producer/dashboard/group-buys";
@@ -31,8 +32,8 @@ export const groupBuyHref = (/** @type {string} */ id) => `${GROUP_BUYS_PATH}?gb
 export const ITEM_KINDS = /** @type {const} */ (["order", "group_buy", "bag"]);
 
 // Group buys still being collected: on «היום» when their pickup starts today.
-const GROUP_BUY_LIVE = new Set(["open", "funded"]);
-const GROUP_BUY_ENDED = new Set(["fulfilled", "cancelled"]);
+const GROUP_BUY_LIVE = new Set(GROUP_BUY_LIVE_STATUSES);
+const GROUP_BUY_ENDED = new Set(GROUP_BUY_ENDED_STATUSES);
 // The same window as the bags' history route (OWNER_HISTORY_DAYS).
 const ENDED_DAYS = 30;
 
@@ -95,6 +96,7 @@ async function listOrNone(/** @type {Promise<any>} */ request) {
     const res = await request;
     return list(res?.data);
   } catch {
+    // a refusal (pilot off, 403) means none; a 5xx was reported by lib/api.js
     return [];
   }
 }

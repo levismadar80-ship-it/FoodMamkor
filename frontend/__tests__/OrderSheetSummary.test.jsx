@@ -12,7 +12,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 
 vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: (url) => url === "/cities" ? Promise.resolve({ data: [] }) : Promise.reject(new Error("offline")) } }));
 
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
@@ -36,7 +36,7 @@ const MENU = {
   min_order_agorot: null,
   cancel_cutoff_hours: 12,
   lead_time_hours: 0,
-  business_id_number: "512345678",
+  business_id_number: "512345679",
   products: [{ id: BREAD, name: "חלה", image_url: null, price_min_agorot: 2800, price_max_agorot: 2800, price_unit: "unit", price_is_estimate: false, in_stock: true, contains_alcohol: false }],
   slots: [FRI_10, FRI_12, SAT_00, DELIVERY],
 };
@@ -52,7 +52,8 @@ function renderSheet({ menu = MENU, producer = { id: PRODUCER, name: "מאפיי
 }
 const pick = (testId, value) => fireEvent.click(screen.getByTestId(testId).querySelector(`[data-value="${value}"]`));
 // Every line the hint region can hold — the city line has a test id of its own.
-const hint = () => screen.getByTestId("order-sheet-send-hint-region").textContent || null;
+// No times to order for: no footer at all, so no region either.
+const hint = () => screen.queryByTestId("order-sheet-send-hint-region")?.textContent || null;
 
 // MEH-4864: «לא משלמים עכשיו.» opens the line above the button.
 const now = (line) => `${t.not_paying_now} ${line}`;
@@ -70,6 +71,15 @@ describe("OrderSheet summary (MEH-4004)", () => {
     unmount();
     renderSheet({ producer: { id: PRODUCER, name: "" } });
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(t.title);
+  });
+
+  it.each([
+    ["no minimum", null, null],
+    ["at the minimum", 5600, null],
+    ["8 ₪ short", 6400, he.producer.detail.order_cart.min_short.replace("{sum}", "8 ₪")],
+  ])("MEH-4467: says how much is missing to the minimum before an hour is picked: %s", (_, min_order_agorot, words) => {
+    renderSheet({ menu: { ...MENU, min_order_agorot } });
+    expect(screen.queryByTestId("cart-min-short")?.textContent.replaceAll("\u00a0", " ") ?? null).toBe(words);
   });
 
   it("MEH-4467: the allergy line is said under the products, before how to receive the order", () => {
@@ -92,6 +102,12 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(hint()).toBeNull();
   });
 
+  // A day is already in view, so «מועד» sent people back to it (Sapir 30/12/2026).
+  it("a business that takes a day and agrees the hour: the hint asks for a day", () => {
+    renderSheet({ menu: { ...MENU, time_mode: "day" } });
+    expect(hint()).toBe(t.pick_day);
+  });
+
   it("one time only: picked for her, so the hint skips straight to the total", () => {
     vi.mocked(api.post).mockReturnValue(new Promise(() => {}));
     renderSheet({ menu: { ...MENU, slots: [FRI_10] } });
@@ -105,7 +121,7 @@ describe("OrderSheet summary (MEH-4004)", () => {
   });
 
   // MEH-4231: the city field sits above the times (MEH-4207), so the hint
-  // names the missing city first, and «בחרו מועד» only once the city is in.
+  // names the missing city first, and «בחרו שעה» only once the city is in.
   it("delivery with no city: the city first, then the time", () => {
     vi.mocked(api.post).mockReturnValue(new Promise(() => {}));
     renderSheet({ menu: { ...MENU, slots: [FRI_10, DELIVERY, { ...DELIVERY, start: "2026-11-22T08:00:00Z", end: "2026-11-22T09:00:00Z" }] } });
@@ -140,20 +156,22 @@ describe("OrderSheet summary (MEH-4004)", () => {
   it("says what happens after sending, above the button", () => {
     renderSheet();
     const footer = screen.getByTestId("order-sheet-footer");
-    expect(within(footer).getByTestId("order-sheet-after-send").textContent).toBe(now(t.after_send));
+    // MEH-4821: said here also once a code was asked for, when the phone's own line is gone.
+    expect(within(footer).getByTestId("order-sheet-after-send").textContent).toBe(`${t.not_paying_now} ${t.after_send}`);
+    expect(screen.getByTestId("order-sheet-phone-help").textContent).toBe(t.phone_help);
   });
 
   // MEH-4864: a business that takes payment ahead says «משלמים מראש, עם ההזמנה»
   // on its page, so the button must not say the opposite.
   it.each([
-    [null, now(t.after_send)],
-    [{ methods: ["bit"], timing: null }, now(t.after_send)],
-    [{ methods: ["bit"], timing: "on_pickup" }, now(t.after_send)],
+    [null, `${t.not_paying_now} ${t.after_send}`],
+    [{ methods: ["bit"], timing: null }, `${t.not_paying_now} ${t.after_send}`],
+    [{ methods: ["bit"], timing: "on_pickup" }, `${t.not_paying_now} ${t.after_send}`],
     [{ methods: ["bit"], timing: "advance" }, t.after_send],
     [{ methods: ["bit"], timing: "deposit" }, t.after_send],
   ])("payment %j: the line above the button", (paymentInfo, expected) => {
     renderSheet({ producer: { id: PRODUCER, name: "מאפייה", payment_info: paymentInfo } });
-    expect(screen.getByTestId("order-sheet-after-send").textContent).toBe(expected);
+    expect(screen.queryByTestId("order-sheet-after-send")?.textContent).toBe(expected);
   });
 
   it("a business that confirms by itself says so only after the current fixed-price quote", async () => {
@@ -181,7 +199,7 @@ describe("OrderSheet summary (MEH-4004)", () => {
     renderSheet({ menu: { ...MENU, auto_confirm: true } });
     pick("order-sheet-slot", FRI_10.start);
     await waitFor(() => expect(screen.getByTestId("order-sheet-send")).not.toBeDisabled());
-    expect(screen.getByTestId("order-sheet-after-send")).toHaveTextContent(t.after_send);
+    expect(screen.getByTestId("order-sheet-after-send").textContent).toBe(`${t.not_paying_now} ${t.after_send}`);
   });
 
   it("removes the prior auto note when the quote request changes and keeps it hidden if the new quote fails", async () => {
@@ -203,7 +221,7 @@ describe("OrderSheet summary (MEH-4004)", () => {
 
   it.each([
     ["fixed", false, t.auto_title + now(t.auto_after_send), null, t.send_total.replace("{total}", "61")],
-    ["weighed", true, now(t.after_send), null, t.send_total_estimate.replace("{total}", "61")],
+    ["weighed", true, `${t.not_paying_now} ${t.after_send}`, null, t.send_total_estimate.replace("{total}", "61")],
     ["rejected", null, null, "התמחור לא הצליח", t.send],
   ])(
     "keeps the old confirmation and price hidden when the identical pickup quote returns %s after delivery",

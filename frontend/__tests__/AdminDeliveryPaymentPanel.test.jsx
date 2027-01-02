@@ -42,13 +42,19 @@ function mount(areas) {
   );
 }
 
+// GET /admin/producers/{id}/orders-on-behalf for a business with no site orders.
+const ORDERS_OFF = {
+  enabled: false, has_business_id_number: false, priced_products: 0, unpriced_products: 0, open_products: 0, windows: [],
+};
+// The days are locked until that answer: with site orders they are not edited here (MEH-4821).
+const daysOpen = () => waitFor(() => expect(screen.getByTestId("delivery-bulk-day-select")).toBeEnabled());
 const saveDelivery = () =>
   fireEvent.click(within(screen.getByTestId("admin-section-delivery")).getByRole("button", { name: D.save_cta }));
 const sentRows = () => api.put.mock.calls[0][1].delivery_areas;
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.get.mockResolvedValue({ data: [] });
+  api.get.mockImplementation(async (url) => ({ data: url.endsWith("/orders-on-behalf") ? ORDERS_OFF : [] }));
   api.put.mockResolvedValue({ data: {} });
 });
 
@@ -76,6 +82,7 @@ describe("AdminDeliveryPaymentPanel (MEH-3475)", () => {
 
   it("bulk «בתיאום מראש» clears the ticked cities' day", async () => {
     mount([area("חיפה", { delivery_day: "שלישי" }), area("עכו", { delivery_day: "שלישי" })]);
+    await daysOpen();
     fireEvent.click(screen.getByTestId("delivery-bulk-city-עכו"));
     fireEvent.change(screen.getByTestId("delivery-bulk-day-select"), { target: { value: "" } });
     fireEvent.click(screen.getByTestId("delivery-bulk-apply"));
@@ -90,17 +97,21 @@ describe("AdminDeliveryPaymentPanel (MEH-3475)", () => {
     expect(screen.queryByTestId("delivery-bulk-day")).not.toBeInTheDocument();
   });
 
-  it("many cities, none ticked: apply is disabled", () => {
+  it("many cities, none ticked: apply says to tick one", async () => {
     mount([area("חיפה"), area("עכו")]);
-    expect(screen.getByTestId("delivery-bulk-day")).toBeInTheDocument();
-    expect(screen.getByTestId("delivery-bulk-apply")).toBeDisabled();
+    await daysOpen();
+    fireEvent.click(screen.getByTestId("delivery-bulk-apply"));
+    expect(screen.getByTestId("delivery-bulk-no-city")).toBeInTheDocument();
+    expect(screen.getByTestId("delivery-bulk-city-חיפה")).toHaveFocus();
   });
 
-  it("cities ticked, no day picked: apply waits, and the days stay (MEH-4467)", () => {
+  it("cities ticked, no day picked: apply waits, and the days stay (MEH-4467)", async () => {
     mount([area("חיפה", { delivery_day: "שלישי" }), area("עכו", { delivery_day: "שני" })]);
+    await daysOpen();
     fireEvent.click(screen.getByTestId("delivery-bulk-city-עכו"));
-    expect(screen.getByTestId("delivery-bulk-apply")).toBeDisabled();
     fireEvent.click(screen.getByTestId("delivery-bulk-apply"));
+    expect(screen.getByTestId("delivery-bulk-day-select")).toHaveFocus();
+    expect(screen.getByTestId("delivery-bulk-day-select")).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByTestId("delivery-day-select-עכו")).toHaveValue("שני");
     fireEvent.change(screen.getByTestId("delivery-bulk-day-select"), { target: { value: "שלישי" } });
     expect(screen.getByTestId("delivery-bulk-apply")).toBeEnabled();
@@ -108,6 +119,7 @@ describe("AdminDeliveryPaymentPanel (MEH-3475)", () => {
 
   it("bulk day goes to the ticked cities only and saves to the admin route", async () => {
     mount([area("חיפה"), area("עכו"), area("נהריה", { delivery_day: "שני" })]);
+    await daysOpen();
     fireEvent.click(screen.getByTestId("delivery-bulk-city-חיפה"));
     fireEvent.click(screen.getByTestId("delivery-bulk-city-עכו"));
     fireEvent.change(screen.getByTestId("delivery-bulk-day-select"), { target: { value: "שלישי" } });

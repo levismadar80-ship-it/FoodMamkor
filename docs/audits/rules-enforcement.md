@@ -46,6 +46,7 @@ is true. Those are marked «line». The reviewer checks the claim
 | No secret in the repo | `secret-scan-guard.sh`, `secrets-scan-guard.sh` | Blocks |
 | New environment variable is listed | `Env drift` job | Blocks |
 | New account, token or service has a row in ACCESS.md | `access-register-guard.sh` | Blocks |
+| No legal paper or account detail in the repo | `private-docs-guard.sh` | Blocks |
 | Personal data is declared | privacy tests, `text-map-guard.sh` | Blocks |
 | Destructive commands: delete, drop, force push, production database | `check-bash-safety.sh`, deny-list | **Hook only**, cannot move to a PR check |
 | Messages to businesses only after Sapir's yes; opt-outs; volume | `agent_guardrails.py` gate | **Hook only**, cannot move to a PR check |
@@ -60,14 +61,14 @@ is true. Those are marked «line». The reviewer checks the claim
 | do-not-merge label (30) | `do-not-merge-gate`, Mergify | Blocks |
 | Full browser suite before staging (40) | Mergify batch, `E2E gate` | Blocks |
 | Fresh reviewer (5a) | `pr-evidence-guard.sh` | Blocks (line) |
-| Money code is always reviewed, against the money list (5a) | `pr-evidence-guard.sh`; scenarios: `tests/test_money_scenarios.py` | Warns, blocks from 3/1/2027 (line); the scenarios block (test) |
+| Money code is always reviewed, against the money list (5a) | `pr-evidence-guard.sh`; scenarios: `tests/test_money_scenarios.py` | Blocks since 31/12/2026 (line); the scenarios block (test) |
 | Screenshots and self-check on UI (23, 38) | `pr-evidence-guard.sh`, `PR screenshots`, `Visual review` | Blocks |
 | Hebrew copy approved, skills, cold read (22, 43) | `pr-evidence-guard.sh`, `hebrew-copy-skills-guard.sh` | Blocks (line) |
 | Skills line (43) | `skills-line-guard.sh` | Blocks (line) |
 | Skills that the changed files need | `required-skills-guard.sh` | Warns, by an earlier decision; `Visual review` runs the visual ones |
 | Reuse line (43) | `reuse-line-guard.sh` | Warns |
 | Big sites, existing solution, real data, business types, announced (37, 45, 47, 48) | the guard of each name | Blocks (line) |
-| Bug fix is proven (50) | `fix-proof-guard.sh` | Warns, blocks from 30/12 |
+| Bug fix is proven (50) | `fix-proof-guard.sh` | Blocks since 30/12; the `Pattern:` line since 31/12/2026 |
 | A test is not skipped, hollow or misplaced | `test-honesty-guard.sh`, `e2e-self-skip-guard.sh`, `test-location-guard.sh` | Blocks |
 | A test is not deleted | `guardrail-shrink-guard.sh` | Blocks since this PR (line) |
 | A new guard was shown failing | `shown-failing-guard.sh` | Warns |
@@ -91,6 +92,7 @@ is true. Those are marked «line». The reviewer checks the claim
 | New files are typed and have a header (exec 14, 17) | `typed-new-modules.sh`, `tests/test_meh3604_code_index.py` | Blocks |
 | Always-loaded rules and CLAUDE.md stay short | `always-loaded-rules-cap-guard.sh`, `claude-md-line-cap-guard.sh` | Blocks |
 | No waiting or polling CI in a turn | `token_guard.py` | Hook only |
+| Look for a current picture before taking one | `picture_guard.py` | Hook only; Bash captures, not Chrome |
 | Session start and end, tone, language, when to ask, model per task, documents in Drive | none | **Nothing**: cannot be seen on a PR |
 
 ## Keeping this true

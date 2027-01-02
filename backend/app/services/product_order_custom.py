@@ -24,7 +24,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
-from app.data.cities import canonical_city
 from app.models.models import Producer, User
 from app.models.product_orders import ProducerOrderSettings, ProductOrder
 from app.schemas.product_order_custom import CustomRequestIn
@@ -80,7 +79,7 @@ NO_DELIVERY_DETAIL = api_error_detail(
     "custom_request_no_delivery", "בית העסק לא שולח משלוחים. אפשר לבחור איסוף"
 )
 IMAGE_DETAIL = api_error_detail(
-    "custom_request_image", "אפשר לצרף רק תמונה שהעליתם כאן, אחרי התחברות"
+    "custom_request_image", "אפשר לצרף רק תמונה שהעליתם כאן, אחרי כניסה לחשבון"
 )
 
 
@@ -156,8 +155,8 @@ def _delivery_place(
         raise _conflict(NO_DELIVERY_DETAIL)
     # The buyer's city must be one the business delivers to (Fable review):
     # the same «served» half of the order's quote, without a fee or minimum.
-    city = canonical_city(body.delivery_city) or ""
     try:
+        city = delivery.buyer_city(db, producer, body.delivery_city)
         delivery.refuse_unserved(delivery.facts_for(db, producer, city), city)
     except delivery.DeliveryRefused as refused:
         raise _conflict(refused.detail) from refused

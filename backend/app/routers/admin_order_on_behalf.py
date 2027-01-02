@@ -34,11 +34,12 @@ from app.auth import require_admin
 from app.database import get_db
 from app.models.models import Producer, Product, User
 from app.rate_limit import limiter
-from app.routers.product_order_offer import replace_week
+from app.services.order_offer_week import replace_week
 from app.services.product_order_guards import (
     NO_BUSINESS_DETAIL,
     order_settings,
     order_settings_for_write,
+    refuse_mistyped_business_id,
     require_product_orders_enabled,
 )
 from app.schemas.admin_on_behalf import AdminOrdersOnBehalfIn, AdminOrdersOnBehalfOut
@@ -136,6 +137,7 @@ def put_orders_on_behalf(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=NEEDS_BUSINESS_ID_DETAIL
         )
+    refuse_mistyped_business_id(new_number, None)
     if body.week is not None:
         replace_week(db, producer_id, body.week)
     opened = 0

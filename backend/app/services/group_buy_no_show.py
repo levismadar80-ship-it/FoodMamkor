@@ -28,9 +28,13 @@ from fastapi import BackgroundTasks, HTTPException, status
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
-from app.constants import PICKUP_CODE_DIGITS  # MEH-4443
+from app.constants import (
+    GROUP_BUY_REACHED_STATUSES,
+    PICKUP_CODE_DIGITS,
+)
 from app.models.models import GroupBuy, GroupBuyCommit, User
 from app.services import billing_ledger
+from app.services.booking_still_true import cause_ref
 from app.services.buyer_language import (
     CustomerEmail,
     booking_words,
@@ -50,7 +54,7 @@ from app.api_errors import api_error_detail
 # REUSES: backend/app/services/rescue_writes.py:72 — secrets, 4 digits.
 CODE_ATTEMPTS = 8
 # A group that reached its goal is the only one with anything to pick up.
-MARKABLE_STATUSES = ("funded", "fulfilled")
+MARKABLE_STATUSES = GROUP_BUY_REACHED_STATUSES
 # MEH-3735 review: a mark is a fresh memory of the counter, not an audit of
 # last spring. Past this many days after the pickup ends, nothing is marked.
 MARK_WINDOW_DAYS = 14
@@ -281,6 +285,7 @@ def send_group_buy_no_show_email(  # noqa: PLR0913 — plain data for a Backgrou
     active: int,
     open_again: date | None = None,
     test_cause: bool = False,
+    about: str | None = None,
 ) -> None:
     """One mail per no-show; `active` = no-shows counting after this one.
     Copy: MEH-3735 table, rows 7-11."""
@@ -313,6 +318,7 @@ def send_group_buy_no_show_email(  # noqa: PLR0913 — plain data for a Backgrou
         html=customer_shell(html_escape(subject), body_html, lang=locale),
         test_cause=test_cause,
         kind="group_buy_no_show",
+        about=about,
     )
 
 
@@ -334,4 +340,5 @@ def queue_group_buy_no_show_email(
         active=group_buy_active_no_shows_of(db, buyer.id),
         open_again=join_block_ends_on(db, buyer.id),
         test_cause=bool((business and business.is_test) or buyer.is_test),
+        about=cause_ref("group_buy_commit", commit.id),
     )

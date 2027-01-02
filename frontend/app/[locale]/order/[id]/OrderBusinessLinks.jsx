@@ -15,7 +15,7 @@
  *           passes as children: help with the order, the seller's details.
  * Related:  components/PrimaryContactButton.jsx (the business page's
  *           contact button, rendered here as is),
- *           components/NavAppGlyphs.jsx AddressNavLinks.
+ *           components/NavigateButton.jsx.
  * History:  MEH-3755 (creation); MEH-4111 (useOrderBusiness: the page waits
  *           for this read, so the block is in the first paint, not pushed in);
  *           MEH-2526 (`updates` slot: the order page puts «קבלת עדכונים»
@@ -26,38 +26,19 @@
 import { Storefront } from "@phosphor-icons/react";
 
 import { Link } from "@/i18n/navigation";
-import { AddressNavLinks } from "@/components/NavAppGlyphs";
+import NavigateButton from "@/components/NavigateButton";
 import PrimaryContactButton from "@/components/PrimaryContactButton";
 import Card from "@/components/ui/Card";
-import { OrderBusinessSchema } from "@/lib/api-responses-business";
 import { addressNavLinks } from "@/lib/nav-links";
 import { producerPath } from "@/lib/producer-path";
-import { useApi } from "@/lib/use-api";
+import { useOrderBusiness } from "@/lib/use-order-business";
 
-// Rule 19: a body that does not parse is no business — the block hides.
-const parseBusiness = (/** @type {unknown} */ data) => {
-  const parsed = OrderBusinessSchema.safeParse(data);
-  return parsed.success ? parsed.data : null;
-};
+export { useOrderBusiness };
 
-/**
- * MEH-4111: the one read of the order's business. OrderStatusClient calls it
- * too, and holds its loader until the read has answered (data or error): the
- * block below arrived ~150px tall after the order had painted and pushed
- * everything under it (CLS 0.129 on /order/<id>). One key, so one request.
- * @param {string | null | undefined} producerId
- */
-export function useOrderBusiness(producerId) {
-  return useApi(producerId ? `/producers/${producerId}` : null, {
-    transform: parseBusiness,
-    view: "order-business",
-  });
-}
-
-/** Waze / Google Maps to the pickup address. @param {{ address?: string | null }} props */
+/** «ניווט» to the pickup address. @param {{ address?: string | null }} props */
 export function OrderNav({ address = null }) {
   const links = address ? addressNavLinks(address) : null;
-  return links ? <AddressNavLinks links={links} testId="order-nav" className="" /> : null;
+  return <NavigateButton links={links} testId="order-nav" className="w-full sm:w-auto" />;
 }
 
 /**

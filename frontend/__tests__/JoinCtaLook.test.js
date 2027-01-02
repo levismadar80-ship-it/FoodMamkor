@@ -12,4 +12,14 @@ describe("one look for the join button", () => {
     const filled = src.match(/<BusinessCtaLink\b[^>]*?className="[^"]*\bbg-(?:action-)?primary\b[^"]*"/gs) ?? [];
     expect(filled).toEqual([]);
   });
+
+  // Two guides had written the same button again, and one was half as wide on a
+  // phone (29/12/2026).
+  it("no join page or part writes a filled link of its own", () => {
+    const files = ["app/[locale]/join", "components/join"].flatMap((dir) =>
+      fs.readdirSync(dir, { recursive: true }).filter((f) => /\.jsx?$/.test(f) && f !== "join-cta.js").map((f) => `${dir}/${f}`));
+    expect(files.length).toBeGreaterThan(15);
+    const own = files.filter((f) => /rounded-full[^"`]*\bbg-(?:action-)?primary(?![/-])[^"`]*\bfont-(?:medium|semibold)/.test(fs.readFileSync(f, "utf8")));
+    expect(own).toEqual([]);
+  });
 });

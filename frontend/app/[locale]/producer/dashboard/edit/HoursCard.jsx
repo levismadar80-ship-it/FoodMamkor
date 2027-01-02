@@ -36,14 +36,17 @@ import { upcomingSpecialCount } from "@/lib/special-hours";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
+import { SkeletonBlock } from "@/components/Skeleton";
 import EditAccordionCard from "@/components/EditAccordionCard";
 import WhatsThis from "@/components/WhatsThis";
-import LocationHoursField from "./LocationHoursField";
-import OrderWindowEditor from "./OrderWindowEditor";
+import LocationHoursField from "@/components/dashboard/edit/LocationHoursField";
+import OrderWindowEditor from "@/components/dashboard/edit/OrderWindowEditor";
 import SpecialHoursEditor from "./SpecialHoursEditor";
-import ExtraHoursEditor, { extraHoursSummary } from "./ExtraHoursEditor";
+import ExtraHoursEditor, { extraHoursSummary } from "@/components/dashboard/edit/ExtraHoursEditor";
 import Pressable from "@/components/ui/Pressable";
 import { withSeen } from "@/lib/use-seen";
+import { ViewOnPageLink } from "@/components/dashboard/edit/cards/ViewOnPageLink";
 
 const LOCATIONS_PATH = "/producers/me/locations";
 
@@ -154,7 +157,7 @@ function LocationHoursRow({ loc, showName, onDirty, onSaved }) {
 function HoursSection({ title, testId, id, children }) {
   return (
     <section id={id} className="scroll-mt-24 space-y-3 border-t border-border pt-4 first:border-t-0 first:pt-0" data-testid={testId}>
-      <Heading level={3} size={5} className="text-primary">{title}</Heading>
+      <Heading level={3} size={5}>{title}</Heading>
       {children}
     </section>
   );
@@ -169,6 +172,7 @@ function HoursSection({ title, testId, id, children }) {
  *   onSave: (patch: object) => void,
  *   reportDirty: (key: string, dirty: boolean) => void,
  *   onHoursSaved: () => void,
+ *   locationsFailed?: boolean,
  *   onGoToLocations: () => void,
  * }} props
  */
@@ -180,6 +184,7 @@ export default function HoursCard({
   onSave,
   reportDirty,
   onHoursSaved,
+  locationsFailed = false,
   onGoToLocations,
 }) {
   const t = useTranslations("dashboard.producer");
@@ -200,6 +205,10 @@ export default function HoursCard({
     return () => reportDirty("hours", false);
   }, [anyRowDirty, reportDirty]);
 
+  // The business's public row holds its places without an id, and a save needs
+  // one. Until the owner's own list is here there is nothing to type into.
+  const rowsReady = locations.every((loc) => loc.id != null);
+
   const windowDays = Object.keys(profile.order_window || {}).length;
   // eslint-disable-next-line no-restricted-syntax -- MEH-3861: drawn only after the browser fetched the profile, so the server never renders it
   const specialCount = upcomingSpecialCount(profile.special_hours);
@@ -215,6 +224,7 @@ export default function HoursCard({
 
   return (
     <EditAccordionCard anchorId="hours" title={tTitle("heading")} summary={summary} marker={undefined} preview={undefined} open={open} onToggle={onToggle}>
+      {resolveStoreHours({ ...profile, locations }) ? <ViewOnPageLink producerId={profile?.id} status={profile?.status} kind={profile?.kind} slug={profile?.slug} anchor="section-business-hours" testId="view-on-page-hours" /> : null}
       <div className="space-y-4">
         <HoursSection title={tFields("hours")} testId="hours-section-opening">
           {locations.length === 0 ? (
@@ -223,11 +233,17 @@ export default function HoursCard({
               <Pressable
                 type="button"
                 onClick={onGoToLocations}
-                className="tap-area text-sm font-medium text-primary underline underline-offset-2"
+                className="tap-area text-sm font-medium text-primary text-link"
               >
                 {tLoc("empty_cta")}
               </Pressable>
             </div>
+          ) : !rowsReady ? (
+            locationsFailed ? (
+              <ListLoadError inline message={tLoc("load_failed")} onRetry={onHoursSaved} testId="hours-locations-error" />
+            ) : (
+              <SkeletonBlock as="div" watch className="h-16 rounded-lg" />
+            )
           ) : (
             locations.map((loc) => (
               <LocationHoursRow

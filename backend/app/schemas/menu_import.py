@@ -96,6 +96,8 @@ class MenuRow(BaseModel):
     variants: list[MenuSize] = Field(default_factory=list)
     diet: list[DietLabel] = Field(default_factory=list)
     existing: MenuExisting | None = None
+    # MEH-4821: a product list may say a product is out of stock.
+    in_stock: bool = True
 
 
 class MenuDeliveryRow(BaseModel):
@@ -112,6 +114,8 @@ class MenuDeliveryRow(BaseModel):
 class MenuReadOut(BaseModel):
     rows: list[MenuRow]
     delivery: list[MenuDeliveryRow] = Field(default_factory=list)
+    # MEH-4821: the product list was longer than one read takes.
+    rows_capped: bool = False
 
 
 # What the review screen sends. Everything else ProductCreate knows
@@ -139,6 +143,8 @@ MENU_FIELDS = frozenset(
         "image_url",
         "allergens",
         "update_id",
+        # MEH-4821: a product list may say it is out of stock.
+        "in_stock",
     }
 )
 
@@ -160,6 +166,8 @@ class MenuProductIn(ProductCreate):
     # MEH-4590: not a product field — the id of her product to update with this
     # row's price (and what is empty on it), instead of adding a new one.
     update_id: UUID | None = None
+    # MEH-4821: «לא» in a product list's stock column.
+    in_stock: bool = True
 
     @model_validator(mode="before")
     @classmethod

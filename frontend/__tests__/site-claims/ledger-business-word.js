@@ -7,12 +7,6 @@
  */
 export const BUSINESS_WORD_CLAIMS = {
   "home.producers.filter_prefix": { sha: "e35c0adcb6f6", noClaim: "the start of a line; the filter's own name follows it" },
-  "home.producers.empty_subtext_category": {
-    sha: "e408896df6d9",
-    claims: [
-      { says: "the empty list offers to clear the category", check: "vitest:__tests__/HomeEmptyStateCauseAware.test.jsx::category filter active → category-aware copy + clear-category button" },
-    ],
-  },
   "home.producers.city_chip_nearby": {
     sha: "e05b106826e7",
     claims: [
@@ -27,6 +21,12 @@ export const BUSINESS_WORD_CLAIMS = {
   },
   "home.whats_on.lead": {
     sha: "23eccec29e1f",
+    claims: [
+      { says: "the strip reads the events, experiences, group buys and baskets lists", check: "vitest:__tests__/HomeWhatsOn.test.jsx::all four types in supply: three rows, in a fixed order whatever the dates" },
+    ],
+  },
+  "home.whats_on.lead_with_group_buys": {
+    sha: "f35c7b91a68a",
     claims: [
       { says: "the strip reads the events, experiences, group buys and baskets lists", check: "vitest:__tests__/HomeWhatsOn.test.jsx::all four types in supply: three rows, in a fixed order whatever the dates" },
     ],

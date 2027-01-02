@@ -11,6 +11,8 @@
  * as expired and silently cleared the next time the page reads.
  */
 
+import { hasStorage } from "@/lib/has-storage";
+
 export const STORAGE_KEY = "recently_viewed";
 export const MAX_ENTRIES = 5;
 export const TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
@@ -38,19 +40,7 @@ export function recentLayout(count) {
 export function recentPrepaintScript(min, max) {
   return `(function(s){try{var a=JSON.parse(localStorage.getItem(${JSON.stringify(STORAGE_KEY)})||"[]"),t=Date.now()-${TTL_MS};` +
     'var n=Array.isArray(a)?a.filter(function(e){return e&&typeof e==="object"&&e.viewedAt>t}).length:0;' +
-    `if(n>=${min}&&n<=${max})s.hidden=false}catch(e){}})(document.currentScript.previousElementSibling)`;
-}
-
-/**
- * Whether a localStorage handle is available.
- * Guards SSR + private-mode quirks where window/localStorage throws on access.
- */
-function hasStorage() {
-  try {
-    return typeof window !== "undefined" && !!window.localStorage;
-  } catch {
-    return false;
-  }
+    `if(n>=${min}&&n<=${max})s.hidden=false}catch(e){/*storage refused or garbled: the row stays hidden*/}})(document.currentScript.previousElementSibling)`;
 }
 
 /**
@@ -77,6 +67,7 @@ function readRaw() {
     }
     return parsed;
   } catch {
+    // unreadable or garbled list: nothing recently viewed
     return [];
   }
 }

@@ -3,7 +3,7 @@
 // the setup above the first describe is repeated in each part on purpose —
 // vi.mock and the top-level hooks only apply to the file they are written in.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import RegisterProducerClient from "@/app/[locale]/register/producer/RegisterProducerClient";
 import { FreshSwr } from "./helpers/fresh-swr";
 import api from "@/lib/api";
@@ -52,7 +52,7 @@ vi.mock("next-intl", () => ({
 // The component reads useRouter + useSearchParams (Suspense-wrapped body).
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams("way=form"), // past the list of ways (openerStart.js)
 }));
 
 // MEH-1285: terms/privacy links now use Link from @/i18n/navigation
@@ -80,7 +80,7 @@ vi.mock("@/lib/auth-context", () => ({
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 // MEH-4467: Cloudflare is not reached here; the submit tests read what was asked.
 const humanCheck = vi.hoisted(() => vi.fn(async () => [{ headers: { "X-Human-Check": "t" } }]));
-vi.mock("@/lib/human-check", () => ({ humanCheck }));
+vi.mock("@/lib/human-check", () => ({ startHumanCheck: () => {}, humanCheck }));
 
 // CitySearch stub — emits a string via onChange (MEH-853 contract), so the test
 // can set `city` without the real /cities fetch. Mirrors ModalFocusReturn:62.
@@ -238,7 +238,9 @@ const K = "auth.register.producer";
 // calls it, and a global override could mask a future assertion elsewhere.
 const scrollToSpy = vi.fn();
 window.scrollTo = scrollToSpy;
-const ph = (key) => screen.getByPlaceholderText(`${K}.fields.${key}`);
+// The email and the phone have no example inside them (MEH-4821).
+const BY_ID = { email: "register-account-email", phone: "register-details-phone" };
+const ph = (key) => (BY_ID[key] ? screen.getByTestId(BY_ID[key]) : screen.getByPlaceholderText(`${K}.fields.${key}`));
 const nextBtn = () => screen.getByText(`${K}.actions.next`);
 
 beforeEach(() => {
@@ -311,7 +313,7 @@ describe("RegisterProducerClient — wizard nav + submit body (MEH-866)", () => 
     fireEvent.click(nextBtn());
     // Still on ACCOUNT — invalid email surfaces the validation message.
     expect(screen.getByText(`${K}.steps.account.title`)).toBeInTheDocument();
-    expect(screen.getByText(`${K}.validation.email_invalid`)).toBeInTheDocument();
+    expect(screen.getByText("forms.missing.email_invalid")).toBeInTheDocument();
   });
 
   it("advances ACCOUNT → DETAILS → CATEGORY (the submitting frame), and back DETAILS → ACCOUNT", async () => {
@@ -398,7 +400,7 @@ describe("RegisterProducerClient — error-state a11y (MEH-883/886)", () => {
     fireEvent.click(nextBtn());
     // 23/12/2026: the alert counts; the reason sits on the field it is about.
     expect(screen.getByRole("alert")).toHaveTextContent(`${K}.validation.missing_count 1`);
-    expect(ph("email")).toHaveAccessibleDescription(`${K}.validation.email_invalid`);
+    expect(ph("email")).toHaveAccessibleDescription("forms.missing.email_invalid");
   });
 
   it("phone field exposes aria-invalid + aria-describedby only when invalid", async () => {
@@ -414,8 +416,8 @@ describe("RegisterProducerClient — error-state a11y (MEH-883/886)", () => {
     // assertions below need no waitFor; mirrors the production RPC condition.)
     fireEvent.change(phone, { target: { value: "12" } });
     expect(phone).toHaveAttribute("aria-invalid", "true");
-    expect(phone).toHaveAttribute("aria-describedby", "register-phone-error");
-    expect(document.getElementById("register-phone-error")).toBeInTheDocument();
+    expect(phone).toHaveAttribute("aria-describedby", "producer-phone-desc");
+    expect(document.getElementById("producer-phone-desc")).toBeInTheDocument();
   });
 
   it("submit validation error on the last frame is exposed as role=alert", async () => {
@@ -432,28 +434,20 @@ describe("RegisterProducerClient — error-state a11y (MEH-883/886)", () => {
 });
 
 // MEH-3656: the MEH-994 pre-flight screen is gone — the wizard opens on frame 01.
-// Its organizer door (MEH-2917) moved onto the account frame.
+// Its organizer door (MEH-2917) is on the opening screen (Sapir 31/12).
 describe("RegisterProducerClient — no pre-flight screen (MEH-3656)", () => {
   it("opens straight on the account frame, with no pre-flight screen", async () => {
     render(<RegisterProducerClient />, { wrapper: FreshSwr });
     expect(await screen.findByText(`${K}.steps.account.title`)).toBeInTheDocument();
     expect(screen.queryByTestId("register-preflight")).not.toBeInTheDocument();
     expect(screen.queryByTestId("register-preflight-start")).not.toBeInTheDocument();
-    // Key-level: any pre-flight copy except the organizer door, under any testid.
-    expect(document.body.textContent).not.toMatch(/preflight\.(?!organizer_link)/);
+    // Key-level: any pre-flight copy, under any testid.
+    expect(document.body.textContent).not.toMatch(/preflight\./);
   });
 
-  it("keeps the organizer door on the account frame, as a link to the organizer route", async () => {
+  it("has no organizer door on the form: it is on the opening screen", async () => {
     render(<RegisterProducerClient />, { wrapper: FreshSwr });
     await screen.findByText(`${K}.steps.account.title`);
-    const link = screen.getByTestId("register-preflight-organizer-link");
-    expect(link.getAttribute("href")).toBe("/register/organizer");
-    expect(link.textContent).toBe(`${K}.preflight.organizer_link`);
-  });
-
-  it("drops the organizer door once she leaves the account frame", async () => {
-    await renderWizard();
-    await fillAccountToDetails();
     expect(screen.queryByTestId("register-preflight-organizer-link")).not.toBeInTheDocument();
   });
 });
@@ -504,7 +498,7 @@ describe("RegisterProducerClient — didUpgrade CONFIRM split (MEH-328 chunk D)"
     expect(screen.getByText(`${K}.success.body`)).toBeInTheDocument();
     expect(screen.queryByText(`${K}.success.inbox_title`)).not.toBeInTheDocument();
     expect(localStorage.getItem("token")).toBe("tok-123");
-    expect(refreshUser).toHaveBeenCalled();
+    expect(refreshUser).toHaveBeenCalledWith({ roleChanged: true });
     // MEH-4467: a signed-in person is not asked to prove she is not a robot.
     expect(humanCheck).not.toHaveBeenCalled();
   });
@@ -597,7 +591,7 @@ describe("RegisterProducerClient — didUpgrade CONFIRM split (MEH-328 chunk D)"
     // Full-width on mobile (the stack is `flex-col`, capped at sm+).
     expect(cta.className).toContain("w-full");
     // MEH-2827 PR 8: share is the generic outlined button, not WhatsApp-green.
-    expect(share.className).toContain("border-action-primary");
+    expect(share.className).toContain("quiet-fill");
     expect(share.className).not.toContain("bg-action-primary");
     expect(share.className).toContain("w-full");
     // MEH-2827 PR 8: the phone's share sheet, not a wa.me link.
@@ -649,6 +643,14 @@ describe("RegisterProducerClient — MEH-2183 locked copy placement", () => {
     expect(screen.getByTestId("register-frame-account")).toBeInTheDocument();
     expect(screen.queryByTestId("register-account-duration-hint")).not.toBeInTheDocument();
     expect(screen.queryByTestId("register-account-reassurance")).not.toBeInTheDocument();
+  });
+
+  it("ACCOUNT lets the owner see the password typed, as the customer sign-up does", async () => {
+    await renderWizard();
+    const password = screen.getByTestId("register-account-password");
+    expect(password).toHaveAttribute("type", "password");
+    fireEvent.click(screen.getByRole("button", { name: "forms.password.toggle_show" }));
+    expect(password).toHaveAttribute("type", "text");
   });
 
   // MEH-3656: the free-forever line left DETAILS with the other helper lines

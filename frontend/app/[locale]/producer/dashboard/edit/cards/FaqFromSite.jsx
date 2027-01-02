@@ -17,13 +17,12 @@
  * all of them are here already · the site could not be read.
  */
 
+import ActionButton from "@/components/ui/ActionButton";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { DownloadSimple } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage, errorKind } from "@/lib/errors";
 import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
-import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import LongWaitNote from "@/components/ui/LongWaitNote";
 import Pressable from "@/components/ui/Pressable";
@@ -60,7 +59,7 @@ export default function FaqFromSite({ taken, locked, onPick }) {
       if (items.length > 0) focusNext("site-pick"); // the button that was pressed is gone
       if (items.length === 0) setNote(NOTES[/** @type {keyof typeof NOTES} */ (data?.status)] ?? "from_site_unread");
     } catch (/** @type {any} */ err) {
-      // Not the site's fault. The limiter's 429 carries no `detail` to show.
+      // Not the site's fault. This card has its own words for the limiter's 429.
       setError(errorKind(err) === "rate_limit" ? t("from_site_limit") : detailToMessage(err.response?.data?.detail) || t("from_site_error"));
     } finally {
       setReading(false);
@@ -70,10 +69,16 @@ export default function FaqFromSite({ taken, locked, onPick }) {
   if (left.length === 0) {
     return (
       <div className="mb-3" data-testid="faq-from-site">
-        <Button variant="text" size="sm" onClick={read} loading={reading} loadingText={tWait("reading_site")} disabled={locked} data-testid="faq-from-site-read">
-          <DownloadSimple size={16} aria-hidden="true" />
+        <ActionButton
+          action="download"
+          onClick={read}
+          loading={reading}
+          loadingText={tWait("reading_site")}
+          disabled={locked}
+          data-testid="faq-from-site-read"
+        >
           {t("from_site_cta")}
-        </Button>
+        </ActionButton>
         {reading && <LongWaitNote className="mt-2" />}
         {error && <InlineMessage tone="error" size="xs" className="mt-2">{error}</InlineMessage>}
         {note && <InlineMessage tone="info" size="xs" className="mt-2">{t(note)}</InlineMessage>}
@@ -97,7 +102,7 @@ export default function FaqFromSite({ taken, locked, onPick }) {
               onClick={() => onPick(row)}
               disabled={locked}
               aria-label={t("from_site_pick_aria", { question: row.question })}
-              className="shrink-0 text-xs text-primary underline min-h-touch min-w-touch disabled:opacity-50 disabled:cursor-not-allowed"
+              className="shrink-0 text-xs text-primary text-link min-h-touch min-w-touch disabled:opacity-50 disabled:cursor-not-allowed"
               data-testid="faq-site-pick"
             >
               {t("from_site_pick")}

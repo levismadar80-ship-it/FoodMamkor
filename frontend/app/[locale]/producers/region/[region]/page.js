@@ -137,12 +137,16 @@ export default async function RegionOnlyLandingPage({ params }) {
 
   return (
     <LandingListingPage
+      mapHref={`/map?region=${regionKey}`}
+      title={null}
+      cityButton={{ regionName: tCell(`region_names.${regionKey}`), withoutRegion: "/producers" }}
       referrer="region-only-landing"
       jsonLd={jsonLd}
       heading={heading}
       items={items}
       chipGroups={chipGroups}
       {...landingBodyLabels(tCell, total)}
+      countLine={tCell("count_line_in", { count: total, region_in: regionIn })}
     />
   );
 }

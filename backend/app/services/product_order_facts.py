@@ -14,6 +14,7 @@ History:  MEH-4467 (moved out of product_order_outbox, unchanged)
 
 from datetime import datetime
 from types import ModuleType
+from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -27,10 +28,11 @@ from app.services import product_order_gift as gifts  # MEH-4876
 from app.services import product_order_copy as hebrew
 from app.services.buyer_language import buyer_locale
 from app.services.product_order_copy import (
-    _no_links,  # noqa: PLC2701
+    _no_links,
     order_item_text,
 )
-from app.services.product_order_news import starts_at as _starts
+from app.services.product_order_handover import agreed_end, agreed_start
+from app.services.product_order_paid import to_pay_agorot
 from app.utils.clock import ISRAEL_TZ
 from app.utils.money import shekels_text
 from app.utils.phone import local_digits
@@ -134,10 +136,6 @@ def _hhmm(at: object) -> str:
     return _local(at).strftime("%H:%M")
 
 
-def _ends(order: ProductOrder) -> object:
-    return order.handover_end or order.slot_end
-
-
 def _coordinating(order: ProductOrder) -> bool:
     return bool(order.time_coordinated) and order.handover_start is None
 
@@ -152,7 +150,7 @@ def _hours_text(order: ProductOrder, words: ModuleType = hebrew) -> str:
         return str(words.SHIPPING_DAY)
     if _coordinating(order):
         return str(words.HOUR_OPEN)
-    return f"{_hhmm(_starts(order))}–{_hhmm(_ends(order))}"
+    return f"{_hhmm(agreed_start(order))}–{_hhmm(agreed_end(order))}"
 
 
 def _when_day(order: ProductOrder, words: ModuleType = hebrew) -> str:
@@ -162,13 +160,6 @@ def _when_day(order: ProductOrder, words: ModuleType = hebrew) -> str:
     if _shipping(order):
         return f"{day} {words.SHIPPING_DAY}"
     return f"{day} ({words.HOUR_OPEN})" if _coordinating(order) else day
-
-
-def _to_pay(order: ProductOrder) -> int:
-    goods = order.final_total_agorot
-    if goods is None:
-        goods = order.estimated_total_agorot
-    return int(goods) + int(order.delivery_fee_agorot or 0)
 
 
 def buyer_link(order: ProductOrder) -> str | None:
@@ -184,19 +175,31 @@ def buyer_link(order: ProductOrder) -> str | None:
     return f"{settings.frontend_url}/{buyer_locale(order)}/order/{order.id}#t={token}"
 
 
+def deadline_sentence(order: ProductOrder, sentence: str, words: ModuleType) -> str:
+    """`sentence` with the hour the business has to answer by; "" without one."""
+    if not isinstance(order.expires_at, datetime):
+        return ""
+    at = as_utc(order.expires_at)
+    by = words.DEADLINE.format(day=_day(at, words), time=_hhmm(at))
+    return sentence.format(deadline=by)
+
+
 def business_link() -> str:
     return f"{settings.frontend_url}/he/producer/dashboard/orders"
 
 
 def items_block(
-    order: ProductOrder, heading: str | None = None, words: ModuleType = hebrew
+    order: ProductOrder,
+    heading: str | None = None,
+    words: ModuleType = hebrew,
+    seller: Any = None,
 ) -> str:
     """MEH-4066: «מה הזמנתם:» and one line per item, as the order page shows
     them («2 × חלה · קופסה של 12»), then the delivery fee; empty when the order
-    has neither."""
+    has neither. `seller` as in order_item_text, for a buyer's message."""
     lines = []
     for item in order.items:
-        line = order_item_text(item, words) + words.ITEM_PRICE.format(
+        line = order_item_text(item, words, seller) + words.ITEM_PRICE.format(
             approx=words.ITEM_APPROX if item.price_is_estimate else "",
             price=shekels_text(product_multi_buy.line_total_agorot(item)),
         )
@@ -245,7 +248,7 @@ def order_facts(
     # No sum once the business marked the order paid (MEH-3962 lets it from
     # «אושרה» on): «לתשלום» would ask for money already taken.
     total = (
-        words.TOTAL_LINE.format(total=shekels_text(_to_pay(order)))
+        words.TOTAL_LINE.format(total=shekels_text(to_pay_agorot(order)))
         if order.paid_at is None
         else ""
     )
@@ -259,6 +262,6 @@ def order_facts(
         + (words.PICKUP_NOTE_LINE.format(note=note) if note and place else "")
         + gifts.buyer_line(order, _no_links, words)  # MEH-4876
         + _delivery_address_line(order, words)
-        + items_block(order, words=words)
+        + items_block(order, words=words, seller=getattr(order, "producer", None))
         + total
     )

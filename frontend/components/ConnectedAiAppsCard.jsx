@@ -26,12 +26,12 @@ import { useUserApi } from "@/lib/use-api";
 import { OAuthConnectionsSchema } from "@/lib/api-responses";
 import { formatDate } from "@/lib/format-date";
 import { SkeletonBlock } from "@/components/Skeleton";
-import ActionRow from "@/components/ui/ActionRow";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Switch from "@/components/ui/Switch";
+import ConfirmInCard from "@/components/ConfirmInCard";
 import ListLoadError from "@/components/ui/ListLoadError";
 import { blockedRequestMessage, formErrorMessage } from "@/lib/errors";
 
@@ -156,32 +156,32 @@ function ConnectionRow({ row, onGone, onChanged, onEnded }) {
         <CustomerDetailsSwitch row={row} onChanged={onChanged} onEnded={onEnded} />
       )}
       {confirming && (
-        <div className="mt-3 rounded-md bg-warning-50 border border-warning-200 p-4 space-y-3">
-          <p className="text-sm text-warning-800 font-medium">
-            {t("confirm_prompt", { app: row.app_name })}
-          </p>
-          <ActionRow>
-            <Button variant="danger" size="sm" onClick={disconnect} loading={loading}>
-              {t("confirm_submit")}
-            </Button>
-            <Button variant="outlined" size="sm" onClick={() => setConfirming(false)} disabled={loading}>
-              {tCommon("cancel")}
-            </Button>
-          </ActionRow>
-          {error && <InlineMessage size="xs">{error}</InlineMessage>}
-        </div>
+        <ConfirmInCard
+          className="mt-3"
+          prompt={t("confirm_prompt", { app: row.app_name })}
+          confirmLabel={t("confirm_submit")}
+          loading={loading}
+          error={error}
+          onConfirm={disconnect}
+          onCancel={() => setConfirming(false)}
+        />
       )}
     </li>
   );
 }
 
-export default function ConnectedAiAppsCard() {
-  const t = useTranslations("settings.security.connected_apps");
-  const tError = useTranslations("error");
-  const { data, error, mutate } = useUserApi("/oauth/connections", {
+/** The list's one read: the page asks too, so it knows when the card has its final height. */
+export function useConnectedApps() {
+  return useUserApi("/oauth/connections", {
     view: "parsed",
     transform: (/** @type {unknown} */ raw) => OAuthConnectionsSchema.parse(raw),
   });
+}
+
+export default function ConnectedAiAppsCard() {
+  const t = useTranslations("settings.security.connected_apps");
+  const tError = useTranslations("error");
+  const { data, error, mutate } = useConnectedApps();
   const rows = /** @type {Connection[] | undefined} */ (data);
   const failed = Boolean(error);
   const [gone, setGone] = useState(/** @type {string | null} */ (null));
@@ -227,7 +227,7 @@ export default function ConnectedAiAppsCard() {
       {rows && rows.length === 0 && (
         <p className="text-sm text-fg-muted" data-testid="connected-apps-empty">
           {t("empty")}{" "}
-          <Link href="/mcp" className="text-primary underline underline-offset-[5px]">
+          <Link href="/mcp" className="text-primary text-link">
             {t("empty_link")}
           </Link>
         </p>

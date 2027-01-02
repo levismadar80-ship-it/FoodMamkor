@@ -13,6 +13,7 @@ import OneTimeCodeInput from "@/components/ui/OneTimeCodeInput";
 import InlineMessage from "@/components/ui/InlineMessage";
 import OwnerInviteConsents from "./OwnerInviteConsents";
 import Pressable from "@/components/ui/Pressable";
+import ContactUsLink from "@/components/ContactUsLink";
 
 /**
  * Module:   OwnerInviteExistingAccount
@@ -134,7 +135,7 @@ export default function OwnerInviteExistingAccount({
       // one that still works. Store it before the refresh, as the new-account
       // form does.
       localStorage.setItem("token", res.data.access_token);
-      await refreshUser();
+      await refreshUser({ roleChanged: true });
       router.push("/producer/dashboard");
     } catch (error) {
       // A Google sign-in the server did not take (too old, another Google
@@ -166,7 +167,7 @@ export default function OwnerInviteExistingAccount({
           type="button"
           onClick={logout}
           data-testid="owner-invite-existing-sign-out"
-          className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+          className="tap-area text-primary text-link"
         >
           {t("existing.sign_out")}
         </Pressable>
@@ -193,7 +194,10 @@ export default function OwnerInviteExistingAccount({
               role="status"
               data-testid="owner-invite-existing-code-sent"
             >
-              {t("existing.code_sent", { email: isolated })}
+              {t.rich("existing.code_sent", {
+                email: isolated,
+                contact: (chunks) => <ContactUsLink topic="business" target="_blank" className="font-semibold">{chunks}</ContactUsLink>,
+              })}
             </p>
           )}
         </div>

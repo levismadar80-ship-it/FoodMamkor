@@ -3,7 +3,7 @@
 **Status:** Accepted
 **Date:** 2026-06-05
 **Deciders:** Smadar Levi
-**Source:** MEH-742 / docs/legal/2026-06-lawyer-brief-licensing-tiers.md + נספח א' (PRs #931, #934) / template-05 research 2026-06-05
+**Source:** MEH-742 / the June 2026 brief (private folder, docs/legal/README.md) + נספח א' (PRs #931, #934) / template-05 research 2026-06-05
 
 ## Context
 The "Licensed businesses only" DNA LOCK (MEH-528 option B) filtered ~30% of potential

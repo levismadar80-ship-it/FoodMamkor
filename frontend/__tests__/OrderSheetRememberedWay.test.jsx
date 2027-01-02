@@ -12,7 +12,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 
 vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: (url) => url === "/cities" ? Promise.resolve({ data: [] }) : Promise.reject(new Error("offline")) } }));
 const manual = vi.hoisted(() => ({ on: false }));
 vi.mock("@/lib/preview-mode", async (load) => ({ ...(await load()), useManualOrder: () => manual.on }));
 
@@ -27,7 +27,7 @@ const slot = (fulfilment) => ({ start: "2026-11-20T08:00:00Z", end: "2026-11-20T
 
 /** One visit to a business: open its sheet, read or change the way, leave. */
 function open(id, ways = ["pickup", "delivery"]) {
-  const menu = { producer_id: id, min_order_agorot: null, cancel_cutoff_hours: 12, lead_time_hours: 0, business_id_number: "512345678", products: [product], pickup_points: [], slots: ways.map(slot) };
+  const menu = { producer_id: id, min_order_agorot: null, cancel_cutoff_hours: 12, lead_time_hours: 0, business_id_number: "512345679", products: [product], pickup_points: [], slots: ways.map(slot) };
   return render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
       <OrderSheet producer={{ id, locations: [], delivery_areas: [] }} menu={menu} picks={{ [BREAD]: 1 }} onClose={() => {}} />

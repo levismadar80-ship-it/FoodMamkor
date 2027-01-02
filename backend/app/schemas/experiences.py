@@ -14,6 +14,8 @@ from uuid import UUID
 from pydantic import AfterValidator, BaseModel, EmailStr, Field, field_validator
 from pydantic import model_validator  # MEH-4019
 from pydantic_core import PydanticCustomError
+from app.allergens import normalize_allergens
+from app.limits import MAX_TAG_LIST, SIGNUP_NOTE_MAX
 from app.services.sanitization import sanitize_text
 from app.validation_messages import invalid_value
 from app.services.price_on_request import refuse_negative_price  # MEH-4423
@@ -28,6 +30,9 @@ from app.schemas.schemas import (
     _phone_validator,
     _url_scheme_validator,
 )
+
+# MEH-4821: named, so scripts/server_lists.py can write it for the site.
+SignupStatus = Literal["registered", "waitlisted", "interested"]
 
 
 # --- Experiences (community-submitted workshops) ---
@@ -64,6 +69,11 @@ def _experience_category(value: str | None) -> str | None:
     return value
 
 
+# sanitize_text cuts a longer text without a word, so the form stops at the same
+# place (scripts/shared_constants.py, MEH-4467).
+EXPERIENCE_DESCRIPTION_MAX = 5000
+EXPERIENCE_REQUIREMENTS_MAX = 1000
+
 # --- MEH-2763: «איך נרשמים?» + on-site registrations ---
 RegistrationMethod = Literal["site_form", "whatsapp", "phone", "external_url"]
 
@@ -86,6 +96,13 @@ class RegistrationCreate(BaseModel):
     # (422 «בחרו מועד.»), ignored everywhere else.
     session_date: date | None = None
     session_time: time | None = None
+    # MEH-4467: an allergy, a child who comes along. Only the business reads it.
+    note: str | None = Field(None, max_length=SIGNUP_NOTE_MAX)
+
+    @field_validator("note")
+    @classmethod
+    def _clean_note(cls, v: str | None) -> str | None:
+        return sanitize_text(v or "", max_length=SIGNUP_NOTE_MAX) or None
 
     @field_validator("name")
     @classmethod
@@ -125,7 +142,7 @@ class RegistrationCreatedOut(BaseModel):
     # was full — decided by capacity alone, so it reveals nothing about others.
     # MEH-4019: "interested" on a workshop «בתיאום מראש» with no date yet —
     # every sign-up there gets it, so it reveals nothing about others either.
-    status: Literal["registered", "waitlisted", "interested"] = "registered"
+    status: SignupStatus = "registered"
 
 
 class RegistrationOwnerOut(BaseModel):
@@ -142,6 +159,7 @@ class RegistrationOwnerOut(BaseModel):
     attendance: Literal["attended", "no_show"] | None = None  # MEH-3315
     session_date: date | None = None  # MEH-3441: NULL = no date
     session_time: time | None = None
+    note: str | None = None  # MEH-4467: what the visitor wrote to the business
 
     model_config = {"from_attributes": True}
 
@@ -260,6 +278,10 @@ class ExperienceCreate(BaseModel):
     # MEH-4423: «מחיר בפנייה» — the API then stores no price (never «חינם»).
     price_on_request: bool = False
     requirements: str | None = None
+    included: str | None = Field(
+        None, max_length=1000
+    )  # MEH-4467: what the price covers
+    allergens: list[str] | None = Field(None, max_length=MAX_TAG_LIST)
     is_recurring: bool = False
     recurring_schedule: str | None = Field(None, max_length=1000)
     # MEH-3441: a recurring workshop's dates. max_length bounds the body
@@ -291,12 +313,17 @@ class ExperienceCreate(BaseModel):
     @field_validator("description")
     @classmethod
     def _sanitize_description(cls, v: str) -> str | str | None:
-        return sanitize_text(v, max_length=5000)
+        return sanitize_text(v, max_length=EXPERIENCE_DESCRIPTION_MAX)
 
-    @field_validator("requirements")
+    @field_validator("requirements", "included")
     @classmethod
     def _sanitize_requirements(cls, v: str | None) -> str | None:
-        return sanitize_text(v, max_length=1000)
+        return sanitize_text(v, max_length=EXPERIENCE_REQUIREMENTS_MAX)
+
+    @field_validator("allergens")
+    @classmethod
+    def _known_allergens_only(cls, v: list[str] | None) -> list[str] | None:
+        return normalize_allergens(v)
 
     @field_validator("address")
     @classmethod
@@ -376,6 +403,8 @@ class ExperienceUpdate(SeenMixin):
     price_per_person: Decimal | None = None
     price_on_request: bool | None = None  # MEH-4423: null = unchanged
     requirements: str | None = None
+    included: str | None = Field(None, max_length=1000)  # MEH-4467
+    allergens: list[str] | None = Field(None, max_length=MAX_TAG_LIST)
     is_recurring: bool | None = None
     by_arrangement: bool | None = None  # MEH-4019: null = unchanged
     recurring_schedule: str | None = Field(None, max_length=1000)
@@ -409,12 +438,17 @@ class ExperienceUpdate(SeenMixin):
     @field_validator("description")
     @classmethod
     def _sanitize_description(cls, v: str | None) -> str | None:
-        return sanitize_text(v, max_length=5000)
+        return sanitize_text(v, max_length=EXPERIENCE_DESCRIPTION_MAX)
 
-    @field_validator("requirements")
+    @field_validator("requirements", "included")
     @classmethod
     def _sanitize_requirements(cls, v: str | None) -> str | None:
-        return sanitize_text(v, max_length=1000)
+        return sanitize_text(v, max_length=EXPERIENCE_REQUIREMENTS_MAX)
+
+    @field_validator("allergens")
+    @classmethod
+    def _known_allergens_only(cls, v: list[str] | None) -> list[str] | None:
+        return normalize_allergens(v)
 
     @field_validator("address")
     @classmethod
@@ -434,6 +468,8 @@ class ExperienceModerationAction(BaseModel):
     feedback: str | None = Field(None, max_length=2000)
     # MEH-4467: the status the admin's screen showed (app/api_errors.py).
     expected_status: str | None = Field(None, max_length=20)
+    # MEH-4467: and the `updated_at` of the text it showed, as approve sends.
+    seen_updated_at: datetime | None = None
 
 
 class ExperienceValidateRequest(BaseModel):
@@ -447,7 +483,7 @@ class ExperienceValidateRequest(BaseModel):
     # every string is bounded. The caps are the create form's own
     # (ExperienceCreate: description 5000, city 100); category and location_type
     # are short labels and get 200.
-    description: str | None = Field(None, max_length=5000)
+    description: str | None = Field(None, max_length=EXPERIENCE_DESCRIPTION_MAX)
     category: str | None = Field(None, max_length=200)
     city: str | None = Field(None, max_length=100)
     location_type: str | None = Field(None, max_length=200)
@@ -473,6 +509,9 @@ class ExperienceHostOut(BaseModel):
     producer_slug: str | None = None
     producer_name: str | None = None
     producer_phone: str | None = None
+    # MEH-4467: the business's own rating, as on its card (null = no reviews).
+    avg_rating: float | None = None
+    reviews_count: int = 0
 
     model_config = {"from_attributes": True}
 
@@ -540,8 +579,13 @@ class ExperienceDetailOut(ExperienceListOut):
 
     address: str | None = None
     requirements: str | None = None
+    included: str | None = None
+    allergens: list[str] | None = None  # null = nothing declared
     lat: float | None = None
     lng: float | None = None
+    # MEH-3180: a paid sign-up with a business whose orders are stopped. The page
+    # says «ההרשמה סגורה» instead of the form. None = this answer did not ask.
+    signup_closed: bool | None = None
     is_active: bool = True  # MEH-1419: reversible cancel — mirrors EventOut.is_active
     updated_at: datetime | None = None  # MEH-4900: sent back with an approval
     moderation_status: str | None = None
@@ -551,3 +595,10 @@ class ExperienceDetailOut(ExperienceListOut):
     rejection_reason: str | None = None
 
     model_config = {"from_attributes": True}
+
+
+class ExperienceMineOut(ExperienceDetailOut):
+    """GET /experiences/mine: what only the owner may know about her sign-ups."""
+
+    waiting_count: int = 0
+    signup_rows: int = 0

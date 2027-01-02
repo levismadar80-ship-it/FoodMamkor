@@ -5,24 +5,33 @@ import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import Dialog from "@/components/ui/Dialog";
-import Heading from "@/components/ui/Heading";
+import WindowHead from "@/components/ui/WindowHead";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { useTranslations } from "next-intl";
 import { useOptionalAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
-import Button from "@/components/ui/Button";
 import DoneMessage from "@/components/ui/DoneMessage";
 import Textarea from "@/components/ui/Textarea";
+import RadioCard from "@/components/ui/RadioCard";
+import ModalSendRow from "@/components/ModalSendRow";
+import FoodSafetyNote from "@/components/FoodSafetyNote";
+import { reportCategoryKey } from "@/lib/report-categories";
+import { useMissingFields } from "@/lib/use-missing-fields";
 import Pressable from "@/components/ui/Pressable";
 import { optionalChunk } from "@/lib/optional-chunk";
 import { usePreviewMode } from "@/lib/preview-mode";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 
 const BusinessReportDialog = dynamic(optionalChunk(() => import("@/components/BusinessReportDialog"), "BusinessReportDialog"), { ssr: false });
 
+// What can be wrong with one item, and its words (Sapir 1/1/2027, MEH-4821).
+// «order» is a business's alone: an item has no order of its own.
+const ITEM_CATEGORIES = ["misleading", "food_safety", "other"];
+const FIRST_ID = `item-report-${ITEM_CATEGORIES[0]}`;
+
 // MEH-2999: `quiet` = the business page's fine-print row — same small grey
-// underlined link as its neighbours, led by a « · » separator. The red trigger
+// underlined link as its neighbours. The red trigger
 // stood out as the loudest thing in the page's fine print.
 // MEH-4182: `kind` + `itemId` report one item of the business (recipe,
 // experience, event, group_buy) instead of the business: POST
@@ -36,15 +45,21 @@ const BusinessReportDialog = dynamic(optionalChunk(() => import("@/components/Bu
  */
 export default function ReportButton({ producerId, quiet = false, kind, itemId, className = "" }) {
   const t = useTranslations("report");
+  const tRoot = useTranslations();
+  const tInfo = useTranslations("modals.report_info");
   const tMissing = useTranslations("forms.missing");
   const user = useOptionalAuth()?.user;
   const preview = usePreviewMode();
   const [showModal, setShowModal] = useState(false);
   const [reason, setReason] = useState("");
+  const [category, setCategory] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
-
+  const missing = useMissingFields([
+    { id: FIRST_ID, problem: category === "" && tMissing("reason") },
+    { id: "item-report-reason", problem: !reason.trim() && tMissing("details") },
+  ], { open: showModal });
 
   // A hidden page has nobody to report it: the server answers a guest 404 there.
   if (!user && (kind || preview)) return null;
@@ -56,16 +71,16 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
     if (!submitted) return;
     setSubmitted(false);
     setReason("");
+    setCategory("");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (sending) return;
-    if (!reason.trim()) return setError(tMissing("details"));
+    if (sending || missing.stop()) return;
     setSending(true);
     setError("");
     try {
-      await api.post(`/reports/${kind}/${itemId}`, { reason });
+      await api.post(`/reports/${kind}/${itemId}`, { category, reason });
       setSubmitted(true);
     } catch (err) {
       // MEH-959: detailToMessage collapses a 422 array detail to one string
@@ -81,14 +96,13 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
 
   return (
     <>
-      {quiet && !kind && <span aria-hidden="true" className="me-2">·</span>}
       <Pressable
         type="button"
         onClick={() => setShowModal(true)}
         data-testid={kind ? `report-${kind}` : undefined}
         className={`${
           isQuiet
-            ? "tap-area text-xs text-fg-muted underline hover:text-text transition"
+            ? "tap-area text-xs text-fg-muted text-link hover:text-text transition"
             : "text-sm text-error hover:text-danger-700 transition flex items-center gap-1"
         } ${className}`.trim()}
       >
@@ -108,30 +122,30 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
                 primary={{ label: t("success_close"), onClick: close }}
               />
             ) : (
-              <form onSubmit={handleSubmit}>
-                <Heading level={3} size={3} id="report-dialog-title" className="mb-4">{label}</Heading>
-                <Textarea inline size="sm" rows={2}
+              <form onSubmit={handleSubmit} noValidate>
+                <WindowHead id="report-dialog-title" title={label} onClose={close} closeLabel={t("success_close")} closeTestId="report-item-close" className="mb-4" />
+                <fieldset className="mb-4 space-y-2" aria-describedby={missing.of(FIRST_ID) ? "item-report-category-error" : undefined}>
+                  <legend className="mb-2 text-sm font-medium text-text">{t("category_question")}</legend>
+                  {ITEM_CATEGORIES.map((value) => (
+                    <RadioCard key={value} id={`item-report-${value}`} name="item-report-category" value={value} label={tRoot(reportCategoryKey(value, kind))} checked={category === value} onPick={setCategory} />
+                  ))}
+                  {missing.of(FIRST_ID) && <InlineMessage size="xs" id="item-report-category-error">{missing.of(FIRST_ID)}</InlineMessage>}
+                </fieldset>
+                <div className="mb-3 space-y-3">
+                <FoodSafetyNote category={category} />
+                <Textarea size="sm" rows={3}
+                  id="item-report-reason"
+                  error={missing.of("item-report-reason")}
+                  label={t("details_label")}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  placeholder={t("reason_placeholder")}
-                  aria-labelledby="report-dialog-title"
-                  className="w-full mb-3 resize-none h-24"
+                  className="resize-none"
                   {...serverTextLimit(SHARED.field_max.ReportCreate.reason)}
                   required
                 />
-                {error && <InlineMessage className="mb-3">{error}</InlineMessage>}
-                <div className="flex flex-wrap gap-3">
-                  <Button variant="danger" size="md" type="submit" loading={sending}>
-                    {t("submit")}
-                  </Button>
-                  <Pressable
-                    type="button"
-                    onClick={close}
-                    className="text-muted hover:text-text"
-                  >
-                    {t("cancel")}
-                  </Pressable>
+                {error && <InlineMessage>{error}</InlineMessage>}
                 </div>
+                <ModalSendRow t={tInfo} submitLabel={t("submit")} loading={sending} />
               </form>
             )}
         </Dialog>

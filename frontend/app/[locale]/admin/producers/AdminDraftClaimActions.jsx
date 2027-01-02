@@ -102,7 +102,7 @@ function writeClipboard(textPromise) {
     // reads `blob`; a mint failing after that would leave `blob` rejected with
     // no handler — an unhandledrejection. The failure itself is reported
     // through `textPromise` by the caller, so this handler only absorbs it.
-    blob.catch(() => {});
+    blob.catch(() => { /* only absorbs a late rejection: the caller reports the failure through textPromise */ });
     return clip.write([new ClipboardItem({ "text/plain": blob })]);
   }
   if (clip?.writeText) return textPromise.then((s) => clip.writeText(s));
@@ -226,7 +226,7 @@ export function CopyClaimMessageButton({ producer, onStale, onMinted }) {
         data-testid="draft-copy-claim-message"
         onClick={onClick}
         busy={busy} disabled={locked}
-        className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline"
+        className="tap-area text-primary text-link text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline"
       >
         {t("copy_message")}
       </Pressable>

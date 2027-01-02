@@ -292,7 +292,12 @@ def _checked_fields(source: str) -> set[str]:
     checked: set[str] = set()
     chunks = [
         c
-        for call in ("assert_own_new_images(", "assert_own_upload(")
+        for call in (
+            "assert_own_new_images(",
+            "assert_own_upload(",
+            "assert_own_certificate(",  # MEH-4225: that one, and not a page photo
+            "assert_own_person_photo(",  # MEH-3216: strict, her own photo of that kind
+        )
         for c in source.split(call)[1:]
     ]
     for chunk in chunks:

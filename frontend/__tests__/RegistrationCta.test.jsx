@@ -12,7 +12,7 @@ import { registerApiErrorResolver } from "@/lib/errors";
 import RegistrationCta from "@/components/RegistrationCta";
 
 const { humanCheck } = vi.hoisted(() => ({ humanCheck: vi.fn(async () => []) }));
-vi.mock("@/lib/human-check", async (original) => ({ ...(await original()), humanCheck }));
+vi.mock("@/lib/human-check", async (original) => ({ startHumanCheck: () => {}, ...(await original()), humanCheck }));
 const TOKEN = { headers: { "X-Human-Check": "token-1" } };
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 // MEH-3112: the signed-in account the sign-up form prefills from (null = guest).
@@ -20,7 +20,8 @@ let mockAuth = null;
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => mockAuth }));
 
 const C = he.registration.cta;
-const S = he.registration.signup;
+// Email and phone carry the shared fields' own labels.
+const S = { ...he.registration.signup, phone: he.forms.phone_label, email: he.forms.email_label };
 
 function cta(props) {
   return render(
@@ -58,20 +59,21 @@ describe("RegistrationCta — by method", () => {
     expect(a.textContent).toBe(C.phone);
   });
 
-  it("external_url → «להרשמה ←» to the owner's link; none without a link", () => {
+  it("external_url → «להרשמה» with a drawn arrow to the owner's link; none without a link", () => {
     const { unmount } = cta({ method: "external_url", url: "https://example.com/t" });
     const a = screen.getByTestId("registration-external");
-    expect(a.textContent).toBe(C.external);
+    expect(a.textContent.trim()).toBe(C.external);
+    expect(within(a).getByTestId("mark-next")).toBeInTheDocument();
     expect(a.getAttribute("href")).toBe("https://example.com/t");
     unmount();
     cta({ method: "external_url", url: null });
     expect(anyCta()).toBeNull();
   });
 
-  it("site_form → the sign-up button + «או שאלה למארחת» via WhatsApp", () => {
+  it("site_form → the sign-up button + «שאלה» via WhatsApp", () => {
     cta({ method: "site_form", phone: "050-1234567" });
     expect(screen.getByTestId("registration-open").textContent).toBe(C.signup_experience);
-    expect(screen.getByTestId("registration-question").textContent).toBe(C.question);
+    expect(screen.getByTestId("registration-question").textContent).toBe(he.ticket.ask);
     expect(screen.getByTestId("registration-question").getAttribute("href")).toMatch(/wa\.me\/972501234567/);
     expect(screen.queryByTestId("registration-form")).toBeNull();
   });
@@ -100,13 +102,58 @@ describe("MEH-4080 — «בלי הרשמה» on an event", () => {
     expect(screen.getByTestId("registration-none").textContent).toBe(C.none);
     expect(screen.queryByTestId("registration-open")).toBeNull();
     expect(screen.queryByTestId("registration-question")).toBeNull();
-    expect(document.querySelector("a, button")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("a «full» flag never turns it into «אין יותר מקומות»", () => {
     cta({ kind: "events", method: "none", isFull: true });
     expect(screen.getByTestId("registration-none").textContent).toBe(C.none);
     expect(screen.queryByTestId("registration-full")).toBeNull();
+  });
+});
+
+describe("MEH-3180 — the server takes no sign-up now", () => {
+  it.each([false, true])("one line, and no form, waitlist or bar (full: %s)", (isFull) => {
+    cta({ method: "site_form", phone: "050-1234567", closed: true, isFull });
+    expect(screen.getByTestId("registration-closed").textContent).toBe(C.closed);
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("MEH-4821 — what she signs up to, above the form", () => {
+  it.each([
+    ["a date and a business", { day: "9", month: "ינו׳", when: "יום שבת, 10:00" }, "מאפיית רוח השדה", "יום שבת, 10:00 · מאפיית רוח השדה"],
+    ["no date: the business alone", null, "מאפיית רוח השדה", "מאפיית רוח השדה"],
+    ["neither: the name alone, no empty line", null, null, null],
+  ])("%s", (_case, date, producerName, line) => {
+    cta({ method: "site_form", date, producerName });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    const summary = screen.getByTestId("registration-summary");
+    expect([...summary.querySelectorAll("p")].map((p) => p.textContent)).toEqual(["סדנת מחמצת", ...(line ? [line] : [])]);
+    expect(summary.textContent.includes("ינו׳")).toBe(Boolean(date));
+    // The tile is hidden from a screen reader, so the day is also in words.
+    expect(within(summary).queryAllByText(/^\d+ ינו׳$/)).toHaveLength(date ? 1 : 0);
+  });
+});
+
+describe("MEH-4467 — «הערה לבית העסק, לא חובה»", () => {
+  it.each([["  אלרגיה לאגוזים ", "אלרגיה לאגוזים"], ["   ", undefined]])("«%s» is sent as %s", async (typed, sent) => {
+    api.post.mockResolvedValue({ data: { status: "registered" } });
+    cta({ method: "site_form" });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    fireEvent.change(screen.getByLabelText(new RegExp(S.name)), { target: { value: "נועה כהן" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(S.phone)), { target: { value: "050-1112233" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(S.email)), { target: { value: "noa@example.com" } });
+    // MEH-4821: one line until she asks for it, then the field, with the focus in it.
+    expect(screen.queryByTestId("registration-note")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "הערה לבית העסק, למשל אלרגיה" }));
+    expect(screen.getByLabelText(he.common.signup_note)).toHaveFocus();
+    fireEvent.change(screen.getByLabelText(he.common.signup_note), { target: { value: typed } });
+    fireEvent.click(screen.getByTestId("registration-submit"));
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(api.post.mock.calls[0][1].note).toBe(sent);
   });
 });
 
@@ -129,7 +176,7 @@ describe("MEH-3315 — «כמה אנשים»", () => {
 
   it.each([
     [8, 8],
-    [1, 1],
+    [2, 2],
     [30, 10],
     [null, 10],
   ])("max %s participants → the party list ends at %s", (maxParty, last) => {
@@ -138,6 +185,20 @@ describe("MEH-3315 — «כמה אנשים»", () => {
     const party = screen.getByLabelText(S.party_size, { exact: false });
     const values = within(party).getAllByRole("option").map((o) => o.textContent);
     expect(values).toEqual(Array.from({ length: last }, (_, i) => String(i + 1)));
+  });
+
+  // MEH-4821 (31/12 sweep): a list with one option is no choice.
+  it("a workshop for one person asks for no number, and sends 1", async () => {
+    api.post.mockResolvedValue({ data: { status: "registered" } });
+    cta({ method: "site_form", maxParty: 1 });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    expect(screen.queryByTestId("registration-party")).toBeNull();
+    fireEvent.change(screen.getAllByLabelText(S.name, { exact: false })[0], { target: { value: "נועה כהן" } });
+    fireEvent.change(screen.getByLabelText(S.phone, { exact: false }), { target: { value: "050-1112233" } });
+    fireEvent.change(screen.getByLabelText(S.email, { exact: false }), { target: { value: "noa@example.com" } });
+    fireEvent.click(screen.getByTestId("registration-submit"));
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(api.post.mock.calls[0][1].party_size).toBe(1);
   });
 
   // Skills sweep 24/12, finding 4: several people, one visible total.
@@ -176,8 +237,8 @@ describe("MEH-3315 — «כמה אנשים»", () => {
     api.post.mockRejectedValue({ response: { status: 409, data: { detail: { code: "registration_not_enough", message: "נשארו רק 2 מקומות" } } } });
     cta({ method: "site_form" });
     fireEvent.click(screen.getByTestId("registration-open"));
-    fireEvent.change(document.getElementById("signup-name"), { target: { value: "נועה כהן" } });
-    fireEvent.change(document.getElementById("signup-phone"), { target: { value: "050-1112233" } });
+    fireEvent.change(screen.getByLabelText(/שם/), { target: { value: "נועה כהן" } });
+    fireEvent.change(screen.getByLabelText(/טלפון/), { target: { value: "050-1112233" } });
     fireEvent.change(document.getElementById("signup-email"), { target: { value: "noa@example.com" } });
     fireEvent.click(screen.getByTestId("registration-submit"));
     expect(await screen.findByText("נשארו רק 2 מקומות")).toBeInTheDocument();
@@ -187,6 +248,20 @@ describe("MEH-3315 — «כמה אנשים»", () => {
     fireEvent.click(screen.getByTestId("registration-join-waitlist"));
     await waitFor(() => expect(screen.getByTestId("registration-success").textContent).toBe(S.waitlist_success_title + S.waitlist_success));
     expect(api.post.mock.calls[0][1].waitlist).toBe(true);
+  });
+
+  it("too many tries → says so in the banner", async () => {
+    api.post.mockRejectedValue({ response: { status: 429, data: { error: "Rate limit exceeded: 5 per 1 minute", detail: { code: "rate_limited_day", message: "עברית מהשרת" } } } });
+    registerApiErrorResolver((code) => (code === "rate_limited_day" ? "Try again tomorrow" : null));
+    cta({ method: "site_form" });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    fireEvent.change(screen.getByLabelText(/שם/), { target: { value: "נועה כהן" } });
+    fireEvent.change(screen.getByLabelText(/טלפון/), { target: { value: "050-1112233" } });
+    fireEvent.change(screen.getByLabelText(/מייל/), { target: { value: "noa@example.com" } });
+    fireEvent.click(screen.getByTestId("registration-submit"));
+    // The page's language, not the Hebrew fallback the server also sends.
+    expect(await screen.findByText("Try again tomorrow")).toBeInTheDocument();
+    registerApiErrorResolver(undefined);
   });
 
   it("any other 409 offers no waitlist button", async () => {
@@ -287,7 +362,7 @@ describe("RegistrationCta — the on-site form", () => {
 
   it("opens with the approved fields and privacy line, focus on the name", () => {
     openForm();
-    for (const k of ["name", "phone", "email", "submit", "privacy"]) expect(screen.getByText(S[k], { exact: false })).toBeInTheDocument();
+    for (const k of ["name", "phone", "email", "submit", "privacy"]) expect(screen.getAllByText(S[k], { exact: false })[0]).toBeInTheDocument();
     expect(document.activeElement.id).toBe("signup-name");
   });
 
@@ -315,7 +390,7 @@ describe("RegistrationCta — the on-site form", () => {
     expect(link).toHaveTextContent(he.auth.register.consumer.terms.privacy_link);
     // MEH-1981 a11y: underlined at rest, not on hover — the link sits inside a
     // block of body copy and does not carry 3:1 against it.
-    expect(link.className).toContain("underline");
+    expect(link.className).toContain("text-link");
   });
 
   it("the notice carries a REAL colour token", () => {
@@ -335,14 +410,14 @@ describe("RegistrationCta — the on-site form", () => {
     // user-facing text needs Sapir's approval, and this change deliberately
     // introduced none.
     expect(S.privacy).toBe(
-      "הפרטים עוברים למארחת רק לצורך ההרשמה, ונמחקים 30 יום אחרי המועד.",
+      "הפרטים עוברים למארגנים רק לצורך ההרשמה, ונמחקים 30 יום אחרי המועד. לא חובה למסור אותם, אבל בלעדיהם אי אפשר להירשם.",
     );
   });
 
   it("empty submit → every field says so, nothing sent", () => {
     openForm();
     send();
-    expect(screen.getAllByText(S.required)).toHaveLength(3);
+    for (const text of [S.required, he.forms.missing.phone, he.forms.missing.email]) expect(screen.getByText(text)).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -350,7 +425,7 @@ describe("RegistrationCta — the on-site form", () => {
     openForm();
     fill("נועה כהן", "050-1112233", "noa@");
     send();
-    expect(screen.getByText(S.email_invalid)).toBeInTheDocument();
+    expect(screen.getByText(he.forms.missing.email_invalid)).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -366,6 +441,19 @@ describe("RegistrationCta — the on-site form", () => {
       email: "noa@example.com",
       party_size: 1,
     });
+  });
+
+  it("a refusal with a code → the page's own language, not the server's Hebrew", async () => {
+    registerApiErrorResolver((code) => (code === "event_not_found" ? "Event not found." : null));
+    try {
+      api.post.mockRejectedValue({ response: { status: 404, data: { detail: { code: "event_not_found", message: "האירוע לא נמצא" } } } });
+      openForm();
+      fill("נועה כהן", "050-1112233", "noa@example.com");
+      send();
+      await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Event not found."));
+    } finally {
+      registerApiErrorResolver(undefined);
+    }
   });
 
   it("409 → the server's own message in the banner", async () => {
@@ -391,7 +479,7 @@ describe("RegistrationCta — the on-site form", () => {
     openForm();
     fill("נועה כהן", "050-1112233", "noa@example.com");
     send();
-    expect(await screen.findByText(S.phone_invalid)).toBeInTheDocument();
+    expect(await screen.findByText(he.forms.missing.phone)).toBeInTheDocument();
     expect(screen.queryByText(/SERVER-TEXT/)).toBeNull();
   });
 
@@ -440,7 +528,7 @@ describe("MEH-3043 — open and close", () => {
     expect(sheet.getAttribute("role")).toBe("dialog");
     expect(sheet.getAttribute("aria-modal")).toBe("true");
     expect(sheet.querySelector('[data-testid="registration-form"]')).not.toBeNull();
-    expect(sheet.querySelector('[data-testid="registration-question"]')).not.toBeNull();
+    expect(within(sheet).getByTestId("registration-sheet-question")).toBeInTheDocument();
     expect(document.body.style.overflow).toBe("hidden");
     fireEvent.click(screen.getByTestId("registration-sheet-close"));
     expect(screen.queryByTestId("registration-sheet")).toBeNull();
@@ -463,7 +551,7 @@ describe("MEH-3043 — open and close", () => {
     fireEvent.click(screen.getByTestId("registration-open"));
     const sheet = screen.getByTestId("registration-sheet");
     const close = screen.getByTestId("registration-sheet-close");
-    const last = screen.getByTestId("registration-question");
+    const last = screen.getByTestId("registration-sheet-question");
     last.focus();
     fireEvent.keyDown(document, { key: "Tab" });
     expect(close).toHaveFocus();

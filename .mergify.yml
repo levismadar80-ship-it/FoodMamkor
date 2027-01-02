@@ -54,7 +54,12 @@ queue_rules:
       - label!=do-not-merge
       - check-success=CI gate (required)
       - check-success=Deploy gate (required)
-      - check-success=Staging health
+      # Sapir 30/12/2026 («כן, לבדוק מראש»): pending = staging was red and its own
+      # run on the fix is going. PRs enter and are tested meanwhile; nothing
+      # merges before the green (merge_conditions below take success only).
+      - or:
+          - check-success=Staging health
+          - check-pending=Staging health
       - check-success=@github-actions/Repo guards
       # MEH-4782 (Sapir 23/12/2026, «2»): a push to a PR without `merge-queue`
       # runs only the light legs, and its CI gate is green on those. `Full
@@ -64,6 +69,11 @@ queue_rules:
       # docs-only PR has no heavy leg and gets it from its own run. Skipped is
       # not success, so a PR is never queued on the light run's green.
       - check-success=Full checks
+      # MEH-4467 (01/01/2027): a browser test this PR adds or changes that fails
+      # one run of ten keeps the PR out of the queue. `E2E gate` can't say it
+      # here: on a PR it runs only with the `run-e2e` label. The batch only
+      # reports it (e2e.yml). Skipped or still running says nothing.
+      - '-check-failure=E2E burn-in (changed specs x10)'
       # MEH-4467 (Sapir 21/12/2026): a PR that changes a workflow or a local
       # action needs `Workflow lint` (actionlint + zizmor, new findings only).
       # Agents push those changes as ordinary PRs; this is their gate.

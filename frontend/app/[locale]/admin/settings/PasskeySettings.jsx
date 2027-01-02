@@ -20,6 +20,7 @@
  * Does NOT manage another admin's passkeys — the routes act on the session.
  */
 
+import ActionButton from "@/components/ui/ActionButton";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -37,8 +38,9 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import PasswordField from "@/components/ui/PasswordField";
 import InlineMessage from "@/components/ui/InlineMessage";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import { SkeletonBlock } from "@/components/Skeleton";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import { splitLocale } from "@/i18n/languages";
 
 /**
@@ -300,7 +302,7 @@ export default function PasskeySettings({ preload } = {}) {
   if (loadError)
     return (
       <>
-        <InlineMessage tone="error">{t("error")}</InlineMessage>
+        <AdminLoadError testId="passkey-load-error" onRetry={load} />
         {codes && <CodesOnce codes={codes} onDone={() => setCodes(null)} />}
       </>
     );
@@ -386,9 +388,9 @@ export default function PasskeySettings({ preload } = {}) {
           )}
           {/* Not over unsaved codes: leaving the page would lose them for good. */}
           {backTo && !codes && (
-            <Button variant="outlined" onClick={() => window.location.assign(backTo)}>
+            <ActionButton action="back" size="md" onClick={() => window.location.assign(backTo)}>
               {t("back_to_connect")}
-            </Button>
+            </ActionButton>
           )}
         </div>
       )}

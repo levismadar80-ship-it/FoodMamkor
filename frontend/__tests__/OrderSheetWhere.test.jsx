@@ -12,13 +12,13 @@
  * its old order → the city-first case reads «בחרו מועד».
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
 
 vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: (url) => url === "/cities" ? Promise.resolve({ data: [] }) : Promise.reject(new Error("offline")) } }));
 
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
@@ -42,7 +42,7 @@ const POINTS = [
 const HOME = [{ kind: "shop", label: null, city: "רחובות", is_primary: true }];
 
 function renderSheet({ slots, points = [], locations = HOME, areas = [] }) {
-  const menu = { producer_id: PRODUCER, min_order_agorot: null, cancel_cutoff_hours: 12, lead_time_hours: 0, business_id_number: "512345678", products: [product], pickup_points: points, slots };
+  const menu = { producer_id: PRODUCER, min_order_agorot: null, cancel_cutoff_hours: 12, lead_time_hours: 0, business_id_number: "512345679", products: [product], pickup_points: points, slots };
   return render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
       <OrderSheet producer={{ id: PRODUCER, locations, delivery_areas: areas }} menu={menu} picks={{ [BREAD]: 1 }} onClose={() => {}} />
@@ -170,6 +170,27 @@ describe("OrderSheet: a city the business does not deliver to", () => {
     expect(line).not.toContain(`עיר ${SERVED_CITIES_SHOWN + 1},`);
     expect(line).toMatch(/ועוד 3$/);
     expect(screen.queryByTestId("order-sheet-to-pickup")).toBeNull();
+  });
+
+  it("Refs MEH-4467: the city is picked from the list, in the spelling the list holds", async () => {
+    vi.mocked(api.post).mockReturnValue(new Promise(() => {}));
+    renderSheet({ slots: [delivery(FRI_10)], areas: [{ city: "הרצליה" }] });
+    typeCity("הרצלי");
+    fireEvent.focus(screen.getByTestId("order-sheet-city"));
+    fireEvent.mouseDown(await screen.findByRole("option", { name: "הרצליה" }));
+    expect(screen.getByTestId("order-sheet-city")).toHaveValue("הרצליה");
+    await waitFor(() => expect(vi.mocked(api.post).mock.calls.at(-1)?.[1]?.delivery_city).toBe("הרצליה"), { timeout: 2000 });
+  });
+
+  it("Refs MEH-4467: a town in no list: the reason, the served cities, and gone with the next town", async () => {
+    vi.mocked(api.post).mockRejectedValueOnce(refuse("city_unknown", he.error.api.city_unknown));
+    vi.mocked(api.post).mockReturnValue(new Promise(() => {}));
+    renderSheet({ slots: [delivery(FRI_10)], areas: [{ city: "חדרה" }] });
+    typeCity("אטלנטיס");
+    expect((await screen.findByTestId("order-sheet-city-refused", {}, { timeout: 2000 })).textContent).toContain(he.error.api.city_unknown);
+    expect(screen.getByTestId("order-sheet-served-cities").textContent).toContain("חדרה");
+    typeCity("חדרה");
+    expect(screen.queryByTestId("order-sheet-city-refused")).toBeNull();
   });
 
   it("another refusal (the minimum) shows its message and no city list", async () => {

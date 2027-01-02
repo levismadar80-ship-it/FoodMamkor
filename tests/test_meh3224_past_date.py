@@ -22,6 +22,9 @@ from test_experiences import _make_experience, _make_host, _payload as _ex_paylo
 from app.api_errors import detail_text
 
 
+pytestmark = pytest.mark.usefixtures("noon_in_israel")
+
+
 def _yesterday() -> str:
     return (israel_today() - timedelta(days=1)).isoformat()
 
@@ -34,7 +37,7 @@ def _quiet_side_effects(monkeypatch):
     verdict = {"status": "APPROVED", "reason": None, "suggestion": None}
     monkeypatch.setattr(ex_mod, "validate_experience", lambda _: verdict)
     monkeypatch.setattr(ex_router, "validate_experience", lambda _: verdict)
-    monkeypatch.setattr("app.routers.alerts.fire_alerts", lambda *a, **k: None)
+    monkeypatch.setattr("app.services.alert_sends.fire_alerts", lambda *a, **k: None)
 
 
 class TestAnHourThatPassedToday:

@@ -41,6 +41,7 @@ from typing import Any, Callable, Iterable
 from sqlalchemy import inspect as sa_inspect
 
 from app.services.dietary_scope_conflict import NON_VEGETARIAN_CATEGORY_SLUGS
+from app.services.store_condition import visits_by_arrangement
 
 # Categories whose products are not eaten: no kosher, allergen or storage
 # question there.
@@ -166,7 +167,23 @@ def _answered_delivery_day(p: Any) -> bool:
         return True
     # Every city, as prices are every product: a city with no day is missing
     # from the day filter even when the next city has one.
-    return all(_area_says_when(a) for a in getattr(p, "delivery_areas", None) or [])
+    silent = [
+        a for a in getattr(p, "delivery_areas", None) or [] if not _area_says_when(a)
+    ]
+    return not silent or _order_hours_say_when(p, silent)
+
+
+def _order_hours_say_when(p: Any, areas: list[Any]) -> bool:
+    """MEH-4821: with site orders on, the page shows such a city on the days of
+    the shared delivery hours (producer_detail._delivery_days_from_order_hours)."""
+    from app.services.order_places import delivery_hour_days
+    from app.services.product_order_menu import takes_site_orders
+
+    session = getattr(sa_inspect(p, raiseerr=False), "session", None)
+    if session is None or not takes_site_orders(session, p):
+        return False
+    hours = delivery_hour_days(session, p.id)
+    return all(hours.days_for(a) for a in areas)
 
 
 def _pickup_points(p: Any) -> list[Any]:
@@ -347,7 +364,7 @@ def _asks_delivery_day(p: Any, _slugs: set[str]) -> bool:
 
 def _asks_pickup_day(p: Any, _slugs: set[str]) -> bool:
     # «בתיאום מראש» is her answer already (MEH-2447).
-    return bool(_pickup_points(p)) and not getattr(p, "by_arrangement", False)
+    return bool(_pickup_points(p)) and not visits_by_arrangement(p)
 
 
 def _asks_kosher(_p: Any, slugs: set[str]) -> bool:

@@ -21,11 +21,12 @@
  *           group); MEH-3478 («הצעת קבוצות», ProductGroupSuggest.jsx);
  *           an icon per group (28/12, ProductGroupIconPicker.jsx)
  */
+import { RowAction } from "@/components/ui/ActionButton";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useId, useRef, useState } from "react";
 import { Reorder, useDragControls } from "framer-motion";
 import { useTranslations } from "next-intl";
-import { ArrowDown, ArrowUp, DotsSixVertical, Trash } from "@phosphor-icons/react";
+import { ArrowDown, ArrowUp, DotsSixVertical } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { rangePair } from "@/lib/bidi";
 import { withSeen } from "@/lib/use-seen";
@@ -90,6 +91,12 @@ function sectionsOf(list, groups) {
     .filter((s) => s.items.length > 0);
 }
 
+/** The same order, each product as the list has it now. @param {Product[]} order @param {Product[]} products */
+const asNow = (order, products) => {
+  const byId = new Map(products.map((p) => [p.id, p]));
+  return order.map((p) => byId.get(p.id) ?? p);
+};
+
 /** @param {Product[]} list @param {Group[]} groups */
 const regroup = (list, groups) => sectionsOf(list, groups).flatMap((s) => s.items);
 
@@ -131,7 +138,12 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
   const productsRef = useRef(products);
   useEffect(() => {
     productsRef.current = products;
+    orderRef.current = asNow(orderRef.current, products);
+    confirmedRef.current = asNow(confirmedRef.current, products);
   }, [products]);
+  // The order is this card's; what each product says is the list's. Kept as
+  // whole products, a name edited above while this card was open stayed old here.
+  const shown = asNow(order, products);
 
   // Rebuilt when the organizer opens AND whenever the set of products changes
   // underneath it (a product added or deleted in the list above), so a save
@@ -252,7 +264,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
    */
   const saveGroups = (change, hoursFor = null, opened = undefined, onFail = fail) => {
     const done = groupSaves.current.then(() => putGroups(change, hoursFor, opened ?? groupsRef.current, onFail));
-    groupSaves.current = done.catch(() => null);
+    groupSaves.current = done.catch(() => /* keeps the save queue going; the failure itself reaches onFail through done */ null);
     return done;
   };
 
@@ -471,7 +483,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
           aria-expanded="false"
           aria-controls="product-organizer-panel"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center min-h-touch text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+          className="inline-flex items-center min-h-touch text-sm text-primary font-medium text-link"
         >
           {t("open_cta")}
         </Pressable>
@@ -529,7 +541,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
 
       <ProductGroupSuggest
         basePath={basePath}
-        products={sectionsOf(order, groups).find((s) => s.id === "")?.items || []}
+        products={sectionsOf(shown, groups).find((s) => s.id === "")?.items || []}
         onApply={applySuggestion}
         t={t}
       />
@@ -560,7 +572,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
           />
         )}
         <div data-testid="product-order-list" className="space-y-4">
-          {sectionsOf(order, groups).map((s) => (
+          {sectionsOf(shown, groups).map((s) => (
             <section key={s.id || "none"} data-testid="product-order-section" data-group={s.id}>
               {groups.length > 0 && (
                 <h4 className="text-xs font-medium text-fg-muted mb-1 truncate own-direction" title={s.name || t("product_group_none")}>
@@ -855,15 +867,13 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
               >
                 <ArrowDown size={18} aria-hidden="true" />
               </IconButton>
-              <IconButton
-                type="button"
+              <RowAction
+                action="delete"
                 data-testid="product-group-delete"
                 label={t("group_delete_aria", { name: g.name })}
                 onClick={() => onDelete(g.id)}
-                className={ICON_BTN}
-              >
-                <Trash size={18} aria-hidden="true" />
-              </IconButton>
+                className="ms-6"
+              />
               </GroupHours>
               </div>
               {iconsFor === g.id && <GroupIconSet group={g} onPick={(icon) => setIcon(g.id, icon)} t={t} />}

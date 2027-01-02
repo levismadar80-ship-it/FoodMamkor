@@ -142,7 +142,9 @@ test("/he/mcp: picking an assistant swaps the steps, and «other» is for search
   const main = scope(page);
   const steps = main.getByTestId("mcp-steps").locator(":scope > li:visible");
   await expect(main.getByTestId("mcp-open-claude")).toBeVisible({ timeout: 15_000 });
-  await expect(steps).toHaveCount(2);
+  // Claude's button fills the address in: one step, and the address under it.
+  await expect(steps).toHaveCount(1);
+  await expect(main.getByTestId("mcp-fallback").getByTestId("mcp-url")).toBeVisible();
   await main.getByRole("radio", { name: "ChatGPT" }).click();
   await expect(main.getByTestId("mcp-open-claude")).toBeHidden();
   await expect(main.getByTestId("mcp-open-chatgpt")).toBeVisible();
@@ -152,7 +154,7 @@ test("/he/mcp: picking an assistant swaps the steps, and «other» is for search
   await main.getByTestId("mcp-tab-order").click();
   await expect(main.getByRole("radio", { name: he.mcp_docs.other_app })).toHaveCount(0);
   await expect(main.getByTestId("mcp-open-claude")).toBeVisible();
-  await expect(steps).toHaveCount(3);
+  await expect(steps).toHaveCount(2);
 });
 
 // The page is the public documentation URL of the assistants' directories:

@@ -169,12 +169,12 @@ describe("LocationModal dialog contract (MEH-2039)", () => {
 // MEH-3271 (Sapir 18/11): the ✕ shows on the phone sheet too — it used to be
 // `hidden sm:flex`, so the sheet had no visible close button.
 describe("LocationModal visible close on the phone (MEH-3271)", () => {
-  it("the ✕ is not hidden below sm, and the title reserves its space", () => {
+  it("the ✕ is not hidden below sm, and it stands on the title's line", () => {
     const { onClose } = setup();
     const close = screen.getByRole("button", { name: "modals.location.close_aria" });
     expect(close.className).not.toMatch(/(^|\s)hidden(\s|$)/);
     expect(close.className).toMatch(/(^|\s)flex(\s|$)/);
-    expect(document.getElementById("location-modal-title").className).toMatch(/(^|\s)pe-10(\s|$)/);
+    expect(document.getElementById("location-modal-title").parentElement).toContainElement(close);
     fireEvent.click(close);
     expect(onClose).toHaveBeenCalled();
   });
@@ -205,5 +205,67 @@ describe("LocationModalLazy (post-deploy check of 1.5.52)", () => {
     expect(container).toBeEmptyDOMElement();
     rerender(<LocationModalLazy open {...props} />);
     expect(await screen.findByRole("combobox", {}, { timeout: 5000 })).toBeInTheDocument();
+  });
+});
+
+/**
+ * Sapir 28/12: the city of the last visit is the FIRST button. It was drawn
+ * under the four big cities and nothing noticed. Sapir 29/12: the big cities
+ * show only while no city is known, and no «ביטול» that only closes.
+ */
+describe("LocationModal: what it offers when a city is known", () => {
+  const L = "modals.location.";
+  const view = (props) => {
+    const spies = { onSelectCity: vi.fn(), onClose: vi.fn() };
+    render(<LocationModal open {...spies} {...props} />);
+    return spies;
+  };
+  const chips = () => ["tel_aviv", "jerusalem", "haifa", "beersheba"].filter((key) => screen.queryByRole("button", { name: `${L}popular_cities.${key}` }));
+  const offer = () => screen.queryByRole("button", { name: `${L}use_saved_city` });
+  const clear = () => screen.queryByRole("button", { name: `${L}clear_location` });
+
+  it("first visit: the four big cities, no offer", () => {
+    view({ savedCity: null });
+    expect(chips()).toHaveLength(4);
+    expect(offer()).toBeNull();
+  });
+
+  it("a city from an earlier visit: its button stands before the field, no big cities, one press picks it", () => {
+    const { onSelectCity, onClose } = view({ savedCity: "חיפה" });
+    expect(chips()).toEqual([]);
+    expect(offer().compareDocumentPosition(screen.getByRole("combobox")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(offer());
+    expect(onSelectCity).toHaveBeenCalledExactlyOnceWith("חיפה");
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["תל אביב-יפו", "תל אביב"])("the saved city is the chosen one (saved as «%s»): not offered again, the field shows it", (savedCity) => {
+    view({ savedCity, currentCity: "תל אביב-יפו" });
+    expect(offer()).toBeNull();
+    expect(chips()).toEqual([]);
+    expect(screen.getByRole("combobox")).toHaveValue("תל אביב-יפו");
+  });
+
+  it("another city is chosen on this page: the saved one is still offered", () => {
+    view({ savedCity: "חיפה", currentCity: "ירושלים" });
+    expect(offer()).not.toBeNull();
+    expect(chips()).toEqual([]);
+  });
+
+  it("a city from a link, nothing saved: no big cities", () => {
+    view({ savedCity: null, currentCity: "ירושלים" });
+    expect(chips()).toEqual([]);
+    expect(offer()).toBeNull();
+  });
+
+  it("the last button is there only when it clears a place, at tap size", () => {
+    view({ savedCity: null });
+    expect(clear()).toBeNull();
+    const onClearLocation = vi.fn();
+    const { onClose } = view({ savedCity: "חיפה", currentCity: "חיפה", onClearLocation });
+    expect(clear().className).toContain("min-h-touch");
+    fireEvent.click(clear());
+    expect(onClearLocation).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

@@ -11,7 +11,7 @@ import { useAuth } from "@/lib/auth-context";
 import { formErrorMessage } from "@/lib/errors";
 import { firstFailureMessage } from "@/lib/password-messages";
 import { OwnerInvitePublicSchema } from "@/lib/api-responses";
-import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
+import { optimizeCloudinary, isStoredPhoto, IMAGE_RATIOS } from "@/lib/cloudinary";
 import {
   clearOwnerInviteToken,
   readOwnerInviteCodeSent,
@@ -28,7 +28,7 @@ import StatusPage from "@/components/StatusPage";
 import BrandLoader from "@/components/BrandLoader";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
-import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
 import OneTimeCodeInput from "@/components/ui/OneTimeCodeInput";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
@@ -38,6 +38,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { useContactUs } from "@/components/ContactUsLink";
 
 /**
  * Module:   OwnerInviteClient
@@ -101,6 +102,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
   const tReg = useTranslations("auth.register.producer");
   const tErr = useTranslations("error");
   const tMissing = useTranslations("forms.missing");
+  const contact = useContactUs("business");
   const tOauth = useTranslations("auth.oauth");
   // MEH-628's scoped translator for password-policy failure copy — the same
   // one ResetPasswordClient hands to `firstFailureMessage`. Separate from
@@ -317,7 +319,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
       // account is signed in, opens the dashboard as that account. Same line
       // as RegisterProducerClient's upgrade path.
       localStorage.setItem("token", res.data.access_token);
-      await refreshUser();
+      await refreshUser({ roleChanged: true });
       router.push("/producer/dashboard");
     } catch (error) {
       const status = error?.response?.status;
@@ -359,7 +361,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
         icon={LinkBreak}
         title={t("invalid.title")}
         body={t("invalid.body")}
-        primary={{ href: "/contact?topic=business", label: t("invalid.contact") }}
+        primary={contact}
       />
     );
   }
@@ -432,7 +434,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
         <p className="text-sm text-fg-muted mb-4" data-testid="owner-invite-has-account">
           {t("existing.has_account")}{" "}
           {/* eslint-disable-next-line design-system/no-html-anchor -- loginHrefBackHere() already carries the /en prefix; ui/Link would add a second one */}
-          <a href={loginHrefBackHere()} className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current" data-testid="owner-invite-login-link">
+          <a href={loginHrefBackHere()} className="text-primary text-link" data-testid="owner-invite-login-link">
             {t("existing.login_link")}
           </a>
         </p>
@@ -453,13 +455,11 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
       )}
       <form onSubmit={submit} noValidate data-testid="owner-invite-form" className="space-y-4">
         <div>
-          <Input
-            label={t("email_label")}
+          <EmailField
             id="owner-invite-email"
+            aria-required="true"
             data-testid="owner-invite-email"
-            type="email"
             autoComplete="email"
-            dir="ltr"
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);
@@ -570,7 +570,7 @@ function Preview({ preview }) {
   const cityLabel = useCityLabel();
   // next/image throws on a host next.config does not allow, so an image from
   // anywhere else is left out rather than breaking the page.
-  const src = isCloudinaryUrl(preview.image)
+  const src = isStoredPhoto(preview.image)
     ? optimizeCloudinary(preview.image, { aspectRatio: IMAGE_RATIOS.banner, width: 640 })
     : null;
   return (
@@ -604,14 +604,6 @@ function Preview({ preview }) {
       )}
     </div>
   );
-}
-
-function isCloudinaryUrl(value) {
-  try {
-    return new URL(value).hostname === "res.cloudinary.com";
-  } catch {
-    return false;
-  }
 }
 
 /**

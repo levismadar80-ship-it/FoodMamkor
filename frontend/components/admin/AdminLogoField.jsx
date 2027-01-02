@@ -23,9 +23,8 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import useImageUpload, { sendImage, uploadErrorMessage } from "@/lib/image-upload";
 import { photoFile } from "@/lib/extension-import";
-import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import PhotoField from "@/components/PhotoField";
 
 /**
  * @param {{ url: string | null, onChange: (v: string | null) => void,
@@ -69,37 +68,12 @@ export default function AdminLogoField({ url, onChange, candidate = null }) {
         <span className="text-xs text-fg-muted">{t("where")}</span>
       </div>
       <p className="text-xs text-fg-muted mb-2">{t("hint")}</p>
-      <div className="flex flex-wrap items-center gap-3">
-        {url && (
-          /* raw img, as LogoCard: an uploaded preview that may be the local
-             /placeholder-image.png fallback; admin chrome, 64px. */
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
-            src={optimizeCloudinary(url, { width: 320 })}
-            alt={t("label")}
-            className="w-16 h-16 rounded-full object-contain bg-surface border border-border"
-            data-testid="admin-logo-preview"
-          />
-        )}
-        <label className="inline-flex rounded-full focus-within:ring-2 focus-within:ring-primary">
-          <input
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            onChange={handleFile}
-            disabled={busy}
-            data-testid="admin-logo-input"
-          />
-          <span className="inline-flex items-center min-h-touch md:min-h-0 cursor-pointer whitespace-nowrap rounded-full border border-border px-4 py-2 text-sm">
-            {busy ? t("uploading") : url ? t("replace_cta") : t("cta")}
-          </span>
-        </label>
-        {url && !busy && (
-          <Button variant="text" size="sm" type="button" className="whitespace-nowrap" onClick={() => onChange(null)} data-testid="admin-logo-remove">
-            {t("remove_cta")}
-          </Button>
-        )}
-      </div>
+      <PhotoField
+        url={url} alt={t("label")} shape="round" contain
+        words={{ add: t("cta"), replace: t("replace_cta"), busy: t("uploading"), remove: t("remove_cta") }}
+        onPick={handleFile} onRemove={() => onChange(null)} busy={busy}
+        data-testid="admin-logo-input" previewTestId="admin-logo-preview" removeTestId="admin-logo-remove"
+      />
       {error && <InlineMessage tone="error" className="mt-2">{error}</InlineMessage>}
     </div>
   );

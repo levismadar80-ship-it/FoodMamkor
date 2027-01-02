@@ -48,7 +48,7 @@ const BASE = {
   location_type: "public",
 };
 const editForm = (initial) => wrap(<ExperienceForm mode="edit" initial={{ ...BASE, ...initial }} />);
-const pill = (name) => screen.getByRole("button", { name });
+const pill = (name) => screen.getByRole("radio", { name });
 const saveClick = () => fireEvent.click(screen.getByRole("button", { name: N.save_cta }));
 const save = async () => {
   api.put.mockResolvedValue({ data: {} });
@@ -63,9 +63,9 @@ describe("ExperienceForm — «מתי זה קורה?»", () => {
   it("three pills, «תאריך אחד» pressed on a one-off; the old recurring checkbox is gone", () => {
     editForm({});
     expect(screen.getByText(N.when_label)).toBeInTheDocument();
-    expect(pill(N.when_single)).toHaveAttribute("aria-pressed", "true");
-    expect(pill(N.when_many)).toHaveAttribute("aria-pressed", "false");
-    expect(pill(N.when_by_arrangement)).toHaveAttribute("aria-pressed", "false");
+    expect(pill(N.when_single)).toHaveAttribute("aria-checked", "true");
+    expect(pill(N.when_many)).toHaveAttribute("aria-checked", "false");
+    expect(pill(N.when_by_arrangement)).toHaveAttribute("aria-checked", "false");
     expect(screen.queryByRole("checkbox", { name: N.is_recurring })).toBeNull();
     expect(document.getElementById("experience-date")).not.toBeNull();
     expect(screen.queryByTestId("experience-by-arrangement-hint")).toBeNull();
@@ -74,7 +74,7 @@ describe("ExperienceForm — «מתי זה קורה?»", () => {
   it("«בתיאום מראש» on a new workshop: no date, the hint, the usual days, no dates list", () => {
     wrap(<ExperienceForm />);
     fireEvent.click(pill(N.when_by_arrangement));
-    expect(pill(N.when_by_arrangement)).toHaveAttribute("aria-pressed", "true");
+    expect(pill(N.when_by_arrangement)).toHaveAttribute("aria-checked", "true");
     expect(document.getElementById("experience-date")).toBeNull();
     expect(screen.getByTestId("experience-by-arrangement-hint").textContent).toBe(N.by_arrangement_hint);
     expect(screen.getByLabelText(N.usual_days_label)).toHaveAttribute("placeholder", N.usual_days_placeholder);
@@ -95,7 +95,7 @@ describe("ExperienceForm — «מתי זה קורה?»", () => {
 
   it("a saved by-arrangement workshop opens pressed, without its placeholder date, with the dates list", async () => {
     editForm({ by_arrangement: true, is_recurring: true, event_date: "2026-11-29", recurring_schedule: "שישי" });
-    expect(pill(N.when_by_arrangement)).toHaveAttribute("aria-pressed", "true");
+    expect(pill(N.when_by_arrangement)).toHaveAttribute("aria-checked", "true");
     expect(screen.getByLabelText(N.usual_days_label)).toHaveValue("שישי");
     // Opening a date is how the people who asked get their email.
     expect(screen.getByTestId("experience-session-add")).toBeInTheDocument();
@@ -136,13 +136,13 @@ describe("ExperienceForm — «מתי זה קורה?»", () => {
     for (const [label, value] of [[N.field_title, BASE.title], [N.field_description, BASE.description], [N.field_city, BASE.city]]) {
       fireEvent.change(screen.getByLabelText(new RegExp(`^${label}`)), { target: { value } });
     }
-    fireEvent.click(pill(N.location_public));
+    fireEvent.click(screen.getByRole("button", { name: N.location_public }));
     fireEvent.click(pill(N.when_many));
     fireEvent.click(screen.getByTestId("experience-session-add"));
     pickDate(within(screen.getByTestId("experience-session-row")).getByLabelText(new RegExp(`^${N.field_date}`)), "2027-02-01");
     fireEvent.click(pill(N.when_by_arrangement));
     fireEvent.click(screen.getByRole("button", { name: N.submit_cta }));
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/experiences", expect.objectContaining({ by_arrangement: true })));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/experiences", expect.objectContaining({ by_arrangement: true }), expect.anything()));
     expect(api.post.mock.calls.find(([url]) => url === "/experiences")[1]).not.toHaveProperty("sessions");
   });
 

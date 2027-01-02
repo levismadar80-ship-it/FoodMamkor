@@ -18,7 +18,7 @@ let auth = { user: null, loading: false };
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => auth, useOptionalAuth: () => auth }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 vi.mock("@/lib/contact-tracking", () => ({ trackChannelClick: vi.fn() }));
-vi.mock("@/lib/human-check", async (original) => ({ ...(await original()), humanCheck: vi.fn(async () => []) }));
+vi.mock("@/lib/human-check", async (original) => ({ startHumanCheck: () => {}, ...(await original()), humanCheck: vi.fn(async () => []) }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original()),
   useParams: () => ({ id: "x1" }),
@@ -47,7 +47,7 @@ const show = ([, Page, prop, item], extra = {}) => {
 const fillAndSend = () => {
   fireEvent.click(screen.getByTestId("registration-open"));
   for (const [id, value] of [["name", "דנה לוי"], ["phone", "0501234567"], ["email", "d@example.com"]]) {
-    fireEvent.change(screen.getByLabelText(new RegExp(`^${he.registration.signup[id]}`)), { target: { value } });
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${he.forms[`${id}_label`] ?? he.registration.signup[id]}`)), { target: { value } });
   }
   fireEvent.submit(screen.getByTestId("registration-form"));
 };

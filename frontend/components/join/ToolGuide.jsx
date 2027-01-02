@@ -19,20 +19,20 @@
  */
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
-import { CaretDown } from "@phosphor-icons/react/ssr";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 import { Link } from "@/i18n/navigation";
 import JoinLink from "@/components/join/JoinLink"; // MEH-4467
+import { JOIN_CTA } from "@/components/join/join-cta";
 import SampleScreen from "@/components/join/SampleScreen";
 import RememberGuide from "@/components/RememberGuide";
-import BackLink from "@/components/ui/BackLink";
 import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
 import StepNumber from "@/components/ui/StepNumber";
 import PageTitle from "@/components/ui/PageTitle";
+import ContactUsLink from "@/components/ContactUsLink";
 
 export const GUIDE_CARD = "rounded-lg border border-border bg-surface-card p-4 sm:p-5";
-export const GUIDE_LINK = "tap-area font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm";
-const CTA = "inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-primary px-10 text-lg font-semibold text-white md:w-auto transition hover:bg-primary-dark focus-ring";
+export const GUIDE_LINK = "tap-area font-medium text-action-primary text-link focus-ring rounded-sm";
 
 const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 
@@ -145,7 +145,7 @@ function GuideHeader({ ctx }) {
         <PageTitle kind="hero" className="text-balance">{t("h1")}</PageTitle>
         <p className="mt-4 max-w-[31em] leading-relaxed text-text/85 md:mt-6 md:text-lg">{t("lead")}</p>
         <p className="mt-6">
-          <Link href={ctaHref} className={CTA} data-testid={`${testId}-cta`}>{t("cta")}</Link>
+          <Link href={ctaHref} className={JOIN_CTA} data-testid={`${testId}-cta`}>{t("cta")}</Link>
         </p>
         <p className="mt-4 max-w-md text-sm leading-relaxed text-text/85">{t.rich("fit", { link: (/** @type {import("react").ReactNode} */ chunks) => <JoinLink href="/register/producer" placement={testId} className={GUIDE_LINK} data-testid={`${testId}-register`}>{chunks}</JoinLink> })}</p>
       </div>
@@ -261,15 +261,11 @@ function Faq({ ctx, faq }) {
   const { t, testId } = ctx;
   return (
     <SideSection title={t("faq_title")} testId={`${testId}-faq`}>
-      <div className="divide-y divide-border border-y border-border">
+      <div className="border-b border-border">
         {faq.map((key) => (
-          <details key={key} className="group" data-testid={`${testId}-faq-item`}>
-            <summary className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-3 font-semibold text-text focus-ring [&::-webkit-details-marker]:hidden">
-              {t(`faq_${key}_q`)}
-              <CaretDown size={18} className="shrink-0 text-fg-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
-            </summary>
+          <DisclosureRow key={key} look="list" testId={`${testId}-faq-item`} label={t(`faq_${key}_q`)}>
             <p className="max-w-[31em] pb-5 leading-relaxed text-text/85">{t(`faq_${key}_a`)}</p>
-          </details>
+          </DisclosureRow>
         ))}
       </div>
     </SideSection>
@@ -278,12 +274,11 @@ function Faq({ ctx, faq }) {
 
 /** @param {{ ctx: Ctx, tOrders: any }} props */
 function GuideFooter({ ctx, tOrders }) {
-  const { t, testId, ctaHref, linkTo } = ctx;
+  const { t, testId, ctaHref } = ctx;
   return (
     <div className="flex flex-col items-start gap-x-8 gap-y-4 md:flex-row md:items-center">
-      <Link href={ctaHref} className={CTA} data-testid={`${testId}-cta-bottom`}>{t("cta")}</Link>
-      <p className="text-text/85">{tOrders.rich("contact_line", { link: linkTo("/contact", `${testId}-contact`) })}</p>
-      <p className="md:ms-auto"><BackLink href="/join" label={tOrders("back_link")} data-testid={`${testId}-back`} /></p>
+      <Link href={ctaHref} className={JOIN_CTA} data-testid={`${testId}-cta-bottom`}>{t("cta")}</Link>
+      <p className="text-text/85">{tOrders.rich("contact_line", { link: (/** @type {import("react").ReactNode} */ words) => <ContactUsLink data-testid={`${testId}-contact`}>{words}</ContactUsLink> })}</p>
     </div>
   );
 }
@@ -330,6 +325,12 @@ export default async function ToolGuide({ locale, ns, path, testId, ctaHref, ans
         <OwnerSection ctx={ctx} ownerItems={ownerItems} />
         <SideSection id="setup" title={t("setup_title")} lead={t("setup_lead")} testId={`${testId}-setup`}>
           <GuideRows ctx={ctx} rows={range(setupSteps).map((n) => ({ key: `setup_${n}`, title: t(`setup_${n}`) }))} numbered />
+          {t.has("setup_option") && (
+            <div className="mt-6 rounded-lg bg-background-alt p-4" data-testid={`${testId}-setup-option`}>
+              <Heading level={3}>{t("setup_option")}</Heading>
+              {ctx.body("setup_option_body")}
+            </div>
+          )}
         </SideSection>
         <Handover ctx={ctx} handover={handover} />
         <Faq ctx={ctx} faq={faq} />

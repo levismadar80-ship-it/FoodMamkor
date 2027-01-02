@@ -32,6 +32,7 @@ from app.config import settings
 from app.database import engine
 from app.models.models import ProducerLocation, RescueOffer, RescueOrder, RescueReview
 from app.routers import rescue as rescue_module
+from app.services import rescue_offer_writes
 from app.services import rescue_reads
 from app.services import rescue_notify
 from app.routers.rescue import (
@@ -71,7 +72,8 @@ def rescue_on(monkeypatch):
     # with the clock freezes the clock). A test that needs another day still
     # patches `rescue_module.israel_today` itself, after this.
     today = israel_today()
-    monkeypatch.setattr(rescue_module, "israel_today", lambda: today)
+    for module in (rescue_module, rescue_offer_writes):
+        monkeypatch.setattr(module, "israel_today", lambda: today)
     monkeypatch.setitem(_seed_offer.__globals__, "israel_today", lambda: today)
     return True
 
@@ -433,26 +435,16 @@ class TestHandOver:
         assert late.status_code == 200
         assert late.json()["status"] == "no_show"
 
-    def test_old_no_show_spelling_is_a_hidden_alias(self, client, db, shop, rescue_on):
-        """MEH-3709: /no_show still answers (a browser on the old bundle during
-        the release), with the same owner check, and is not in the contract."""
-        now = utc_now()
-        _, buyer, order = self._reserved(client, db, shop, email="alias@example.com")
-        offer = (
-            db.query(RescueOffer).filter(RescueOffer.id == order["offer_id"]).first()
-        )
-        offer.pickup_start = now - timedelta(hours=3)
-        offer.pickup_end = now - timedelta(hours=1)
-        db.commit()
-        old = f"/rescue/orders/{order['id']}/no_show"
-        assert client.post(old).status_code == 401
-        assert client.post(old, headers=auth_header(buyer)).status_code == 403
-        r = client.post(old, headers=auth_header(shop["owner"]))
-        assert r.status_code == 200
-        assert r.json()["status"] == "no_show"
-        paths = client.get("/openapi.json").json()["paths"]
-        assert "/rescue/orders/{order_id}/no-show" in paths
-        assert "/rescue/orders/{order_id}/no_show" not in paths
+    def test_the_old_no_show_spelling_is_gone(self, client, db, shop, rescue_on):
+        """MEH-3711: only /no-show marks a no-show; /no_show changes nothing."""
+        _, _, order = self._reserved(client, db, shop, email="alias@example.com")
+        self._ended(db, order)
+        owner = auth_header(shop["owner"])
+        assert client.post(
+            f"/rescue/orders/{order['id']}/no_show", headers=owner
+        ).status_code in (404, 405)
+        r = client.post(f"/rescue/orders/{order['id']}/no-show", headers=owner)
+        assert (r.status_code, r.json()["status"]) == (200, "no_show")
 
     # ── MEH-2865: handed / no_show lock like cancel_order ──────────────────
 
@@ -492,7 +484,7 @@ class TestHandOver:
             self._ended(db, order)
         r, seen = self._statements(
             lambda: client.post(
-                f"/rescue/orders/{order['id']}/{action}",
+                f"/rescue/orders/{order['id']}/{action.replace('_', '-')}",
                 headers=auth_header(shop["owner"]),
             )
         )
@@ -523,7 +515,7 @@ class TestHandOver:
         )
         if action == "no_show":
             self._ended(db, order)
-        real = rescue_module._offer_for_update
+        real = rescue_offer_writes._offer_for_update
 
         def cancel_wins_then_lock(session, offer_id):
             session.query(RescueOrder).filter(RescueOrder.id == order["id"]).update(
@@ -531,9 +523,10 @@ class TestHandOver:
             )
             return real(session, offer_id)
 
-        monkeypatch.setattr(rescue_module, "_offer_for_update", cancel_wins_then_lock)
+        for module in (rescue_module, rescue_offer_writes):
+            monkeypatch.setattr(module, "_offer_for_update", cancel_wins_then_lock)
         r = client.post(
-            f"/rescue/orders/{order['id']}/{action}", headers=auth_header(shop["owner"])
+            f"/rescue/orders/{order['id']}/{action.replace('_', '-')}", headers=auth_header(shop["owner"])
         )
         assert r.status_code == 409, (
             f"{action} went through on a cancelled order: {r.text}"
@@ -567,7 +560,7 @@ class TestHandOver:
         db.execute(
             text("UPDATE rescue_offers SET qty_left = 1 WHERE id = :i"), {"i": offer.id}
         )
-        locked = rescue_module._offer_for_update(db, offer.id)
+        locked = rescue_offer_writes._offer_for_update(db, offer.id)
         assert locked.qty_left == 1, (
             "the lock returned the cached qty_left, not the row's"
         )
@@ -985,7 +978,7 @@ class TestReserveEmail:
         sent = []
         monkeypatch.setattr(
             "app.services.rescue_emails.send_email",
-            lambda to, subject, body, html=None, reply_to=None, test_cause=False, kind=None: (
+            lambda to, subject, body, html=None, reply_to=None, test_cause=False, kind=None, about=None: (
                 sent.append({"to": to, "subject": subject, "body": body, "html": html})
             ),
         )
@@ -1125,7 +1118,7 @@ class TestBuyerCancelHardening:
         sent = []
         monkeypatch.setattr(
             "app.services.rescue_emails.send_email",
-            lambda to, subject, body, html=None, reply_to=None, test_cause=False, kind=None: (
+            lambda to, subject, body, html=None, reply_to=None, test_cause=False, kind=None, about=None: (
                 sent.append({"to": to, "subject": subject, "body": body, "html": html})
             ),
         )

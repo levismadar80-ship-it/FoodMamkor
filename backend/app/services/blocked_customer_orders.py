@@ -23,12 +23,11 @@ History:  MEH-4467 (creation)
 
 from collections import defaultdict
 from dataclasses import dataclass, field, replace
-from datetime import timedelta
 from types import ModuleType
 from typing import Any
 
 from fastapi import BackgroundTasks
-from sqlalchemy import and_, func, or_
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models import Producer, Registration, User
@@ -36,12 +35,11 @@ from app.models.models import GroupBuy, GroupBuyCommit, RescueOffer, RescueOrder
 from app.models.product_orders import PRODUCT_ORDER_OPEN_STATUSES, ProductOrder
 from app.services import billing_ledger
 from app.services import group_buy_capacity as capacity
-from app.services.billing_unmarked_orders import GROUP_DAYS_TO_HAND_OVER
 from app.services.booking_cancellations import _host_name_for, owner_emails
 from app.services.buyer_language import notice_day, notice_words, user_language
 from app.services.email_layout import text_to_html
 from app.services.email_outbox import enqueue_email
-from app.services.group_buy_delist import withdraw_user_commits
+from app.services.group_buy_delist import commits_ahead, withdraw_user_commits
 from app.services.prepay_refunds import group_buy_leave_mails, queue_mails
 from app.services.product_order_buyer_scope import own_orders_clause
 from app.services.product_order_copy import _no_links  # a name the buyer typed
@@ -64,6 +62,7 @@ from app.services.registrations import lock_item
 from app.services.signup_race import canonical_email
 from app.services.user_deletion import release_reserved_bags
 from app.utils.clock import utc_now
+from app.constants import SIGNUP_ACTIVE_STATUSES
 
 BUSINESS_SUBJECT_ONE = "{business}: הזמנה של {customer} בוטלה"
 BUSINESS_SUBJECT_MANY = "{business}: הזמנות של {customer} בוטלו"
@@ -110,27 +109,6 @@ def _bags_query(db: Session, user: User) -> Any:
     )
 
 
-def _commits_query(db: Session, user: User) -> Any:
-    now = utc_now()
-    return (
-        db.query(GroupBuyCommit)
-        .join(GroupBuy, GroupBuy.id == GroupBuyCommit.group_buy_id)
-        .filter(
-            GroupBuyCommit.user_id == user.id,
-            GroupBuy.status.in_(("open", "funded")),
-            # With no pickup time, over once the business had its days to hand it
-            # over: from then on the join may have been billed (MEH-3180).
-            or_(
-                GroupBuy.pickup_ends_at > now,
-                and_(
-                    GroupBuy.pickup_ends_at.is_(None),
-                    GroupBuy.deadline > now - timedelta(days=GROUP_DAYS_TO_HAND_OVER),
-                ),
-            ),
-        )
-    )
-
-
 def _signups(db: Session, user: User, *, lock: bool = False) -> list[Registration]:
     """A sign-up has no account, only the email that was typed, so it counts as
     hers only when she proved that the address is hers."""
@@ -139,7 +117,7 @@ def _signups(db: Session, user: User, *, lock: bool = False) -> list[Registratio
         return []
     query = db.query(Registration).filter(
         func.lower(Registration.email) == email,
-        Registration.status.in_(("registered", "waitlisted")),
+        Registration.status.in_(SIGNUP_ACTIVE_STATUSES),
     )
     query = query.order_by(Registration.id)
     if lock:
@@ -152,7 +130,7 @@ def count_open(db: Session, user: User) -> int:
     return (
         int(_open_orders_query(db, user).count())
         + int(_bags_query(db, user).count())
-        + int(_commits_query(db, user).count())
+        + int(commits_ahead(db, user).count())
         + len(_signups(db, user))
     )
 
@@ -203,7 +181,7 @@ def _cancel_bags(
 def _leave_group_buys(
     db: Session, user: User, background_tasks: BackgroundTasks, done: _Cancelled
 ) -> None:
-    ids = [c.group_buy_id for c in _commits_query(db, user)]
+    ids = [c.group_buy_id for c in commits_ahead(db, user)]
     # The group first, as group_buys.cancel_commit locks it.
     groups = (
         db.query(GroupBuy)
@@ -213,7 +191,7 @@ def _leave_group_buys(
         .with_for_update()
         .all()
     )
-    commits = _commits_query(db, user).order_by(GroupBuyCommit.id).all()
+    commits = commits_ahead(db, user).order_by(GroupBuyCommit.id).all()
     for commit in commits:
         gb = commit.group_buy
         mails = group_buy_leave_mails(db, gb, commit, late=gb.deadline < utc_now())

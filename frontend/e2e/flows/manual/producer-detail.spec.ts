@@ -86,7 +86,7 @@ import he from "../../../messages/he.json";
  * Copy:     every expected string is read from messages/he.json. The only
  *           literals are (a) DOM ids the page owns (`#reviews`,
  *           `#section-contact`, `#main-content`), (b) the four status testids
- *           enumerated in `lib/order-status.js`, and (c) the share-text SHAPE
+ *           enumerated in `lib/header-status.js`, and (c) the share-text SHAPE
  *           (`👉 ` + newline join), which lives in components/ShareButton.jsx
  *           and is stated here as a derivation, not as an expected string.
  *
@@ -164,7 +164,7 @@ const SHARE_HE = he.share;
 const SHARE_ARIA = SHARE_HE.modal_title;
 
 /**
- * lib/order-status.js resolveHeaderStatus — the four branches it can return.
+ * lib/header-status.js resolveHeaderStatus — the four branches it can return.
  * At most one renders; the page has no second status element (MEH-1546, "one
  * status home per page"). MEH-4052 (Sapir 30/11): a business with no order
  * window that is not on vacation renders NONE — the always-open «מקבל הזמנות»
@@ -204,7 +204,7 @@ type Producer = {
 
 /**
  * REUSES the filter that owns "is this business imageless?" —
- * `producer/[id]/lib/producer-format.js getRenderableImages`. `images.length`
+ * `lib/producer-format.js getRenderableImages`. `images.length`
  * is NOT the same predicate: a producer whose array holds only blank entries
  * renders the Tinted Masthead (MEH-1121 Task D). Mirrored rather than imported
  * because the lib is plain JS with no .d.ts and this is three lines.

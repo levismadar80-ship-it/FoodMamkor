@@ -16,20 +16,21 @@
  * History:  Refs MEH-3962 (creation, 26/12/2026)
  */
 
+import { AddButton } from "@/components/ui/ActionButton";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plus } from "@phosphor-icons/react";
 
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
-import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
+import WindowHead from "@/components/ui/WindowHead";
 import OrderStepper from "@/components/public/OrderStepper";
 import { isolate } from "@/lib/bidi";
 import { detailToMessage } from "@/lib/errors";
+import { FREE_QTY_MAX } from "@/lib/manual-free-lines";
 import { addableLines, changeAgorot, editBody, editOrderLines, isChanged, isEmptied, loadAddable, needsFinalPrice, startDraft } from "@/lib/order-edit";
 import { agorotFromInput, shekelsText, toPayAgorot, weighedAmount } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";
@@ -38,7 +39,6 @@ import { FreeLineForm } from "./FreeLines";
 import useLineText from "./use-line-text";
 import OptionalMark from "@/components/ui/OptionalMark";
 import { MARKET } from "@/lib/site-region";
-import RequiredNote from "@/components/ui/RequiredNote";
 
 /** @typedef {import("@/lib/order-edit").Draft} Draft */
 
@@ -91,24 +91,39 @@ function AddProduct({ order, products, draft, setDraft }) {
     const line = choices.find((c) => c.key === key);
     if (line) setDraft({ ...draft, added: [...draft.added, line] });
   };
+  // A typed name that is on the menu: one more of a line the order has, or a new menu line.
+  const held = order.items.filter((/** @type {any} */ l) => l.product_id && (l.options ?? []).length === 0);
+  const menu = [
+    ...held.map((/** @type {any} */ l) => ({ key: l.id, name: orderLineName(l), base: l.name, priceAgorot: l.unit_price_agorot })),
+    ...[...draft.added, ...choices].map((c) => ({ key: c.key, name: c.name, base: products.find((p) => p.id === c.productId)?.name ?? c.name, priceAgorot: c.priceAgorot })),
+  ];
+  const fromMenu = (/** @type {{ key: string }} */ { key }, /** @type {number} */ qty) => {
+    const has = draft.qtys[key] ?? draft.added.find((l) => l.key === key)?.qty ?? 0;
+    if (has + qty > FREE_QTY_MAX) return false;
+    if (key in draft.qtys) return setDraft({ ...draft, qtys: { ...draft.qtys, [key]: draft.qtys[key] + qty } });
+    const there = draft.added.some((line) => line.key === key);
+    const line = choices.find((c) => c.key === key);
+    return setDraft({ ...draft, added: there || !line ? draft.added.map((l) => (l.key === key ? { ...l, qty: l.qty + qty } : l)) : [...draft.added, { ...line, qty }] });
+  };
   return (
     <div className="space-y-2">
       {choices.length > 0 && (
         <Select label={<>{t("add_label")} <OptionalMark /></>} value="" onChange={(/** @type {any} */ e) => pick(e.target.value)} data-testid="order-edit-add">
           <option value="">{tProducts("pairs_add")}</option>
-          {choices.map((c) => <option key={c.key} value={c.key}>{t("add_option", { name: c.name, price: shekelsText(c.priceAgorot) })}</option>)}
+          {choices.map((c) => <option key={c.key} value={c.key}>{tFree("menu_option", { name: c.name, price: shekelsText(c.priceAgorot) })}</option>)}
         </Select>
       )}
       {writing ? (
         <FreeLineForm
+          menu={menu}
+          onMenu={fromMenu}
           onAdd={(line) => setDraft({ ...draft, free: [...draft.free, { ...line, id: `free-${draft.free.length}-${line.name}` }] })}
           onDone={() => setWriting(false)}
         />
       ) : (
-        <Button type="button" variant="text" size="sm" className="-ms-2 underline" onClick={() => setWriting(true)}
-          leadingIcon={<Plus size={16} aria-hidden="true" />} data-testid="order-edit-free">
+        <AddButton size="small" onClick={() => setWriting(true)} data-testid="order-edit-free">
           {tFree("open")}
-        </Button>
+        </AddButton>
       )}
     </div>
   );
@@ -131,7 +146,11 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
   useEffect(() => {
     let mounted = true;
     // A menu that did not load leaves the hand-written line, which needs none.
-    loadAddable(order.producer_id).then((list) => mounted && setProducts(list)).catch(() => {});
+    loadAddable(order.producer_id)
+      .then((list) => mounted && setProducts(list))
+      .catch(() => {
+        // The hand-written line stays.
+      });
     return () => {
       mounted = false;
     };
@@ -162,12 +181,11 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
   return (
     <Dialog mobileSheet labelledBy="order-edit-title" size="sm" as="form" noValidate onSubmit={save} onClose={onClose} testId="order-edit-dialog">
       <div className="space-y-4">
-        <Heading level={2} size={3} id="order-edit-title">{t("title")}</Heading>
+        <WindowHead id="order-edit-title" title={t("title")} onClose={onClose} closeLabel={tCommon("aria.close")} closeTestId="order-edit-close" autofocusClose />
         <DraftLines order={order} draft={draft} setDraft={setDraft} />
         <AddProduct order={order} products={products} draft={draft} setDraft={setDraft} />
-        {asksPrice && <RequiredNote />}
         {asksPrice ? (
-          <Input label={t("final_price")} required startAdornment={MARKET.currencySymbol} helperText={t("final_price_help")} inputMode="decimal" dir="ltr" value={price}
+          <Input label={t("final_price")} required startAdornment={MARKET.currencySymbol} helperText={t("final_price_help")} inputMode="decimal" value={price}
             onChange={(/** @type {any} */ e) => setForm((old) => ({ ...old, price: e.target.value }))} data-testid="order-edit-price" />
         ) : (
           <p className="font-bold text-text" aria-live="polite" data-testid="order-edit-total">
@@ -178,7 +196,6 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <ActionRow>
           <Button type="submit" loading={busy} disabled={emptied || !isChanged(order, draft)} data-testid="order-edit-save">{t("save")}</Button>
-          <Button variant="outlined" type="button" onClick={onClose} data-autofocus>{tCommon("back")}</Button>
         </ActionRow>
       </div>
     </Dialog>

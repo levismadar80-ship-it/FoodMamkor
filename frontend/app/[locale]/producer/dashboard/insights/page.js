@@ -30,7 +30,7 @@ import { useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { useCityLabel } from "@/lib/place-names-context";
 import CityName from "@/components/i18n/CityName";
-import { Eye, MagnifyingGlass, ChatCircle, Phone, Leaf, Star } from "@phosphor-icons/react";
+import { Eye, MagnifyingGlass, Phone, HeartStraight, Star, WhatsappLogo } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useAuth } from "@/lib/auth-context";
@@ -56,11 +56,15 @@ import DashboardPage from "@/components/ui/DashboardPage";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import ExternalLink from "@/components/ui/ExternalLink";
+import PillChoice from "@/components/ui/PillChoice";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
 import { numberFormat } from "@/lib/intl-cache";
+import { formatDate } from "@/lib/format-date";
+import { INSIGHTS_PERIODS } from "@/lib/server-lists";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
 import { buttonLook } from "@/components/ui/button-look";
+import ProgressBar from "@/components/ui/ProgressBar";
 
 export default function ProducerDashboardInsightsPage() {
   const router = useRouter();
@@ -88,7 +92,7 @@ export default function ProducerDashboardInsightsPage() {
   // never blocks the page, so it does not get the same error+retry treatment.
   // Read once per signed-in producer (an analytics retry does not re-read it).
   const profileRead = useKeyedRead(isProducer ? String(user.id) : null, () =>
-    api.get("/producers/me").then((r) => r.data).catch(() => null),
+    api.get("/producers/me").then((r) => r.data).catch(() => /* it only hides the pre-publish banner, never blocks the page (MEH-1777); lib/api.js reported a 5xx */ null),
   );
   const profile = profileRead.data;
   const profileSettled = !profileRead.loading;
@@ -104,7 +108,7 @@ export default function ProducerDashboardInsightsPage() {
   // loading branch so a failure never falls through and reads as "loading".
   if (analyticsError) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-16">
+      <DashboardPage template="overview" title={t("nav.insights")}>
         <Card padding="xl"
           data-testid="insights-load-error"
           className="text-center"
@@ -118,7 +122,7 @@ export default function ProducerDashboardInsightsPage() {
             {t("section_errors.retry_cta")}
           </Button>
         </Card>
-      </div>
+      </DashboardPage>
     );
   }
 
@@ -177,8 +181,6 @@ export default function ProducerDashboardInsightsPage() {
 // three numbers («7 ימים / ב-30 הימים האחרונים / סה״כ») in compact notation
 // (1.8K), which the owner had to decode card by card. 30 days is the default:
 // it is the window the views chart and the Overview's conversion/rank use.
-const PERIODS = ["last_7d", "last_30d", "total"];
-
 function DeepAnalyticsSection({ analytics, profile }) {
   const t = useTranslations("dashboard.producer.analytics");
   const tShare = useTranslations("share");
@@ -200,6 +202,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
       copy: copyShareUrl,
     });
   const tp = useTranslations("dashboard.producer.insights_period");
+  const locale = useLocale();
   const [period, setPeriod] = useState("last_30d");
   const {
     profile_views,
@@ -230,38 +233,26 @@ function DeepAnalyticsSection({ analytics, profile }) {
     group_buy_joins_30d,
     // MEH-4036: absent on a pre-MEH-4036 payload → no comparison line.
     previous_windows: previous = {},
+    // MEH-4467: null for a business with nothing before the clean start, and 30 days after it → no line.
+    counted_since,
   } = analytics;
   /** @type {("agent_appearances" | "search_terms" | "coverage_requests")[]} */
   const notYet = [];
   if (noAiAppearances(agent_appearances)) notYet.push("agent_appearances");
   if (noSearchTerms(search_terms)) notYet.push("search_terms");
-  if (!coverage_requests?.length) notYet.push("coverage_requests");
+  // MEH-1676: only while the button is on; with it off nothing can arrive there.
+  if (!coverage_requests?.length && profile?.coverage_cta_enabled === true) notYet.push("coverage_requests");
 
   return (
     <div className="space-y-8 mb-8">
       {/* Row 1: the period switcher, then one number per windowed card. */}
       <div className="space-y-4">
-      <div
-        role="group"
-        aria-label={tp("label")}
-        data-testid="insights-period"
-        className="inline-flex flex-wrap gap-1 rounded-full bg-background-alt p-1"
-      >
-        {PERIODS.map((p) => (
-          <Pressable
-            key={p}
-            type="button"
-            aria-pressed={period === p}
-            data-testid={`insights-period-${p}`}
-            onClick={() => setPeriod(p)}
-            className={`min-h-touch px-4 rounded-full text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-              period === p ? "bg-primary text-white" : "text-text hover:bg-green-50"
-            }`}
-          >
-            {tp(p)}
-          </Pressable>
-        ))}
-      </div>
+      <PillChoice label={tp("label")} hideLabel value={period} options={INSIGHTS_PERIODS.map((p) => ({ value: p, label: tp(p) }))} onChange={setPeriod} testId="insights-period" />
+      {counted_since && (
+        <p className="text-sm text-fg-muted" data-testid="insights-counted-since">
+          {tp("counted_since", { date: formatDate(counted_since, locale, "numeric") })}
+        </p>
+      )}
       {/* MEH-4467: the four numbers sit in ONE card, hairline-divided
           (gap-px over the border colour), not four separate boxes. */}
       <div className={METRIC_GROUP + " grid-cols-[repeat(auto-fit,minmax(min(100%,max(8.5rem,34%)),1fr))] lg:grid-cols-4"} data-testid="insights-metrics">
@@ -290,7 +281,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
         <WindowedMetricCard
           label={t("windowed.whatsapp_clicks")}
           corner={METRIC_CORNERS[2]}
-          icon={ChatCircle}
+          icon={WhatsappLogo}
           windows={whatsapp_clicks}
           previous={previous["whatsapp_clicks"]}
           period={period}
@@ -310,7 +301,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
       </div>
 
       {/* MEH-4614: next steps worked out from the numbers above; hidden when none applies. */}
-      <SuggestionsCard analytics={analytics} onShare={shareUrl ? shareFollowersPage : null} />
+      <SuggestionsCard analytics={analytics} producer={profile} onShare={shareUrl ? shareFollowersPage : null} />
 
       {/* MEH-4609: where the visits came from, for the same period (30 days
           under «הכל»: raw views are kept 90 days). Under the numbers, above
@@ -333,7 +324,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
         <SimpleCard
           label={t("simple_cards.followers_label")}
           corner="rounded-s-lg"
-          icon={Leaf}
+          icon={HeartStraight}
           value={follower_count}
           // «+0 השבוע» says nothing (MEH-4467): the line shows only when someone joined.
           sub={new_followers_this_week > 0 ? signedSub(t("simple_cards.followers_sub_template", { count: new_followers_this_week })) : null}
@@ -351,7 +342,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
                     type="button"
                     onClick={shareFollowersPage}
                     data-testid="followers-share"
-                    className="tap-area text-primary underline underline-offset-2"
+                    className="tap-area text-primary text-link"
                   >
                     {t("simple_cards.followers_zero_share")}
                   </Pressable>
@@ -369,7 +360,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
                 type="button"
                 onClick={shareFollowersPage}
                 data-testid="followers-share"
-                className="mt-3 tap-area text-sm text-primary underline underline-offset-2"
+                className="mt-3 tap-area text-sm text-primary text-link"
               >
                 {tShare("trigger")}
               </Pressable>
@@ -460,7 +451,7 @@ function PickupHostsCard({ data }) {
             <ExternalLink
               href={`mailto:${row.email}`}
               dir="ltr"
-              className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current [overflow-wrap:anywhere]"
+              className="text-primary text-link [overflow-wrap:anywhere]"
             >
               {row.email}
             </ExternalLink>
@@ -742,19 +733,13 @@ function TopCitiesBarChart({ data }) {
   return (
     <ul className="space-y-2">
       {data.map((row) => {
-        const pct = (row.count / maxV) * 100;
         return (
           <li key={row.city} className="text-sm">
             <div className="flex items-center justify-between mb-1">
               <span className="text-text"><CityName city={row.city} /></span>
               <span className="text-fg-muted">{row.count}</span>
             </div>
-            <div data-testid="city-bar" className="h-2 bg-green-50 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-primary rounded-full"
-                style={{ width: `${pct}%` }}
-              />
-            </div>
+            <ProgressBar testId="city-bar" share={row.count / maxV} />
           </li>
         );
       })}

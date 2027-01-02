@@ -35,6 +35,7 @@ function wasClosed() {
     // eslint-disable-next-line no-restricted-syntax -- the screen it feeds renders only after the client has auth, so nothing server-painted changes (measured 0 on the dashboard, MEH-3858)
     return window.localStorage.getItem(ORDERS_INTRO_KEY) === "1";
   } catch {
+    // cannot read: the intro shows again
     return false;
   }
 }
@@ -57,7 +58,6 @@ function close() {
  */
 export default function OrdersIntroCard({ fallback = null, settings }) {
   const t = useTranslations("dashboard.producer.orders.intro");
-  const tGuide = useTranslations("join");
   const [show, setShow] = useState(
     /** @type {boolean | null} */ (
       settings === undefined ? null : !wasClosed() && settings.ok && Boolean(settings.value) && !settings.value?.enabled
@@ -75,7 +75,7 @@ export default function OrdersIntroCard({ fallback = null, settings }) {
     };
     // Read once: a `settings` that arrives later is the parent's first-paint
     // answer, already used by the initial state.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read once, a later settings prop is the first-paint answer already used
   }, []);
   if (show === null) return null;
   if (!show) return <>{fallback}</>;
@@ -100,7 +100,7 @@ export default function OrdersIntroCard({ fallback = null, settings }) {
           {t("cta")}
         </Link>
         {/* MEH-3981: the explainer page, for a business that wants to read first. */}
-        <ToolGuideLink href={ORDERS_GUIDE_PATH} label={tGuide("guide_link")} testId="orders-intro-guide" className="px-2" />
+        <ToolGuideLink href={ORDERS_GUIDE_PATH} testId="orders-intro-guide" className="px-2" />
         <Pressable type="button" onClick={dismiss} data-testid="orders-intro-later" className="min-h-touch inline-flex items-center px-2 rounded text-sm text-fg-muted hover:text-text focus-ring">
           {t("later")}
         </Pressable>

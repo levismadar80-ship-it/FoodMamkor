@@ -24,7 +24,8 @@ and a content inventory of every place a text appears
 | Outside services, and what breaks first | [`SYSTEM_MAP.md`](./SYSTEM_MAP.md) |
 | Accounts, apps, secret names, expiry dates | [`ACCESS.md`](./ACCESS.md) |
 | Who may change which data | [`DATA_OWNERSHIP.md`](./DATA_OWNERSHIP.md) |
-| Privacy, terms, legal papers | [`privacy/`](./privacy/README.md), [`compliance/`](./compliance/), [`legal/`](./legal/README.md) |
+| Privacy and terms | [`privacy/`](./privacy/README.md) |
+| Legal and compliance papers, account details | Private Drive folder, never this repo: [`legal/README.md`](./legal/README.md) |
 | Contacting businesses: messages, facts sheet, leads | [`outreach/README.md`](./outreach/README.md), the skill `mehamakor-daily-outreach` |
 | Checks that run on a schedule | [`ops/recurring-checks.md`](./ops/recurring-checks.md) |
 | What to do when something breaks | [`runbooks/README.md`](./runbooks/README.md) |
@@ -65,7 +66,7 @@ the changelog) keeps the words of its time.
 | AI models we call | prompts that say what the site is | `backend/app/services/`: `llm_query_fallback.py`, `producer_recipe_moderation.py`, `experience_moderation.py`, `approved_edit_moderation.py`, `producer_risk.py`, `review_photos.py`, `owner_assistant.py`; `backend/app/routers/reviews.py` | — |
 | Visitors | share images and logo lockups | image files that carry a slogan | — |
 | Visitors | home closing block, «why local» page | `home.cta.body_l1`, `about_why_local.start_body` | — |
-| Visitors | site assistant | `backend/app/routers/chat.py` (`SYSTEM_PROMPT`) | — |
+| Visitors | site assistant | `backend/app/routers/chat.py`, `backend/app/services/chat_shared.py` (`SYSTEM_PROMPT`) | — |
 | Visitors | privacy policy | `privacy.sections.who.body` | — |
 | Subscribers | email footer | `backend/app/routers/marketing.py`, `backend/app/services/delivery_waitlist.py`, `backend/app/services/holiday_campaigns.py` | — |
 | New users | welcome email | `backend/app/services/auth_emails.py` | — |
@@ -84,7 +85,7 @@ the place against the definition.
 | Businesses | WhatsApp templates held by Meta (copy: `backend/app/services/whatsapp_template_bodies.py`) | 12/2026; six new versions (MEH-4407) |
 | Followers | saved captions and planned posts in the social tools | not since the 12/2026 change |
 | AI tools | registries and directories that copied our description | not since the 12/2026 change |
-| Claude in the project | the pasted copy of [`PROJECT_INSTRUCTIONS.md`](./PROJECT_INSTRUCTIONS.md) in the project settings | 12/2026; old copy, to be pasted again |
+| Claude in the project | the pasted copy of [`PROJECT_INSTRUCTIONS.md`](./PROJECT_INSTRUCTIONS.md) in the project settings | 12/2026; pointers only since 30/12 |
 | Sapir and whoever she shares with | documents in her Google Drive | 12/2026 |
 
 ## 3. What lives outside the repo
@@ -93,9 +94,10 @@ the place against the definition.
 |---|---|---|
 | Tasks | Linear, team Mehamakor | live state, never copied here |
 | Leads and outreach state | Google Sheet `mehamekor_producers` | [`outreach/README.md`](./outreach/README.md) |
-| Documents for Sapir | her Google Drive | working papers; a rule or a product fact goes to the repo |
+| Documents for Sapir | her Google Drive | working papers; a rule, a price or a product fact is a link to the repo, never a copy (ADR-035) |
 | Old brand files | Drive, «03-Brand-Hub» | archive; the repo decides |
 | QA screenshots | Drive, `QA-evidence` | [`STANDING_RULES.md`](./STANDING_RULES.md) |
-| Social plan | one board, linked in [`PROJECT_INSTRUCTIONS.md`](./PROJECT_INSTRUCTIONS.md) | |
+| Social plan | one board: https://claude.ai/artifact/JvjzeVxSGqE6zC2FRtuGb7 | every social update goes in it, never in a new document; later ideas: Linear, label «סושיאל» |
+| Conversations with businesses | one app, «שיחות מהמקור»: https://claude.ai/artifact/UVDpHtYNnFCSry5LZqdStQ | its wordings are copied from the skill `mehamakor-daily-outreach`: change the skill first, then the app |
 | Business photos | Cloudinary | restore steps: [`runbooks/MEDIA-RESTORE.md`](./runbooks/MEDIA-RESTORE.md) |
 | Database copies | Cloudflare R2 | [`BACKUPS.md`](./BACKUPS.md) |

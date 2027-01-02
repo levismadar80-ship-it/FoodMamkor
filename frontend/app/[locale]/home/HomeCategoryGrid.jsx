@@ -98,7 +98,7 @@ export const HomeCategoryGrid = forwardRef(
               <span className="grid aspect-square place-items-center rounded-lg bg-surface text-primary" aria-hidden="true">
                 <SquaresFour size={32} />
               </span>
-              <span className="mt-1.5 text-xs font-medium leading-tight text-text">{all}</span>
+              <span className="pt-1.5 md:pt-2 font-headline-md text-sm font-bold leading-tight text-text [overflow-wrap:anywhere]">{all}</span>
             </Pressable>
           </div>
         </div>
@@ -114,6 +114,39 @@ export const HomeCategoryGrid = forwardRef(
 );
 
 /**
+ * The tile's photo, or the category's own line drawing when it has none or the photo failed.
+ * @param {{ tile: { image: string|null, glyphSource: any }, frame: string, directory: boolean, priority: boolean, failed: boolean, onFail: () => void }} props
+ */
+function TilePicture({ tile, frame, directory, priority, failed, onFail }) {
+  if (tile.image && !failed) {
+    return (
+      <span className={frame} data-testid="home-category-image-frame">
+        <Image
+          data-testid="home-category-image"
+          src={tile.image}
+          alt=""
+          fill
+          sizes={directory ? "(min-width: 600px) 145px, 29vw" : "(min-width: 1024px) 112px, (min-width: 768px) 16vw, (min-width: 480px) 76px, 19vw"}
+          className="object-cover transition-transform duration-base ease-quart motion-safe:group-hover:scale-105"
+          priority={priority}
+          onError={onFail}
+        />
+      </span>
+    );
+  }
+  const { glyph: LineArt, isFallback } = resolveCategoryGlyph(tile.glyphSource);
+  return (
+    <span className={["grid place-items-center bg-background text-primary", frame].join(" ")} data-testid="home-category-image-frame">
+      {isFallback ? (
+        <LineArt weight="thin" className="w-12 h-12 max-w-[50%] max-h-[50%]" aria-hidden="true" />
+      ) : (
+        <LineArt className="w-12 h-12 max-w-[50%] max-h-[50%]" aria-hidden="true" />
+      )}
+    </span>
+  );
+}
+
+/**
  * @param {{ tiles: Array<{key: string, label: string, image: string|null, glyphSource: any, categoryIds?: string[]}>, activeKeys: Set<string>, hrefFor: (key: string) => string, onClear?: (key: string) => void, directory?: boolean, onNavigate?: () => void }} props
  */
 function CategoryTiles({ tiles, activeKeys, hrefFor, onClear, directory = false, onNavigate }) {
@@ -126,7 +159,6 @@ function CategoryTiles({ tiles, activeKeys, hrefFor, onClear, directory = false,
     <>
         {tiles.map((tile, idx) => {
           const active = activeKeys.has(tile.key);
-          const { glyph: LineArt, isFallback } = resolveCategoryGlyph(tile.glyphSource);
           const frame = [
             "relative overflow-hidden aspect-square rounded-lg md:rounded-md transition-shadow",
             active ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : "",
@@ -144,31 +176,12 @@ function CategoryTiles({ tiles, activeKeys, hrefFor, onClear, directory = false,
           };
           const body = (
             <>
-                {tile.image && failedImages.get(tile.key) !== tile.image ? (
-                  <span className={frame} data-testid="home-category-image-frame">
-                    <Image
-                      data-testid="home-category-image"
-                      src={tile.image}
-                      alt=""
-                      fill
-                      sizes={directory ? "(min-width: 600px) 145px, 29vw" : "(min-width: 1024px) 112px, (min-width: 768px) 16vw, (min-width: 480px) 76px, 19vw"}
-                      className="object-cover transition-transform duration-base ease-quart motion-safe:group-hover:scale-105"
-                      priority={!directory && idx < 2}
-                      onError={() => setFailedImages((prior) => new Map(prior).set(tile.key, tile.image))}
-                    />
-                  </span>
-                ) : (
-                  <span className={["grid place-items-center bg-background text-primary", frame].join(" ")} data-testid="home-category-image-frame">
-                    {isFallback ? (
-                      <LineArt weight="thin" className="w-12 h-12 max-w-[50%] max-h-[50%]" aria-hidden="true" />
-                    ) : (
-                      <LineArt className="w-12 h-12 max-w-[50%] max-h-[50%]" aria-hidden="true" />
-                    )}
-                  </span>
-                )}
+                <TilePicture tile={tile} frame={frame} directory={directory} priority={!directory && idx < 2}
+                  failed={failedImages.get(tile.key) === tile.image}
+                  onFail={() => setFailedImages((prior) => new Map(prior).set(tile.key, tile.image))} />
                 <span
                   className={[
-                    "pt-1.5 md:pt-2 font-headline-md font-bold leading-tight text-sm [overflow-wrap:anywhere] group-hover:underline decoration-accent decoration-1 underline-offset-4",
+                    "pt-1.5 md:pt-2 font-headline-md font-bold leading-tight text-sm [overflow-wrap:anywhere] group-hover:underline decoration-accent",
                     active ? "text-primary" : "text-text",
                     // «ירקות ופירות» is 76px: it uses half the gap on each side
                     // and stays on one line, so the row grows no taller.

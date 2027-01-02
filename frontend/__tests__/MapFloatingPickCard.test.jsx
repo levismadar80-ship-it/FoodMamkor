@@ -16,14 +16,14 @@
  *           components/MapBottomSheet.jsx
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, fireEvent } from "@testing-library/react";
+import { render, fireEvent, screen } from "@testing-library/react";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
 // MEH-4622: the open-now / offers / contact / heart row has its own test.
 vi.mock("@/app/[locale]/map/components/MapPickedCardExtras", () => ({ default: () => null, MapPickedCardActions: () => null }));
 vi.mock("@/components/MapProducerCard", () => ({
-  default: ({ producer, active }) => (
-    <a data-testid="map-producer-card" data-active={String(active)}>{producer.name}</a>
+  default: ({ producer, active, framed }) => (
+    <a data-testid="map-producer-card" data-active={String(active)} data-framed={String(framed)}>{producer.name}</a>
   ),
 }));
 
@@ -36,9 +36,9 @@ const producer = { id: "p1", name: "biz" };
 
 describe("MobileSheetSelectedCard — floating card (MEH-3119)", () => {
   it("MEH-3417: the X is on the card's top-end corner, with no row of its own above the card", () => {
-    const { getByTestId } = render(<MobileSheetSelectedCard selectedProducer={producer} onClose={() => {}} />);
-    const close = getByTestId("map-selected-card-close");
-    const card = getByTestId("map-producer-card");
+    render(<MobileSheetSelectedCard selectedProducer={producer} onClose={() => {}} />);
+    const close = screen.getByTestId("map-selected-card-close");
+    const card = screen.getByTestId("map-producer-card");
     // Same positioned box as the card, after it in the DOM (painted over it).
     expect(close.parentElement).toBe(card.parentElement);
     expect(card.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -54,32 +54,40 @@ describe("MobileSheetSelectedCard — floating card (MEH-3119)", () => {
     expect(close.className).toMatch(/\bw-11\b/);
     expect(close.className).toMatch(/\bh-11\b/);
     // Without a location label nothing renders above the card: the row is gone.
-    expect(getByTestId("map-selected-card").firstElementChild).toBe(close.parentElement);
+    expect(screen.getByTestId("map-selected-card").firstElementChild).toBe(close.parentElement);
   });
 
   it("the card is the active one, and the X deselects", () => {
     const onClose = vi.fn();
-    const { getByTestId } = render(<MobileSheetSelectedCard selectedProducer={producer} onClose={onClose} />);
-    expect(getByTestId("map-producer-card").dataset.active).toBe("true");
-    fireEvent.click(getByTestId("map-selected-card-close"));
+    render(<MobileSheetSelectedCard selectedProducer={producer} onClose={onClose} />);
+    expect(screen.getByTestId("map-producer-card").dataset.active).toBe("true");
+    fireEvent.click(screen.getByTestId("map-selected-card-close"));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("one frame goes around the business and its panel together (Sapir 2/1/2027)", () => {
+    render(<MobileSheetSelectedCard selectedProducer={producer} onClose={() => {}} />);
+    const box = screen.getByTestId("map-selected-card-close").parentElement;
+    expect(box).toContainElement(screen.getByTestId("map-producer-card"));
+    expect(box.style.outline).toMatch(/^2px solid/);
+    expect(screen.getByTestId("map-producer-card").dataset.framed).toBe("false");
+  });
+
   it("sits on the sheet's OWN top edge, not on the edge it raises itself", () => {
-    const { getByTestId } = render(<MobileSheetSelectedCard selectedProducer={producer} onClose={() => {}} />);
-    const bottom = getByTestId("map-selected-card").style.bottom;
+    render(<MobileSheetSelectedCard selectedProducer={producer} onClose={() => {}} />);
+    const bottom = screen.getByTestId("map-selected-card").style.bottom;
     expect(bottom).toContain("--map-sheet-own-h");
     expect(bottom).not.toMatch(/--map-sheet-h\b/);
   });
 
   it("shows the tapped point's label only when there is one", () => {
-    const a = render(<MobileSheetSelectedCard selectedProducer={producer} onClose={() => {}} />);
-    expect(a.queryByTestId("map-selected-card-location")).toBeNull();
-    a.unmount();
-    const b = render(
+    const { unmount } = render(<MobileSheetSelectedCard selectedProducer={producer} onClose={() => {}} />);
+    expect(screen.queryByTestId("map-selected-card-location")).toBeNull();
+    unmount();
+    render(
       <MobileSheetSelectedCard selectedProducer={producer} selectedLocation={{ label: "north" }} onClose={() => {}} />,
     );
-    expect(b.getByTestId("map-selected-card-location").textContent).toBe("north");
+    expect(screen.getByTestId("map-selected-card-location").textContent).toBe("north");
   });
 
   it("reports its height plus the gap on both sides, and 0 when it leaves", () => {
@@ -134,10 +142,10 @@ describe("MapBottomSheet — the handle opens and closes the list (MEH-3119)", (
     [HALF, PEEK],
   ])("a click on the handle at %i asks for %i", (from, to) => {
     const onSnapChange = vi.fn();
-    const { getByTestId } = render(
+    render(
       <MapBottomSheet snap={from} onSnapChange={onSnapChange} count={3}><div /></MapBottomSheet>,
     );
-    fireEvent.click(getByTestId("map-sheet-handle"));
+    fireEvent.click(screen.getByTestId("map-sheet-handle"));
     expect(onSnapChange).toHaveBeenCalledTimes(1);
     expect(onSnapChange).toHaveBeenCalledWith(to);
   });
@@ -145,9 +153,9 @@ describe("MapBottomSheet — the handle opens and closes the list (MEH-3119)", (
 
 describe("short screens (MEH-3119)", () => {
   it("the near-me button steps aside under 600px of height while the card is up", () => {
-    const { getByTestId } = render(<NearMePill onClick={() => {}} />);
+    render(<NearMePill onClick={() => {}} />);
     // Tied to the shell's `group/mapshell` + `data-pick="on"` (MapPickPan.test).
-    expect(getByTestId("map-near-me-pill").className).toContain(
+    expect(screen.getByTestId("map-near-me-pill").className).toContain(
       "[@media(max-height:600px)]:group-data-[pick=on]/mapshell:hidden",
     );
   });
@@ -155,8 +163,8 @@ describe("short screens (MEH-3119)", () => {
 
 describe("the close button's name and keyboard behaviour (MEH-0000)", () => {
   it("is a real button with an accessible name, and the icon is hidden from it", () => {
-    const { getByTestId } = render(<MobileSheetSelectedCard selectedProducer={producer} onClose={() => {}} />);
-    const close = getByTestId("map-selected-card-close");
+    render(<MobileSheetSelectedCard selectedProducer={producer} onClose={() => {}} />);
+    const close = screen.getByTestId("map-selected-card-close");
     expect(close.tagName).toBe("BUTTON");
     expect(close.getAttribute("type")).toBe("button");
     // The name comes from i18n; this suite's mock returns the KEY, so assert

@@ -2,9 +2,10 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { formatAgorot } from "@/lib/money";
+import { amountOf } from "@/components/admin/amount-of";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
+import ProgressBar from "@/components/ui/ProgressBar";
 
 /**
  * Module:   BillingYearCard
@@ -17,12 +18,6 @@ import Heading from "@/components/ui/Heading";
  * States:   launch (would-have) · billing (charged) · 0 / under / 70 / 90 ·
  *           a ceiling amount set for an earlier year (shown as stale).
  */
-
-/** @param {number} agorot */
-const amountOf = (agorot) =>
-  function Amount() {
-    return <span>{formatAgorot(agorot)}</span>;
-  };
 
 const FULL = 100;
 
@@ -51,15 +46,7 @@ export default function BillingYearCard({ year, charging }) {
           amount: amountOf(year.ceiling_agorot),
         })}
       </p>
-      <div
-        className="mt-3 h-2 overflow-hidden rounded-full bg-border"
-        aria-hidden="true"
-      >
-        <div
-          className="h-full rounded-full bg-primary"
-          style={{ width: `${Math.min(FULL, year.percent)}%` }}
-        />
-      </div>
+      <ProgressBar className="mt-3" share={year.percent / FULL} />
       {year.alert_percent > 0 ? (
         <p
           className="mt-2 text-sm font-semibold text-text"

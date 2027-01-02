@@ -29,6 +29,7 @@ import ShowMore from "@/components/ui/ShowMore";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
+import SHARED from "@/lib/server-form-constants.json";
 import { showToast } from "@/lib/toast";
 import { useUndoDelete } from "@/lib/use-undo-delete";
 import { withSeen } from "@/lib/use-seen";
@@ -41,13 +42,20 @@ const sessionFieldKey = (/** @type {Session} */ s) => `${s.date}-${s.time.replac
 
 /** Places on this date taken through the site. Not `registered`, which also
  * counts the waiting list. */
-const takenOnSite = (/** @type {Session} */ s, /** @type {number} */ cap) =>
-  Math.max(0, cap - s.participants_count - (s.spots_left ?? cap));
+const takenOnSite = (/** @type {Session} */ s, /** @type {number | null} */ cap) =>
+  cap == null ? 0 : Math.max(0, cap - s.participants_count - (s.spots_left ?? cap));
 
-/** The upcoming dates carry counts that take places: a cap to count against,
+/** The most one count can be. */
+export const COUNT_MAX = SHARED.field_range.ExperienceUpdate.participants_count.max;
+
+/** Someone reads the number: places left, or «נפתחת ב-N נרשמים לפחות» and the
+ * email two evenings before when they are not reached (MEH-4467). */
+export const countMatters = (/** @type {any} */ ex) => ex.max_participants != null || (ex.min_participants ?? 0) > 1;
+
+/** The upcoming dates carry counts that are read: places or a minimum,
  * and the on-site form, the only sign-up that reads a date's places. */
 export const countsPerDate = (/** @type {any} */ ex) =>
-  (ex.sessions ?? []).length > 0 && ex.max_participants != null && ex.registration_method === "site_form";
+  (ex.sessions ?? []).length > 0 && countMatters(ex) && ex.registration_method === "site_form";
 
 /**
  * «יום חמישי, 7 בינואר, 10:00 · 3 באתר». On a phone the hour has its own line
@@ -94,26 +102,29 @@ export default function WorkshopDateCounts({ ex, onSaved }) {
     latest.current = ex;
   }, [ex]);
 
+  const why = (/** @type {any} */ err) =>
+    (err === GONE ? t("date_gone") : detailToMessage(err?.response?.data?.detail)) || t("action_error");
+
   /**
    * @param {(row: any) => Record<string, any>} build the payload, from the row as stored now
    * @param {(saved: any) => any} [result] what the caller gets from the answer
    */
-  const put = (build, result = (saved) => saved) => {
+  const send = (build, result = (saved) => saved) => {
     const run = queue.current.then(async () => {
-      try {
-        const { data } = await api.put(`/experiences/${ex.id}`, withSeen(build(latest.current), latest.current));
-        latest.current = data;
-        onSaved(data);
-        return result(data);
-      } catch (/** @type {any} */ err) {
-        const why = err === GONE ? t("date_gone") : detailToMessage(err.response?.data?.detail);
-        showToast.error(why || t("action_error"));
-        throw err;
-      }
+      const { data } = await api.put(`/experiences/${ex.id}`, withSeen(build(latest.current), latest.current));
+      latest.current = data;
+      onSaved(data);
+      return result(data);
     });
-    queue.current = run.catch(() => {});
+    queue.current = run.catch(() => { /* keeps the queue going; the caller gets the failure through run */ });
     return run;
   };
+  /** @type {typeof send} */
+  const put = (...args) =>
+    send(...args).catch((err) => {
+      showToast.error(why(err));
+      throw err;
+    });
 
   // A date can leave the list while a save waits its turn: it passed, or she
   // removed it in the form. Its number has nowhere to go, so say so.
@@ -148,10 +159,16 @@ export default function WorkshopDateCounts({ ex, onSaved }) {
 
   const removeOld = () => {
     setRemoved(stored);
+    let refused = /** @type {any} */ (null);
     undo.start({
-      send: () => put(() => ({ participants_count: 0 })),
+      key: `old-count:${ex.id}`,
+      send: () =>
+        send(() => ({ participants_count: 0 })).catch((err) => {
+          refused = err;
+          throw err;
+        }),
       restore: () => setRemoved(0),
-      failed: () => {}, // put() has shown why
+      failed: (toast) => showToast.error(why(refused), toast),
       message: t("old_count_removed"),
       label: tCommon("undo"),
     });
@@ -171,7 +188,7 @@ export default function WorkshopDateCounts({ ex, onSaved }) {
           {t("old_count", { count: old })}{" "}
           <Pressable
             tapArea
-            className="font-medium text-primary underline underline-offset-2 focus-ring rounded"
+            className="font-medium text-primary text-link focus-ring rounded"
             onClick={removeOld}
           >
             {t("old_count_remove")}
@@ -184,8 +201,8 @@ export default function WorkshopDateCounts({ ex, onSaved }) {
           id={`signed-up-${ex.id}-${sessionFieldKey(s)}`}
           label={<DateLabel session={s} onSite={takenOnSite(s, ex.max_participants)} />}
           value={s.participants_count}
-          max={s.participants_count + (s.spots_left ?? 0)}
-          cap={ex.max_participants}
+          max={ex.max_participants == null ? COUNT_MAX : s.participants_count + (s.spots_left ?? 0)}
+          cap={ex.max_participants ?? undefined}
           onSave={(n) => saveDate(sessionFieldKey(s), n)}
           className="mt-2 max-w-md flex-wrap justify-between"
           labelClassName="min-w-0 max-sm:flex-1 max-sm:basis-24"

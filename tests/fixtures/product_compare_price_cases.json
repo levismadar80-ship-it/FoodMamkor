@@ -1,0 +1,21 @@
+{
+  "about": "The one price a product is sorted and filtered by, in agorot: the lowest price the page shows. null = no price, so it stands last. Read by tests/test_product_price_order.py and frontend/__tests__/product-price-order.test.js, and by the two OneAnswerEverywhere tests, which ask every place that states a price.",
+  "cases": [
+    { "name": "its own price", "price_min": 45, "want": 4500 },
+    { "name": "a range counts from its low end", "price_min": 250, "price_max": 400, "want": 25000 },
+    { "name": "a kilo is compared as written", "price_min": 60, "price_unit": "kg", "want": 6000 },
+    { "name": "a price for 100 grams counts for the kilo", "price_min": 14.5, "price_unit": "100g", "want": 14500 },
+    { "name": "no price", "price_min": null, "want": null },
+    { "name": "a price of zero is no price", "price_min": 0, "want": null },
+    { "name": "the lowest size", "price_min": null, "sizes": [{ "price": 90, "in_stock": true }, { "price": 60, "in_stock": true }], "want": 6000 },
+    { "name": "a size that is sold out does not count", "price_min": null, "sizes": [{ "price": 90, "in_stock": true }, { "price": 60, "in_stock": false }], "want": 9000 },
+    { "name": "every size sold out: all of them count", "price_min": null, "sizes": [{ "price": 90, "in_stock": false }, { "price": 60, "in_stock": false }], "want": 6000 },
+    { "name": "a size with no price sells at the product's", "price_min": 40, "sizes": [{ "price": 90, "in_stock": true }, { "price": null, "in_stock": true }], "want": 4000 },
+    { "name": "no size has a price: the product's own", "price_min": 40, "sizes": [{ "price": null, "in_stock": true }], "want": 4000 },
+    { "name": "sizes for 100 grams count for the kilo", "price_min": null, "price_unit": "100g", "sizes": [{ "price": 12, "in_stock": true }], "want": 12000 },
+    { "name": "while a sale runs, the sale price", "price_min": 100, "sale": 80, "want": 8000 },
+    { "name": "a sale for 100 grams counts for the kilo", "price_min": 10, "price_unit": "100g", "sale": 8, "want": 8000 },
+    { "name": "a percent off the sizes", "price_min": null, "sizes": [{ "price": 90, "in_stock": true }, { "price": 60, "in_stock": true }], "sale_percent": 10, "want": 5400 },
+    { "name": "a percent, the cheap size sold out", "price_min": null, "sizes": [{ "price": 90, "in_stock": true }, { "price": 60, "in_stock": false }], "sale_percent": 10, "want": 8100 }
+  ]
+}

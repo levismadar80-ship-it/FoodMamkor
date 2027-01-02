@@ -92,9 +92,11 @@ GET /producers/me/products	owner	tool: list_my_products
 GET /producers/me/products/ordering	owner	tool: get_product_settings
 GET /producers/me/punch-card	owner	tool: get_punch_card
 GET /producers/me/push-subscription	owner	no: registers her phone or browser for alerts; only that device can do it
+POST /producers/me/answer	owner	no: her own answer to one question about using the dashboard; an agent did not open the shop with her
 GET /producers/me/recipes	owner	tool: list_my_recipes
 GET /producers/me/recipes/{recipe_id}	owner	tool: list_my_recipes
 GET /producers/me/rescue/history	owner	todo: past surprise bags
+GET /producers/me/rescue/ratings	owner	tool: list_my_rescue_bags
 GET /producers/me/rescue/offers	owner	tool: list_my_rescue_bags
 GET /producers/me/rescue/orders	owner	no: names of who reserved stay in the dashboard (decided in list_my_rescue_bags, which gives the counts)
 GET /producers/me/rescue/pilot-locations	owner	todo: places where surprise bags are open
@@ -263,6 +265,7 @@ POST /producers/me/product-orders/{order_id}/punch-gift	owner	tool: mark_punch_g
 POST /producers/me/product-orders/{order_id}/ready	owner	tool: update_order_status — action=ready
 POST /producers/me/product-orders/{order_id}/repeat/stop	owner	tool: update_order_status — action=stop_repeat
 POST /producers/me/product-orders/{order_id}/undo-no-show	owner	tool: update_order_status — action=undo_no_show
+POST /producers/me/product-prices/preview	owner	no: the preview of the change below
 POST /producers/me/products	owner	tool: create_product — photo and the health and kashrut claims stay in the dashboard
 POST /producers/me/push-subscription	owner	no: registers her phone or browser for alerts; only that device can do it
 POST /producers/me/push-subscription/sign-out	owner	no: registers her phone or browser for alerts; only that device can do it
@@ -274,10 +277,13 @@ POST /producers/me/submit-for-review	owner	todo: send the business for approval 
 POST /producers/me/testimonials	owner	no: a screenshot of what a customer wrote; photos are added in the dashboard (Sapir 13/12)
 POST /producers/me/verify-phone	owner	no: gives or removes access to the account or business; a security step the person does herself
 POST /producers/me/verify-phone/confirm	owner	no: gives or removes access to the account or business; a security step the person does herself
+POST /producers/me/writing-help	owner	no: an AI helper inside a dashboard form; a connected agent writes the text itself and saves it with the page and product tools
 POST /producers/search-impressions	-	no: a count the browser sends on a visit; an agent's visits are counted on their own (services/agent_usage.py)
 POST /producers/{producer_id}/contact-click	-	no: a count the browser sends on a visit; an agent's visits are counted on their own (services/agent_usage.py)
 POST /producers/{producer_id}/delivery-waitlist	customer	todo: tell me when they deliver to my city
 POST /producers/{producer_id}/item-click	-	no: a count the browser sends on a visit; an agent's visits are counted on their own (services/agent_usage.py)
+POST /producers/{producer_id}/ownership-request	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /producers/{producer_id}/ownership-request/code	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
 POST /producers/{producer_id}/report	-	no: a report to the site's moderators is a person's own judgment; an agent filing it invites false reports
 POST /producers/{producer_id}/reviews	customer	no: a review is the customer's own words about her visit; an agent writing it invites reviews nobody wrote
 POST /producers/{producer_id}/view	-	no: a count the browser sends on a visit; an agent's visits are counted on their own (services/agent_usage.py)
@@ -306,10 +312,10 @@ POST /rescue/orders	customer	todo: reserve a surprise bag
 POST /rescue/orders/{order_id}/cancel	customer	todo: cancel her surprise bag
 POST /rescue/orders/{order_id}/handed	owner	todo: mark a surprise bag handed over
 POST /rescue/orders/{order_id}/no-show	owner	todo: mark a surprise-bag no-show
-POST /rescue/orders/{order_id}/no_show	owner	todo: mark a surprise-bag no-show (old spelling of the same route)
 POST /rescue/orders/{order_id}/paid	owner	todo: mark a surprise bag paid
 POST /rescue/orders/{order_id}/review	customer	no: a review is the customer's own words about her visit; an agent writing it invites reviews nobody wrote
 POST /reviews/{review_id}/reply/suggest	owner	no: an AI helper inside a dashboard form; a connected agent writes the text itself and saves it with the page and product tools
+POST /search/miss	-	no: a count the browser sends when a search box closes; an agent's visits are counted on their own (services/agent_usage.py)
 POST /staff-invites/accept	-	no: gives or removes access to the account or business; a security step the person does herself
 POST /staff-invites/preview	-	no: gives or removes access to the account or business; a security step the person does herself
 POST /upload/avatar	customer	no: her own profile photo, picked from her phone
@@ -341,12 +347,14 @@ PUT /producers/me/option-groups/{group_id}/options/{option_id}/stock	owner	tool:
 PUT /producers/me/option-groups/{group_id}/products	owner	tool: save_addon_group
 PUT /producers/me/order-settings	owner	tool: update_order_settings
 PUT /producers/me/order-windows	owner	tool: set_order_times
+PUT /producers/me/orders/prep/done	owner	no: ticked by whoever stands in the kitchen, when the thing is ready in front of them
 PUT /producers/me/product-groups	owner	tool: save_sections
 PUT /producers/me/product-groups/assign	owner	tool: arrange_products
 PUT /producers/me/product-order	owner	tool: arrange_products
 PUT /producers/me/product-orders/customers/note	owner	no: a note about one named person, and the names stay in the dashboard (Sapir 27/12)
 PUT /producers/me/product-orders/{order_id}/lines	owner	tool: edit_order_items
 PUT /producers/me/product-orders/{order_id}/owner-note	owner	todo: her private note on an order
+PUT /producers/me/product-prices	owner	no: changes many prices at once after she reads each old and new price on the screen; an agent changes one price at a time with update_product
 PUT /producers/me/products/{product_id}	owner	tool: update_product, update_product_settings — photo and the health and kashrut claims stay in the dashboard
 PUT /producers/me/products/{product_id}/group	owner	tool: arrange_products
 PUT /producers/me/products/{product_id}/multi-buy	owner	no: a discount of hers; she sets it in the dashboard, where she sees what is left after her costs

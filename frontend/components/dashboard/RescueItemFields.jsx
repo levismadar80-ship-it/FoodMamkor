@@ -21,13 +21,17 @@ import { useTranslations } from "next-intl";
 import useMyProducts from "@/hooks/useMyProducts";
 import useImageUpload from "@/lib/image-upload";
 import { agorotFromInput } from "@/lib/product-orders";
+import { countLetters } from "@/lib/count-letters";
 import { showToast } from "@/lib/toast";
 import Input from "@/components/ui/Input";
+import PillChoice from "@/components/ui/PillChoice";
 import Select from "@/components/ui/Select";
-import Button from "@/components/ui/Button";
+import { useChoices } from "@/lib/choice-lists";
+import { RESCUE_KIND } from "@/lib/owner-choice-lists";
 import serverConstants from "@/lib/server-constants.json";
-import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import formServerConstants from "@/lib/server-form-constants.json";
 import { MARKET } from "@/lib/site-region";
+import PhotoField from "@/components/PhotoField";
 
 // The closed list is the server's (RESCUE_REASONS), never retyped here.
 const RESCUE_REASONS = /** @type {string[]} */ (serverConstants.rescue_reasons);
@@ -81,15 +85,14 @@ export default function RescueItemFields({ value, onChange }) {
 
   return (
     <div className="space-y-3" data-testid="rescue-item-fields">
-      <Select
+      <PillChoice
+        layout="tiles"
         label={t("kind_label")}
         value={value.kind}
-        onChange={(e) => set({ kind: e.target.value === "item" ? "item" : "bag" })}
-        data-testid="rescue-publish-kind"
-      >
-        <option value="bag">{tShared("rescue.section.title")}</option>
-        <option value="item">{t("kind_item")}</option>
-      </Select>
+        options={useChoices(RESCUE_KIND)}
+        onChange={(kind) => set({ kind: kind === "item" ? "item" : "bag" })}
+        testId="rescue-publish-kind"
+      />
       {isItem && products.length > 0 && (
         <Select
           label={t("product")}
@@ -110,7 +113,7 @@ export default function RescueItemFields({ value, onChange }) {
           label={t("name")}
           placeholder={t("name_placeholder")}
           value={value.name}
-          {...serverTextLimit(serverConstants.field_max.RescueOfferCreate.item_name)}
+          {...serverTextLimit(formServerConstants.field_max.RescueOfferCreate.item_name)}
           onChange={(e) => set({ name: e.target.value })}
           data-testid="rescue-publish-item-name"
         />
@@ -124,7 +127,7 @@ export default function RescueItemFields({ value, onChange }) {
             label={tShared("recipes.form.description_label")}
             placeholder={t("description_placeholder")}
             value={value.description}
-            {...serverTextLimit(serverConstants.field_max.RescueOfferCreate.item_description)}
+            {...serverTextLimit(formServerConstants.field_max.RescueOfferCreate.item_description)}
             onChange={(e) => set({ description: e.target.value })}
             data-testid="rescue-publish-item-description"
           />
@@ -148,37 +151,24 @@ export default function RescueItemFields({ value, onChange }) {
           )}
           <div className="font-body-sm text-sm">
             <span className="block">{t("image")}</span>
-            {value.imageUrl ? (
-              <div className="flex items-center gap-3 mt-1">
-                {/* eslint-disable-next-line @next/next/no-img-element -- upload preview, as RecipeForm */}
-                <img src={optimizeCloudinary(value.imageUrl, { width: 320 })} alt={t("image")} className="w-16 h-16 object-cover rounded-sm border border-border" />
-                <Button type="button" variant="outlined" size="sm" onClick={() => set({ imageUrl: "" })}>
-                  {tShared("producer.detail.custom_request.photo_remove")}
-                </Button>
-              </div>
-            ) : (
-              <label className="inline-flex items-center mt-1 text-sm border border-dashed border-border rounded-sm px-4 py-3 cursor-pointer focus-within:ring-2 focus-within:ring-primary">
-                <input type="file" accept="image/*" className="sr-only" disabled={uploading} onChange={upload} data-testid="rescue-publish-item-image" />
-                {uploading ? tShared("dashboard.producer.kashrut.uploading") : t("image_upload")}
-              </label>
-            )}
+            <div className="mt-1">
+              <PhotoField
+                url={value.imageUrl} alt={t("image")}
+                words={{ add: t("image_upload"), replace: tShared("dashboard.producer.owner_story.photo_replace_cta"), busy: tShared("dashboard.producer.kashrut.uploading"), remove: tShared("producer.detail.custom_request.photo_remove") }}
+                onPick={upload} onRemove={() => set({ imageUrl: "" })} busy={uploading} data-testid="rescue-publish-item-image"
+              />
+            </div>
           </div>
         </>
       )}
       {isItem && (
-      <Select
+      <PillChoice
         label={t("reason")}
         value={value.reason}
-        onChange={(e) => set({ reason: e.target.value })}
-        data-testid="rescue-publish-reason"
-      >
-        <option value="">{t("reason_none")}</option>
-        {RESCUE_REASONS.map((r) => (
-          <option key={r} value={r}>
-            {tReason(r)}
-          </option>
-        ))}
-      </Select>
+        options={[{ value: "", label: t("reason_none") }, ...RESCUE_REASONS.map((r) => ({ value: r, label: tReason(r) }))]}
+        onChange={(reason) => set({ reason })}
+        testId="rescue-publish-reason"
+      />
       )}
     </div>
   );
@@ -191,5 +181,5 @@ export default function RescueItemFields({ value, onChange }) {
  */
 export function itemIncomplete(item) {
   if (item.kind !== "item" || item.productId !== OTHER) return false;
-  return (item.name.match(/[א-תa-zA-Z]/g) || []).length < 3;
+  return countLetters(item.name) < 3;
 }

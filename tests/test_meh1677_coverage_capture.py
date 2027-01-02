@@ -114,24 +114,24 @@ class TestCoverageCityCapture:
 
 
 class TestCoverageCtaEnabled:
-    def test_defaults_true_on_a_new_producer(self, db):
+    def test_defaults_false_on_a_new_producer(self, db):
         p = make_producer(db)
         db.refresh(p)
-        assert p.coverage_cta_enabled is True
+        assert p.coverage_cta_enabled is False
 
     def test_exposed_on_the_public_detail_payload(self, client, db):
         p = make_producer(db)
         r = client.get(f"/producers/{p.id}")
         assert r.status_code == 200
-        assert r.json()["coverage_cta_enabled"] is True
+        assert r.json()["coverage_cta_enabled"] is False
 
-    def test_false_is_reported_as_false(self, client, db):
-        """Without this, a serializer that hardcoded True would pass the test
-        above and ship an opt-out that does nothing."""
+    def test_true_is_reported_as_true(self, client, db):
+        """Without this, a serializer that hardcoded False would pass the test
+        above and ship a switch that does nothing."""
         p = make_producer(db)
         db.query(Producer).filter(Producer.id == p.id).update(
-            {"coverage_cta_enabled": False}
+            {"coverage_cta_enabled": True}
         )
         db.commit()
         r = client.get(f"/producers/{p.id}")
-        assert r.json()["coverage_cta_enabled"] is False
+        assert r.json()["coverage_cta_enabled"] is True

@@ -25,12 +25,14 @@ from app.services import (
     order_places,
     product_daily_stock,
     product_group_hours,
+    product_lead_days,
     product_options,
-    product_multi_buy,
     product_sale,
     product_variants,
 )
+from app.models import product_prices
 from app.services import product_order_shipping as shipping  # MEH-4293
+from app.services.kashrut_claim_words import public_product_name  # MEH-2572
 from app.services.product_order_clock import business_rest_end
 from app.services.product_order_menu import (
     auto_confirms,
@@ -49,14 +51,14 @@ def menu_product(
     low, high = product_sale.price_agorot_now(product, now)  # a running sale
     weighed = product.price_unit in WEIGHED_PRICE_UNITS
     sizes = product_variants.menu_variants(product, low, high, weighed)
-    on_sale = product_sale.sizes_now(product, now)
+    on_sale = product_prices.sizes_now(product, now)
     if on_sale is not None:  # a percent off every size: both prices of each
         for row in sizes:
             row["regular_agorot"] = row["price_agorot"]
             row["price_agorot"] = on_sale[row["id"]]
     return {
         "id": product.id,
-        "name": product.name,
+        "name": public_product_name(product),  # MEH-2572
         "image_url": product.image_url,
         "price_min_agorot": low,
         "price_max_agorot": high,
@@ -68,8 +70,7 @@ def menu_product(
         "price_is_estimate": weighed
         or (high != low and product.price_min is not None),  # MEH-2936
         # MEH-3617: all variants out = the product is out.
-        "in_stock": product_variants.has_stock(product)
-        and product_options.orderable(product),  # MEH-4572
+        "in_stock": product_options.is_in_stock(product),  # MEH-4572
         "contains_alcohol": product.contains_alcohol,
         "available_weekdays": product.available_weekdays,  # MEH-3618
         "lead_days": product.lead_days,  # MEH-3932
@@ -85,12 +86,12 @@ def menu_product(
         if product.group_id
         else None,
         "variants": sizes,
-        "option_groups": product_options.dish_groups(product),  # MEH-4572
+        "option_groups": product_prices.dish_groups(product),  # MEH-4572
         "ships": bool(product.ships) and not product.contains_alcohol,  # MEH-4293
         # The running sale, so the menu shows «במקום X»; None otherwise.
-        "sale": product_sale.public_sale(product, now),
-        "multi_buy": product_multi_buy.public_deal(product, now),  # «3 ב-100»
-        "qty_discounts": product_multi_buy.public_steps(product, now),
+        "sale": product_prices.public_sale(product, now),
+        "multi_buy": product_prices.public_deal(product, now),  # «3 ב-100»
+        "qty_discounts": product_prices.public_steps(product, now),
     }
 
 
@@ -103,7 +104,7 @@ def menu_products(
         Product.producer_id == producer_id,
         menu_product_clause(alcohol_licensed),
     )
-    return query.order_by(Product.position.asc().nullslast(), Product.name).all()
+    return query.order_by(*Product.shop_order()).all()
 
 
 def _slot_out(slot: Any) -> dict[str, Any]:
@@ -134,7 +135,7 @@ def menu_body(
         "producer_id": producer.id,
         "min_order_agorot": row.min_order_agorot,
         "cancel_cutoff_hours": row.cancel_cutoff_hours,
-        "lead_time_hours": row.lead_time_hours,
+        "lead_time_hours": product_lead_days.site_lead_hours(producer, row),
         "time_mode": row.time_mode,  # MEH-4012
         # Told to the buyer before she sends: the business confirms by itself.
         "auto_confirm": auto_confirms(row),

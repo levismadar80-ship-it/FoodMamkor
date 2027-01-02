@@ -1,25 +1,23 @@
 """MEH-3959: a printed pickup line never repeats the city."""
 
+import json
+from pathlib import Path
+
+import pytest
+
 from app.services.address_line import address_line
 
 
-def test_city_already_last_part_is_not_repeated():
-    assert (
-        address_line("רחוב המייסדים 12, זכרון יעקב", "זכרון יעקב")
-        == "רחוב המייסדים 12, זכרון יעקב"
+CASES = json.loads(
+    (Path(__file__).parent / "fixtures" / "address_line_cases.json").read_text(
+        encoding="utf-8"
     )
+)
 
 
-def test_city_already_last_words_without_comma_is_not_repeated():
-    assert address_line("הרצל 5 חיפה", "חיפה") == "הרצל 5 חיפה"
-
-
-def test_street_named_after_the_city_still_gets_the_city():
-    assert address_line("דרך חיפה 5", "חיפה") == "דרך חיפה 5, חיפה"
-
-
-def test_plain_street_gets_the_city():
-    assert address_line("הרצל 5", "חיפה") == "הרצל 5, חיפה"
+@pytest.mark.parametrize("address,city,line", CASES["cases"] + CASES["server_only"])
+def test_the_shared_cases(address, city, line):
+    assert address_line(address, city) == line
 
 
 def test_missing_parts():
@@ -27,10 +25,6 @@ def test_missing_parts():
     assert address_line("הרצל 5", None) == "הרצל 5"
     assert address_line(None, None) == ""
     assert address_line("  ", "") == ""
-
-
-def test_trailing_comma_and_extra_spaces_are_cleaned():
-    assert address_line("הרצל 5,  ", " חיפה ") == "הרצל 5, חיפה"
 
 
 # The two places the bug was seen, end to end.
@@ -159,6 +153,7 @@ def test_an_order_kept_with_a_repeated_city_shows_it_once(point_id):
         logged=set(),
         punch={},
         cards={},
+        whatsapp_off=set(),
     )
     assert buyer.pickup_address(order) == "דוכן בחיפה"
     assert facts.business_pickup_place(order) == "דוכן בחיפה"

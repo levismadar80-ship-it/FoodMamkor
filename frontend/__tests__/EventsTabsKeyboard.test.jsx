@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup, within } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import EventsClient from "@/app/[locale]/events/EventsClient";
 import { FreshSwr } from "./helpers/fresh-swr";
 // MEH-3969: the add CTA (components/HostAddCta.jsx) reads the session.
@@ -50,15 +50,15 @@ vi.mock("next-intl", () => ({
 vi.mock("next/link", () => ({
   default: ({ children, href }) => <a href={href}>{children}</a>,
 }));
-vi.mock("@phosphor-icons/react", () => {
+vi.mock("@phosphor-icons/react", async (importOriginal) => {
   const Stub = () => null;
-  return Object.fromEntries(
+  return { ...(await importOriginal()), ...Object.fromEntries(
     [
-      "ArrowCounterClockwise", "ArrowRight", "Basket", "ShoppingBagOpen", "CalendarBlank", "CalendarPlus",
+      "X", "ArrowCounterClockwise", "ArrowRight", "Basket", "ShoppingBagOpen", "CalendarBlank", "CalendarPlus",
       "CalendarX", "Faders", "CookingPot", "ChefHat", "Ticket", "ForkKnife", "MapTrifold", "Path", "Plant",
       "Plus", "Rows", "Storefront", "CaretDown", "MapPin", "Package", "PersonSimpleWalk", "Truck", "UsersThree",
     ].map((name) => [name, Stub]),
-  );
+  ) };
 });
 // One row so the dataset is NOT empty — the view toggle is withheld on an
 // empty dataset (EventsClient.jsx:342, MEH-1865), and a test that mocked an
@@ -70,8 +70,10 @@ const ROW = {
   city: "חיפה",
   category: "market",
 };
+// Two rows: over a single event the view button is not drawn (MEH-4821).
+const ROWS = [ROW, { ...ROW, id: "e2", title: "אירוע נוסף" }];
 vi.mock("@/lib/api", () => ({
-  default: { get: vi.fn(() => Promise.resolve({ data: [ROW] })) },
+  default: { get: vi.fn(() => Promise.resolve({ data: ROWS })) },
 }));
 vi.mock("@/lib/cloudinary", () => ({ optimizeCloudinary: (u) => u }));
 vi.mock("@/lib/format-date", () => ({ formatEventDate: () => "1 בספטמבר" }));
@@ -105,7 +107,6 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/he/events");
 });
 afterEach(() => {
-  cleanup();
   vi.clearAllMocks();
 });
 
@@ -197,16 +198,20 @@ describe("EventsClient — events/experiences tablist keyboard (MEH-2199)", () =
 describe("EventsClient — the one view button", () => {
   it("is named for the other view, and goes there and back", async () => {
     render(<EventsClient />, { wrapper: FreshSwr });
-    const button = await screen.findByTestId("events-view-other");
-    expect(button).toHaveTextContent(VIEW_CALENDAR);
+    // The button may move (the first month's line ↔ the bar), so it is read
+    // again each time, and the keyboard focus must have moved with it.
+    const button = () => screen.getByTestId("events-view-other");
+    expect(await screen.findByTestId("events-view-other")).toHaveTextContent(VIEW_CALENDAR);
 
-    fireEvent.click(button);
+    fireEvent.click(button());
     expect(screen.getByTestId("calendar-view")).toBeInTheDocument();
-    expect(button).toHaveTextContent(VIEW_LIST);
+    expect(button()).toHaveTextContent(VIEW_LIST);
+    expect(button()).toHaveFocus();
 
-    fireEvent.click(button);
+    fireEvent.click(button());
     expect(screen.queryByTestId("calendar-view")).toBeNull();
-    expect(button).toHaveTextContent(VIEW_CALENDAR);
+    expect(button()).toHaveTextContent(VIEW_CALENDAR);
+    expect(button()).toHaveFocus();
   });
 
   it("is not drawn over an empty tab", async () => {
@@ -214,6 +219,21 @@ describe("EventsClient — the one view button", () => {
     api.get.mockResolvedValue({ data: [] });
     render(<EventsClient />, { wrapper: FreshSwr });
     await waitFor(() => expect(screen.queryByTestId("events-view-other")).toBeNull());
+    api.get.mockResolvedValue({ data: ROWS });
+  });
+
+  it("is not drawn over one event, and stays when a filter left one", async () => {
+    const { default: api } = await import("@/lib/api");
     api.get.mockResolvedValue({ data: [ROW] });
+    const { unmount } = render(<EventsClient />, { wrapper: FreshSwr });
+    await waitFor(() => expect(screen.queryByTestId("events-view-other")).toBeNull());
+    expect(screen.getAllByText(ROW.title).length).toBeGreaterThan(0);
+    unmount();
+
+    window.history.replaceState(null, "", "/he/events?city=חיפה");
+    render(<EventsClient />, { wrapper: FreshSwr });
+    await screen.findAllByText(ROW.title);
+    expect(await screen.findByTestId("events-view-other")).toBeInTheDocument();
+    api.get.mockResolvedValue({ data: ROWS });
   });
 });

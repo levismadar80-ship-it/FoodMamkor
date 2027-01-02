@@ -26,7 +26,9 @@ from app.models.catalog import ProducerLocation
 from app.models.models import Producer
 from app.schemas.payment_link import prepay_link as stored_prepay_link  # MEH-4199
 from app.models.product_orders import (
+    PRODUCT_ORDER_ACCEPTED_STATUSES,
     PRODUCT_ORDER_CODE_STATUSES,
+    PRODUCT_ORDER_OPEN_STATUSES,
     ProducerOrderSettings,
     ProductOrder,
     ProductOrderEvent,
@@ -42,6 +44,7 @@ from app.services.product_order_punch import (
 )
 from app.services.producer_images import first_image  # MEH-4066
 from app.services.producer_listing import is_business_row
+from app.services.kashrut_claim_words import public_item_name  # MEH-2572
 from app.services.product_order_actions import (
     buyer_can_cancel,
     cancel_until,
@@ -60,6 +63,8 @@ from app.services.product_order_paid import (
     with_logged_payment,
 )
 from app.services.product_order_gift import gift_view  # MEH-4876
+from app.services.product_order_reach import buyers_not_reached
+from app.services.user_phone_verify import opted_out_phones
 from app.services.review_invite import review_invite_url
 from app.utils.clock import utc_now
 from app.services.address_line import address_line, place_once  # MEH-3959
@@ -200,6 +205,12 @@ def order_pickup_note(db: Session, order: ProductOrder) -> str | None:
     return facts.pickup_note(order)
 
 
+def pickup_place_on_map(db: Session, order: ProductOrder) -> ProducerLocation | None:
+    """MEH-4467: the place the order page's navigation leads to, or None."""
+    facts = _BuyerFacts.load(db, [order], parts=("producers", "primary", "points"))
+    return facts.pickup_navigation_place(order)
+
+
 def _picks_up(order: ProductOrder) -> bool:
     return bool(
         order.fulfilment == "pickup" and order.status in PRODUCT_ORDER_CODE_STATUSES
@@ -277,6 +288,15 @@ def order_prepay_link(producer: Any, order: ProductOrder) -> str | None:
     return stored_prepay_link(producer.payment_info)
 
 
+def pays_all_ahead(producer: Any, order: ProductOrder) -> bool:
+    """MEH-4467: the buyer still owes the whole sum ahead. A deposit is part of
+    it, so the texts that ask for all of it do not fit one."""
+    return (
+        order_prepay_link(producer, order) is not None
+        and prepay_timing(producer.payment_info) == "advance"
+    )
+
+
 # MEH-4126: what a list of orders loads with them, so buyer_views reads no
 # relationship per order. A caller that lists orders passes these to its query.
 BUYER_VIEW_LOADS = (
@@ -287,7 +307,15 @@ BUYER_VIEW_LOADS = (
 )
 
 
-_ALL_PARTS = ("producers", "settings", "primary", "points", "closing", "punch")
+_ALL_PARTS = (
+    "producers",
+    "settings",
+    "primary",
+    "points",
+    "closing",
+    "punch",
+    "whatsapp_off",
+)
 
 
 @dataclass(frozen=True)
@@ -298,13 +326,15 @@ class _BuyerFacts:
     7 SELECTs a row, up to 50 rows."""
 
     producers: dict[Any, Producer]
-    settings: dict[Any, tuple[int, str | None]]  # cancel cutoff, seller number
+    # cancel cutoff, seller number, seller address
+    settings: dict[Any, tuple[int, str | None, str | None]]
     primary: dict[Any, ProducerLocation]
     points: dict[Any, ProducerLocation]
     closing: dict[Any, ProductOrderEvent]  # the newest event into its status
     logged: set[Any]  # orders the business logged a payment on
     punch: dict[Any, PunchRules]  # «כרטיסייה ללקוחות» of each business
     cards: dict[tuple[Any, str], Card]  # each buyer's card there
+    whatsapp_off: set[Any]  # open orders whose number asked us to stop
 
     @classmethod
     def load(
@@ -330,6 +360,9 @@ class _BuyerFacts:
             logged=with_logged_payment(db, orders) if "closing" in parts else set(),
             punch=punch,
             cards=punch_cards(db, punch, (str(o.customer_phone) for o in proved)),
+            whatsapp_off=_whatsapp_off(db, orders)
+            if "whatsapp_off" in parts
+            else set(),
         )
 
     def pickup_address(self, order: ProductOrder) -> str | None:
@@ -370,6 +403,9 @@ class _BuyerFacts:
         return " ".join(note.split()) if note and note.strip() else None
 
     def pickup_navigation_address(self, order: ProductOrder) -> str | None:
+        return _location_text(self.pickup_navigation_place(order))
+
+    def pickup_navigation_place(self, order: ProductOrder) -> ProducerLocation | None:
         """Route only to an agreed pickup's current published street.
 
         «confirmed» counts as well as «ready»: a business may hand an order
@@ -378,7 +414,7 @@ class _BuyerFacts:
         """
         if (
             order.fulfilment != "pickup"
-            or order.status not in ("confirmed", "ready")
+            or order.status not in PRODUCT_ORDER_ACCEPTED_STATUSES
             or not is_business_row(self.producers.get(order.producer_id))
         ):
             return None
@@ -398,7 +434,7 @@ class _BuyerFacts:
             or not (loc.city or "").strip()
         ):
             return None
-        return _location_text(loc)
+        return loc
 
     def business_note(self, order: ProductOrder) -> str | None:
         if order.status not in _NOTE_TO_BUYER_STATUSES:
@@ -431,13 +467,17 @@ class _BuyerFacts:
 
     def view(self, order: ProductOrder) -> dict[str, Any]:
         producer = self.producers.get(order.producer_id)
-        hours, seller_number = self.settings.get(order.producer_id, (0, None))
+        hours, seller_number, seller_address = self.settings.get(
+            order.producer_id, (0, None, None)
+        )
         cutoff = cutoff_for(order, hours)
         name = producer.name if producer is not None else None
         link = order_prepay_link(producer, order)  # MEH-4199
         usable = order.status in PRODUCT_ORDER_CODE_STATUSES
         now = utc_now()  # one reading: the button and its deadline agree
         common = _common(order)
+        for item in common["items"]:  # MEH-2572: the owner's view keeps it
+            item["name"] = public_item_name(producer, item["name"])
         return {
             **common,
             "items": _lines_with_storage(order, common["items"]),  # MEH-4866
@@ -472,8 +512,13 @@ class _BuyerFacts:
             "seen_by_business": order.seen_at is not None,
             # MEH-4467: what ran out and came off the order.
             "removed_items": order.removed_items or [],
+            # Only here, where the phone was already proved: the code step must
+            # not tell a stranger what a number answered us (users_me).
+            "whatsapp_off": order.id in self.whatsapp_off,
             # MEH-4008: the seller's number, behind «פרטי המוכר» on the page.
             "seller_id_number": seller_number,
+            "seller_address": seller_address,
+            "seller_city": producer.city if producer is not None else None,
             "refund_note": cancelled_after_paying(
                 order,
                 producer.payment_info if producer else None,
@@ -515,7 +560,9 @@ def _producers(db: Session, ids: set[Any]) -> dict[Any, Producer]:
     return {p.id: p for p in db.query(Producer).filter(Producer.id.in_(ids))}
 
 
-def _settings(db: Session, ids: set[Any]) -> dict[Any, tuple[int, str | None]]:
+def _settings(
+    db: Session, ids: set[Any]
+) -> dict[Any, tuple[int, str | None, str | None]]:
     """REUSES: product_order_actions.cutoff_hours (0 without a row) and
     product_order_menu.seller_id_number (None when blank)."""
     if not ids:
@@ -524,8 +571,12 @@ def _settings(db: Session, ids: set[Any]) -> dict[Any, tuple[int, str | None]]:
         ProducerOrderSettings.producer_id,
         ProducerOrderSettings.cancel_cutoff_hours,
         ProducerOrderSettings.business_id_number,
+        ProducerOrderSettings.seller_address,
     ).filter(ProducerOrderSettings.producer_id.in_(ids))
-    return {pid: (int(cutoff), str(num) if num else None) for pid, cutoff, num in rows}
+    return {
+        pid: (int(cutoff), str(num) if num else None, str(where) if where else None)
+        for pid, cutoff, num, where in rows
+    }
 
 
 def _primaries(db: Session, ids: set[Any]) -> dict[Any, ProducerLocation]:
@@ -583,6 +634,22 @@ def _closing_events(
     return out
 
 
+def _whatsapp_off(db: Session, orders: Sequence[ProductOrder]) -> set[Any]:
+    """Open orders from the site whose number opted out: no WhatsApp about them
+    will come. The site sends nothing about an order the business added."""
+    phone_of = {
+        o.id: str(o.customer_phone)
+        for o in orders
+        if o.status in PRODUCT_ORDER_OPEN_STATUSES
+        and o.source == "site"
+        and o.customer_phone
+    }
+    if not phone_of:
+        return set()
+    off = opted_out_phones(db, phone_of.values())
+    return {order_id for order_id, phone in phone_of.items() if phone in off}
+
+
 def buyer_views(db: Session, orders: Sequence[ProductOrder]) -> list[dict[str, Any]]:
     """MEH-4126: buyer_view for a list, in a fixed number of queries. Load the
     orders with BUYER_VIEW_LOADS, or each one still reads its lines alone."""
@@ -603,12 +670,14 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
     no_shows: dict[str, int] | None = None,
     payments: dict[str, list[dict[str, Any]]] | None = None,
     punch: dict[str, dict[str, Any] | None] | None = None,
+    not_reached: set[Any] | None = None,
     owner: bool = False,
 ) -> dict[str, Any]:
     """The owner's view. `only` is order_places.only_places for the order's
-    business, `counts` product_order_customers.customer_order_counts and
-    `payments` product_order_payments.payments_by_order; a list passes all
-    three once for all its orders. `owner` is the business owner herself:
+    business, `counts` product_order_customers.customer_order_counts,
+    `payments` product_order_payments.payments_by_order and `not_reached`
+    product_order_reach.buyers_not_reached; a list passes them once for all
+    its orders. `owner` is the business owner herself:
     only she gets `margin`, never her order staff (MEH-3962)."""
     if only is None:
         only = order_places.only_places(db, order.producer)
@@ -624,6 +693,8 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
         payments = payments_by_order(db, [order.id])
     if punch is None:
         punch = owner_cards(db, order.producer_id, [str(order.customer_phone)])
+    if not_reached is None:
+        not_reached = buyers_not_reached(db, [order], utc_now())
     logged = payments.get(str(order.id), [])
     return {
         **_common(order),
@@ -655,6 +726,7 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
         # for the admin, and the page tells the buyer so.
         "buyer_says_came": contests_no_show(order),
         "thanked_at": _aware(order.thanked_at),  # type: ignore[arg-type]  # MEH-4867
+        "buyer_not_reached": order.id in not_reached,
         "owed": is_owed(order),
         # MEH-4200: "owner" = the business added it itself (phone, WhatsApp).
         "source": order.source,

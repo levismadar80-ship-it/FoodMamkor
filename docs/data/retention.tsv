@@ -4,7 +4,8 @@
 # until someone writes their row. policy: purge:<window> | anonymize:<window> | keep:<why>
 # where: the file that enforces it (the test checks the path exists).
 # A night that would take 100 rows or more AND over a third of registrations,
-# product_orders, outreach_leads, inbound_messages or contact_messages is held,
+# product_orders, product_order_repeats, producer_staff, outreach_leads,
+# inbound_messages or contact_messages is held,
 # with an ops alert (retention_messages.held_by_ceiling).
 table	policy	where
 alert_log	purge:30d after sent_at	backend/app/services/retention_purge.py
@@ -23,6 +24,7 @@ producer_posts	purge:90d after expires_at	backend/app/services/retention_purge.p
 producer_agent_daily	keep:business-level daily counts only; no request or person identifiers	backend/app/services/agent_usage.py
 producer_search_terms_monthly	keep:business-level monthly counts of normalized safe terms only	backend/app/services/search_terms.py
 producer_unanswered_topics_monthly	keep:business-level monthly counts of a fixed topic only; no question text or person identifier; cleared when the business answers	backend/app/services/unanswered_topics.py
+site_unanswered_topics_monthly	keep:monthly counts of a fixed topic only; no question text or person identifier	backend/app/services/unanswered_topics.py
 producer_whatsapp_clicks	purge:90d after clicked_at, only days the daily roll-up already owns	backend/app/services/retention_purge.py
 product_order_payments	keep:the business's own record of money for its order; deleted with the order (ON DELETE CASCADE)	backend/app/models/product_order_payments.py
 product_order_slot_alerts	purge:when the time it waits for begins, or once its one email is queued	backend/app/services/product_order_slot_alerts.py
@@ -67,7 +69,7 @@ events	keep:part of the business's page, past events included; deleted with the 
 experiences	keep:part of the host's page, past dates included; deleted with her account (ON DELETE CASCADE)	backend/app/models/events.py
 favorite_alerts	keep:what she asked to hear about, while her account is active; deleted with it	backend/app/models/engagement.py
 favorites	keep:her own list, while her account is active; deleted with it	backend/app/models/engagement.py
-group_buy_commits	keep:who joined a group buy; deleted with the group buy or with her account	backend/app/models/events.py
+group_buy_commits	keep:who joined a group buy; deleted with the group buy or with her account. Her note to the business is cleared 30d after the pickup, or after the deadline with no pickup (retention_messages.py)	backend/app/models/events.py
 group_buy_waitlist	purge:30d after the group buy's deadline	backend/app/services/retention_messages.py
 group_buys	keep:part of the business's page; deleted with the business (ON DELETE CASCADE)	backend/app/models/events.py
 holiday_campaigns	keep:the site's own mailings, no recipient details	backend/app/models/holiday_campaigns.py
@@ -90,12 +92,12 @@ producer_recipe_products	keep:part of a recipe; deleted with the recipe or the p
 producer_recipes	keep:part of the business's page; deleted with the business (ON DELETE CASCADE)	backend/app/models/recipes.py
 producer_review_checks	keep:what the admin checked before approving the business; deleted with the business (ON DELETE CASCADE)	backend/app/models/admin_ops.py
 producer_reviews	keep:public review; deleted with her account or with the business (ON DELETE CASCADE)	backend/app/models/engagement.py
-producer_staff	keep:who may handle the business's orders, and who could; deleted with the business or with the staff member's account (ON DELETE CASCADE), an open invitation with the invited person's account (user_deletion.py)	backend/app/models/producer_staff.py
+producer_staff	keep:who may handle the business's orders, and who could; deleted with the business or with the staff member's account (ON DELETE CASCADE), an open invitation with the invited person's account (user_deletion.py), and one nobody accepted 1 year after its link expired	backend/app/services/retention_purge.py
 producers	keep:the business's page, until it is deleted	backend/app/models/models.py
 product_order_events	keep:the history of an order; deleted with the order (ON DELETE CASCADE). The buyer's and the business's notes in it are set to NULL when the order loses its person	backend/app/models/product_orders.py
 product_order_notifications	keep:one row per message an order owed, so none is sent twice; deleted with the order (ON DELETE CASCADE)	backend/app/models/product_orders.py
 product_order_phone_codes	purge:1d after expires_at; a spent code 30d after used_at (it is the guest's device proof)	backend/app/services/retention_purge.py
-product_order_repeats	keep:her standing order; stopping it clears the address and the notes, the name and phone stay for the orders board; deleted with her account	backend/app/models/product_order_repeats.py
+product_order_repeats	anonymize:2 years after it is stopped, the name and phone go (stopping it already cleared the address and the notes); an active one stays; deleted with her account	backend/app/services/retention_purge.py
 product_restock_requests	purge:when the product is back and the one message is sent	backend/app/services/product_restock.py
 product_tags	keep:part of a product; deleted with it (ON DELETE CASCADE)	backend/app/models/catalog.py
 product_variants	keep:part of a product; deleted with it (ON DELETE CASCADE)	backend/app/models/catalog.py
@@ -114,10 +116,16 @@ billing_notices	keep:proof that a business got the written notice the terms prom
 billing_tracks	keep:the track a business agreed to and when; bookkeeping records are kept seven years from the end of the tax year, so a deleted business leaves its rows (producer_id SET NULL, producer_ref kept)	backend/app/models/billing_accounts.py
 billing_statements	keep:what a business was asked to pay each month; bookkeeping records are kept seven years from the end of the tax year, so a deleted business leaves its rows (producer_id SET NULL, producer_ref kept)	backend/app/models/billing_accounts.py
 billing_adjustments	keep:corrections to a monthly statement; the reason and answer texts are overwritten when the business is deleted (billing_report.forget_words); bookkeeping records are kept seven years from the end of the tax year, so a deleted business leaves its rows (producer_id SET NULL, producer_ref kept)	backend/app/models/billing_accounts.py
+billing_account_entries	keep:what a business was charged, paid and was credited; bookkeeping records are kept seven years from the end of the tax year, so a deleted business leaves its rows (producer_id SET NULL, producer_ref kept)	backend/app/models/billing_payments.py
+billing_payment_requests	keep:the bills a business was sent; bookkeeping records are kept seven years from the end of the tax year, so a deleted business leaves its rows (producer_id SET NULL, producer_ref kept)	backend/app/models/billing_payments.py
+billing_last_letters	purge:once its statement closed or came back three times, 90d after created_at at most	backend/app/services/billing_closing.py
 billing_receipts	keep:the number, date, sum and link of each receipt or refund document issued to a business; bookkeeping records are kept seven years from the end of the tax year, so a deleted business leaves its rows (producer_id SET NULL, producer_ref kept)	backend/app/models/billing_accounts.py
 billing_state_changes	keep:the history of a business's billing state; bookkeeping records are kept seven years from the end of the tax year, so a deleted business leaves its rows (producer_id SET NULL, producer_ref kept)	backend/app/models/billing_accounts.py
-billing_receipt_details	keep:on whose name receipts are issued, where they are emailed, and the dated consent to get them by email; a change closes the row and keeps it; bookkeeping records are kept seven years from the end of the tax year, so a deleted business that was asked to pay leaves its rows (producer_id SET NULL, producer_ref kept); the rows of one that never was are deleted with it (billing_receipt_details.forget_unused)	backend/app/models/billing_accounts.py
+billing_receipt_details	purge:seven years after the end of the tax year they were last used in, or six after that year's return was filed, the later; the ones in force stay, and nothing goes while billing is off	backend/app/services/billing_receipt_details.py
 outreach_leads	purge:730d after updated_at; registered and declined leads are kept, a declined one so nobody approaches it again; the suggester's details go after 180d	backend/app/services/retention_purge.py
 product_orders	anonymize:730d after closed_at when no account is behind it (name, phone, address, notes, photo, codes, the notes in product_order_events); with an account, when the account is deleted. The recipient, address and greeting of a gift: 30d after closed_at (MEH-4876)	backend/app/services/retention_purge.py
 product_order_items	anonymize:the buyer's note on a dish, together with its order; the line stays with the order	backend/app/services/retention_purge.py
 producer_customer_notes	purge:with the last order at that business that carries the phone (guest orders 730d after closed_at), and with the account	backend/app/services/retention_purge.py
+marketing_whatsapp_days	purge:2d after day; deleted with an account of that phone	backend/app/services/marketing_whatsapp.py
+waiting_alerts	purge:4d after created_at; deleted when sent	backend/app/services/alert_waiting.py
+prep_done_marks	purge:the business's marks of past days go when it marks a line on a later day, and all with the business (ON DELETE CASCADE); counts only, no personal data	backend/app/services/prep_done.py

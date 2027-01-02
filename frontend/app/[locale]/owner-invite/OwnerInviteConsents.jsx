@@ -7,6 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 /**
  * Module:   OwnerInviteConsents
@@ -28,7 +29,7 @@ import Pressable from "@/components/ui/Pressable";
  */
 
 const LINK_CLASS =
-  "text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current";
+  "text-primary text-link";
 
 /**
  * @param {{
@@ -51,20 +52,25 @@ export default function OwnerInviteConsents({ testIdPrefix = "owner-invite", ...
           checked={props.consent}
           onChange={(e) => props.onConsent(e.target.checked)}
         >
-          <span className="leading-relaxed text-fg-muted">
+          <span className="isolate leading-relaxed text-fg-muted">
             {tReg.rich("terms.combined", {
               tos: (chunks) => (
-                <Link href="/terms" target="_blank" className={LINK_CLASS}>{chunks}</Link>
+                <Link href="/terms" target="_blank" aria-describedby={NEW_WINDOW_ID} className={LINK_CLASS}>{chunks}</Link>
               ),
               // MEH-4815: the business terms, part of /terms.
               btos: (chunks) => (
-                <Link href={BUSINESS_TERMS_PATH} target="_blank" className={LINK_CLASS}>{chunks}</Link>
+                <Link href={BUSINESS_TERMS_PATH} target="_blank" aria-describedby={NEW_WINDOW_ID} className={LINK_CLASS}>{chunks}</Link>
               ),
               privacy: (chunks) => (
-                <Link href="/privacy" target="_blank" className={LINK_CLASS}>{chunks}</Link>
+                <Link href="/privacy" target="_blank" aria-describedby={NEW_WINDOW_ID} className={LINK_CLASS}>{chunks}</Link>
               ),
+              // MEH-4467: a line may break before any <button>, so the one-letter
+              // «ו» stayed alone at the end of the line above. Kept as one piece.
+              together: (chunks) => <span className="whitespace-nowrap">{chunks}</span>,
               // A button inside the label is interactive content, so a click
-              // on it opens the text and does not tick the box.
+              // on it opens the text and does not tick the box. Its 44px tap
+              // area lies behind the sentence, so the links on the line above
+              // keep every tap of their own.
               declaration: (chunks) => (
                 <Pressable
                   type="button"
@@ -72,7 +78,7 @@ export default function OwnerInviteConsents({ testIdPrefix = "owner-invite", ...
                   aria-controls={declarationId}
                   onClick={() => setDeclarationOpen((open) => !open)}
                   data-testid={`${testIdPrefix}-declaration-toggle`}
-                  className={LINK_CLASS}
+                  className={`tap-area before:-z-10 ${LINK_CLASS}`}
                 >
                   {chunks}
                 </Pressable>

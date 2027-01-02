@@ -245,6 +245,27 @@ describe("MEH-2526 · ProducerUpdatesButton", () => {
     expect(button()).toHaveAttribute("aria-pressed", "false");
   });
 
+  it("saved, types on but no channel (a stop from WhatsApp): OFF, and a press keeps her types and asks for one", async () => {
+    mockUser.current = { id: "u1", phone: "0501234567" };
+    const onOpenAlerts = vi.fn();
+    serve({
+      favorites: [{ producer_id: PID }],
+      alerts: { ...OFF, enabled: true, notify_new_post: true },
+    });
+    renderButton({ onOpenAlerts });
+    await waitFor(() => expect(button()).not.toBeDisabled());
+    expect(button()).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(button());
+    await waitFor(() => expect(onOpenAlerts).toHaveBeenCalledTimes(1));
+    // Only what she had chosen comes back, not every type.
+    expect(api.put.mock.calls[0][1]).toMatchObject({
+      notify_new_post: true,
+      notify_new_product: false,
+      notify_new_event: false,
+    });
+  });
+
   it("saved, updates ON: shows the on state and toggles them off (favorite kept)", async () => {
     mockUser.current = { id: "u1", phone: "0501234567" };
     const onOpenAlerts = vi.fn();
@@ -424,7 +445,7 @@ describe("MEH-2562 · variants", () => {
 
   it("gallery reports ON through aria-pressed like the pill", async () => {
     mockUser.current = { id: "u1" };
-    serve({ favorites: [{ producer_id: PID }], alerts: { ...OFF, enabled: true, notify_new_event: true } });
+    serve({ favorites: [{ producer_id: PID }], alerts: { ...OFF, enabled: true, notify_new_event: true, has_push: true } });
     renderButton({ variant: "gallery" });
     await waitFor(() => expect(button()).toHaveAttribute("aria-pressed", "true"));
   });

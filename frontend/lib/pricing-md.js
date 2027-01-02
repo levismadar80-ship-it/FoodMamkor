@@ -13,29 +13,37 @@
  * Related:  app/[locale]/join/pricing/page.js · lib/pricing.js · ADR-042.
  * History:  MEH-2109 (creation).
  */
-import { PRICING_PATH, UNMARKED_ORDERS_COUNT, pricingCopyKey } from "@/lib/pricing";
+import { PRICING_PATH, UNMARKED_ORDERS_COUNT, comparisonRows, pricingCopyKey } from "@/lib/pricing";
 import { SITE_URL } from "@/lib/env";
 
 // What a business pays, by time: the three steps at the top of the page.
 const STEPS = ["launch", "step2", "step3"];
 const FREE_ITEMS = ["free_item_page", "free_item_found", "free_item_verified"];
-const FEE_ITEMS = ["fee_item_booking", "fee_item_group", "fee_item_order", "fee_item_bag", "fee_item_free"];
-const BAG_ONLY_ITEMS = ["fee_item_bag"];
-// Same order as the NOTES list on the page.
-const NOTES = ["early", "counted", "notice", "money", "dispute", "change", "trial", "cancel", "unpaid"];
+export const FEE_ITEMS = ["fee_item_booking", "fee_item_group", "fee_item_order", "fee_item_bag", "fee_item_free"];
+// MEH-3219 (B16): while rescue bags are off (production's default) the price
+// list does not price a tool the business cannot see.
+export const BAG_ONLY_ITEMS = ["fee_item_bag"];
+// The questions a business asks about being charged, each a closed row
+// (Sapir 23/12: keep the detail one tap away). What a business must know
+// before choosing (price, percent, the month's threshold) is never in a row.
+// The page and this file read the same list.
+export const NOTES = ["notice", "money", "dispute", "change", "trial", "cancel", "unpaid"];
 
 /**
  * @param {(key: string, values?: Record<string, string>) => string} t a translator for `pricing.page`
  * @param {boolean} bagsOn whether rescue bags are on (the page hides their prices when off)
  * @param {Record<string, string>} v the list's copy values (lib/pricing-today.js)
  * @param {ReturnType<typeof import("@/lib/pricing").comingPrices>} [coming] what the next list changes
+ * @param {string | null} [launchEnds] the last day of the launch, while it has to be shown
  * @returns {string}
  */
-export function buildPricingMd(t, bagsOn, v, coming = null) {
+export function buildPricingMd(t, bagsOn, v, coming = null, launchEnds = null) {
   const say = (/** @type {string} */ key) => t(pricingCopyKey(key, bagsOn), v);
   const bodyOf = (/** @type {string} */ k) =>
-    k === "counted" && UNMARKED_ORDERS_COUNT ? `${say("counted_body")} ${say("counted_unmarked")}` : say(`${k}_body`);
+    say(`${k}_body`);
+  const counted = UNMARKED_ORDERS_COUNT ? `${say("counted_body")} ${say("counted_unmarked")}` : say("counted_body");
   const list = (/** @type {string[]} */ keys) => keys.map((k) => `- ${say(k)}`);
+  const section = (/** @type {string} */ title, /** @type {string[]} */ body) => [`## ${say(title)}`, "", ...body, ""];
   const feeItems = FEE_ITEMS.filter((k) => bagsOn || !BAG_ONLY_ITEMS.includes(k));
   const lines = [
     `# ${say("eyebrow")}: ${say("h1")}`,
@@ -45,27 +53,20 @@ export function buildPricingMd(t, bagsOn, v, coming = null) {
     say("as_of"),
     "",
     ...STEPS.flatMap((k) => [`## ${say(`${k}_title`)}`, "", say(`${k}_body`), ""]),
-    `## ${say("free_title")}`,
-    "",
-    say("free_lead"),
-    "",
-    ...list(FREE_ITEMS),
-    "",
+    ...section("free_title", list(FREE_ITEMS)),
     `## ${say("results_title")}`,
     "",
     say("results_lead"),
     "",
-    `### ${say("sub_title")}: ${say("sub_price")}`,
+    `| | ${say("fee_title")} | ${say("sub_title")} |`,
+    "| --- | --- | --- |",
+    ...comparisonRows(bagsOn).map(({ label, plain, sub }) => `| ${say(label)} | ${say(plain)} | ${say(sub)} |`),
     "",
-    `${say("sub_note")} ${say("sub_fee")}`,
+    say("sub_always"),
     "",
-    `${say("sub_fit")} ${say("sub_example")}`,
+    say("fee_off"),
     "",
-    `### ${say("fee_title")}: ${say("fee_price")}`,
-    "",
-    ...list(feeItems),
-    "",
-    `${say("fee_note")} ${say("fee_fit")} ${say("fee_off")}`,
+    say("compare_body"),
     "",
     ...(coming
       ? [
@@ -77,13 +78,11 @@ export function buildPricingMd(t, bagsOn, v, coming = null) {
           "",
         ]
       : []),
-    ...NOTES.flatMap((k) => [`## ${say(`${k}_title`)}`, "", bodyOf(k), ""]),
-    `## ${say("never_title")}`,
-    "",
-    say("never_body"),
-    "",
-    say("compare_body"),
-    "",
+    ...section("early_title", [say("early_body"), ...(launchEnds ? ["", t("early_ends", { until: launchEnds })] : [])]),
+    ...section("fee_more", [...list(feeItems), "", say("fee_note"), "", counted]),
+    ...section("sub_more", [say("sub_example")]),
+    ...NOTES.flatMap((k) => section(`${k}_title`, [bodyOf(k)])),
+    ...section("never_title", [say("never_body")]),
     say("vat"),
     "",
     `[${SITE_URL}${PRICING_PATH}](${SITE_URL}${PRICING_PATH})`,

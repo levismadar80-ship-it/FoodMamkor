@@ -32,7 +32,7 @@ from app.database import get_db
 from app.services.producer_images import first_image  # MEH-3894
 from app.services.producer_listing import is_business  # MEH-2459
 from app.services.spelling import correct_query  # MEH-1665
-from app.models import Category, DeliveryArea, Producer, Product
+from app.models import Category, DeliveryArea, Producer, Product, SearchQuery
 from app.rate_limit import limiter
 from app.schemas.schemas import (
     CardProductsOut,
@@ -40,19 +40,29 @@ from app.schemas.schemas import (
     ProducerHit,
     ProductCardOut,
     ProductHit,
+    SearchMissIn,
     SearchOut,
+)
+from app.services.kashrut_claim_words import (  # MEH-2572
+    public_product_description,
+    public_product_name,
 )
 from app.services.natural_search import fallback_queries, parse_query
 from app.services.offer_search import matching_offers
+from app.services.producer_catalog import check_price_limit
+from app.services.product_options import is_in_stock
 from app.services.product_search import (  # 14/12/2026: product results
     CARDS_MAX,
-    is_in_stock,
+    PriceChoice,
+    ProductSort,
     card_photo_products,
     matching_products,
     product_cards,
     token_conditions,
 )
 from app.services.search_service import dropdown_producers  # MEH-4366
+from app.services.search_terms import normalize_term
+from app.services.analytics import is_bot_user_agent
 from app.utils.hebrew_search import regular_form, tokenize
 from app.utils.pasted_text import search_text
 from app.utils.sql import LIKE_ESCAPE, escape_like
@@ -144,6 +154,28 @@ def smart_search(  # noqa: PLR0913 — query parameters FastAPI reads
     return result
 
 
+@router.post("/search/miss", status_code=204)
+@limiter.limit("20/minute")
+def record_search_miss(
+    request: Request, data: SearchMissIn, db: Session = Depends(get_db)
+) -> None:
+    """A search the visitor left in the dropdown after it found nothing.
+
+    GET /search answers every keystroke and writes nothing, so without this
+    the admin's «searches that found nothing» held only those that went on to
+    /producers?q=. The browser sends the words once, when the search closes
+    (frontend/lib/use-search-miss.js). Words with a digit, «@» or «/» may be a
+    phone, an email or an address: not kept (search_terms.normalize_term).
+    Accepted risk, as there: anyone can post made-up words, and could as well
+    search for them.
+    """
+    words = normalize_term(data.q)
+    if words is None or is_bot_user_agent(request.headers.get("user-agent")):
+        return
+    db.add(SearchQuery(query=words, results_count=0))
+    db.commit()
+
+
 @router.get("/search/card-products", response_model=list[CardProductsOut])
 @limiter.limit("60/minute")
 def list_card_products(
@@ -155,11 +187,13 @@ def list_card_products(
 
 @router.get("/search/products", response_model=list[ProductCardOut])
 @limiter.limit("60/minute")
-def search_products(
+def search_products(  # noqa: PLR0913 — FastAPI-injected parameters
     request: Request,
     q: str = Query("", max_length=200),
     limit: int = Query(CARDS_MAX, ge=1, le=CARDS_MAX),
     as_typed: bool = Query(False),
+    sort: ProductSort = Query(ProductSort.best_match),
+    price_up_to: int | None = Query(None),
     db: Session = Depends(get_db),
 ) -> list[dict[str, Any]]:
     """Products across businesses for the results page (14/12/2026).
@@ -168,17 +202,21 @@ def search_products(
     `can_add` when one tap can put it in its business's cart. A query that
     finds nothing as typed is retried the way GET /search retries it (other
     keyboard layout, spelling, one word less), unless `as_typed`.
+    `sort` and `price_up_to` (the listing's own limits) go over every match,
+    before the cap (30/12/2026).
     """
+    check_price_limit(price_up_to)
     q_clean = search_text(q)
     if not q_clean:
         return []
-    cards = product_cards(db, parse_query(q_clean), q_clean, limit)
-    if cards or as_typed:
-        return cards
+    cards_for = partial(product_cards, by_price=PriceChoice(sort, price_up_to))
+    cards = cards_for(db, parse_query(q_clean), q_clean, limit)
+    if cards is not None or as_typed:
+        return cards or []
     spell = partial(correct_query, db)
     for alternative in fallback_queries(q_clean, spell):
-        cards = product_cards(db, parse_query(alternative), alternative, limit)
-        if cards:
+        cards = cards_for(db, parse_query(alternative), alternative, limit)
+        if cards is not None:
             return cards
     return []
 
@@ -237,8 +275,8 @@ def _product_hits(rows: Sequence[Product]) -> list[ProductHit]:
     return [
         ProductHit(
             id=prod.id,
-            name=prod.name,
-            description=prod.description,
+            name=public_product_name(prod),  # MEH-2572
+            description=public_product_description(prod),
             producer_id=prod.producer_id,
             producer_name=prod.producer.name if prod.producer else "",
             producer_slug=prod.producer.slug if prod.producer else None,

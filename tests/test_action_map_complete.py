@@ -169,3 +169,41 @@ def test_coderef_parse_is_linear_on_an_unclosed_list():
     # The old pattern needs minutes here (x4 per 2 repeats from 0.47 s at 20);
     # the linear one needs microseconds. 1 s is a ceiling, not a budget.
     assert time.perf_counter() - started < 1.0
+
+
+def test_every_audit_site_names_a_function_that_exists():
+    """The state-machine rows are found by function name (MEH-4467). A new
+    audit line without a name, or a function renamed since, would leave its
+    row pointing nowhere."""
+    from _action_map_sites import SITE_FUNCTIONS
+
+    not_functions = {"schemas.py", "router_registry.py"}
+    audit = am.AUDIT_PATH.read_text(encoding="utf-8")
+    cited = {
+        f"{fname}:{line}"
+        for _n, _title, _transition, site in am.audit_entries(audit)
+        for fname, line in am._refs(site)
+        if fname not in not_functions
+    }
+    assert cited, "the audit yields no sites — the parser no longer reads it"
+    assert cited == set(SITE_FUNCTIONS), (
+        "scripts/release/_action_map_sites.py is out of step with the audit"
+    )
+    mm = am.ModuleMap([])
+    gone = [
+        f"{site} → {func}"
+        for site, func in SITE_FUNCTIONS.items()
+        if func and mm._file_of(func, site.split(":")[0]) is None
+    ]
+    assert not gone, f"renamed or removed, write the name of today: {gone}"
+
+
+def test_an_audit_site_is_found_by_name_not_by_line():
+    """rescue.py:901 was `mark_handed` on the audit day; by line it pointed at
+    the route that saves typical items."""
+    from app.main import app
+
+    mm = am.ModuleMap(am.collect_routes(app))
+    routes, func, note = mm.routes_for("rescue.py", 901)
+    assert (func, note) == ("mark_handed", None)
+    assert [r.path for r in routes] == ["/rescue/orders/{order_id}/handed"]

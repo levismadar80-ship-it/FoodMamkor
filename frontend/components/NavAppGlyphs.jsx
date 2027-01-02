@@ -2,16 +2,14 @@
 "use client";
 
 import { useId } from "react";
-import { useTranslations } from "next-intl";
 import { COLOR } from "@/lib/color-tokens";
-import ExternalLink from "@/components/ui/ExternalLink";
 
 // MEH-2588: moved out of MiniMap.jsx so the event / experience detail pages
 // show the same Waze + Google Maps marks as the business page.
 // MEH-1334 chunk 3: real brand glyphs from the approved design bundle —
 // resolves the MEH-1305 B fallback (Phosphor MapPin) now that a clean inline
 // SVG source exists. Brand-lock (mockup RTL notes): the logos are NOT
-// mirrored and NOT recolored.
+// mirrored and NOT recolored. The button that shows them: NavigateButton.jsx.
 export function WazeGlyph() {
   return (
     <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
@@ -51,55 +49,5 @@ export function GoogleMapsGlyph() {
       </g>
       <circle cx="12" cy="11" r="4.2" fill="#fff" />
     </svg>
-  );
-}
-
-// MEH-2588: Waze / Google buttons built from a text address (event, public
-// experience venue) — `links` is addressNavLinks() output. Soft-green fill so
-// the details box carries the brand colour; the logos stay in their own
-// colours (brand-lock above). Waze keeps its aria-label ("פתיחה ב-Waze"
-// contains the visible "Waze"); Google has none — MEH-2308, the visible
-// "מפות Google" is the name.
-// className: the room around the row; a card that has its own padding passes "".
-export function AddressNavLinks({ links, testId, className = "px-4 pb-3" }) {
-  const t = useTranslations("map.mini");
-  const btn =
-    "flex-1 inline-flex items-center justify-center gap-2 min-h-touch rounded-full bg-green-50 text-sm font-semibold text-primary-dark hover:bg-green-100 transition focus-ring";
-  return (
-    <div className={`flex gap-2 ${className}`} data-testid={testId}>
-      <ExternalLink href={links.waze} newTab aria-label={t("open_in_waze_aria")} className={btn}>
-        <WazeGlyph />
-        {t("open_in_waze")}
-      </ExternalLink>
-      <ExternalLink href={links.google} newTab className={btn}>
-        <GoogleMapsGlyph />
-        {t("open_in_google")}
-      </ExternalLink>
-    </div>
-  );
-}
-
-// MEH-4452: MiniMap's Waze / Google row, moved here (Leaflet-free) so the
-// map and its SSR placeholder (MiniMapLazy) render the very same row and the
-// box cannot change height when the map's chunk arrives. Brand pill buttons
-// (mockup .navbtn anatomy); MEH-1233 B5: Waze next to Google on all viewports.
-/** @param {{ links: { waze?: string, google?: string } }} props */
-export function MiniMapNavRow({ links }) {
-  const t = useTranslations("map.mini");
-  const btn =
-    "flex-1 basis-[8rem] flex items-center justify-center gap-2 border border-border bg-surface text-text px-4 py-2 min-h-touch rounded-full text-sm font-medium hover:bg-green-50 transition focus-visible:ring-2 focus-visible:ring-primary";
-  return (
-    <div className="flex flex-wrap gap-3 mt-3">
-      <ExternalLink href={links.waze} newTab aria-label={t("open_in_waze_aria")} className={btn}>
-        <WazeGlyph />
-        {t("open_in_waze")}
-      </ExternalLink>
-      {/* MEH-2308: no aria-label — the visible "מפות Google" is the name
-          (axe label-content-name-mismatch, WCAG 2.5.3). */}
-      <ExternalLink href={links.google} newTab className={btn}>
-        <GoogleMapsGlyph />
-        {t("open_in_google")}
-      </ExternalLink>
-    </div>
   );
 }

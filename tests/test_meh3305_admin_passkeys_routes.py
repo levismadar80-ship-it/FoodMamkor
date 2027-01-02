@@ -37,6 +37,7 @@ from app.config import settings
 from app.models import User
 from app.models.admin_passkeys import AdminPasskey, AdminRecoveryCode
 from app.routers import auth as auth_router
+from app.services import login_session
 from app.services import admin_passkey as pk
 from tests.conftest import make_user
 from app.api_errors import detail_text
@@ -485,7 +486,7 @@ def test_at_most_ten_passkeys(client, db, passkeys_on):
             )
         )
     db.commit()
-    monkeypatch_h = _h(auth_router.create_access_token(admin.id))
+    monkeypatch_h = _h(login_session.create_access_token(admin.id))
     r = client.post(
         "/auth/passkey/register/options",
         json={"password": PASSWORD},

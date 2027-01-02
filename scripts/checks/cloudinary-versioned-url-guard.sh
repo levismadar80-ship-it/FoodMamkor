@@ -33,7 +33,7 @@ bad=""
 while IFS= read -r hit; do
   [ -z "$hit" ] && continue
   file=${hit%%:*}; rest=${hit#*:}; line=${rest%%:*}
-  if sed -n "${line}p" "$file" | grep -q "guard-ok:"; then continue; fi
+  if grep -q "guard-ok:" < <(sed -n "${line}p" "$file"); then continue; fi
   bad+="$hit"$'\n'
 done <<< "$hits"
 

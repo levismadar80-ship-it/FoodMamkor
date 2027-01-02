@@ -1,6 +1,6 @@
 """MEH-52: Group buy endpoints — commit counter + price unlock."""
 
-from typing import Any
+from typing import Any, get_args
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
@@ -18,6 +18,7 @@ from app.database import get_db
 from app.models.models import GroupBuy, GroupBuyCommit, Producer, User
 from app.rate_limit import limiter, public_read_key
 from app.services import capabilities  # MEH-3180
+from app.services import create_once
 from app.schemas.schemas import (
     GroupBuyCommitRequest,
     GroupBuyCreate,
@@ -26,13 +27,17 @@ from app.schemas.schemas import (
     GroupBuyStatusOut,
     GroupBuyStatusUpdate,
 )
+from app.schemas.group_buys_requests import GroupBuyStatus
 from app.schemas.group_buy_counts import GroupBuyStatusCountsOut
 from app.schemas.payment_link import reservation_timing  # MEH-3897
 from app.services.prepay_refunds import (  # MEH-3897
     group_buy_leave_mails,
+    member_may_have_paid,
     queue_mails,
 )
-from app.services.group_buy_goal_flap import notify_below_goal
+from app.services.group_buy_goal_flap import notify_below_goal, tell_units_changed
+from app.services.buyer_language import CustomerEmail
+from app.services.group_buy_notifications import send_group_left
 from app.services.order_access import OrderAccess, require_hand_over_access  # MEH-4461
 from app.services import group_buy_capacity as capacity  # MEH-3592
 from app.services import group_buy_no_show as no_show  # MEH-3735
@@ -51,7 +56,7 @@ from app.services.group_buy_no_show import group_or_404
 from app.utils.clock import utc_now
 from app.listing_filters import PUBLIC_STATUS_TABS
 from app.api_errors import api_error_detail
-from app.services.group_buy_views import _enrich
+from app.services.group_buy_views import _enrich, close_stopped
 from app.services.group_buy_join_mails import (
     _maybe_notify_funded,
     _notify_late_joiner,
@@ -62,6 +67,7 @@ from app.services.group_buy_writes import (
     create_group_buy_for,
     change_group_buy_status,
 )
+from app.constants import GROUP_BUY_LIVE_STATUSES
 
 router = APIRouter(prefix="/group-buys", tags=["group-buys"])
 admin_router = APIRouter(prefix="/admin/group-buys", tags=["admin-group-buys"])
@@ -112,7 +118,8 @@ def list_group_buys(
         .limit(PUBLIC_LIST_LIMIT)
         .all()
     )
-    return [_enrich(gb) for gb in (items if is_open else reversed(items))]
+    rows = [_enrich(gb) for gb in (items if is_open else reversed(items))]
+    return close_stopped(db, rows)
 
 
 # DO NOT move this below `/{group_buy_id}` — FastAPI matches in declaration
@@ -192,7 +199,9 @@ def get_group_buy(
             status_code=404,
             detail=api_error_detail("group_buy_not_found", "קבוצת הרכישה לא נמצאה"),
         )
-    return _enrich(gb, current_user)
+    out = _enrich(gb, current_user)
+    # The business's own page keeps its own switch (GroupBuyOwnerSettings).
+    return out if is_owner else close_stopped(db, [out])[0]
 
 
 @router.get("/{group_buy_id}/seller", response_model=SellerDetailsOut)
@@ -240,7 +249,7 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
         )
     # MEH-3289: a funded group keeps taking joins until full or past deadline.
     was_funded = gb.status == "funded"
-    if gb.status not in ("open", "funded"):
+    if gb.status not in GROUP_BUY_LIVE_STATUSES:
         raise HTTPException(
             status_code=400,
             detail=api_error_detail(
@@ -297,6 +306,7 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
         group_buy_id=group_buy_id,
         user_id=current_user.id,
         quantity=data.quantity,
+        note=data.note,  # MEH-4467
         # MEH-3735: unique within the group (UNIQUE + the row lock above).
         pickup_code=no_show.new_code(no_show.codes_in_use(db, group_buy_id)),
         # MEH-3897: the join keeps how it is paid as of now.
@@ -350,7 +360,7 @@ def cancel_commit(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3311 
     gb = group_or_404(db, group_buy_id, lock=True)
     # MEH-2436: the owner can now close a group buy before its deadline; after
     # that, the list of who took part is a record, not something to edit.
-    if gb.status not in ("open", "funded"):
+    if gb.status not in GROUP_BUY_LIVE_STATUSES:
         raise HTTPException(
             status_code=400,
             detail=api_error_detail("group_buy_closed", "קבוצת הרכישה כבר נסגרה"),
@@ -359,7 +369,8 @@ def cancel_commit(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3311 
         raise HTTPException(
             status_code=400,
             detail=api_error_detail(
-                "group_buy_cancel_after_deadline", "לא ניתן לבטל לאחר המועד האחרון"
+                "group_buy_cancel_after_deadline",
+                "המועד האחרון לביטול עבר, ולכן אי אפשר לבטל.",
             ),
         )
 
@@ -383,6 +394,7 @@ def cancel_commit(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3311 
     capacity.refuse_last_call_drop(gb, people - 1)
 
     refund = group_buy_leave_mails(db, gb, commit)  # MEH-3897, read before the delete
+    paid = member_may_have_paid(gb, commit)
     db.delete(commit)
     db.refresh(gb)
     # Revert to open if we drop below min_participants
@@ -398,8 +410,20 @@ def cancel_commit(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3311 
         notify_below_goal(db, gb, background_tasks, current_user.id)
     db.flush()
     capacity.offer_freed_place(db, gb, background_tasks)  # MEH-3592
+    if not refund:  # MEH-4467: one email to the business, not two
+        tell_units_changed(db, gb, background_tasks)
     db.commit()
     queue_mails(background_tasks, refund)
+    if current_user.email and current_user.email_verified:  # MEH-4467
+        background_tasks.add_task(
+            send_group_left,
+            CustomerEmail(current_user.email, current_user.locale),
+            str(gb.title),
+            str(gb.producer.name if gb.producer else ""),
+            str(gb.producer_id),
+            may_have_paid=paid,
+            test_cause=bool(gb.producer and gb.producer.is_test),
+        )
     return {"detail": "ההצטרפות בוטלה"}
 
 
@@ -420,9 +444,19 @@ def create_group_buy(
             status_code=404,
             detail=api_error_detail("group_buy_owner_not_found", "בעל עסק לא נמצא"),
         )
-    gb = create_group_buy_for(
-        db, producer, data, actor=current_user, background_tasks=background_tasks
+    once = create_once.look(
+        request, db, GroupBuy, producer.id, GroupBuy.status != "cancelled"
     )
+    gb = once.saved
+    if gb is None:
+        with once.naming(db):
+            gb = create_group_buy_for(
+                db,
+                producer,
+                data,
+                actor=current_user,
+                background_tasks=background_tasks,
+            )
     return {"id": str(gb.id), "detail": "קבוצת הרכישה נוצרה בהצלחה"}
 
 
@@ -504,7 +538,7 @@ def admin_update_status(  # noqa: PLR0913 — FastAPI-injected args (path, 2 que
     # transition table, the row lock, expected_status, and the same cancel
     # email to every participant. `status` stays a query param (the admin
     # page sends it that way); expected_status is optional for the same reason.
-    allowed = {"open", "funded", "cancelled", "fulfilled"}
+    allowed = set(get_args(GroupBuyStatus))
     if status not in allowed:
         # MEH-1943: the allowed set goes to params, never into the message.
         raise HTTPException(

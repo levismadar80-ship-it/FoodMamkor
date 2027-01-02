@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.models.catalog import Product
 from app.models.models import Category, Producer
+from app.services.product_variants import has_stock_clause
 
 # The categories whose season is read from the products (categories.slug).
 PRODUCE_SLUGS = ("veg", "fruit")
@@ -99,11 +100,6 @@ def _description_stems(month: int) -> list[str]:
     return [s for s in stems_in_season(month) if s not in NAME_ONLY_STEMS]
 
 
-def name_in_season(name: str, month: int) -> bool:
-    """Whether a product name names a crop in season this month."""
-    return any(_names(stem, name) for stem in stems_in_season(month))
-
-
 def _is_produce(p: Any) -> bool:
     slugs = {getattr(c, "slug", None) for c in (getattr(p, "categories", None) or [])}
     return any(s in slugs for s in PRODUCE_SLUGS)
@@ -136,7 +132,7 @@ def produce_in_season(
         .filter(
             Product.producer_id.in_(ids),
             Product.on_public_page(),
-            Product.in_stock.is_(True),
+            has_stock_clause(),
             Product.name.op("~")(season_pattern(stems)),
         )
         .all()
@@ -165,7 +161,7 @@ def produce_in_season_clause(month: int) -> Any:
     in_text = [
         Producer.products.any(
             Product.on_public_page()
-            & Product.in_stock.is_(True)
+            & has_stock_clause()
             & Product.name.op("~")(season_pattern(stems))
         )
     ]

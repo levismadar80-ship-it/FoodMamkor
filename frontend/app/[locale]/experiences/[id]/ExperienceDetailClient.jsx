@@ -11,10 +11,7 @@ import {
   GraduationCap,
   CalendarBlank,
   CalendarPlus,
-  CaretLeft,
-  Check,
   Clock,
-  CurrencyCircleDollar,
   MapPin,
   Users,
 } from "@phosphor-icons/react";
@@ -30,42 +27,34 @@ import api from "@/lib/api";
 import { settleFailedLoad } from "@/lib/errors";
 import { FailedOrGone } from "@/components/LoadFailedPage";
 import Breadcrumb from "@/components/Breadcrumb";
-import DateTile from "@/components/DateTile";
 import ShareButton from "@/components/ShareButton";
 import SaveButton from "@/components/SaveButton";
-import ReportButton from "@/components/ReportButton"; // MEH-4182
 import EntityCover from "@/components/EntityCover";
 import { CATEGORY_ICON } from "@/components/EventEntryRow";
 import { FEW_SPOTS } from "@/lib/event-entry";
 import { downloadIcs } from "@/lib/event-ics";
+import { coordsNavLinks } from "@/lib/nav-links";
 import { eventWhen, addressNavLinks } from "@/lib/event-when";
 import { comingDate } from "@/lib/event-date-filter";
 import useIsraelToday from "@/lib/use-israel-today";
-import { AddressNavLinks } from "@/components/NavAppGlyphs";
 import { SkeletonDetail } from "@/components/Skeleton";
-import { splitBringList } from "@/lib/bring-list";
 import { findExperienceCategory, OTHER_CATEGORY } from "@/lib/event-categories";
 import RegistrationCta from "@/components/RegistrationCta";
+import { isDefaultLocale } from "@/i18n/languages";
 import ItemPreviewBar from "@/components/ItemPreviewBar";
 import { useItemPreview } from "@/lib/item-preview"; // MEH-4316
 import { PreviewModeProvider } from "@/lib/preview-mode";
-import SectionHeading from "@/components/ui/SectionHeading";
-import Card from "@/components/ui/Card";
-import Avatar from "@/components/ui/Avatar";
-import PageTitle from "@/components/ui/PageTitle";
+import EntityHead from "@/components/business/EntityHead";
+import EntityTicket, { TicketAction, TicketFact, TicketFacts, TicketNotices, TicketStub, TicketWhen, TICKET_DATE_OPTIONS } from "@/components/business/EntityTicket";
+import NavigateButton from "@/components/NavigateButton";
 
-// MEH-1404: reuse the producer-detail static map + Waze/Gmaps block on
-// experiences with coords. ssr:false — leaflet touches window at module eval.
-// MEH-4452: MiniMapLazy reserves the map's box in the server HTML, so the
-// map's late arrival moves nothing below it.
-import MiniMap from "@/components/MiniMapLazy";
+import ExperienceBody from "./ExperienceBody";
 import OffNotice from "@/components/ui/OffNotice";
-import Pressable from "@/components/ui/Pressable";
 import { useCityLabel } from "@/lib/place-names-context";
 import { endsInCity } from "@/lib/address-line"; // MEH-4467
-import { hebrewLang } from "@/lib/hebrew-lang";
-import { isDefaultLocale } from "@/i18n/languages";
-import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
+import DotFacts from "@/components/ui/DotFacts";
+import InlineMessage from "@/components/ui/InlineMessage";
+import MarkedText from "@/components/ui/MarkedText";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -96,9 +85,9 @@ function endTimeFrom(start, minutes) {
 function JustApproved({ live }) {
   const t = useTranslations("experiences");
   return (
-    <div className="bg-green-50 border border-primary text-primary rounded-md p-4 mb-4">
+    <InlineMessage tone="success" variant="box" className="rounded-md px-4 py-3 mb-4">
       {live ? t("detail.just_published") : t("new.toast_waiting")}
-    </div>
+    </InlineMessage>
   );
 }
 
@@ -130,9 +119,11 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   // MEH-2476: the place-type labels are the form's own («בבית פרטי» / «מקום ציבורי»).
   const tForm = useTranslations("experiences.new");
   // MEH-2549: the event page's shared strings (time chip, calendar).
+  const tCommon = useTranslations("common");
   const tEv = useTranslations("events.detail");
   const tList = useTranslations("events.list");
   const tCat = useTranslations("experiences.categories");
+  const tTicket = useTranslations("ticket");
   const locale = useLocale();
   const { id } = useParams();
   // MEH-3861: the Israel day «היום» / «מחר» is read against — the server's
@@ -172,13 +163,13 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
     setAttempt((n) => n + 1);
   };
 
-  // MEH-1140: free semantics stay here; numeric formatting is lib/utils canon.
-  // MEH-4423: «מחיר בפנייה» (the product wording) before the free rule.
-  const priceDisplay = (p, onRequest) => {
-    if (onRequest) return tPrice("varies");
-    if (p == null || Number(p) === 0) return t("free");
+  // MEH-1140: numeric formatting is lib/utils canon. MEH-4423: «מחיר בפנייה»
+  // (the product wording) before the free rule.
+  const ticketPrice = (/** @type {any} */ item) => {
+    if (item.price_on_request) return { price: tPrice("varies"), priceIsText: true };
+    if (item.price_per_person == null || Number(item.price_per_person) === 0) return { price: t("free"), priceIsText: true };
     // «לאדם»: the number alone reads as the price of the whole booking.
-    return `${formatPrice(p)} ${tUnit("person")}`;
+    return { price: formatPrice(item.price_per_person), note: tUnit("person") };
   };
 
   if (loading) {
@@ -195,8 +186,8 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             <SeedMark size={76} />
           </div>
           <p className="text-fg-muted mb-6">{t("not_found")}</p>
-          <Link href="/experiences" className="text-primary hover:underline">
-            {t("back_to_all")}
+          <Link href="/experiences" className="tap-area text-primary hover:underline">
+            <MarkedText mark="back">{t("back_to_all")}</MarkedText>
           </Link>
         </div>
       </FailedOrGone>
@@ -246,7 +237,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   // forms to the registry entry, so the chip and its icon read in Hebrew.
   const cat = findExperienceCategory(ex.category);
   const CatIcon = CATEGORY_ICON[cat?.key ?? ex.category] ?? CalendarBlank;
-  const bringItems = splitBringList(ex.requirements);
+  const paid = Boolean(ex.price_on_request || ex.price_per_person > 0);
   // A recurring experience's date is its first occasion — no «מחר» chip, and
   // no single-date calendar entry that would read as the only one.
   const when = ex.is_recurring || ex.by_arrangement ? null : eventWhen(ex.event_date, today);
@@ -277,9 +268,6 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   // MEH-4467: «שוק האיכרים בחיפה» already says it; in English the city's name is the part she can read.
   const placeSaysCity = cityLabel(ex.city) === ex.city && endsInCity(ex.address, ex.city); // guard-ok: asks if the page shows the town as stored or translated
   const nav = !hasCoords && ex.location_type === "public" ? addressNavLinks(ex.address, ex.city) : null;
-  const day = formatEventDate(shownDate, locale, { day: "numeric" });
-  // MEH-2989: the tile is 44px wide — an English month name needs the short form.
-  const month = formatEventDate(shownDate, locale, { month: isDefaultLocale(locale) ? "long" : "short" });
   // A full experience swaps the sign-up CTA for a WhatsApp waitlist message.
   const isFull = ex.max_participants != null && ex.spots_left === 0;
   // MEH-4467: only while someone can still sign up (the event page's rule).
@@ -306,10 +294,32 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
     city: ex.city,
     description: ex.description,
   };
-  const infoRow = "flex items-center gap-3 px-4 py-3";
-  const infoIcon = "shrink-0 w-9 h-9 rounded-md bg-surface-card text-accent grid place-items-center";
-  const actionBtn =
-    "flex-1 inline-flex items-center justify-center gap-2 min-h-[46px] px-3 rounded-full border border-primary text-primary text-sm font-semibold hover:bg-green-50 transition focus-visible:ring-2 focus-visible:ring-primary";
+  const over = isCancelled || ended;
+  const cardNav = coordsNavLinks(ex.lat, ex.lng) ?? nav;
+  const price = ticketPrice(ex);
+  const capacity = capacityText({ ex, fewLeft, t, tEv });
+  /** The card after the dashed line; the sign-up fills its slots (RegistrationCta). @param {any} slots */
+  const stub = ({ question, ...slots }) => (
+    <TicketStub
+      {...price}
+      priceTestId="experience-price"
+      {...slots}
+      actions={[
+        !over && cardNav && <NavigateButton key="nav" look="action" links={cardNav} testId="experience-nav" />,
+        canCalendar && !preview && (
+          <TicketAction
+            key="calendar"
+            icon={CalendarPlus}
+            label={tTicket("calendar")}
+            aria-label={tEv("add_to_calendar")}
+            onClick={() => downloadIcs(icsEvent, { url: pageUrl, filename: `experience-${ex.id}.ics` })}
+            testId="experience-add-to-calendar"
+          />
+        ),
+        question,
+      ]}
+    />
+  );
 
   return (
     <PreviewModeProvider active={inert}>
@@ -320,11 +330,26 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
       <EntityCover
         imageUrl={ex.image_url || ex.owner_image_url /* MEH-3894, as events */}
         alt={ex.title}
-        actions={<SaveButton itemType="experience" itemId={ex.id} itemName={ex.title} />}
+        actions={(
+          <>
+            <SaveButton itemType="experience" itemId={ex.id} itemName={ex.title} />
+            {/* Not before the approval: the link opens for nobody else. */}
+            {isApproved && !preview && (
+              <ShareButton
+                variant="overlay"
+                subject="experience"
+                url={pageUrl}
+                title={ex.title}
+                city={ex.city}
+                category={cat ? tCat(cat.labelKey) : undefined}
+              />
+            )}
+          </>
+        )}
         testIdPrefix="experience"
       />
 
-      <div className="max-w-7xl mx-auto px-4 pt-5 lg:pt-8 lg:grid lg:grid-cols-[1fr_360px] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:items-start">
+      <div className={`max-w-7xl mx-auto px-4 pt-5 lg:pt-8 lg:grid lg:grid-cols-[1fr_360px] ${over ? "lg:grid-rows-[auto_auto_1fr]" : "lg:grid-rows-[auto_1fr]"} lg:gap-x-12 lg:items-start`}>
         <div className="lg:col-start-1">
           <Breadcrumb
             items={[
@@ -335,9 +360,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
           />
 
           {justSubmitted && ex.status === "pending" && (
-            <div className="bg-green-50 border border-primary text-primary rounded-md p-4 mb-4">
+            <InlineMessage tone="success" variant="box" className="rounded-md px-4 py-3 mb-4">
               {t("just_submitted")}
-            </div>
+            </InlineMessage>
           )}
           {/* MEH-4150: the AI approved it, so it went up at once. */}
           {justSubmitted && ex.status === "approved" && (
@@ -361,277 +386,147 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             </div>
           )}
 
-          {/* MEH-2989: «אחר» tells the visitor nothing — no chip for it. */}
-          {cat && cat.key !== OTHER_CATEGORY && (
-            // MEH-2675: the chip opens the experiences list filtered to its
-            // type (?category= is the list's deep link, EventsClient.jsx).
-            // Always the Hebrew wire key — an older row may store "food_tour".
-            <Link
-              href={`/experiences?category=${encodeURIComponent(cat.key)}`}
-              data-testid="experience-category"
-              className="tap-area inline-flex items-center gap-1 md:mt-2 bg-surface-card text-accent text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              <CatIcon size={12} weight="bold" aria-hidden="true" />
-              {tCat(cat.labelKey)}
-            </Link>
-          )}
-
-          <PageTitle kind="page" className="mb-3" lang={hebrewLang(ex.title)}>
-            {ex.title}
-          </PageTitle>
-
-          {/* MEH-2549: the host right under the title, as on the event page. */}
-          {hostName && (
-            hostHref ? (
-              <Link
-                href={hostHref}
-                data-testid="experience-byline"
-                className="inline-flex items-center gap-2 min-h-touch text-base text-text hover:text-primary rounded transition focus-ring"
-              >
-                {/* MEH-3461: the shared Avatar (was a hand-drawn circle). */}
-                <Avatar
-                  name={hostName}
-                  fallback=""
-                  size={28}
-                  tone="none"
-                  aria-hidden="true"
-                  className="bg-surface-card text-accent"
-                  letterClassName="text-sm font-bold"
-                />
-                <span>{t("host_label")} {hostName}</span>
-                <CaretLeft size={14} className="shrink-0 text-primary ltr:rotate-180" aria-hidden="true" />
-              </Link>
-            ) : (
-              <p data-testid="experience-byline" className="text-base text-text">
-                {t("host_label")} {hostName}
-              </p>
-            )
-          )}
-          {/* The page stays up after a cancel or the date, so it says which. */}
-          {(isCancelled || ended) && (
-            <OffNotice
-              data-testid={isCancelled ? "experience-cancelled-notice" : "experience-past-notice"}
-              href={hostHref}
-              linkLabel={hostName ? tEv("owner_page", { name: hostName }) : ""}
-            >
-              {t(isCancelled ? "cancelled_notice" : "past_notice")}
-            </OffNotice>
-          )}
+          <EntityHead
+            joined
+            testId="experience"
+            photo={justSubmitted || banner ? null : ex.image_url || ex.owner_image_url}
+            title={ex.title}
+            kind={cat && cat.key !== OTHER_CATEGORY ? {
+              Icon: CatIcon, label: tCat(cat.labelKey), href: `/experiences?category=${encodeURIComponent(cat.key)}`, testId: "experience-category",
+            } : null}
+            business={hostName ? { ...hostBiz, name: hostName, href: hostHref } : null}
+          />
         </div>
 
-        <aside className={`mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 ${SIDE_CARD_STICKY}`}>
-          <div className="bg-surface border border-border rounded-lg overflow-hidden lg:shadow-lg" data-testid="experience-info">
+        <EntityTicket testId="experience-info" className="lg:row-span-2">
+          {/* The page stays up after a cancel or the date, so it says which. */}
+          {over && (
+            <TicketNotices>
+              <OffNotice
+                data-testid={isCancelled ? "experience-cancelled-notice" : "experience-past-notice"}
+                href={hostHref}
+                linkLabel={hostName ? tCommon("owner_page", { name: hostName }) : ""}
+              >
+                {t(isCancelled ? "cancelled_notice" : "past_notice")}
+              </OffNotice>
+            </TicketNotices>
+          )}
+          <TicketFacts>
             {/* MEH-2476: a recurring experience leads with its schedule, so the
                 date below reads as a start, not as the only occasion. */}
             {ex.is_recurring && !interest && (
-              <div className={infoRow}>
-                <span className={infoIcon}><ArrowsClockwise size={18} aria-hidden="true" /></span>
-                <p className="text-text font-semibold" data-testid="experience-recurring">
-                  {ex.recurring_schedule?.trim()
-                    ? t("recurring", { schedule: ex.recurring_schedule.trim() })
-                    : t("recurring_bare")}
-                </p>
-              </div>
+              <TicketFact icon={ArrowsClockwise} testId="experience-recurring">
+                {usualDays ? t("recurring", { schedule: usualDays }) : t("recurring_bare")}
+              </TicketFact>
             )}
             {isCourse && (
-              <div className={infoRow}>
-                <span className={infoIcon}><GraduationCap size={18} aria-hidden="true" /></span>
-                <p className="text-text font-semibold" data-testid="experience-course">
-                  {tList("course_meetings", { count: meetings.length })}
-                </p>
-              </div>
+              <TicketFact icon={GraduationCap} testId="experience-course">{tList("course_meetings", { count: meetings.length })}</TicketFact>
             )}
-            {interest ? (
-              <div className={infoRow}>
-                <span className={infoIcon}><CalendarBlank size={18} aria-hidden="true" /></span>
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-text" data-testid="experience-by-arrangement">{t("by_arrangement")}</p>
-                  {usualDays && (
-                    <p className="text-sm text-fg-muted" data-testid="experience-usual-days">
-                      {t("usual_days", { schedule: usualDays })}
-                    </p>
-                  )}
-                </div>
-              </div>
-            ) : (
-            <div className={`${infoRow} ${ex.is_recurring || isCourse ? "border-t border-border" : ""}`}>
-              {/* MEH-2989: the date tile is this row's icon (Luma) — the
-                  date used to repeat on the cover and in a desktop header. */}
-              <DateTile month={month} day={day} bandClass="bg-accent" testId="experience-date-tile" />
-              <p className="flex-1 min-w-0 font-semibold text-text" data-testid="experience-date">
-                {/* MEH-3057: the tile already says month + day — a one-off
-                    row shows the weekday only; «starts from» keeps the full
-                    date, which is its content. */}
-                {/* MEH-3898: a course names its start; «החל מ-» reads as a series. */}
-                {isCourse
-                  ? t("course_starts", { date: longDate(ex.event_date, locale) })
-                  : ex.is_recurring
-                    ? t("starts_from", { date: longDate(shownDate, locale) })
-                    : formatEventDate(ex.event_date, locale, { weekday: "long" })}
-                {shownTime && ` · ${formatTime(shownTime)}`}
-              </p>
-              {when && when !== "past" && (
-                <span data-testid="experience-when" className="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full bg-surface-card text-accent">
-                  {tEv(`when_${when}`)}
-                </span>
-              )}
-            </div>
-            )}
+            <WhenFact ex={ex} interest={interest} isCourse={isCourse} usualDays={usualDays} date={shownDate} time={shownTime} when={over ? null : when} />
             <CourseMeetingsList meetings={meetings} />
-            {duration && (
-              <div className={`${infoRow} border-t border-border`}>
-                <span className={infoIcon}><Clock size={18} aria-hidden="true" /></span>
-                <p className="text-text" data-testid="experience-duration">{duration}</p>
-              </div>
-            )}
             {(ex.city || placeLabel) && (
-              <div className="border-t border-border">
-                <div className={infoRow}>
-                  <span className={infoIcon}><MapPin size={18} aria-hidden="true" /></span>
-                  <p className="text-text" data-testid="experience-place">
-                    {[!placeSaysCity && cityLabel(ex.city), ex.address, placeLabel].filter(Boolean).join(" · ")}
-                  </p>
-                </div>
-                {nav && <AddressNavLinks links={nav} testId="experience-nav-links" />}
-              </div>
+              <TicketFact icon={MapPin}>
+                <DotFacts as="div" data-testid="experience-place" facts={[!placeSaysCity && cityLabel(ex.city), ex.address, placeLabel]} />
+              </TicketFact>
             )}
-            <div className={`${infoRow} border-t border-border`}>
-              <span className={infoIcon}><CurrencyCircleDollar size={18} aria-hidden="true" /></span>
-              <p className="font-semibold text-text" data-testid="experience-price">{priceDisplay(ex.price_per_person, ex.price_on_request)}</p>
-            </div>
-            {(ex.max_participants != null || showMin) && (
-              <div className={`${infoRow} border-t border-border`}>
-                <span className={infoIcon}><Users size={18} aria-hidden="true" /></span>
-                <div>
-                  {/* spots_left counts the host's own tally and the on-site
-                      sign-ups (MEH-2763). The page names the spots only when few are left
-                      (Airbnb / Eventbrite do the same) and otherwise the cap.
-                      That it is full is said once, above the sign-up button. */}
-                  {ex.max_participants != null && (
-                    <p
-                      className={`text-text ${fewLeft ? "font-semibold" : ""}`}
-                      data-testid="experience-capacity"
-                    >
-                      {fewLeft
-                        ? t("spots_left_few", { n: ex.spots_left })
-                        : tEv("participants_limit", { n: ex.max_participants })}
-                    </p>
-                  )}
-                  {/* Stage B: the host's minimum to run it, read against the
-                      count she reports. Small-workshop sites (ClassBento and
-                      the like) show the same pair of states. */}
-                  {showMin && (
-                    <p
-                      className={`text-sm ${minReached ? "font-semibold text-primary" : "text-fg-muted"}`}
-                      data-testid="experience-min"
-                    >
-                      {minReached ? t("min_reached") : t("min_to_open", { n: ex.min_participants })}
-                    </p>
-                  )}
-                </div>
-              </div>
+            {(duration || capacity) && (
+              <TicketFact icon={duration ? Clock : Users}>
+                {/* spots_left counts the host's own tally and the on-site sign-ups
+                    (MEH-2763). The page names the spots only when few are left
+                    (Airbnb / Eventbrite do the same) and otherwise the cap. */}
+                <DotFacts as="div" facts={[
+                  duration && <span key="duration" data-testid="experience-duration">{duration}</span>,
+                  capacity && <span key="capacity" className={fewLeft ? "font-semibold" : ""} data-testid="experience-capacity">{capacity}</span>,
+                ]} />
+              </TicketFact>
             )}
-            {(isApproved || showCta) && (
-              <div className="border-t border-border p-4 space-y-3" data-chat-hide={showCta ? "" : undefined}>
-                {/* MEH-4821: the mark moves the phone's chat button aside for
-                    the sign-up. MEH-2768: the CTA follows the host's «איך נרשמים?» choice.
-                    A full workshop keeps the WhatsApp waitlist, but only when
-                    there is a mobile to reach. */}
-                {showCta && (
-                  <RegistrationCta
-                    kind="experiences"
-                    itemId={ex.id}
-                    title={ex.title}
-                    method={ex.registration_method}
-                    phone={ex.host?.producer_phone}
-                    producerId={hostBiz?.producer_id}
-                    producerName={hostName}
-                    url={ex.registration_url}
-                    isFull={isFull}
-                    sessions={ex.sessions ?? []}
-                    maxParty={ex.max_participants}
-                    pricePerPerson={ex.price_on_request ? null : ex.price_per_person}
-                    waitlistHref={waitlistHref}
-                    onWaitlistClick={() => trackChannelClick(hostBiz?.producer_id, "whatsapp")}
-                    waitlistLabel={t("waitlist_cta")}
-                    interest={interest}
-                    paid={Boolean(ex.price_on_request || ex.price_per_person > 0)}
-                    barNote={interest ? t("by_arrangement") : [
-                      formatEventDate(shownDate, locale, BAR_DATE_OPTIONS),
-                      shownTime ? formatTime(shownTime) : null,
-                    ].filter(Boolean).join(" · ")}
-                  />
-                )}
-                {/* MEH-2549: share + add-to-calendar, as on the event page.
-                    Not before the approval: the link opens for nobody else. */}
-                {isApproved && !preview && (
-                <div className="flex flex-wrap gap-3" data-testid="experience-actions">
-                  <ShareButton
-                    variant="outline"
-                    subject="experience"
-                    url={pageUrl}
-                    title={ex.title}
-                    city={ex.city}
-                    category={cat ? tCat(cat.labelKey) : undefined}
-                  />
-                  {canCalendar && (
-                    <Pressable
-                      type="button"
-                      onClick={() => downloadIcs(icsEvent, { url: pageUrl, filename: `experience-${ex.id}.ics` })}
-                      data-testid="experience-add-to-calendar"
-                      className={actionBtn}
-                    >
-                      <CalendarPlus size={18} aria-hidden="true" />
-                      {tEv("add_to_calendar")}
-                    </Pressable>
-                  )}
-                </div>
-                )}
-              </div>
+            {/* Stage B: the host's minimum to run it, read against the count she
+                reports. Small-workshop sites (ClassBento and the like) show both. */}
+            {showMin && (
+              <TicketFact icon={Users} testId="experience-min">
+                <span className={minReached ? "font-semibold text-primary" : ""}>{minReached ? t("min_reached") : t("min_to_open", { n: ex.min_participants })}</span>
+              </TicketFact>
             )}
-          </div>
-        </aside>
+          </TicketFacts>
+          {/* MEH-2768: the button follows the host's «איך נרשמים?» choice. A full
+              workshop keeps the WhatsApp waitlist, when there is a mobile to reach. */}
+          {showCta ? (
+            <RegistrationCta
+              frame={stub}
+              kind="experiences"
+              itemId={ex.id}
+              title={ex.title}
+              method={ex.registration_method}
+              phone={ex.host?.producer_phone}
+              producerId={hostBiz?.producer_id}
+              producerName={hostName}
+              url={ex.registration_url}
+              isFull={isFull}
+              closed={Boolean(ex.signup_closed)}
+              sessions={ex.sessions ?? []}
+              maxParty={ex.max_participants}
+              pricePerPerson={ex.price_on_request ? null : ex.price_per_person}
+              waitlistHref={waitlistHref}
+              onWaitlistClick={() => trackChannelClick(hostBiz?.producer_id, "whatsapp")}
+              waitlistLabel={t("waitlist_cta")}
+              interest={interest}
+              paid={paid}
+              date={interest || (ex.sessions ?? []).length > 1 ? null : {
+                day: formatEventDate(shownDate, locale, { day: "numeric" }),
+                month: formatEventDate(shownDate, locale, { month: isDefaultLocale(locale) ? "long" : "short" }),
+                when: [formatEventDate(shownDate, locale, { weekday: "long" }), shownTime ? formatTime(shownTime) : null].filter(Boolean).join(", "),
+              }}
+              barNote={interest ? t("by_arrangement") : [
+                formatEventDate(shownDate, locale, BAR_DATE_OPTIONS),
+                shownTime ? formatTime(shownTime) : null,
+              ].filter(Boolean).join(" · ")}
+            />
+          ) : stub({})}
+        </EntityTicket>
 
-        <div className="lg:col-start-1 mt-8 space-y-6">
-          {/* «מה להביא» as a short checklist above the description, the way
-              experience sites list it: the host's free text, one item per line
-              (or per comma when she wrote one line). White like the
-              description — the old green box read as a warning. */}
-          {bringItems.length > 0 && (
-            <Card padding="xl" data-testid="experience-bring">
-              <SectionHeading size="content" className="mb-3">
-                {t("requirements_title")}
-              </SectionHeading>
-              <ul className="space-y-2">
-                {bringItems.map((item, i) => (
-                  <li key={`${i}-${item}`} className="flex items-start gap-2 text-text/90">
-                    <Check size={18} weight="bold" className="shrink-0 mt-0.5 text-primary" aria-hidden="true" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-
-          {ex.description && (
-            <div className="max-w-read text-lg leading-relaxed whitespace-pre-line text-text/90" lang={hebrewLang(ex.description)}>
-              {ex.description}
-            </div>
-          )}
-
-          {/* MEH-2989: «about» and «מה להביא» before the map (Luma / Eventbrite). */}
-          {/* MEH-1404 / MEH-1417: the map only when the backend sends coords —
-              it nulls them for a home experience, so no residential pin leaks. */}
-          {hasCoords && <MiniMap lat={ex.lat} lng={ex.lng} name={ex.title} />}
-
-          {/* MEH-2989: no host card and no «כל החוויות» link at the end — both
-              repeated the byline under the title and the bottom tab. */}
-
-          {/* MEH-4182: last, small and grey (Airbnb «Report this listing»). */}
-          <div><ReportButton kind="experience" itemId={ex.id} /></div>
-        </div>
+        <ExperienceBody ex={ex} hostBiz={hostBiz} today={today} canSignUp={showCta} interest={interest} paid={paid} />
       </div>
     </div>
     </PreviewModeProvider>
+  );
+}
+
+/** How many places there are, or how many are left when it is few.
+ * @param {{ ex: any, fewLeft: boolean, t: any, tEv: any }} props */
+function capacityText({ ex, fewLeft, t, tEv }) {
+  if (ex.max_participants == null) return null;
+  return fewLeft ? t("spots_left_few", { n: ex.spots_left }) : tEv("participants_limit", { n: ex.max_participants });
+}
+
+/** The date line: by arrangement, the start of a course or a series, or the one date.
+ * @param {{ ex: any, interest: boolean, isCourse: boolean, usualDays?: string, date: string, time?: string | null, when: string | null }} props */
+function WhenFact({ ex, interest, isCourse, usualDays, date, time, when }) {
+  const t = useTranslations("experiences.detail");
+  const tEv = useTranslations("events.detail");
+  const locale = useLocale();
+  if (interest) {
+    return (
+      <TicketFact icon={CalendarBlank}>
+        <p className="font-semibold" data-testid="experience-by-arrangement">{t("by_arrangement")}</p>
+        {usualDays && (
+          <p className="text-sm text-fg-muted" data-testid="experience-usual-days">{t("usual_days", { schedule: usualDays })}</p>
+        )}
+      </TicketFact>
+    );
+  }
+  // MEH-3898: a course names its start; «החל מ-» reads as a series.
+  const day = isCourse
+    ? t("course_starts", { date: longDate(ex.event_date, locale) })
+    : ex.is_recurring
+      ? t("starts_from", { date: longDate(date, locale) })
+      : formatEventDate(ex.event_date, locale, TICKET_DATE_OPTIONS);
+  return (
+    <TicketFact icon={CalendarBlank}>
+      <span data-testid="experience-date">
+        <b className="font-semibold">{day}</b>
+        {time && ` · ${formatTime(time)}`}
+      </span>
+      {when && when !== "past" && <TicketWhen testId="experience-when">{tEv(`when_${when}`)}</TicketWhen>}
+    </TicketFact>
   );
 }

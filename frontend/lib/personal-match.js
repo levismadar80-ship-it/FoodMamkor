@@ -34,6 +34,8 @@ export function personalMatchOn(total) {
 export const DIET_OPTIONS = ["vegan", "vegetarian", "gluten_free", "lactose_free", "no_added_sugar", ""];
 /** Q2, several: the codes the «סינון» panel offers too (backend/app/allergens.py). */
 export const ALLERGEN_OPTIONS = /** @type {string[]} */ (SHARED.filter_allergens);
+/** The ones shown at once; the rest open with «עוד אלרגיות». */
+export const COMMON_ALLERGENS = /** @type {string[]} */ (SHARED.common_allergens);
 /** Q4, one choice. */
 export const RECEIVE_OPTIONS = ["delivery", "pickup", "both"];
 

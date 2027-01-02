@@ -1,6 +1,6 @@
 // @ts-check
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Envelope } from "@phosphor-icons/react/ssr";
+import { EnvelopeSimple } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import LegalPage from "@/components/legal/LegalPage";
@@ -10,6 +10,7 @@ import { pageUpdated } from "@/lib/page-dates";
 import MailLink from "@/components/legal/TermsMailLink";
 import TermsOperatorBlock from "@/components/legal/TermsOperatorBlock";
 import Heading from "@/components/ui/Heading";
+import ContactUsLink from "@/components/ContactUsLink";
 
 // MEH-475 PR-C4b/chunk-3: terms of use i18n. SECTIONS-array shape
 // matches accessibility + privacy. Operator section (MEH-630) preserved
@@ -48,7 +49,7 @@ const SECTION_IDS = [
 
 // MEH-4437: paragraph keys of the numbered sections 10–12 and 14 (12–14 before MEH-4815; Sapir approved 08/12/2026).
 const PARAGRAPHS = {
-  orders: ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9"],
+  orders: ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11"],
   reviews: ["p1", "p2", "p3"],
   ai_orders: ["p1", "p2", "p3", "p4"],
   conduct: ["p1", "p2", "p3", "p4", "p5"],
@@ -103,8 +104,9 @@ function renderBody(id, t) {
       return (
         <>
           <p className="mb-3">{t("sections.report.intro")}</p>
-          <ul className="list-disc ps-6 space-y-2">
-            <li>{t("sections.report.item_button")}</li>
+          {/* 20px between the rows: two links with a 44px hit area follow each other. */}
+          <ul className="list-disc ps-6 space-y-5">
+            <li>{t("sections.report.item_page")}</li>
             <li>
               {t.rich("sections.report.item_email", {
                 email: () => <MailLink email={CONTACT_EMAIL} />,
@@ -113,9 +115,7 @@ function renderBody(id, t) {
             <li>
               {t.rich("sections.report.item_form", {
                 contactlink: (chunks) => (
-                  <Link href="/contact" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
-                    {chunks}
-                  </Link>
+                  <ContactUsLink className="tap-area">{chunks}</ContactUsLink>
                 ),
               })}
             </li>
@@ -153,7 +153,7 @@ function renderBody(id, t) {
     case "privacy":
       return t.rich("sections.privacy.body", {
         privacylink: (chunks) => (
-          <Link href="/privacy" className="text-primary underline">
+          <Link href="/privacy" className="text-primary text-link">
             {chunks}
           </Link>
         ),
@@ -161,7 +161,7 @@ function renderBody(id, t) {
     case "business":
       return t.rich("sections.business.body", {
         link: (chunks) => (
-          <Link href={BUSINESS_TERMS_PATH} className="text-primary underline">
+          <Link href={BUSINESS_TERMS_PATH} className="text-primary text-link">
             {chunks}
           </Link>
         ),
@@ -184,14 +184,14 @@ function renderBody(id, t) {
         <>
           {t("sections.contact.intro")}
           <br />
-          <Envelope size={16} className="inline align-[-2px] text-primary" aria-hidden="true" /> <MailLink email={CONTACT_EMAIL} />
+          <EnvelopeSimple size={16} className="inline align-[-2px] text-primary" aria-hidden="true" /> <MailLink email={CONTACT_EMAIL} />
           {/* The last line of the page (Sapir 26/12 chose the place and the words, MEH-4467).
               A plain text file, so an <a>, not the localised Link. */}
           <span className="mt-6 block text-sm" data-testid="terms-open-source">
             {t.rich("open_source", {
               link: (chunks) => (
                 // eslint-disable-next-line design-system/no-html-anchor -- a text file outside the locale routes; ui/Link would add /en
-                <a href="/third-party-licenses.txt" className="text-primary underline">
+                <a href="/third-party-licenses.txt" className="text-primary text-link">
                   {chunks}
                 </a>
               ),

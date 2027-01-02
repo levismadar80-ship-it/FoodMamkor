@@ -145,6 +145,7 @@ function readSaved(key) {
       Number.isFinite(p.total) && Number.isFinite(e.y);
     return ok ? { y: e.y, pages: p } : null;
   } catch {
+    // garbled saved position: the list opens at the top
     return null;
   }
 }

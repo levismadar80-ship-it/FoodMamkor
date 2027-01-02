@@ -25,8 +25,8 @@ import { resolveDeliveryFee } from "@/lib/delivery-fee";
 // the same status, in the same words, as the page header — a second copy here
 // would be two owners for one status, and they would drift on the first change.
 // Nothing is mutated there; this is a read-only reuse of pure helpers.
-import { resolveHeaderStatus } from "@/app/[locale]/producer/[id]/lib/order-status";
-import { getOpeningSoonDate } from "@/app/[locale]/producer/[id]/lib/producer-format"; // + MEH-4571
+import { resolveHeaderStatus } from "@/lib/header-status";
+import { getOpeningSoonDate } from "@/lib/producer-format"; // + MEH-4571
 import { israelToday } from "@/lib/israel-date";
 import { useUserLocation } from "@/lib/user-location";
 import { haversineKm, approxKm } from "@/lib/distance";
@@ -51,6 +51,11 @@ import CardHeart from "./CardHeart";
 import { useIsLargeCard } from "@/lib/card-view";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
 import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/BusinessCardMedia";
+
+// The large card's photos are a strip a finger scrolls. Safari on an iPhone drops
+// the swipe when a box around the strip changes its opacity under the finger, so
+// there only the words answer the press (scripts/ios-sim/side_swipe_check.py).
+const pressedLook = (large) => (large ? "active:[&>[data-row-card-body]]:opacity-95" : "active:opacity-95");
 
 // Only the large card on a phone turns its photos, so its code comes with it.
 const CardPhotoSwipe = dynamic(optionalChunk(() => import("./CardPhotoSwipe"), "CardPhotoSwipe"), { ssr: false });
@@ -146,8 +151,8 @@ function useBadgesThatFit(lineRef, earned, hasLead) {
  * MEH-4870: «הזמנה עד» on the holiday pages; no other list passes it.
  * @param {{ line: { text: string, closed: boolean } | null }} props
  */
-/** @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void, referrer?: string, highlightQuery?: string, searchTerm?: string, startCornerControl?: import("react").ReactNode, imagePriority?: "high" | "eager", imageDecoding?: "sync", orderByLine?: { text: string, closed: boolean } | null, statedBadges?: string[] }} props `statedBadges`: badge keys the list's title already says, left off its cards (lib/badges.js cardBadges) */
-export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, searchTerm = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined, orderByLine = null, statedBadges = undefined }) {
+/** @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void, referrer?: string, highlightQuery?: string, searchTerm?: string, startCornerControl?: import("react").ReactNode, imagePriority?: "high" | "eager", imageDecoding?: "sync", orderByLine?: { text: string, closed: boolean } | null, statedBadges?: string[], statedCategory?: number | string }} props `statedBadges`: badge keys the list's title already says, left off its cards (lib/badges.js cardBadges). `statedCategory`: the same for the id of the category the title names; a card whose own category is another one still says it */
+export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, searchTerm = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined, orderByLine = null, statedBadges = undefined, statedCategory = undefined }) {
   const t = useTranslations();
   const tMap = useTranslations("map.producer_card");
   const locale = useLocale();
@@ -367,7 +372,8 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         // smaller than its row neighbour (Sapir's phone shot).
         // `relative`: the card holds its own sr-only lines (`absolute`). Without
         // it «N שמרו» escaped a sideways shelf and widened the whole phone page.
-        `${CARD_SURFACE} ${CARD_SURFACE_HOVER} relative min-w-0 flex flex-col grid-cols-1 h-full group active:opacity-95`,
+        `${CARD_SURFACE} ${CARD_SURFACE_HOVER} relative min-w-0 flex flex-col grid-cols-1 h-full group`,
+        pressedLook(large),
         active ? "ring-2 ring-primary" : "",
         onClick ? "cursor-pointer" : "",
       ].join(" ")}
@@ -410,7 +416,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 src={imgSrc}
                 alt={producer.name}
                 fill
-                className="object-cover object-center transition-transform duration-300 ease-quart group-hover:scale-[1.02]"
+                className="object-cover object-center transition-transform duration-base ease-quart group-hover:scale-[1.02]"
                 sizes={`(max-width: 768px) ${large ? 100 : 50}vw, (max-width: 1200px) 33vw, 25vw`}
                 // MEH-2233: a card in the first screen of a grid can be the
                 // page's LCP element; lazy makes the browser wait for layout
@@ -465,7 +471,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 )}
               </div>
             )}
-            {large && showsPhoto && <CardPhotoSwipe producerId={producer.id} images={allPhotos} name={producer.name} aboveBadges={hasLead || earnedBadges > 0} />}
+            {large && showsPhoto && <CardPhotoSwipe producerId={producer.id} images={allPhotos} name={producer.name} />}
           </BusinessCardPhoto>
           </ViewTransition>
         </Link>
@@ -511,7 +517,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         <div
           ref={badgeStripRef}
           // The large card's photo dots stand at the other end of this line.
-          className={`absolute flex items-center ${large ? "bottom-3 start-3 max-w-[calc(100%-6.5rem)]" : "bottom-2 start-2 max-w-[calc(100%-1rem)] max-[359px]:start-1 max-[359px]:max-w-[calc(100%-0.5rem)] sm:bottom-3 sm:start-3 sm:max-w-[calc(100%-1.25rem)]"}`}
+          className={`absolute flex items-center ${large ? "group-has-[[data-shows-product]]:invisible bottom-3 start-3 max-w-[calc(100%-6.5rem)]" : "bottom-2 start-2 max-w-[calc(100%-1rem)] max-[359px]:start-1 max-[359px]:max-w-[calc(100%-0.5rem)] sm:bottom-3 sm:start-3 sm:max-w-[calc(100%-1.25rem)]"}`}
           data-testid="card-badge-strip"
           // How many pills fit depends on the card's width, and the rest are
           // one «+N» away at every width: the phone↔desktop parity read
@@ -654,7 +660,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           blank (docs/DESIGN.md «Business cards are one size»). No price here
           (MEH-1210). */}
       <div className="min-w-0 px-2.5 py-3 sm:p-4 flex flex-col grid-cols-1 flex-1 gap-1.5" data-testid="card-body" data-row-card-body="">
-        <CardWords producer={producer} href={producerHref} linkProps={intent} leadText={leadText} distanceLabel={distanceLabel} highlightQuery={highlightQuery} />
+        <CardWords producer={producer} href={producerHref} linkProps={intent} leadText={leadText} distanceLabel={distanceLabel} highlightQuery={highlightQuery} statedCategory={statedCategory} />
         <div className="border-t border-border pt-1.5 empty:border-transparent [container-type:inline-size]" data-testid="card-logistics" data-card-details="">
           <CardFulfillmentLine producer={producer} t={t} tMap={tMap} fee={cardFee} freeAbove={freeAbove} />
         </div>

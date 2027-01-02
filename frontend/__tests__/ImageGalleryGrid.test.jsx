@@ -174,7 +174,7 @@ describe("ImageGallery hero size — MEH-2593", () => {
   it("the carousel is ~4:3 on phones and as tall as the page says from md", () => {
     render(<ImageGallery images={urls(1)} producerId="p1" producerName="X" />);
     const carousel = screen.getByTestId("gallery-carousel");
-    expect(carousel.className).toContain("h-[min(60vw,340px)]");
+    expect(carousel.className).toContain("h-[max(13rem,min(60vw,340px))]");
     expect(carousel.className).toContain("md:h-[var(--cover-h,20rem)]");
     expect(carousel.className).not.toContain("h-52");
   });
@@ -206,7 +206,17 @@ describe("ImageGallery backButton — the start corner (Sapir 22/12)", () => {
 
   it("a business with a video: the small photos stand above «סרטון»", () => {
     render(<ImageGallery images={urls(3)} video={{ provider: "youtube", id: "abcdefghijk", url: "https://youtu.be/abcdefghijk", plays_in_page: true }} />);
-    expect(screen.getByTestId("gallery-thumbs").className).toContain("bottom-[6.5rem]");
+    expect(screen.getByTestId("gallery-thumbs").className).toContain("bottom-[6.75rem]");
+  });
+
+  // Four of them reached the photo's middle at that height: a tap there changed the photo instead of opening it.
+  it.each([[2, 2, ""], [3, 3, ""], [4, 3, "+2"], [12, 3, "+10"]])("a video and %i photos: %i places, the last says %s", (n, places, more) => {
+    render(<ImageGallery images={urls(n)} video={{ provider: "youtube", id: "abcdefghijk", url: "https://youtu.be/abcdefghijk", plays_in_page: true }} />);
+    const small = screen.getAllByTestId("gallery-thumb");
+    expect(small).toHaveLength(places);
+    expect(small.at(-1).textContent).toBe(more);
+    fireEvent.click(small.at(-1));
+    expect(small.at(-1)).toHaveAttribute("aria-current", "true");
   });
 
 

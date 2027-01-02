@@ -3,7 +3,6 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Printer } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -11,9 +10,10 @@ import { useRouter } from "@/i18n/navigation";
 import { producerCompleteness } from "@/lib/producer-completeness";
 import { buildBusinessQrUrl, renderQrSvg } from "@/lib/qr";
 import BackLink from "@/components/ui/BackLink";
+import ListLoadError from "@/components/ui/ListLoadError";
+import PrintButton from "@/components/producer/PrintButton";
 import { LAYOUTS, PRINT_FORMATS } from "@/components/producer/print-kit/PrintKitLayouts";
-import Pressable from "@/components/ui/Pressable";
-import Button from "@/components/ui/Button";
+import PillChoice from "@/components/ui/PillChoice";
 
 /**
  * Route:    /producer/dashboard/qr-card
@@ -46,13 +46,14 @@ import Button from "@/components/ui/Button";
  */
 export default function QrCardPage() {
   const t = useTranslations("qr_card");
-  // The word «הדפסה» already lives with the day sheet's print button.
-  const tDaySheet = useTranslations("dashboard.producer.orders.day");
+  const tErrors = useTranslations("dashboard.producer.section_errors");
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [producer, setProducer] = useState(null);
   const [svg, setSvg] = useState(null);
   const [denied, setDenied] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   // MEH-3557: one format at a time; A6 stays the default, as before the kit.
   const [format, setFormat] = useState(/** @type {typeof PRINT_FORMATS[number]} */ ("a6"));
 
@@ -75,13 +76,17 @@ export default function QrCardPage() {
         }
         setProducer(data);
       })
-      .catch(() => {
-        if (alive) setDenied(true);
+      .catch((error) => {
+        if (!alive) return;
+        // A refusal goes back to the dashboard, like a closed gate. A dropped
+        // connection is not a refusal: say so, and let her try again.
+        if ([401, 403, 404].includes(error?.response?.status)) setDenied(true);
+        else setLoadFailed(true);
       });
     return () => {
       alive = false;
     };
-  }, [authLoading, user]);
+  }, [authLoading, user, attempt]);
 
   useEffect(() => {
     if (denied) router.replace("/producer/dashboard");
@@ -104,6 +109,13 @@ export default function QrCardPage() {
     };
   }, [url]);
 
+  if (!producer && loadFailed) {
+    const retry = () => {
+      setLoadFailed(false);
+      setAttempt((n) => n + 1);
+    };
+    return <ListLoadError message={tErrors("profile")} onRetry={retry} testId="qr-card-load-error" />;
+  }
   if (!producer) return null;
 
   const Layout = LAYOUTS[format];
@@ -130,35 +142,19 @@ export default function QrCardPage() {
         } }`}
       </style>
       {/* Screen-only: neither the way back, the picker nor the hint belongs on the paper. */}
-      <div className="print:hidden px-4 py-3 border-b border-border">
-        {/* MEH-3749: the QR card lives on the «שיתוף» page (was «כלים» → #share). */}
-        <BackLink href="/producer/dashboard/share" label={t("back")} />
-        <div role="group" aria-label={t("formats.label")} className="flex flex-wrap gap-2 mt-3">
-          {PRINT_FORMATS.map((f) => (
-            <Pressable
-              key={f}
-              type="button"
-              data-testid={`print-kit-format-${f}`}
-              aria-pressed={format === f}
-              onClick={() => setFormat(f)}
-              className={`min-h-11 px-4 rounded-full border text-sm font-medium transition-colors ${
-                format === f
-                  ? "bg-primary text-white border-primary"
-                  : "bg-surface text-fg border-border hover:bg-bg-subtle"
-              }`}
-            >
-              {t(`formats.${f}`)}
-            </Pressable>
-          ))}
+      <div className="print:hidden py-3 border-b border-border">
+        <div className="mx-auto max-w-5xl px-4">
+          {/* MEH-3749: the QR card lives on the «שיתוף» page (was «כלים» → #share). */}
+          <BackLink href="/producer/dashboard/share" label={t("back")} />
+          <div className="mt-3">
+            <PillChoice label={t("formats.label")} hideLabel value={format} options={PRINT_FORMATS.map((f) => ({ value: f, label: t(`formats.${f}`) }))} onChange={setFormat} testId="print-kit-format" />
+          </div>
+          <p data-testid="print-kit-hint" className="font-body-sm text-sm text-fg-muted mt-2">
+            {t(`hints.${format}`)}
+          </p>
+          {/* Sweep 24/12: not before the code is drawn, or the paper has none. */}
+          <PrintButton className="mt-3" disabled={!svg} data-testid="print-kit-print" />
         </div>
-        <p data-testid="print-kit-hint" className="font-body-sm text-sm text-fg-muted mt-2">
-          {t(`hints.${format}`)}
-        </p>
-        {/* Sweep 24/12: not before the code is drawn, or the paper has none. */}
-        <Button variant="outlined" size="sm" className="mt-3" disabled={!svg} onClick={() => window.print()} data-testid="print-kit-print">
-          <Printer size={18} aria-hidden="true" />
-          {tDaySheet("print")}
-        </Button>
       </div>
 
       <Layout name={producer.name} svg={svg} t={tLayout} />

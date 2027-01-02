@@ -2,15 +2,14 @@
 Module:   regions
 Purpose:  Region -> cities, so a search for «נגב», «הצפון» or «השרון» reaches
           the businesses in (or delivering to) that region's cities.
-Does NOT: own the mapping. frontend/data/regions.js is the source of truth
-          (MEH-1256); this is a copy for the backend, which cannot read the
-          frontend at runtime. Held equal by
-          frontend/__tests__/RegionsBackendParity.test.js (same shape as
-          IsraelCitiesParity, MEH-3337).
-Related:  app/services/natural_search.py (REGION_WORDS below is read there).
-History:  MEH-4095 (creation).
+Does NOT: name a region for the screen: frontend/data/regions.js does.
+Related:  app/services/natural_search.py (REGION_WORDS below is read there) ·
+          frontend/data/regions-from-server.js (written from REGIONS).
+History:  MEH-4095 (creation); MEH-4467 (the owner of the mapping; it was a
+          copy of the site's list).
 
-SYNC DUTY: REGIONS is the frontend list, same keys, same cities, same order.
+Change REGIONS here, then run `python scripts/shared_constants.py`. The order
+counts: the site answers a town of two regions with the first of them.
 """
 
 # MEH-4095: every word a person types for a region, as the key it means.

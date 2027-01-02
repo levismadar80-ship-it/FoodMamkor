@@ -84,6 +84,7 @@ Current set: `MapClient.jsx`, `MapComponent.jsx`, `producers/page.jsx`,
 - Design tokens + voice → [`docs/DESIGN.md`](./DESIGN.md)
 - Bug patterns → [`docs/BUG_PATTERNS.md`](./BUG_PATTERNS.md)
 - **Permanent decisions → [`docs/decisions/README.md`](./decisions/README.md)** (NOT `LOCKED_DECISIONS.md` — deprecated, migrating into ADRs)
+- Services worth adding later, when, and why not now (backup, payments, email, Redis, photo space) → [`docs/FUTURE_SERVICES.md`](./FUTURE_SERVICES.md)
 - Roadmap + features → [`docs/ROADMAP.md`](./ROADMAP.md)
 - Diagrams → [`.ai/diagrams/`](../.ai/diagrams/)
 - Sapir's standing working rules, for every Claude account → [`docs/STANDING_RULES.md`](./STANDING_RULES.md)
@@ -98,7 +99,47 @@ Current set: `MapClient.jsx`, `MapComponent.jsx`, `producers/page.jsx`,
 - Central-component guardrails + emergency skips → [`docs/CENTRAL_COMPONENTS.md`](./CENTRAL_COMPONENTS.md) · [`docs/EMERGENCY_OVERRIDE.md`](./EMERGENCY_OVERRIDE.md)
 - Security checklist (past-incident traps) → [`docs/SECURITY-CHECKLIST.md`](./SECURITY-CHECKLIST.md)
 - Opening the site in another country (everything Israel-specific, and what each needs) → [`docs/NEW_COUNTRY_CHECKLIST.md`](./NEW_COUNTRY_CHECKLIST.md)
-- Privacy-law compliance (security level, database definitions, security procedure, the July report) → [`docs/compliance/`](./compliance/)
+- Privacy-law compliance and legal papers: in a private Drive folder, not in this repo → [`docs/legal/README.md`](./legal/README.md)
+
+### Kept for the reason, the measurement or the incident
+
+Not rules, and not kept up to date: each says what was true on its day.
+
+- [`LOGGING.md`](./LOGGING.md): backend structlog convention: levels, kwargs, redaction, env vars
+- [`SMOKE-TEST.md`](./SMOKE-TEST.md): manual for the six-check security smoke script
+- [`audits/2026-06-perf-audit.md`](./audits/2026-06-perf-audit.md): june Lighthouse and bundle baseline, mobile
+- [`audits/2026-08-ci-signal-audit.md`](./audits/2026-08-ci-signal-audit.md): measured which CI gates can fail, with durations
+- [`audits/2026-08-meh-1844-ci-reviewer-outage-history.md`](./audits/2026-08-meh-1844-ci-reviewer-outage-history.md): incident history of intermittent CI adversarial reviewer
+- [`audits/2026-08-prod-test-entity-audit.md`](./audits/2026-08-prod-test-entity-audit.md): incident: whole production catalog was seed fixtures, measured 11/08
+- [`audits/2026-10-legacy-contracts-phase0.md`](./audits/2026-10-legacy-contracts-phase0.md): census and drop order for legacy columns with LEGACY markers
+- [`audits/2026-11-performance.md`](./audits/2026-11-performance.md): performance review: N+1, bundle size, images, over-fetch
+- [`audits/cloudinary-401-scope.md`](./audits/cloudinary-401-scope.md): production incident: all Cloudinary images returned 401, measured
+- [`audits/meh999-dogfood-chunk2.md`](./audits/meh999-dogfood-chunk2.md): dogfood chunk: stale build kills hydration; dashboard gating observations
+- [`audits/meh999-feature-matrix.md`](./audits/meh999-feature-matrix.md): owner-dashboard feature matrix, QA closeout, Cloudinary quota numbers
+- [`audits/sandbox-egress.md`](./audits/sandbox-egress.md): measured sandbox egress by channel, 26/08
+- [`audits/undeclared-contract-fields.md`](./audits/undeclared-contract-fields.md): classification of backend fields missing from frontend Zod schemas
+- [`ci/adversarial-review-blocking.patch.md`](./ci/adversarial-review-blocking.patch.md): unapplied gate failing CI on reviewer Must Fix findings; review disabled
+- [`ci/advisor-security-guidance.patch.md`](./ci/advisor-security-guidance.patch.md): advisor and security-guidance plugin settings, with why
+- [`ci/local-pr-evidence-preflight.md`](./ci/local-pr-evidence-preflight.md): how to run PR evidence guards locally before opening a PR
+- [`ci/meh-1873-checkout-timeout.patch.md`](./ci/meh-1873-checkout-timeout.patch.md): checkout hang incidents; raise two job timeouts to 10 minutes
+- [`ci/meh-3308-pin-actions-sha.patch.md`](./ci/meh-3308-pin-actions-sha.patch.md): pin every GitHub action to a full SHA, with why
+- [`ci/meh-784-protected-path-gate.patch.md`](./ci/meh-784-protected-path-gate.patch.md): declined server-side protected-path label gate, with reason
+- [`ci/page-weight-gate.patch.md`](./ci/page-weight-gate.patch.md): page weight gate, with measured before/after bytes
+- [`ci/postgres-mirror.patch.md`](./ci/postgres-mirror.patch.md): CI Postgres from mirror.gcr.io after Docker Hub 429 incident
+- [`ci/release-check.patch.md`](./ci/release-check.patch.md): hourly post-release check: order, why hourly, private-repo cost note
+- [`ci/sync-generated-conflicts.md`](./ci/sync-generated-conflicts.md): sync bot setup steps and why conflict fixes are never pushed
+- [`ci/uptime-30min.patch.md`](./ci/uptime-30min.patch.md): uptime cron 10 to 30 minutes: reasons and detection-time math
+- [`decisions/rulings-pending-2026-09-02.md`](./decisions/rulings-pending-2026-09-02.md): decision sheet with measured reasons and a staging data fix
+- [`overnight/session-se-2xk7m.md`](./overnight/session-se-2xk7m.md): sweep log: inverted CI review, unexplained build failure, flaky spec
+- [`research/2026-11-ai-inside-the-site.md`](./research/2026-11-ai-inside-the-site.md): research on AI features and prompt caching
+- [`research/2026-11-code-knowledge-freshness.md`](./research/2026-11-code-knowledge-freshness.md): research on keeping code knowledge current, with options and sources
+- [`research/2026-11-data-freshness-source-of-truth.md`](./research/2026-11-data-freshness-source-of-truth.md): research on data freshness, scraping law, Amendment 13
+- [`research/2026-11-design-tools.md`](./research/2026-11-design-tools.md): evaluation of external design tools; recommends installing nothing new
+- [`research/2026-11-personalization.md`](./research/2026-11-personalization.md): research on user settings, saved search, spam law
+- [`research/2026-11-review-process.md`](./research/2026-11-review-process.md): research on code review and blocking security checks
+- [`research/2026-11-where-to-buy.md`](./research/2026-11-where-to-buy.md): research on showing which shops sell a business's products
+- [`research/argon2id-migration-evaluation.md`](./research/argon2id-migration-evaluation.md): decision to defer Argon2id password hashing, with triggers and plan
+- [`synthesis/2026-07-programmatic-seo-inventory.md`](./synthesis/2026-07-programmatic-seo-inventory.md): inventory count of category-by-geography pages, real businesses
 
 ---
 
@@ -121,6 +162,8 @@ cause was that the existing thing could not be found.
 | What was checked on the site, when, and what was not | `docs/checks/README.md`; read it with `scripts/ops/check_tracker.py report` | `scripts/checks/checks-tracker-guard.sh` |
 | The order of the parts on a page, and what stays out | `docs/page-skeletons/README.md`, one file per page | `scripts/checks/whole-screen-guard.sh`, `tests/test_page_skeletons.py` |
 | Pages a check walks («every page») | `frontend/e2e/axe-routes.ts`; what each sweep leaves out: `frontend/e2e/sweep-pages.ts` | `frontend/__tests__/AxeRouteCoverage.test.js`, `frontend/__tests__/SweepPages.test.js` |
+| Closed list the server and the site share (statuses, kinds, units) | the backend module named in `scripts/server_lists.py` → `frontend/lib/server-lists.js` — generated | `tests/test_shared_constants.py`, `tests/test_meh4821_server_lists.py`, `frontend/__tests__/ServerCodesHaveCopy.test.js` |
+| Towns, their everyday and English names, the towns of a region | `backend/app/data/` (`scripts/server_places.py` names each owner) → `frontend/data/cities-from-server.js`, `frontend/data/regions-from-server.js`, `frontend/data/place-names-en.json`, `frontend/lib/towns-holding-a-town.json` — generated | `tests/test_shared_constants.py`, `scripts/checks/server-constants-guard.sh` |
 | Number the server and the site share (a cap, a limit) | `scripts/shared_constants.py` → `frontend/lib/server-constants.json` — generated | `tests/test_shared_constants.py`, `frontend/__tests__/ServerNumbersNotTyped.test.js`; in the texts: `frontend/__tests__/TextFactsMatchCode.test.js` |
 | Document nothing points to | — printed weekly by `scripts/health/unlinked_docs.py` | — (warns in the weekly issue) |
 | Page the site assistant may link | `backend/app/site_pages.py` (+ `frontend/lib/site-pages.js`) | `tests/test_site_pages_registry.py` |

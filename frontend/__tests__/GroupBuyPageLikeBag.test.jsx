@@ -212,6 +212,15 @@ describe("MEH-3597 — pickup time and when to pay", () => {
     );
   });
 
+  it("a pickup place and a note: the calendar gets both", async () => {
+    fixture.gb = { fulfillment_note: null, pickup_location: { label: "סניף הצפון", city: "חיפה" }, pickup_note: "כניסה מהחצר", delivery_note: null, pickup_starts_at: "2099-12-04T07:00:00", pickup_ends_at: "2099-12-04T11:00:00", user_committed: true, user_commit: { quantity: 1 } };
+    await renderPage();
+    (await screen.findByTestId("group-buy-add-to-calendar")).click();
+    const { location } = vi.mocked(downloadIcs).mock.lastCall[0];
+    expect(location).toContain("סניף הצפון");
+    expect(location).toContain("כניסה מהחצר");
+  });
+
   it("not a member, or no window: no calendar button", async () => {
     fixture.gb = { fulfillment_note: null, pickup_note: "איסוף", delivery_note: null, pickup_starts_at: "2099-12-04T07:00:00", pickup_ends_at: "2099-12-04T11:00:00" };
     await renderPage();

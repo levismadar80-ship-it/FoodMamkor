@@ -15,6 +15,7 @@ History:  MEH-3227 (creation)
 """
 
 from datetime import time, timedelta
+from uuid import uuid4
 
 import pytest
 
@@ -34,6 +35,7 @@ from conftest import auth_header, make_producer, make_user
 SENDERS = (
     "send_delisted_cancel_email",
     "send_registrant_delisted",
+    "send_registrant_taken_down",
     "send_registrant_cancelled",
     "send_registrant_moved",
     "send_owner_delisted",
@@ -319,6 +321,95 @@ class TestOwnerDeletesAccount:
         ]
 
 
+class TestTheTeamTakesOneWorkshopDown:
+    """MEH-4467: a rejected workshop left its sign-ups «registered»: the page
+    was gone, the reminder skipped them and nobody told them."""
+
+    def _reject(self, client, db, ex):
+        return client.post(
+            f"/admin/experiences/{ex.id}/reject",
+            json={"feedback": "חסר רישיון"},
+            headers=auth_header(_admin(db)),
+        )
+
+    def test_its_registrants_are_cancelled_and_told(self, client, db, sent):
+        _, owner = _business(db)
+        ex = _experience(db, owner)
+        coming = _signup(db, ex, "a@example.com")
+        waiting = _signup(db, ex, "b@example.com")
+        waiting.status = "waitlisted"
+        other = _signup(db, _experience(db, owner), "c@example.com")
+        db.commit()
+        ids = [coming.id, waiting.id]
+        assert self._reject(client, db, ex).status_code == 200
+        assert _statuses(db, Registration, ids) == [("cancelled",)] * 2
+        assert _statuses(db, Registration, [other.id]) == [("registered",)]
+        assert _kinds(sent) == [
+            ("send_registrant_taken_down", "a@example.com"),
+            ("send_registrant_taken_down", "b@example.com"),
+        ]
+
+    @pytest.mark.parametrize("case", ["nobody signed up", "already over", "again"])
+    def test_nobody_is_mailed(self, client, db, sent, case):
+        _, owner = _business(db)
+        ex = _experience(db, owner, days=-3 if case == "already over" else 7)
+        if case != "nobody signed up":
+            reg = _signup(db, ex, "a@example.com")
+            reg.status = "cancelled" if case == "again" else "registered"
+            db.commit()
+        assert self._reject(client, db, ex).status_code == 200
+        assert sent == []
+
+    @pytest.mark.parametrize("case", ["signed up", "nobody", "never live"])
+    def test_the_host_hears_what_happened(self, client, db, sent, monkeypatch, case):
+        """«לא אישרנו לפרסום» is untrue of a workshop that was on the site, and
+        the sign-ups are mentioned only when there were some."""
+        from app.services import experience_notifications
+
+        box = []
+        monkeypatch.setattr(
+            experience_notifications,
+            "send_email",
+            lambda to, subject, body, **k: box.append((k["kind"], body)),
+        )
+        _, owner = _business(db)
+        ex = _experience(db, owner)
+        if case == "never live":
+            ex.status = "pending"
+            db.commit()
+        if case == "signed up":
+            _signup(db, ex, "a@example.com")
+        assert self._reject(client, db, ex).status_code == 200
+        ((kind, body),) = box
+        live = case != "never live"
+        assert kind == ("experience_taken_down" if live else "experience_rejected")
+        assert ("כבר לא מופיעה במהמקור" in body) is live
+        assert ("ביטלנו את ההרשמות" in body) is (case == "signed up")
+        assert "סיבה: חסר רישיון" in body
+
+    @pytest.mark.parametrize("locale", ["he", "en"])
+    def test_the_email_blames_nobody(self, monkeypatch, locale):
+        """The host did not cancel and may still hold it: the email says that
+        the page is gone, not that the workshop is."""
+        from app.services import registration_emails as mails
+
+        box = []
+        monkeypatch.setattr(mails, "send_email", lambda *a, **k: box.append((a, k)))
+        mails.send_registrant_taken_down(
+            "a@example.com",
+            mails.RegistrantEmail(
+                title="סדנת לחם", date_text="יום שני 5/1", time_text="", place="",
+                host_name="נועה", cancel_url="x", host_url="", locale=locale,
+                item_url="https://example.com/experiences/1",
+            ),
+        )  # fmt: skip
+        (((_, subject, body, *_), _),) = box
+        assert "סדנת לחם" in subject and "סדנת לחם" in body
+        assert "יום שני 5/1" in body
+        assert ("כבר לא מופיעה" if locale == "he" else "no longer listed") in body
+        assert "אין צורך להגיע" not in body and "no need to come" not in body
+
+
 # ---------- 2. the business changes one event or experience ----------
 
 
@@ -448,7 +539,7 @@ class TestCopy:
         out = []
         monkeypatch.setattr(bc, "send_email", lambda *a, **k: out.append(a))
         bc.send_owner_delisted(
-            "o@example.com", "מאפיית הגליל", deleted=False, cancelled_any=True
+            "o@example.com", "מאפיית הגליל", producer_id=uuid4(), deleted=False, cancelled_any=True
         )
         to, subject, body = out[0]
         assert subject == "החנות של מאפיית הגליל לא מוצגת כרגע במהמקור"
@@ -462,7 +553,7 @@ class TestCopy:
         out = []
         monkeypatch.setattr(bc, "send_email", lambda *a, **k: out.append(a))
         bc.send_owner_delisted(
-            "o@example.com", "מאפיית הגליל", deleted=True, cancelled_any=False
+            "o@example.com", "מאפיית הגליל", producer_id=uuid4(), deleted=True, cancelled_any=False
         )
         _, subject, body = out[0]
         assert subject == "החנות של מאפיית הגליל הוסרה ממהמקור"

@@ -36,6 +36,7 @@ from app.models.models import (
 from app.models.producer_posts import ProducerPost
 from app.models.product_orders import ProductOrder
 from app.models.social_posts import SocialPost
+from app.utils.sql import escape_like
 
 # MEH-3247: the ONE registry of columns that store a Cloudinary URL. The orphan
 # sweep imports it too, so "referenced" means the same thing in both places.
@@ -65,6 +66,7 @@ SCALAR_URL_SOURCES: tuple[Any, ...] = (
     # MEH-3325: the photo a queued brand post will publish. Registered so a
     # gallery cleanup does not destroy it between the queue and the publish.
     SocialPost.image_url,
+    SocialPost.story_image_url,  # MEH-4467: the same, for its story
     # MEH-3034: a customer's photo on a business review.
     ReviewPhoto.url,
     # MEH-4569: the optional photo on a business update, live until the purge.
@@ -80,15 +82,20 @@ ARRAY_URL_SOURCES: tuple[Any, ...] = (
 JSONB_URL_SOURCES: tuple[Any, ...] = (Producer.testimonial_images,)
 
 
+def still_needed(column: Any) -> tuple[Any, ...]:
+    """Extra conditions for a row to count as using its photo. A social post
+    needs it until it is published: rows of past posts are never deleted, so
+    counting them kept a photo its owner had deleted on the site for good."""
+    if column.class_ is SocialPost:
+        return (SocialPost.status == "queued",)
+    return ()
+
+
 def jsonb_urls(value: object) -> list[object]:
     """The "url" of every object in a JSONB_URL_SOURCES value."""
     if not isinstance(value, list):
         return []
     return [e.get("url") for e in value if isinstance(e, dict)]
-
-
-def _escape_like(value: str) -> str:
-    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 def _parse(url: object) -> str | None:
@@ -109,9 +116,12 @@ def _referenced_in_column(
     text_expr = (
         func.array_to_string(column, " ") if kind == "array" else cast(column, Text)
     )
-    patterns = [text_expr.like(f"%{_escape_like(pid)}%", escape="\\") for pid in wanted]
+    patterns = [text_expr.like(f"%{escape_like(pid)}%", escape="\\") for pid in wanted]
     hits: set[str] = set()
-    for (value,) in db.query(column).filter(column.isnot(None), or_(*patterns)):
+    rows = db.query(column).filter(
+        column.isnot(None), or_(*patterns), *still_needed(column)
+    )
+    for (value,) in rows:
         values: Iterable[object] = (
             value
             if kind == "array"

@@ -6,12 +6,12 @@ import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
 import JoinLink from "@/components/join/JoinLink"; // MEH-4467
 import FaqRow, { FaqList } from "@/components/FaqRow";
-import BackLink from "@/components/ui/BackLink";
 import { GUIDE_CARD as CARD, GUIDE_LINK as LINK, Shot as GuideShot, Step } from "@/components/join/ToolGuide";
 import SampleScreen from "@/components/join/SampleScreen";
 import SectionHeading from "@/components/ui/SectionHeading";
 import SectionAnchorNav from "@/components/SectionAnchorNav";
 import Timeline, { TimelineStep } from "@/components/ui/Timeline";
+import { JOIN_CTA } from "@/components/join/join-cta";
 import { ORDERS_GUIDE_NUMBERS, ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { ORDER_STYLE_IDS } from "@/lib/order-style";
 import { PRICING_PATH } from "@/lib/pricing";
@@ -19,6 +19,7 @@ import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import SHARED from "@/lib/server-constants.json";
 import PageTitle from "@/components/ui/PageTitle";
+import ContactUsLink from "@/components/ContactUsLink";
 
 /**
  * Module:   join/orders/page
@@ -48,21 +49,20 @@ export async function generateMetadata({ params }) {
   return buildSeoPageMetadata(locale, { namespace: "seo.orders_guide", path: ORDERS_GUIDE_PATH });
 }
 
-const CTA = "inline-flex min-h-touch items-center justify-center rounded-full bg-primary px-8 py-3 font-medium text-white transition hover:bg-primary-dark focus-ring";
 const DASHBOARD_ORDERS = "/producer/dashboard/orders";
 
 /** @type {Record<string, { src: string, width: number, height: number }>} */
 const SHOTS = {
-  customer_1: { src: "/join/orders/customer-1-add.webp", width: 800, height: 795 },
-  customer_2: { src: "/join/orders/customer-2-total.webp", width: 800, height: 768 },
+  customer_1: { src: "/join/orders/customer-1-add.webp", width: 780, height: 795 },
+  customer_2: { src: "/join/orders/customer-2-total.webp", width: 780, height: 768 },
   customer_3: { src: "/join/orders/customer-3-when.webp", width: 720, height: 1400 },
-  owner_nav: { src: "/join/orders/owner-tab.webp", width: 975, height: 180 },
-  owner_order: { src: "/join/orders/owner-order-waiting.webp", width: 800, height: 843 },
-  setup_1: { src: "/join/orders/setup-1-number.webp", width: 800, height: 365 },
-  setup_2: { src: "/join/orders/setup-2-days.webp", width: 800, height: 1363 },
-  setup_3: { src: "/join/orders/setup-3-open-products.webp", width: 800, height: 1250 },
-  setup_4: { src: "/join/orders/setup-4-switch.webp", width: 800, height: 175 },
-  setup_5: { src: "/join/orders/setup-5-as-customer.webp", width: 800, height: 905 },
+  owner_nav: { src: "/join/orders/owner-tab.webp", width: 780, height: 180 },
+  owner_order: { src: "/join/orders/owner-order-waiting.webp", width: 780, height: 843 },
+  setup_1: { src: "/join/orders/setup-1-number.webp", width: 780, height: 365 },
+  setup_2: { src: "/join/orders/setup-2-days.webp", width: 780, height: 1363 },
+  setup_3: { src: "/join/orders/setup-3-open-products.webp", width: 780, height: 1250 },
+  setup_4: { src: "/join/orders/setup-4-switch.webp", width: 780, height: 175 },
+  setup_5: { src: "/join/orders/setup-5-as-customer.webp", width: 780, height: 904 },
 };
 // MEH-4574: the objections first (WhatsApp, Wolt, effort, a missed order), then the how-to.
 const FAQ = ["whatsapp", "wolt", "hard", "missed", "no_show", "cancel", "delivery", "shabbat", "friday", "receipts", "staff", "mcp"];
@@ -143,7 +143,7 @@ export default async function OrdersGuidePage({ params }) {
       <div className="read-lines mx-auto max-w-2xl px-4 pb-16 pt-12 sm:px-6 sm:pt-16">
         <header className="mb-8 sm:text-center">
           <SeedMark size={48} className="mb-4 hidden sm:mx-auto sm:block" />
-          <PageTitle kind="hero" tone="primary" className="mb-4 text-balance">
+          <PageTitle kind="hero" className="mb-4 text-balance">
             {t("h1")}
           </PageTitle>
           <p className="sm:mx-auto max-w-read leading-relaxed text-text/85">{t("lead")}</p>
@@ -159,7 +159,7 @@ export default async function OrdersGuidePage({ params }) {
             {t.rich("fit", { link: (/** @type {import("react").ReactNode} */ chunks) => <span className="whitespace-nowrap"><JoinLink href="/register/producer" placement="orders-guide" className={LINK} data-testid="orders-guide-register">{chunks}</JoinLink></span> })}
           </p>
           <p className="mt-5">
-            <Link href={DASHBOARD_ORDERS} className={CTA} data-testid="orders-guide-cta">{t("cta")}</Link>
+            <Link href={DASHBOARD_ORDERS} className={JOIN_CTA} data-testid="orders-guide-cta">{t("cta")}</Link>
           </p>
         </header>
 
@@ -259,7 +259,7 @@ export default async function OrdersGuidePage({ params }) {
           <ol className="flex flex-col gap-4">
             <Step n={1} title={t("setup_1")}>
               <OrdersShot id="setup_1" alt={t("setup_1_alt")} />
-              <p className="text-sm leading-relaxed text-text/85">{t.rich("setup_1_body", { link: linkTo("/contact", "orders-guide-contact-inline") })}</p>
+              <p className="text-sm leading-relaxed text-text/85">{t.rich("setup_1_body", { link: (/** @type {import("react").ReactNode} */ words) => <ContactUsLink data-testid="orders-guide-contact-inline">{words}</ContactUsLink> })}</p>
             </Step>
             <Step n={2} title={t("setup_2")}>
               <OrdersShot id="setup_2" alt={t("setup_2_alt")} />
@@ -317,13 +317,9 @@ export default async function OrdersGuidePage({ params }) {
         </section>
 
         <div className="mb-10 flex flex-col items-center gap-3">
-          <Link href={DASHBOARD_ORDERS} className={CTA} data-testid="orders-guide-cta-bottom">{t("cta")}</Link>
-          <p className="text-text/85">{t.rich("contact_line", { link: linkTo("/contact", "orders-guide-contact") })}</p>
+          <Link href={DASHBOARD_ORDERS} className={JOIN_CTA} data-testid="orders-guide-cta-bottom">{t("cta")}</Link>
+          <p className="text-text/85">{t.rich("contact_line", { link: (/** @type {import("react").ReactNode} */ words) => <ContactUsLink data-testid="orders-guide-contact">{words}</ContactUsLink> })}</p>
         </div>
-
-        <p className="text-center">
-          <BackLink href="/join" label={t("back_link")} data-testid="orders-guide-back" />
-        </p>
       </div>
     </div>
   );

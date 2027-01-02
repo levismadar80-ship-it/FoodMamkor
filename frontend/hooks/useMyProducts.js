@@ -25,7 +25,7 @@ export default function useMyProducts() {
       .then((r) => {
         if (alive && Array.isArray(r.data)) setProducts(r.data);
       })
-      .catch(() => {});
+      .catch(() => { /* a failed read keeps the empty list; lib/api.js already sent a 5xx or a lost answer to Sentry */ });
     return () => {
       alive = false;
     };

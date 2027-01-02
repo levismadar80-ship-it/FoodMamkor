@@ -21,7 +21,7 @@ import { assistantEntry, openAndCloseAssistant } from "./_assistant";
  * "Failed to load resource" line for the aborted file, so it still reds a
  * hydration error, a pageerror or a regression back to console.error.
  *
- * The chunk is found by its content (the launcher's test id), not by its
+ * The chunk is found by its content (a test id of the window), not by its
  * hashed file name, which changes with every build.
  *
  * Shown failing (PR body): with ChatWidgetLazy.jsx at its staging version the
@@ -29,7 +29,7 @@ import { assistantEntry, openAndCloseAssistant } from "./_assistant";
  */
 
 const ERROR_HEADING = "משהו השתבש";
-const CHAT_MARKER = '"chat-launcher"';
+const CHAT_MARKER = '"chat-collection-notice"';
 /** The search that is drawn: the desktop one is in the page, hidden, on a phone. */
 const SEARCH = ':is([data-testid="header-search"],[data-testid="header-search-mobile"]):visible';
 const JS_CHUNKS = /\/_next\/static\/chunks\/[^/?]+\.js(?:\?|$)/;
@@ -47,12 +47,12 @@ async function blockChatChunk(page: Page) {
 }
 
 test.describe("MEH-3946 a chat chunk that fails to load does not take the page down", () => {
-  test("chat chunk blocked: the page stays, with no launcher and no panel", async ({ page }) => {
+  test("chat chunk blocked: the page stays, with no panel", async ({ page }) => {
     const { blocked, settle } = await blockChatChunk(page);
     await page.goto("/producers", { waitUntil: "load" });
-    // A phone asks for the chat only when the assistant is pressed (MEH-4821).
+    // The chat is asked for only when the assistant is pressed (MEH-4821).
     await expect(page.locator(SEARCH)).toBeVisible();
-    if (await page.getByTestId("header-assistant").isVisible()) await assistantEntry(page).click();
+    await assistantEntry(page).click();
     await expect.poll(() => blocked.count, { message: "the chat chunk must have been requested and blocked", timeout: 15_000 }).toBeGreaterThan(0);
 
     // Inverted wait: the error screen arrives within a frame or two of the
@@ -64,13 +64,13 @@ test.describe("MEH-3946 a chat chunk that fails to load does not take the page d
       .catch(() => false);
     expect(crashed, "the error screen replaced the page after the chat chunk failed").toBe(false);
     await expect(page.locator(SEARCH)).toBeVisible();
-    await expect(page.getByTestId("chat-launcher")).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await settle();
   });
 
   // 17/12: a download that fails is tried once more after a second. Measured
-  // in WebKit (iPhone 13) on a local build: the chat chunk is requested twice
-  // on load, and the launcher stayed away only when both failed. So every
+  // in WebKit (iPhone 13) on a local build: the chat chunk is requested twice,
+  // and the chat stayed away only when both failed. So every
   // request of the first half second is dropped here (one or two of them); the
   // assistant must still come, through the retry, with no give-up warning.
   // Without the retry this case is red.

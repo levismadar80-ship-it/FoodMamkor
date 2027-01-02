@@ -4,8 +4,8 @@ Purpose:   Who besides the owner may handle a business's orders. One row per
            invite; an accepted invite is the staff member's access.
 Touches:   producer_staff.
 Does NOT:  Put anything on the staff member's `users` row. `users.producer_id`
-           still means «owner» everywhere (`_has_owner`, the order-email
-           recipient, `_own_producer_id`), and this table is what keeps that
+           still means «owner» everywhere (`has_owner`, the order-email
+           recipient, `own_producer_id`), and this table is what keeps that
            true. Decide what a staff member may do: that is
            services/order_access.py.
 Related:   alembic/versions/*_meh3526_producer_staff.py (the schema),
@@ -45,7 +45,7 @@ class ProducerStaff(UpdatedAt, Base):
     removed them, they left, or the account became a business owner). A
     pending row the owner withdraws is deleted, and so is one whose address
     becomes a business owner's (MEH-4138). An expired pending row is not moved; it simply stops counting
-    and stops matching. `token_hash` is the sha256 of the link's secret and
+    and stops matching, and is deleted a year later (retention_purge.py). `token_hash` is the sha256 of the link's secret and
     is cleared the moment the link is used or withdrawn.
     """
 

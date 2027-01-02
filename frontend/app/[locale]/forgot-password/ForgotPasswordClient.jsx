@@ -3,23 +3,22 @@
 
 import { useState } from "react";
 import { flushSync } from "react-dom";
-import { Link } from "@/i18n/navigation";
 import AuthFormLayout from "@/components/auth/AuthFormLayout";
 import SentMailScreen from "@/components/auth/SentMailScreen";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { useCarriedEmail } from "@/lib/carried-email";
 import { formErrorMessage } from "@/lib/errors";
-import { humanCheck } from "@/lib/human-check";
+import { humanCheck, startHumanCheck } from "@/lib/human-check";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
-import Input from "@/components/ui/Input";
-import EmailAddress from "@/components/ui/EmailAddress";
+import EmailField from "@/components/ui/EmailField";
 import CollectionNotice from "@/components/CollectionNotice";
-import { CONTACT_EMAIL } from "@/lib/env.client";
 import Button from "@/components/ui/Button";
 import BackLink from "@/components/ui/BackLink";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
+import ContactUsLink from "@/components/ContactUsLink";
 
 export default function ForgotPasswordClient() {
   const t = useTranslations();
@@ -34,6 +33,8 @@ export default function ForgotPasswordClient() {
     setSubmitted(false);
     setEmail("");
   });
+
+  useCarriedEmail(setEmail); // MEH-4467: what she typed on the sign-in page
 
   const missing = useMissingFields([
     { id: "forgot-email", problem: !validateEmail(email) && t(`forms.missing.${email.trim() ? "email_invalid" : "email"}`) },
@@ -75,18 +76,9 @@ export default function ForgotPasswordClient() {
         email={email}
         onEdit={editAddress}
         help={
-          <>
-            {t("auth.passwordRecovery.forgot.success_contact_prefix")}{" "}
-            {/* MEH-2832: the way to reach us is the /contact form, not a
-                mailto. The visible address stays as the link text. */}
-            <Link
-              href="/contact"
-              className="inline-block text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
-              dir="ltr"
-            >
-              <EmailAddress email={CONTACT_EMAIL} />
-            </Link>
-          </>
+          t.rich("auth.passwordRecovery.forgot.success_contact", {
+            contact: (chunks) => <ContactUsLink>{chunks}</ContactUsLink>,
+          })
         }
         next={{
           href: "/login",
@@ -105,21 +97,17 @@ export default function ForgotPasswordClient() {
       title={t("auth.passwordRecovery.forgot.title")}
       subtitle={t("auth.passwordRecovery.forgot.subtitle")}
     >
-      <form noValidate onSubmit={handleSubmit} className="space-y-4 text-start">
+      <form noValidate onSubmit={handleSubmit} onFocus={() => startHumanCheck("forgot_password")} onChange={() => startHumanCheck("forgot_password")} className="space-y-4 text-start">
         {/* MEH-1145 Wave E1: plain email field → ui/Input (placeholder-only,
               no label invented; recipe converges to the canon). */}
-        <Input
+        <EmailField
           id="forgot-email"
-          error={missing.of("forgot-email")}
           data-testid="forgot-email"
-          type="email"
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder={t("auth.passwordRecovery.forgot.email_placeholder")}
-          aria-label={t("auth.passwordRecovery.forgot.email_placeholder")}
-          required
-          dir="ltr"
+          aria-required="true"
+          error={missing.of("forgot-email")}
         />
         {/* MEH-1981: notice-at-collection — purpose of the one field this
               form takes. Copy approved verbatim 02/09 (rule 22). */}

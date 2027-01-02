@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup, act, fireEvent } from "@testing-library/react";
+import { render, screen, act, fireEvent } from "@testing-library/react";
 import InstallPrompt, { InstallMenuAction } from "@/components/InstallPrompt";
 
 vi.mock("next-intl", () => {
@@ -16,7 +16,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   window.dispatchEvent(new Event("appinstalled"));
-  cleanup();
   vi.useRealTimers();
 });
 

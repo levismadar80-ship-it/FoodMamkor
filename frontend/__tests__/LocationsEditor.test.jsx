@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useState } from "react";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import LocationsEditor from "@/app/[locale]/producer/dashboard/edit/LocationsEditor";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import LocationsEditor from "@/components/dashboard/edit/LocationsEditor";
 import { registerApiErrorResolver } from "@/lib/errors";
 import { confirmAsked } from "./helpers/ask-first";
 
@@ -135,18 +135,23 @@ const locationGets = () =>
 async function openAddForm() {
   render(<LocationsEditor />);
   // Empty-state CTA opens the add form.
-  await waitFor(() => screen.getByText("settings.locations.empty_cta"));
+  await screen.findByText("settings.locations.empty_cta");
   fireEvent.click(screen.getByText("settings.locations.empty_cta"));
-  await waitFor(() => screen.getByTestId("location-form"));
+  await screen.findByTestId("location-form");
 }
 
 async function openEditForm(row) {
   apiMock.state.locations = [row];
   render(<LocationsEditor />);
-  await waitFor(() => screen.getByLabelText("settings.locations.edit_aria"));
+  await screen.findByLabelText("settings.locations.edit_aria");
   fireEvent.click(screen.getByLabelText("settings.locations.edit_aria"));
-  await waitFor(() => screen.getByTestId("location-form"));
+  await screen.findByTestId("location-form");
 }
+
+const precisionButtons = () => screen.getByTestId("location-precision");
+const precision = () => within(precisionButtons()).queryByRole("radio", { checked: true })?.dataset.value;
+const pickPrecision = (value) =>
+  fireEvent.click(within(precisionButtons()).getAllByRole("radio").find((el) => el.dataset.value === value));
 
 describe("LocationsEditor (MEH-1421)", () => {
   it("renders the empty state when there are no locations", async () => {
@@ -163,7 +168,7 @@ describe("LocationsEditor (MEH-1421)", () => {
     // MEH-1940: the Rule-19 message moved out of the bottom toast and into the
     // form, same as the server-side save error. Asserting the destination, not
     // merely that "something was reported".
-    await waitFor(() => screen.getByTestId("location-form-error"));
+    await screen.findByTestId("location-form-error");
     expect(toastMock.info).not.toHaveBeenCalled();
     expect(apiMock.post).not.toHaveBeenCalled();
   });
@@ -219,7 +224,7 @@ describe("live count for the accordion summary (MEH-2937)", () => {
     render(<LocationsEditor onLocationsChange={onLocationsChange} />);
     await waitFor(() => expect(lastCount()).toBe(0));
     fireEvent.click(screen.getByText("settings.locations.empty_cta"));
-    await waitFor(() => screen.getByTestId("location-form"));
+    await screen.findByTestId("location-form");
     apiMock.state.locations = [{ id: 1, kind: "branch", is_primary: true }, { id: 2, kind: "branch", is_primary: false }];
     fireEvent.change(screen.getByLabelText("settings.locations.form.label_label"), { target: { value: "הסניף בצפון" } });
     fireEvent.click(screen.getByTestId("location-save"));
@@ -238,6 +243,8 @@ describe("coords disclosure (MEH-1563)", () => {
   it("starts closed on a new location", async () => {
     await openAddForm();
     expect(detailsOf().open).toBe(false);
+    // The site's caret, not the browser's black triangle.
+    expect(screen.getByTestId("location-coords-toggle").innerHTML).toContain("<svg");
   });
 
   it("starts open when the edited location already has coordinates", async () => {
@@ -257,7 +264,7 @@ describe("geocoding (MEH-1936)", () => {
     fireEvent.click(screen.getByTestId("address-pick"));
 
     // Visible confirmation first — the owner's evidence that a point was taken.
-    await waitFor(() => screen.getByTestId("location-address-confirm"));
+    await screen.findByTestId("location-address-confirm");
     const map = screen.getByTestId("mini-map");
     expect(map.dataset.lat).toBe("32.5731");
     expect(map.dataset.lng).toBe("34.9512");
@@ -286,7 +293,7 @@ describe("geocoding (MEH-1936)", () => {
 
     // The fallback line appears and the confirmation does not — the two states
     // are exclusive, so a green here cannot mean "both rendered".
-    await waitFor(() => screen.getByTestId("location-address-unresolved"));
+    await screen.findByTestId("location-address-unresolved");
     expect(screen.queryByTestId("location-address-confirm")).not.toBeInTheDocument();
 
     // Critically: saving is NOT blocked. lat/lng stay null.
@@ -306,7 +313,7 @@ describe("geocoding (MEH-1936)", () => {
   it("typing over a picked address retires the coordinates it belonged to", async () => {
     await openAddForm();
     fireEvent.click(screen.getByTestId("address-pick"));
-    await waitFor(() => screen.getByTestId("location-address-confirm"));
+    await screen.findByTestId("location-address-confirm");
 
     fireEvent.change(screen.getByTestId("location-address"), {
       target: { value: "משהו אחר לגמרי" },
@@ -365,7 +372,7 @@ describe("states the review found (MEH-1936)", () => {
   it("still captions the confirmation once there IS something to name", async () => {
     await openAddForm();
     fireEvent.click(screen.getByTestId("address-pick"));
-    await waitFor(() => screen.getByTestId("location-address-confirm-label"));
+    await screen.findByTestId("location-address-confirm-label");
     expect(screen.getByTestId("location-address-confirm-label").textContent).toContain(
       "settings.locations.form.address_confirmed",
     );
@@ -379,28 +386,26 @@ describe("precision derivation (MEH-1936)", () => {
   it("city with no address derives approximate", async () => {
     await openAddForm();
     fireEvent.change(cityInput(), { target: { value: "זכרון יעקב" } });
-    expect(screen.getByTestId("location-precision").value).toBe("approximate");
+    expect(precision()).toBe("approximate");
   });
 
   it("a picked address derives exact even after a city-only downgrade", async () => {
     await openAddForm();
     fireEvent.change(cityInput(), { target: { value: "זכרון יעקב" } });
-    expect(screen.getByTestId("location-precision").value).toBe("approximate");
+    expect(precision()).toBe("approximate");
 
     fireEvent.click(screen.getByTestId("address-pick"));
-    expect(screen.getByTestId("location-precision").value).toBe("exact");
+    expect(precision()).toBe("exact");
   });
 
   it("never overrules a precision the owner set herself", async () => {
     await openAddForm();
     // Owner deliberately chooses approximate…
-    fireEvent.change(screen.getByTestId("location-precision"), {
-      target: { value: "approximate" },
-    });
+    pickPrecision("approximate");
     // …then picks a street address, which WOULD derive "exact".
     fireEvent.click(screen.getByTestId("address-pick"));
 
-    expect(screen.getByTestId("location-precision").value).toBe("approximate");
+    expect(precision()).toBe("approximate");
   });
 
   it("opening an existing row does not rewrite its saved precision", async () => {
@@ -412,7 +417,7 @@ describe("precision derivation (MEH-1936)", () => {
       lng: 34.999,
       location_precision: "approximate",
     });
-    expect(screen.getByTestId("location-precision").value).toBe("approximate");
+    expect(precision()).toBe("approximate");
   });
 
   it.each([
@@ -422,7 +427,7 @@ describe("precision derivation (MEH-1936)", () => {
     await openEditForm({ id: 7, kind: "branch", city: "חיפה", address: "הנמל 5", lat: 32.818, lng: 34.999, location_precision: saved });
     fireEvent.click(screen.getByTestId("address-pick"));
     expect(screen.getByTestId("location-lat")).toHaveValue("32.5731");
-    expect(screen.getByTestId("location-precision").value).toBe(after);
+    expect(precision()).toBe(after);
   });
 });
 
@@ -520,9 +525,12 @@ describe("save errors render in the form, not in the bottom strip (MEH-1940)", (
       { id: "a1", kind: "branch", city: "חדרה", label: null, is_primary: true },
     ];
     render(<LocationsEditor />);
-    await waitFor(() => screen.getByLabelText("settings.locations.delete_aria"));
+    await screen.findByRole("button", { name: /menu_aria/ });
     apiMock.delete.mockRejectedValueOnce({ response: { status: 500, data: {} } });
-    fireEvent.click(screen.getByLabelText("settings.locations.delete_aria"));
+    // Behind the ⋮ (29/12/2026), never one tap away in the row itself.
+    expect(screen.queryByText("settings.locations.delete_aria")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /menu_aria/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "settings.locations.delete_aria" }));
     confirmAsked(apiMock.delete);
 
     await waitFor(() => expect(toastMock.error).toHaveBeenCalled());
@@ -732,9 +740,9 @@ describe("pickup days from the order hours (MEH-4198)", () => {
     apiMock.state.locations = [row];
     apiMock.state.windows = windows;
     render(<LocationsEditor {...props} />);
-    await waitFor(() => screen.getByLabelText("settings.locations.edit_aria"));
+    await screen.findByLabelText("settings.locations.edit_aria");
     fireEvent.click(screen.getByLabelText("settings.locations.edit_aria"));
-    await waitFor(() => screen.getByTestId("location-form"));
+    await screen.findByTestId("location-form");
   }
 
   it("a pickup point of a business that takes site orders links to the order hours", async () => {
@@ -817,9 +825,9 @@ describe("hours live elsewhere on the owner's page (MEH-3790)", () => {
     apiMock.state.locations = [ROW];
     apiMock.put.mockClear();
     render(<LocationsEditor {...props} />);
-    await waitFor(() => screen.getByLabelText("settings.locations.edit_aria"));
+    await screen.findByLabelText("settings.locations.edit_aria");
     fireEvent.click(screen.getByLabelText("settings.locations.edit_aria"));
-    await waitFor(() => screen.getByTestId("location-form"));
+    await screen.findByTestId("location-form");
   }
 
   it("hoursElsewhere: no hours picker, and the saved body carries no opening_hours", async () => {
@@ -839,6 +847,20 @@ describe("hours live elsewhere on the owner's page (MEH-3790)", () => {
     fireEvent.click(screen.getByTestId("location-save"));
     await waitFor(() => expect(apiMock.put).toHaveBeenCalledTimes(1));
     expect(apiMock.put.mock.calls[0][1].opening_hours).toBe("Sun 09:00-12:00");
+  });
+
+  it("a failed re-read is said above the list; the form she is typing in stays (MEH-4467)", async () => {
+    apiMock.state.locations = [];
+    const onReadFailed = vi.fn();
+    const editor = (key) => <LocationsEditor refreshKey={key} onReadFailed={onReadFailed} />;
+    const { rerender } = render(editor(0));
+    fireEvent.click(await screen.findByText("settings.locations.empty_cta"));
+    await screen.findByTestId("location-form");
+    apiMock.get.mockRejectedValueOnce(new Error("offline"));
+    rerender(editor(1));
+    expect(await screen.findByText(/settings\.locations\.load_failed/)).toBeInTheDocument();
+    expect(screen.getByTestId("location-form")).toBeInTheDocument();
+    expect(onReadFailed).toHaveBeenLastCalledWith(true);
   });
 
   it("a new refreshKey makes the list read again", async () => {
@@ -873,17 +895,13 @@ describe("place features only for an exact place (MEH-4478)", () => {
 
   it("hides the picker once the place is approximate", async () => {
     await openEditForm(exactRow);
-    fireEvent.change(screen.getByTestId("location-precision"), {
-      target: { value: "approximate" },
-    });
+    pickPrecision("approximate");
     expect(screen.queryByTestId("place-features")).toBeNull();
   });
 
   it("saves an approximate place with an empty list, not the old one", async () => {
     await openEditForm(exactRow);
-    fireEvent.change(screen.getByTestId("location-precision"), {
-      target: { value: "approximate" },
-    });
+    pickPrecision("approximate");
     fireEvent.click(screen.getByTestId("location-save"));
     await waitFor(() => expect(apiMock.put).toHaveBeenCalled());
     expect(apiMock.put.mock.calls.at(-1)[1].place_features).toEqual([]);
@@ -953,6 +971,19 @@ describe("LocationsEditor — dragging the pin", () => {
     expect(await screen.findByTestId("mini-map")).toBeInTheDocument();
   });
 
+  it("a long press on the button below still gets its click: the map waits for the press, not for a clock (MEH-4467)", async () => {
+    apiMock.state.center = TOWN;
+    await openAddForm();
+    fireEvent.focus(screen.getByTestId("location-address"));
+    typeUnresolved();
+    fireEvent.pointerDown(screen.getByTestId("location-save"));
+    fireEvent.blur(screen.getByTestId("location-address"));
+    await new Promise((r) => setTimeout(r, 600));
+    expect(screen.queryByTestId("mini-map")).toBeNull();
+    fireEvent.click(document.body);
+    expect(await screen.findByTestId("mini-map")).toBeInTheDocument();
+  });
+
   it("an unknown town keeps the line and the coordinate fields, with no map", async () => {
     await openAddForm();
     typeUnresolved();
@@ -978,7 +1009,7 @@ describe("LocationsEditor — dragging the pin", () => {
     await openEditForm({ id: 5, kind: "branch", city: "חיפה", address: "", lat: 32.8, lng: 35, location_precision: "approximate", is_primary: true });
     dropPin();
     expect(screen.getByTestId("location-lat")).toHaveValue("32.123457");
-    expect(screen.getByTestId("location-precision")).toHaveValue("approximate");
+    expect(precision()).toBe("approximate");
   });
 });
 

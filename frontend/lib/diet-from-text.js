@@ -16,6 +16,7 @@
  * History:  MEH-4237 (creation, Sapir 30/12/2026).
  */
 import { notifyClientStore } from "@/lib/use-client-store";
+import { MEDICAL_DIET_CODES, NOT_VEGAN_ALLERGENS, NOT_VEGETARIAN_ALLERGENS } from "@/lib/server-lists";
 
 /**
  * «ללא סוכר» alone is not offered: such a product can hold maple syrup or
@@ -37,7 +38,7 @@ const SWEETENED = /מייפל|סילאן|דבש|סירופ|אגבה|maple|honey|
  * out (the business can still tick it in the product form), and what is
  * offered shows the full description, not only the words that matched.
  */
-const MEDICAL = new Set(["gluten_free", "lactose_free", "no_added_sugar"]);
+const MEDICAL = new Set(MEDICAL_DIET_CODES);
 /** A warning of traces or a shared kitchen, about any allergen. */
 const WARNED =
   /סטרילי|עקבות|שאריות|(?:עלול|עשוי)(?:ה|ים|ות)? להכיל|(?:בסביבה|במטבח|במפעל|בקו ייצור) (?:עם|שיש|שעובד|שמכיל|המכיל|שמעבד|שמייצר)|may contain|traces of|shared (?:kitchen|facility|equipment)|cross[ -]conta/i;
@@ -47,6 +48,25 @@ const CONTRADICTED = {
   lactose_free: /מכיל(?:ה|ים|ות)?[^.\n]{0,30}לקטוז|contains[^.\n]{0,30}lactose/i,
   no_added_sugar: SWEETENED,
 };
+
+/**
+ * What the owner ticked under «מכיל» and «עלול להכיל» (backend/app/allergens.py)
+ * against the tag. Milk in «מכיל» is not against «ללא לקטוז»: lactose-free
+ * cheese is milk.
+ * @type {Record<string, { contains?: readonly string[], may?: readonly string[] }>}
+ */
+const DECLARED_AGAINST = {
+  gluten_free: { contains: ["gluten"], may: ["gluten"] },
+  lactose_free: { may: ["milk"] },
+  vegan: { contains: NOT_VEGAN_ALLERGENS },
+  vegetarian: { contains: NOT_VEGETARIAN_ALLERGENS },
+};
+/** @param {any} product @param {string} code */
+const declaredAgainst = (product, code) =>
+  Boolean(
+    DECLARED_AGAINST[code]?.contains?.some((a) => product?.allergens?.includes(a)) ||
+      DECLARED_AGAINST[code]?.may?.some((a) => product?.may_contain?.includes(a)),
+  );
 
 /** The words before or after the tag deny it, or make it an option. */
 const DENIED =
@@ -93,7 +113,7 @@ export function dietOffers(product) {
   const description = (product?.description || "").trim();
   const everything = `${name}\n${description}\n${product?.ingredients || ""}`;
   const found = TAGS.flatMap(({ code, says }) => {
-    if (product?.[`is_${code}`]) return [];
+    if (product?.[`is_${code}`] || declaredAgainst(product, code)) return [];
     const inName = readTag(says, name, true);
     const inText = readTag(says, description, false);
     const words = inName.words ?? inText.words;

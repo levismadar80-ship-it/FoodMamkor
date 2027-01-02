@@ -3,7 +3,8 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { boundaryRect } from "@/lib/panel-position";
+import { boundaryRect, clamp } from "@/lib/panel-position";
+import { useBubbleOpen } from "@/lib/use-bubble-open";
 import { useInsideScreen } from "@/lib/use-inside-screen";
 
 /**
@@ -32,9 +33,6 @@ import { useInsideScreen } from "@/lib/use-inside-screen";
 const OVERLAY_GAP = 8;
 const OVERLAY_PAD = 8;
 
-// `max` floored at `min` so a bubble wider than the viewport pins to the near
-// edge instead of inverting the clamp.
-const clamp = (min, value, max) => Math.min(Math.max(value, min), Math.max(min, max));
 
 // TrustBadge renders inside ProducerCard, which is server-rendered on
 // /producers — useLayoutEffect would warn once per card on the server.
@@ -66,11 +64,11 @@ const POSITION_CLASSES = {
  *   there is no room). Defaults to the trigger, which clears only the trigger.
  */
 export default function Tooltip({ content, children, position = "top", overlay = false, avoidRef = null }) {
-  const [visible, setVisible] = useState(false);
   const bubbleId = useId();
   const triggerRef = useRef(null);
   const bubbleRef = useRef(null);
   const [pos, setPos] = useState(null);
+  const { open: visible, close, toggle, triggerProps } = useBubbleOpen(triggerRef);
   const overlayActive = visible && overlay;
 
   // MEH-4467: the boundary is read through boundaryRect(), so the compiler
@@ -114,42 +112,27 @@ export default function Tooltip({ content, children, position = "top", overlay =
       return undefined;
     }
     reposition();
-    const dismiss = () => setVisible(false);
     // Position at open — a scroll dismisses only once the page has actually
     // moved. Same reasoning (and the same measured 150ms late event) as
     // ui/Popover; see the comment there.
     const openX = window.scrollX;
     const openY = window.scrollY;
     const dismissOnScroll = () => {
-      if (window.scrollX !== openX || window.scrollY !== openY) setVisible(false);
+      if (window.scrollX !== openX || window.scrollY !== openY) close();
     };
     // Capture phase catches scrolling ancestors (scroll does not bubble).
     window.addEventListener("scroll", dismissOnScroll, { capture: true, passive: true });
-    window.addEventListener("resize", dismiss);
-    window.addEventListener("orientationchange", dismiss);
+    window.addEventListener("resize", close);
+    window.addEventListener("orientationchange", close);
     return () => {
       window.removeEventListener("scroll", dismissOnScroll, { capture: true });
-      window.removeEventListener("resize", dismiss);
-      window.removeEventListener("orientationchange", dismiss);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("orientationchange", close);
     };
-  }, [overlayActive, reposition]);
+  }, [overlayActive, reposition, close]);
 
   // The overlay is clamped by reposition(); the anchored bubble is centred by CSS.
   useInsideScreen(bubbleRef, visible && !overlay && position !== "left" && position !== "right", content, position === "bottom-start" ? "start" : "center");
-
-  // MEH-3271 (WCAG 1.4.13): Escape dismisses the bubble without moving the
-  // pointer or focus. Capture phase + stopPropagation: inside a dialog, the
-  // first Escape closes only the bubble (the innermost layer), not the dialog.
-  useEffect(() => {
-    if (!visible) return undefined;
-    const onKey = (e) => {
-      if (e.key !== "Escape") return;
-      e.stopPropagation();
-      setVisible(false);
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [visible]);
 
   const bubble = visible && (
     <span
@@ -195,15 +178,11 @@ export default function Tooltip({ content, children, position = "top", overlay =
         tabIndex={0}
         aria-describedby={visible ? bubbleId : undefined}
         className="tap-area inline-flex rounded-full focus-ring"
-        onMouseEnter={() => setVisible(true)}
-        onMouseLeave={() => setVisible(false)}
-        onFocus={() => setVisible(true)}
-        onBlur={() => setVisible(false)}
-        onClick={() => setVisible((v) => !v)}
+        {...triggerProps}
         onKeyDown={(e) => {
           if (e.key !== "Enter" && e.key !== " ") return;
           e.preventDefault();
-          setVisible((v) => !v);
+          toggle();
         }}
       >
         {children}

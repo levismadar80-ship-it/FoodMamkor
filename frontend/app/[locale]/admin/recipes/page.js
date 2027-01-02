@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { Bread } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
-import { formatEventDate } from "@/lib/format-date";
+import { shortDate } from "@/lib/format-date";
 import api from "@/lib/api";
 import { alreadyDecided } from "@/lib/already-decided";
 import { detailToMessage } from "@/lib/errors";
@@ -35,11 +35,6 @@ import AdminEmpty from "@/components/admin/AdminEmpty";
 // Tab values map to admin.recipes.tabs.* keys AND directly to the
 // backend's `moderation_status` query param regex.
 const TAB_VALUES = ["pending", "needs_revision", "approved", "rejected", "all"];
-
-function shortDate(iso, locale) {
-  if (!iso) return "—";
-  return formatEventDate(iso, locale, { day: "2-digit", month: "2-digit", year: "2-digit" });
-}
 
 export default function AdminRecipesPage() {
   const t = useTranslations("admin");
@@ -94,10 +89,6 @@ export default function AdminRecipesPage() {
 
   const submitModal = async () => {
     if (!modalRecipe || !modalAction) return;
-    if (!feedback.trim()) {
-      showToast.error(t("recipes.validate_feedback"));
-      return;
-    }
     setBusy(true);
     try {
       const endpoint =
@@ -105,6 +96,7 @@ export default function AdminRecipesPage() {
       await api.post(`/admin/recipes/${modalRecipe.id}/${endpoint}`, {
         feedback: feedback.trim(),
         expected_status: modalRecipe.moderation_status,
+        seen_updated_at: modalRecipe.updated_at,
       });
       showToast.success(
         modalAction === "changes" ? t("recipes.changes_toast") : t("recipes.reject_toast"),

@@ -16,7 +16,7 @@ import MapKey from "./MapKey";
 import { VisitRoutePill } from "./VisitRoute";
 import { useRouteStops } from "@/lib/visit-route";
 import { SkeletonBlock } from "@/components/Skeleton";
-import ButtonSpinner from "@/components/ButtonSpinner";
+import ButtonSpinner from "@/components/ui/ButtonSpinner";
 import IconButton from "@/components/ui/IconButton";
 import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";
@@ -195,7 +195,7 @@ export default function MapPane({
           {filtered && onResetFilters ? (
             <>
               <Heading level={3} size={3} className="mb-4" data-testid="map-pane-filtered-empty">{t("map.bottom_sheet.count_filtered_zero")}</Heading>
-              <Button variant="primary" size="sm" type="button" onClick={onResetFilters}>{t("map.bottom_sheet.reset_filters")}</Button>
+              <Button variant="primary" size="sm" type="button" onClick={onResetFilters}>{t("producers.title.all")}</Button>
             </>
           ) : (
             // MEH-2639: the body and the «הוסיפו עסק» link are gone. This
@@ -280,7 +280,7 @@ export default function MapPane({
                 );
               })}
               {activeCategoryNames !== null && (
-                <Pressable type="button" onClick={() => setActiveCategoryNames(null)} className="w-full text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current mt-1 pt-1 border-t border-border">{t("map.pane.show_all")}</Pressable>
+                <Pressable type="button" onClick={() => setActiveCategoryNames(null)} className="w-full text-sm text-primary text-link mt-1 pt-1 border-t border-border">{t("map.pane.show_all")}</Pressable>
               )}
             </div>
           </div>

@@ -123,6 +123,7 @@ async function categoryIdFor(slug, get) {
     const id = (Array.isArray(data) ? data : []).find((c) => c?.slug === slug)?.id;
     return id ?? null;
   } catch {
+    // no category id: the shelf leaves out that holiday's row; the read's own failure is reported by lib/api.js or serverFetch
     return null;
   }
 }
@@ -149,6 +150,7 @@ async function fetchFeedOrEmpty(get, params, keep) {
   try {
     return await fetchFeed(get, params, keep);
   } catch {
+    // one row failed: the shelf shows the other rows; the read's own failure is reported by lib/api.js or serverFetch
     return [];
   }
 }

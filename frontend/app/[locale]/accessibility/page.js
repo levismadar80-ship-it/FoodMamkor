@@ -1,6 +1,6 @@
 // @ts-check
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Envelope, Phone } from "@phosphor-icons/react/ssr";
+import { EnvelopeSimple, Phone } from "@phosphor-icons/react/ssr";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
@@ -44,7 +44,7 @@ const SECTIONS = [
           <ExternalLink
             href="https://www.w3.org/TR/WCAG20/"
             newTab
-            className="text-primary underline"
+            className="text-primary text-link"
             dir="ltr"
           >
             {chunks}
@@ -75,10 +75,10 @@ const SECTIONS = [
         <strong>{t("sections.contact.coordinator_label")}</strong>{" "}
         {t("sections.contact.coordinator_value")}
         <br />
-        <Envelope size={16} className="inline align-[-2px] text-primary" aria-hidden="true" />{" "}
+        <EnvelopeSimple size={16} className="inline align-[-2px] text-primary" aria-hidden="true" />{" "}
         <ExternalLink
           href={`mailto:${CONTACT_EMAIL}`}
-          className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+          className="tap-area text-primary text-link"
           dir="ltr"
         >
           <EmailAddress email={CONTACT_EMAIL} />
@@ -91,7 +91,7 @@ const SECTIONS = [
         <strong>{t("sections.contact.phone_label")}</strong>{" "}
         <ExternalLink
           href="tel:+972552553744"
-          className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+          className="tap-area text-primary text-link"
           dir="ltr"
         >
           055-255-3744
@@ -111,7 +111,7 @@ const SECTIONS = [
           <ExternalLink
             href="https://www.gov.il/he/departments/accessibility"
             newTab
-            className="text-primary underline"
+            className="text-primary text-link"
           >
             {chunks}
           </ExternalLink>

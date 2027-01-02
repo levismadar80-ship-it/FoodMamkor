@@ -53,19 +53,9 @@ export function openBusinessChat(business, from = "page") {
 }
 
 /**
- * Pages of the site chat that keep the corner free, so from md up the way in
- * is the header's round button, as on a phone. One list for both sides: the
- * corner button off (ChatWidgetLazy) with no button in the header left these
- * two pages with no way in on a computer (26/12). A business page has its own.
- * @param {string | null | undefined} pathname locale-stripped
- */
-export const assistantInHeaderOnly = (pathname) =>
-  pathname === "/favorites" || pathname === "/map" || !!pathname?.startsWith("/map/");
-
-/**
  * Opens the assistant about the whole site (MEH-4821), and counts where it was
  * opened from.
- * @param {"header" | "search" | "no_results" | "account_menu"} from
+ * @param {"header" | "search" | "no_results"} from
  * @param {string} [ask] what the visitor already typed in the search; sent as
  *   the panel opens, and never counted (MEH-4467)
  */
@@ -105,8 +95,8 @@ export function useBusinessChatRequest(onOpen, onOpenSite) {
 }
 
 /**
- * Whether anything on this visit has asked for the chat yet. Where the page has
- * no floating button, ChatWidgetLazy.jsx downloads the chat only from then on;
+ * Whether anything on this visit has asked for the chat yet. No page has a
+ * floating button, so ChatWidgetLazy.jsx downloads the chat only from then on;
  * the widget itself replays the request once it has arrived.
  * @returns {boolean}
  */

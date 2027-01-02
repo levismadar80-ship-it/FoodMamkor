@@ -1,5 +1,5 @@
 // @ts-check
-/* eslint-disable max-lines-per-function */
+/* eslint-disable max-lines-per-function -- one static page whose sections run in the order the copy reads; splitting it is a refactor of its own */
 "use client";
 
 /**
@@ -24,6 +24,7 @@ import { Link as LocaleLink } from "@/i18n/navigation";
 import Image from "next/image";
 import { useState } from "react";
 import { ArrowLeft, Check, Minus } from "@phosphor-icons/react";
+import DiscoverNearbyLink from "@/components/about/DiscoverNearbyLink";
 import { useTranslations } from "next-intl";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 // MEH-788: gentle scroll-reveal on the content sections (hero excluded — LCP).
@@ -35,6 +36,7 @@ import DisclosureRow from "@/components/ui/DisclosureRow";
 import WhatYouCanDo from "@/components/about/WhatYouCanDo";
 import { DUO_FRONT, DUO_REAR } from "@/lib/about-duo";
 import { buttonLook } from "@/components/ui/Button";
+import { contactPageHref } from "@/lib/contact-topics";
 
 // MEH-1130: the editorial image layer. Raw asset URLs — every transform is
 // applied by optimizeCloudinary at the call site, never baked into the string
@@ -91,7 +93,7 @@ function ExitLink({ href, testId, children, spacing = "mt-8" }) {
     <LocaleLink
       href={href}
       data-testid={testId}
-      className={`${spacing} tap-area inline-flex items-center gap-1 font-body-md font-semibold text-primary-dark underline underline-offset-4 hover:decoration-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
+      className={`${spacing} tap-area inline-flex items-center gap-1 font-body-md font-semibold text-primary-dark hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
     >
       {children}
       <ArrowLeft size={16} aria-hidden="true" className="ltr:rotate-180" />
@@ -99,17 +101,21 @@ function ExitLink({ href, testId, children, spacing = "mt-8" }) {
   );
 }
 
-/** A link on the green closing band: a 44px row of its own on every width.
+/** A row of the «questions» card before the close: the whole row is the link.
  * @param {{ href: string, testId?: string, children: import("react").ReactNode }} props */
+
 function CloseLink({ href, testId, children }) {
   return (
-    <Link
-      href={href}
-      data-testid={testId}
-      className="inline-flex items-center min-h-touch font-body-md font-semibold underline underline-offset-4 hover:decoration-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
-    >
-      {children}
-    </Link>
+    <li>
+      <LocaleLink
+        href={href}
+        data-testid={testId}
+        className="flex items-center justify-between gap-3 min-h-touch py-3 font-body-md font-semibold text-text hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        {children}
+        <ArrowLeft size={18} aria-hidden="true" className="shrink-0 text-text-muted ltr:rotate-180" />
+      </LocaleLink>
+    </li>
   );
 }
 
@@ -124,7 +130,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
   /** @param {string} slug @param {any} name */
   const creditName = (slug, name) =>
     verifiedLinks.includes(slug) ? (
-      <Link href={`/${slug}`} className="tap-area underline underline-offset-2 hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      <Link href={`/${slug}`} className="tap-area text-link hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
         {name}
       </Link>
     ) : name;
@@ -141,7 +147,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
   const tBadgeCopy = useTranslations("badges");
   const tTier = useTranslations("producer.badge");
   const tTrust = useTranslations("trust");
-  // MEH-2832: the label of the one contact link (the footer's «צרו קשר»).
+  // MEH-2832: the label of the one contact link (the footer's «כתבו לנו»).
   const tNav = useTranslations("nav.footer");
   const [imgFailed, setImgFailed] = useState(false);
 
@@ -160,14 +166,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
               /about surface ends in a CTA; the hero itself sent a reader who
               was already convinced back to the nav. Points at /map, the same
               destination as the why-local CTA below. */}
-          <Link
-            href="/map"
-            data-testid="about-hero-cta"
-            className="mt-6 inline-flex items-center gap-2 min-h-[48px] px-6 py-3 bg-primary text-white rounded-full font-body-md font-semibold text-base hover:bg-primary-dark transition-colors focus-ring"
-          >
-            {t("hero.cta_map")}
-            <ArrowLeft size={20} aria-hidden="true" className="ltr:rotate-180" />
-          </Link>
+          <DiscoverNearbyLink className="mt-6" testId="about-hero-cta" />
           {/* MEH-2192: dateline. Small muted line, start-aligned like the rest
               of the hero — an E-E-A-T freshness signal a reader can check. */}
           <p
@@ -335,60 +334,61 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
           out there still land on the badges. In-app links go to
           /about/badges#<anchor> (lib/badges.js) or /about/process.
           SHOW_VERIFICATION still gates the verified seal. */}
-      <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background-alt py-9 md:py-14 scroll-mt-24">
-        <div className="read-lines max-w-3xl mx-auto px-4 md:px-12 font-body-md text-base text-text/90 leading-relaxed space-y-5">
+      <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background py-9 md:py-14 scroll-mt-24">
+        <div className="read-lines max-w-3xl mx-auto px-4 md:px-12 font-body-md text-base text-text/90 leading-relaxed">
           <SectionHeading size="content" className="leading-tight">
             {t("values.heading")}
           </SectionHeading>
-          <p>{t("values.intro")}</p>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-4 md:gap-x-14 md:gap-y-7">
+          <p className="mt-2">{t("values.intro")}</p>
+          {/* Screen review 1/1/2027: one card, one row per value and the badges
+              as its last row, as on /about/badges; no beige band of its own. */}
+          <div className="mt-4 divide-y divide-border rounded-lg border border-border bg-surface-card px-4 md:px-6">
             {VALUES.map(({ key }) => (
-              <article key={key}>
-                <h3 className="font-headline-md font-bold text-text text-lg md:text-xl">
+              <article key={key} className="py-3.5">
+                <h3 className="font-headline-md font-bold text-text text-lg">
                   {t(`values.${key}.title`)}
                 </h3>
-                <p className="text-fg-muted leading-normal md:leading-relaxed mt-0.5">
+                <p className="text-fg-muted leading-normal mt-0.5">
                   {t(`values.${key}.body`)}
                 </p>
               </article>
             ))}
-          </div>
-          <div data-testid="about-trust" className="relative rounded-lg bg-background p-4 md:p-6 space-y-3">
-            {SHOW_VERIFICATION && <span id="verification" aria-hidden="true" className="absolute top-0 scroll-mt-24" />}
-            <span id="editors-pick" aria-hidden="true" className="absolute top-0 scroll-mt-24" />
-            <span id="community-leader" aria-hidden="true" className="absolute top-0 scroll-mt-24" />
-            <ul data-testid="about-badge-faces" className="flex flex-wrap items-center gap-2">
-              {SHOW_VERIFICATION && (
+            <div data-testid="about-trust" className="relative py-4 space-y-3">
+              {SHOW_VERIFICATION && <span id="verification" aria-hidden="true" className="absolute top-0 scroll-mt-24" />}
+              <span id="editors-pick" aria-hidden="true" className="absolute top-0 scroll-mt-24" />
+              <span id="community-leader" aria-hidden="true" className="absolute top-0 scroll-mt-24" />
+              <ul data-testid="about-badge-faces" className="flex flex-wrap items-center gap-2">
+                {SHOW_VERIFICATION && (
+                  <li>
+                    <VerifiedChip label={tTier("verified_label")} />
+                  </li>
+                )}
                 <li>
-                  <VerifiedChip label={tTier("verified_label")} />
+                  <span
+                    data-testid="editors-pick-chip"
+                    className={`inline-flex items-center text-compact px-2.5 py-0.5 rounded-full font-medium ${COLOR_CLASSES.accent}`}
+                  >
+                    {tBadgeCopy("recommended.label")}
+                  </span>
                 </li>
-              )}
-              <li>
-                <span
-                  data-testid="editors-pick-chip"
-                  className={`inline-flex items-center text-compact px-2.5 py-0.5 rounded-full font-medium ${COLOR_CLASSES.accent}`}
-                >
-                  {tBadgeCopy("recommended.label")}
-                </span>
-              </li>
-              <li>
-                {/* TrustBadge's tier-4 face without its tooltip wrapper (a
-                    role-less span with aria-label). AboutTrustCards.test.jsx
-                    asserts the classes match the real TrustBadge. */}
-                <span data-testid="community-chip" className="inline-flex items-center rounded-full border font-medium text-compact px-2 py-0.5 bg-warning-50 text-warning-700 border-warning-200">
-                  {tTrust("tier_4.label")}
-                </span>
-              </li>
-            </ul>
-            <p>{t("values.licence")}</p>
-            <p>{t("values.not_for_sale")}</p>
+                <li>
+                  <span data-testid="community-chip" className="inline-flex items-center rounded-full border font-medium text-compact px-2 py-0.5 bg-warning-50 text-warning-700 border-warning-200">
+                    {tTrust("tier_4.label")}
+                  </span>
+                </li>
+              </ul>
+              <p>{t("values.licence")}</p>
+              <p>{t("values.not_for_sale")}</p>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-col">
             <ExitLink href="/about/badges" testId="about-badges-link" spacing="min-h-touch">
               {t("badges_link.label")}
             </ExitLink>
+            <ExitLink href="/about/process" testId="about-process-link" spacing="min-h-touch">
+              {tProcess("crosslink_from_about")}
+            </ExitLink>
           </div>
-          <ExitLink href="/about/process" testId="about-process-link" spacing="min-h-touch">
-            {tProcess("crosslink_from_about")}
-          </ExitLink>
         </div>
       </FadeInSection>
 
@@ -441,7 +441,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
                 {t("testimonials.subtitle")}
               </p>
               <Link
-                href="/contact"
+                href={contactPageHref()}
                 className="inline-flex items-center gap-2 mt-6 text-primary font-semibold hover:underline"
               >
                 {t("testimonials.cta")}
@@ -458,32 +458,34 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
       {/* The hub lists are wider; here the rows keep this page's column. */}
       {faq && <div className="bg-background [&>section]:max-w-3xl md:[&>section]:px-12">{faq}</div>}
 
-      {/* ======== The close: one button, then every way on ========
-          One band on the full brand green (MEH-2439). It took in the contact
-          section that stood under it (MEH-2832), so the page ends once.
+      {/* Questions and ideas: a card on the page colour, like the ones above it.
           id="contact" stays for old /about#contact links (MEH-1113); the
           form itself is on /contact. */}
+      <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background pb-9 md:pb-14">
+        <div id="contact" data-chat-hide="" className="max-w-3xl mx-auto px-4 md:px-12 scroll-mt-24">
+          <SectionHeading size="content" className="leading-snug">{t("contact.heading")}</SectionHeading>
+          <ul className="mt-4 divide-y divide-border rounded-lg border border-border bg-surface-card px-4 md:px-6">
+            <CloseLink href={contactPageHref()} testId="about-contact-link">{tNav("contact")}</CloseLink>
+            <CloseLink href="/recommend" testId="about-close-recommend-link">{tNav("recommend")}</CloseLink>
+            <CloseLink href="/about/why-local" testId="about-close-why-local-link">{t("cta.why_local_link")}</CloseLink>
+          </ul>
+        </div>
+      </FadeInSection>
+
+      {/* ======== The close: one band, one button ========
+          The green band speaks to businesses only (MEH-2439): one heading, one
+          button, one quiet link. The map button is in the hero. */}
       <FadeInSection as="section" data-testid="about-close" data-meets-footer="" {...REVEAL_PRESET} className="bg-primary text-background py-9 md:py-14 scroll-mt-24">
         <div className="max-w-3xl mx-auto px-4 md:px-12">
-          <Link
-            href="/map"
-            className={`${buttonLook("onDark", "lg")} font-semibold focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary`}
-          >
-            {t("cta.explore")}
-            <ArrowLeft size={20} aria-hidden="true" className="ltr:rotate-180" />
-          </Link>
-          <SectionHeading size="content" className="mt-7 text-background leading-snug">{t("cta.heading")}</SectionHeading>
-          <div className="mt-1 flex flex-wrap gap-x-5">
-            <CloseLink href="/join" testId="about-close-join-link">{t("cta.register")}</CloseLink>
-            <CloseLink href="/about/for-businesses" testId="about-biz-strip">{tAbout("biz_strip")}</CloseLink>
-          </div>
-          <div id="contact" data-chat-hide="" className="mt-5 scroll-mt-24">
-            <SectionHeading size="content" className="text-background leading-snug">{t("contact.heading")}</SectionHeading>
-            <div className="mt-1 flex flex-wrap gap-x-5">
-              <CloseLink href="/contact" testId="about-contact-link">{tNav("contact")}</CloseLink>
-              <CloseLink href="/recommend" testId="about-close-recommend-link">{tNav("recommend")}</CloseLink>
-              <CloseLink href="/about/why-local" testId="about-close-why-local-link">{t("cta.why_local_link")}</CloseLink>
-            </div>
+          <SectionHeading size="content" className="text-background leading-snug">{t("cta.heading")}</SectionHeading>
+          {/* Phone: the link under the full-width button, on the side of the heading. Wider: beside it. */}
+          <div className="mt-5 flex flex-col sm:flex-row items-start sm:items-center gap-x-6 gap-y-3">
+            <LocaleLink href="/join" data-testid="about-close-join-link" className={`${buttonLook("onDark", "lg")} w-full sm:w-auto font-semibold focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary`}>
+              {t("cta.register")}
+            </LocaleLink>
+            <LocaleLink href="/about/for-businesses" data-testid="about-biz-strip" className="inline-flex items-center min-h-touch font-body-md font-semibold text-background text-link rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark">
+              {tAbout("biz_strip")}
+            </LocaleLink>
           </div>
         </div>
       </FadeInSection>

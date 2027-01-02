@@ -19,8 +19,8 @@ import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/utils";
 import { deliveryTimeMessage } from "@/lib/delivery-time";
 import { cutoffOfRow } from "@/lib/next-delivery";
+import { DAY_KEYS } from "@/lib/weekday-keys";
 
-const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
 /**
  * @param {{ daysMin?: number | null, daysMax?: number | null, minOrder?: number | null,
@@ -72,7 +72,7 @@ export function deliveryTermTexts({ daysMin = null, daysMax = null, cutoffRow = 
   if (cutoff) {
     out.push({
       key: "cutoff",
-      text: t("order_cutoff", { day: tWeekdays(WEEKDAY_KEYS[cutoff.dayIndex]), time: cutoff.close }),
+      text: t("order_cutoff", { day: tWeekdays(DAY_KEYS[cutoff.dayIndex]), time: cutoff.close }),
     });
   }
   return out;

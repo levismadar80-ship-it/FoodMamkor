@@ -22,6 +22,8 @@ BuyerOrderOut.pickup_note	how to collect this order, as the business wrote it; t
 BuyerOrderOut.producer_name	the business's own public name, as on its page
 BuyerOrderOut.refund_note	what the business wrote to this buyer, to the holder of the order's token
 BuyerOrderOut.seller_id_number	the seller's number, for the buyer of this order; the order's own token is the key
+BuyerOrderOut.seller_address	the address the owner typed for «פרטי המוכר» (never the one saved on the shop); for the buyer of this order; the order's own token is the key
+BuyerOrderOut.whatsapp_off	a yes or no on the buyer's own order, to the holder of the order's token: our messages are stopped, so the answer shows on this page
 CardProductOut.name	not a person: a product, size, option or category
 CategoryHit.name	not a person: a product, size, option or category
 CategoryOut.name	not a person: a product, size, option or category
@@ -50,12 +52,14 @@ ExperienceDetailOut.moderation_reason	the owner and the admin only; null for eve
 ExperienceDetailOut.moderation_suggestion	the owner and the admin only; null for everyone else (routers/experiences.py)
 ExperienceDetailOut.owner_image_url	a photo from the business's public gallery
 ExperienceDetailOut.rejection_reason	the owner and the admin only; null for everyone else (routers/experiences.py)
+ExperienceHostOut.avg_rating	the average of the business's public reviews, as on its page; shown next to its name on the workshop's page
 ExperienceHostOut.id	the business's id; the host's account id only when the host or an admin opens a workshop with no public business
 ExperienceHostOut.name	the business's name; the host's own name only when the host or an admin opens a workshop with no public business
 ExperienceHostOut.producer_id	the business's id and address on the site; null without a public business
 ExperienceHostOut.producer_name	the business's own public name, as on its page
 ExperienceHostOut.producer_phone	the business's published phone; the contact button of a workshop
 ExperienceHostOut.producer_slug	the business's id and address on the site; null without a public business
+ExperienceHostOut.reviews_count	how many public reviews the business has, as on its page; shown next to its name on the workshop's page
 ExperienceListOut.host	the business behind the workshop; each field has its own row under ExperienceHostOut
 ExperienceListOut.location_type	not personal: a home or a public venue
 ExperienceListOut.owner_image_url	a photo from the business's public gallery
@@ -70,6 +74,7 @@ GET /calendar/orders/{token}.ics	the owner's orders in her calendar app, with ea
 GET /cart-reminders/unsubscribe/one-click	a line that says it worked; the token from the email is the key
 GET /cities	a list of town names
 GET /events/calendar.ics	the public events as on /events: name, time and place of each; no person who signed up
+GET /friday-mode	not personal: a yes or no, the admin's Friday market switch
 GET /health	a status word for the uptime monitor; no person in it
 GET /health/ai	a status word for the uptime monitor; no person in it
 GET /health/email	a status word for the uptime monitor; no person in it
@@ -96,6 +101,7 @@ GoogleAuthResponse.email_sent	not personal: a yes or no
 GoogleAuthResponse.token_type	the caller's own session, right after she proved who she is
 GoogleCodeResponse.id_token	the caller's own Google sign-in, for the code she just brought from Google
 GoogleRatingOut.user_rating_count	not personal: how many ratings Google counts
+GroupBuyCommitOut.note	what she wrote to the business, inside her own sign-up; without sign-in there is no sign-up in the answer
 GroupBuyCommitOut.user_id	the caller's own account id, inside her own sign-up; without sign-in there is no sign-up in the answer
 GroupBuyDetail.delivery_note	what the business wrote for everyone who joins
 GroupBuyDetail.fulfillment_note	what the business wrote for everyone who joins
@@ -155,12 +161,15 @@ OrderCreatedOut.pickup_note	how to collect this order, as the business wrote it;
 OrderCreatedOut.producer_name	the business's own public name, as on its page
 OrderCreatedOut.refund_note	what the business wrote to this buyer, to the holder of the order's token
 OrderCreatedOut.seller_id_number	the seller's number, for the buyer of this order; the order's own token is the key
+OrderCreatedOut.seller_address	the address the owner typed for «פרטי המוכר» (never the one saved on the shop); for the buyer of this order; the order's own token is the key
 OrderCreatedOut.status_token	the key to the order just sent, given once to the buyer who sent it
+OrderCreatedOut.whatsapp_off	a yes or no about the number of the buyer who just sent this order and proved it is hers
 OrderLineOptionOut.name	not a person: a product, size, option or category
 OrderLineOut.name	not a person: a product, size, option or category
 OrderLineOut.note	part of one order, to the holder of the order's token
 OrderLineOut.variant_name	not a person: a product, size, option or category
 OrderMenuOut.business_id_number	the seller's number, for the order sheet; with #8251 a buyer gets a fixed «reload the page» sentence here, and the number only from /seller
+OrderMenuOut.seller_address	the address the owner typed for «פרטי המוכר» (never the one saved on the shop); always null on the public menu, filled only in the owner's own preview
 OrderMenuPointOut.address	the pickup point's address as the business made it public, needed to choose one
 OrderMenuProductOut.name	not a person: a product, size, option or category
 OrderMenuProductOut.serve_hours	not personal: from which hour to which hour a dish is served
@@ -184,6 +193,7 @@ OutreachPrefillResponse.name	the business details we already hold, to the holder
 OutreachPrefillResponse.phone	the business details we already hold, to the holder of the link we sent that business
 OwnerInvitePublicOut.email	the whole address the invite was sent to, unmasked, to the holder of the invite's token
 OwnerInvitePublicOut.producer_name	the business's own public name, as on its page
+OwnershipCodeOut.token	the invite to a shop with no owner yet, to whoever typed the code sent to the phone saved on it; not a person's details
 POST /auth/check-password	a yes, a no or a line that says it was sent; no account details
 POST /auth/forgot-password	a yes, a no or a line that says it was sent; no account details
 POST /auth/owner-invite/email-code	a yes, a no or a line that says it was sent; no account details
@@ -304,6 +314,7 @@ RescueTodayOut.location_id	not personal: the id of a pickup place
 ReviewOut.user_name	first name and the first letter of the family name, as the reviewer was told (MEH-3221)
 SeasonalRecipeOut.producer_name	the business's own public name, as on its page
 SellerDetailsOut.name	the seller's name the law asks to give before a purchase; sent only when the reader opens the seller's details
+SellerDetailsOut.address	the address the owner typed for «פרטי המוכר» (never the one saved on the shop); sent only when the reader opens the seller's details
 SellerDetailsOut.number	the seller's number the law asks to give before a purchase; sent only when the reader opens the seller's details
 SignupScanOut.address	read just now from the web page the caller named; nothing is stored
 SignupScanOut.facebook	read just now from the web page the caller named; nothing is stored

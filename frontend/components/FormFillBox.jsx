@@ -46,9 +46,10 @@ import {
 } from "@/lib/generated/api.zod";
 import Pressable from "@/components/ui/Pressable";
 import SHARED from "@/lib/server-constants.json";
+import FORM_SHARED from "@/lib/server-form-constants.json";
 
 const TEXT_MIN = SHARED.page_text_min;
-const TEXT_MAX = SHARED.field_max.PageFillIn.text;
+const TEXT_MAX = FORM_SHARED.field_max.PageFillIn.text;
 // REUSES: MenuImport.jsx ACCEPT — what the server's magic-byte check takes.
 const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
 
@@ -169,7 +170,7 @@ export default function FormFillBox({ form, title, intro, shortIntro = undefined
               aria-controls={panelId}
               onClick={() => setOpen((v) => !v)}
               data-testid={`form-fill-${form}-toggle`}
-              className="min-h-touch inline-flex items-center gap-1 text-start underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+              className="min-h-touch inline-flex items-center gap-1 text-start hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
             >
               {title}
               <CaretDown size={16} aria-hidden="true" className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />

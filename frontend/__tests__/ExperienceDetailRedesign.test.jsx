@@ -25,6 +25,8 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("@/i18n/navigation", () => ({
+  // The business row prefetches on intent (BusinessLink → useRouter).
+  useRouter: () => ({ prefetch: () => {} }),
   Link: ({ href, children, ...rest }) => (
     <a href={href} {...rest}>
       {children}
@@ -91,17 +93,17 @@ describe("MEH-2549 — cover", () => {
   });
 });
 
-describe("MEH-2549 — byline", () => {
+describe("MEH-2549 — the business row", () => {
   it("a host with a business: links to the business page under the title", async () => {
     await renderWith();
-    const by = screen.getByTestId("experience-byline");
+    const by = screen.getByTestId("experience-business");
     expect(by.getAttribute("href")).toBe("/ruach");
-    expect(by.textContent).toContain(`${he.experiences.detail.host_label} מאפיית רוח השדה`);
+    expect(by.textContent).toContain("מאפיית רוח השדה");
   });
 
   it("a host without one: plain text, no link", async () => {
     await renderWith({ host: { id: "u2", name: "נועה" } });
-    expect(screen.getByTestId("experience-byline").tagName).toBe("P");
+    expect(screen.getByTestId("experience-business").tagName).toBe("DIV");
   });
 });
 
@@ -147,28 +149,33 @@ describe("MEH-2549 — share + calendar", () => {
     }
   });
 
-  it("a recurring experience: no single-date calendar entry, share stays", async () => {
+  it("a recurring experience: no single-date calendar entry, share stays on the cover", async () => {
     await renderWith({ is_recurring: true, recurring_schedule: "כל יום שישי" });
     expect(screen.queryByTestId("experience-add-to-calendar")).toBeNull();
-    expect(screen.getByTestId("experience-actions")).toBeTruthy();
+    expect(screen.getByTestId("experience-cover-actions").contains(screen.getByRole("button", { name: he.share.modal_title_experience }))).toBe(true);
   });
 
-  it("not approved: no actions at all", async () => {
+  it("not approved: no share and no calendar", async () => {
     await renderWith({ status: "pending" });
     expect(screen.queryByTestId("experience-actions")).toBeNull();
+    expect(screen.queryByRole("button", { name: he.share.modal_title_experience })).toBeNull();
   });
 });
 
 describe("MEH-2549 — navigation and the time chip", () => {
+  const openNav = () => {
+    fireEvent.click(screen.getByTestId("experience-nav"));
+    return screen.getByTestId("experience-nav-links");
+  };
   it("public venue, no map point → Waze + Google from the address", async () => {
     await renderWith();
-    const links = screen.getByTestId("experience-nav-links").querySelectorAll("a");
+    const links = openNav().querySelectorAll("a");
     expect(links[0].getAttribute("href")).toContain(encodeURIComponent("רחוב הנמל 5, חיפה"));
   });
 
   it("MEH-2588: address links show the Waze and Google marks", async () => {
     await renderWith();
-    const [waze, google] = screen.getByTestId("experience-nav-links").querySelectorAll("a");
+    const [waze, google] = openNav().querySelectorAll("a");
     expect(waze.querySelector("svg")).toBeTruthy();
     expect(google.querySelector("svg clipPath")).toBeTruthy();
     expect(google.hasAttribute("aria-label")).toBe(false);
@@ -176,7 +183,7 @@ describe("MEH-2549 — navigation and the time chip", () => {
 
   it("a home experience never gets address links", async () => {
     await renderWith({ location_type: "home" });
-    expect(screen.queryByTestId("experience-nav-links")).toBeNull();
+    expect(screen.queryByTestId("experience-nav")).toBeNull();
   });
 
   it("tomorrow → «מחר»; recurring → no chip", async () => {
@@ -194,25 +201,23 @@ describe("MEH-2549 — navigation and the time chip", () => {
  * MEH-2989 — the experience page says each thing once, like the event page.
  */
 describe("MEH-2989 — no repeated information", () => {
-  it("the date tile sits in the details card only", async () => {
+  it("the date sits in the ticket only, once", async () => {
     await renderWith();
-    const tiles = screen.getAllByTestId("experience-date-tile");
-    expect(tiles).toHaveLength(1);
-    expect(screen.getByTestId("experience-info").contains(tiles[0])).toBe(true);
+    const dates = screen.getAllByTestId("experience-date");
+    expect(dates).toHaveLength(1);
+    expect(screen.getByTestId("experience-info").contains(dates[0])).toBe(true);
   });
 
-  // MEH-3057: the tile already says «נובמבר 20» — a one-off row is the
-  // weekday + time; «starts from» on a recurring one keeps the full date.
-  it("a one-off date row is the weekday and time, not the date again", async () => {
+  // MEH-4821: one line says the whole day; the year only where «starts from» needs it.
+  it("a one-off date line is the day and the time, with no year", async () => {
     await renderWith();
     const text = screen.getByTestId("experience-date").textContent;
-    expect(text).toBe("יום שישי · 10:00");
-    expect(text).not.toMatch(/20|נובמבר|2026/);
+    expect(text).toBe("יום שישי, 20 בנובמבר · 10:00");
   });
 
-  it("a one-off with no time → the weekday alone", async () => {
+  it("a one-off with no time → the day alone", async () => {
     await renderWith({ event_time: null });
-    expect(screen.getByTestId("experience-date").textContent).toBe("יום שישי");
+    expect(screen.getByTestId("experience-date").textContent).toBe("יום שישי, 20 בנובמבר");
   });
 
   it("a recurring date row keeps the full start date", async () => {
@@ -256,6 +261,7 @@ describe("a workshop that is over says so", () => {
   ])("%o → %s", async (extra, testId, key) => {
     await renderWith(extra);
     expect(screen.getByTestId(testId).querySelector("p").textContent).toBe(he.experiences.detail[key]);
+    expect(screen.getByTestId("experience-info")).toContainElement(screen.getByTestId(testId));
     // An old link still leads somewhere: the business's own page.
     expect(screen.getByTestId("off-notice-link").getAttribute("href")).toBe("/ruach");
   });
@@ -273,12 +279,13 @@ describe("a workshop that is over says so", () => {
 describe("the price says it is for one person", () => {
   it("a price → «לאדם»", async () => {
     await renderWith();
-    expect(screen.getByTestId("experience-price").textContent).toBe(`120\u00A0₪ ${he.price_unit.person}`);
+    expect(screen.getByTestId("experience-price").textContent).toBe("120\u00A0₪");
+    expect(screen.getByTestId("ticket-stub").textContent).toContain(he.price_unit.person);
   });
 
   it("free or price on request → no unit", async () => {
     await renderWith({ price_per_person: 0 });
-    expect(screen.getByTestId("experience-price").textContent).not.toContain(he.price_unit.person);
+    expect(screen.getByTestId("ticket-stub").textContent).not.toContain(he.price_unit.person);
   });
 
   it("price on request → no unit", async () => {
@@ -289,7 +296,7 @@ describe("the price says it is for one person", () => {
 
 // MEH-4821: on a phone the chat button sat over the sign-up and calendar buttons.
 describe("the chat button steps aside for the sign-up controls", () => {
-  const actions = () => queryAllByAttribute("data-chat-hide", document.body, /^/).find((el) => el.contains(screen.getByTestId("experience-actions"))) ?? null;
+  const actions = () => queryAllByAttribute("data-chat-hide", document.body, /^/).find((el) => el.contains(screen.getByTestId("ticket-stub"))) ?? null;
   it("sign-up open: the block with the sign-up, share and calendar is marked", async () => {
     await renderWith();
     expect(actions()).not.toBeNull();

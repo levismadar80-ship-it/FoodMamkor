@@ -53,8 +53,11 @@ from app.models import (
 )
 from app.models.events import GroupBuy
 from app.models.models import AdminSetting
+from app import pricing
+from app.services import capabilities
 from app.services.listing_delivery_filters import _city_matches
 from app.utils.clock import israel_today, utc_now
+from app.constants import GROUP_BUY_LIVE_STATUSES
 
 # The axis keys, in the order the filter sheet shows them.
 OFFER_KEYS = ("rescue_today", "group_buy", "event", "experience")
@@ -127,7 +130,7 @@ def visible_experiences_query(db: Session) -> Query[Experience]:
     Two conditions, and the second is what MEH-1749 added:
 
     1. ``Experience.status == "approved"`` — admin moderation passed.
-    2. **The host's business is approved.** LOCK (בעלי עסק מורשים בלבד):
+    2. **The host's business is approved.** LOCK (אישור ידני לכל בית עסק):
        content reaches the public only from an approved business. Experiences
        were the only surface without this — events (``events.py:167``),
        recipes (``producer_recipes.py:335-345``) were already gated; group
@@ -249,6 +252,14 @@ def is_group_buy_public(db: Session, group_buy_id: UUID) -> bool:
     )
 
 
+def _taking_orders(q: Query[GroupBuy]) -> Query[GroupBuy]:
+    """Without the groups of a business that takes no new paid order (MEH-3180):
+    joining one is refused, so no list or card may invite to it."""
+    if not pricing.billing_is_on():
+        return q
+    return q.filter(GroupBuy.producer_id.notin_(capabilities.stopped_businesses()))
+
+
 def group_buy_tab_query(db: Session, status: str, city: str | None) -> Query[GroupBuy]:
     """The rows one public status tab lists — shared by the list and the
     counts, so a tab's count and its list can never disagree (MEH-3128)."""
@@ -264,6 +275,7 @@ def group_buy_tab_query(db: Session, status: str, city: str | None) -> Query[Gro
         # stopped joins is not in it. Its page and its members' own list read
         # other queries and keep it.
         q = q.filter(GroupBuy.joins_closed_at.is_(None))
+        q = _taking_orders(q)
     if city:
         q = q.filter(_city_matches(GroupBuy.city, city))
     return q
@@ -342,17 +354,17 @@ def attach_bulk_offers(producers: list[Any], db: Session) -> list[Any]:
     from sqlalchemy.orm import selectinload
 
     from app.services import group_buy_capacity as capacity
-    from app.services import group_buy_pricing as pricing
+    from app.services import group_buy_pricing as prices
 
     for p in producers:
         p.bulk_offer = None
     if not producers:
         return producers
     rows = (
-        public_group_buys_query(db)
+        _taking_orders(public_group_buys_query(db))
         .filter(
             GroupBuy.producer_id.in_([p.id for p in producers]),
-            GroupBuy.status.in_(("open", "funded")),
+            GroupBuy.status.in_(GROUP_BUY_LIVE_STATUSES),
             GroupBuy.deadline >= utc_now(),
             GroupBuy.bulk_min_units.isnot(None),
             GroupBuy.joins_closed_at.is_(None),
@@ -365,7 +377,7 @@ def attach_bulk_offers(producers: list[Any], db: Session) -> list[Any]:
     for gb in rows:
         if gb.producer_id in offers:
             continue
-        bulk = pricing.reachable_bulk(gb)
+        bulk = prices.reachable_bulk(gb)
         if bulk is None:
             continue
         joined_units = sum(c.quantity or 0 for c in gb.commits)
@@ -374,7 +386,7 @@ def attach_bulk_offers(producers: list[Any], db: Session) -> list[Any]:
         left = capacity.units_left(gb, joined_units)
         if left is not None and left < bulk[0]:
             continue
-        now = pricing.group_buy_unit_price(gb, pricing.committed_units(gb.commits))
+        now = prices.group_buy_unit_price(gb, prices.committed_units(gb.commits))
         if bulk[1] >= now:
             continue
         offers[gb.producer_id] = {

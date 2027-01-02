@@ -123,6 +123,7 @@
     "avg_rating",
     "bulk_offer",
     "by_arrangement",
+    "can_request_ownership",
     "categories",
     "cert_badges",
     "city",
@@ -330,10 +331,12 @@
       "name"
     ],
     "ProducerDetailOut.products": [
+      "alcohol_strong",
       "allergens",
       "available_from",
       "available_until",
       "available_weekdays",
+      "contains_alcohol",
       "description",
       "gluten_detail",
       "group_id",
@@ -363,6 +366,7 @@
       "price_unit",
       "qty_discounts",
       "sale",
+      "sold_out",
       "source_producer",
       "storage_info",
       "variants"

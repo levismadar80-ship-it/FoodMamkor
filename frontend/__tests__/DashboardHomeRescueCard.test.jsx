@@ -44,7 +44,11 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()), // an icon the screen gains later is the real one
+  CheckCircle: (p) => <span {...p} />, // StepMark
+  Circle: (p) => <span {...p} />, // StepMark
+  ArrowLeft: (p) => <span {...p} />,
   DotsThreeVertical: (p) => <span {...p} />, // MEH-4463: the ⋮ menu on customer questions
   ChatText: (p) => <span {...p} />,
   CaretLeft: (p) => <span {...p} />, // MEH-3745: completeness link rows

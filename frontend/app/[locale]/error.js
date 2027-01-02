@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import MarkedText from "@/components/ui/MarkedText";
 import { useEffect, useTransition } from "react";
 import { Link } from "@/i18n/navigation";
 import { WarningCircle } from "@phosphor-icons/react";
@@ -8,9 +9,10 @@ import * as Sentry from "@/lib/sentry-capture";
 import { useTranslations, useLocale } from "next-intl";
 import LogoLockup from "@/components/brand/LogoLockup";
 import ActionRow from "@/components/ui/ActionRow";
-import Button, { buttonLook } from "@/components/ui/Button";
+import Button from "@/components/ui/Button";
 import { isLostCode, useComeBack } from "@/lib/lost-connection";
 import PageTitle from "@/components/ui/PageTitle";
+import ContactUsLink from "@/components/ContactUsLink";
 
 /**
  * `retry` asks the server for the page again; `reset` only draws the same data
@@ -65,18 +67,15 @@ export default function GlobalError({ error, retry }) {
           >
             {t("retry")}
           </Button>
-          <Link
-            href="/"
-            className={buttonLook("outlined", "lg")}
-          >
-            {tHome("home")}
-          </Link>
         </ActionRow>
+        <p className="mt-4">
+          <Link href="/" className="tap-area text-primary text-link hover:text-primary-dark transition">
+            <MarkedText mark="back">{tHome("home")}</MarkedText>
+          </Link>
+        </p>
         <p className="mt-6 text-sm text-fg-muted">
           {t("contact_prefix")}{" "}
-          <Link href="/contact" className="text-primary underline underline-offset-2 hover:text-primary-dark transition">
-            {t("contact_link")}
-          </Link>
+          <ContactUsLink />
         </p>
         {process.env.NODE_ENV === "development" && error?.message && (
           // rtl-ok — dev-only dump of an English error message: physical left IS its start.

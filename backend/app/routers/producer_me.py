@@ -1,33 +1,22 @@
+import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Request
-from sqlalchemy import func
-from sqlalchemy.orm import Session, selectinload
-
-from app.api_errors import api_error_detail
-from app.services.producer_queries import get_producer_or_404, business_not_found
-from app.schemas.dismissed_hints import DismissHintIn, DismissHintOut  # MEH-4463
 from app.auth import require_producer
 from app.config import settings
 from app.database import get_db
-from app.rate_limit import limiter
-from app.routers.product_describe import _business_key as _ai_business_key  # MEH-3497
-from app.services.availability_validation import (
-    confirmation_still_holds,
-)
-from app.utils.clock import utc_now
 from app.models import (
     Favorite,
     Producer,
-    Product,
     ProducerOffer,  # noqa: F401 — test_producer_offers reads pm.ProducerOffer (MEH-3569)
     ProducerWhatsAppClick,
+    Product,
     User,
 )
-import logging
-
+from app.rate_limit import limiter
+from app.schemas.catalog import OwnerProductOut  # MEH-4254
+from app.schemas.dismissed_hints import DismissHintIn, DismissHintOut  # MEH-4463
 from app.schemas.schemas import (
     WRITABLE_AVAILABILITY_STATES,  # noqa: F401 — tests import it from here (MEH-1943)
     AlertReachOut,
@@ -39,28 +28,36 @@ from app.schemas.schemas import (
     ProductOut,
     ProductUpdate,
 )
-from app.services.owner_attention import owner_attention  # MEH-3108
-from app.services.product_order_menu import (  # MEH-3999
-    attach_home_pickup,
-    attach_takes_site_orders,
+from app.services import create_once
+from app.services.owner_products import not_owner_removed
+from app.services.ai_helper_limits import _business_key as _ai_business_key  # MEH-3497
+from app.services.availability_validation import (
+    confirmation_still_holds,
 )
+from app.services.count_start import counted  # MEH-4467
 from app.services.customer_questions import (
     asked_questions,
     attach_customer_questions,
     missing_questions,
 )  # MEH-4463
 from app.services.dismissed_hints import set_dismissed  # MEH-4463
-from app.services.producer_faqs import attach_faqs  # MEH-3506
-from app.schemas.catalog import OwnerProductOut  # MEH-4254
-from app.services.submission_gate import (
-    attach_owner_email_verified,
-    attach_upcoming_events_count,
+from app.services.owner_attention import owner_attention  # MEH-3108
+from app.services.owner_page_writes import (  # refs MEH-2109 (owner MCP page tools)
+    create_owner_product,
+    delete_owner_product,
+    set_owner_availability,
+    update_owner_product,
 )
+from app.services.owner_products import (  # MEH-3569
+    apply_product_update,  # noqa: F401 — kept importable from here (MEH-3569)
+    own_product_or_404,
+)
+from app.services.producer_faqs import attach_faqs  # MEH-3506
 from app.services.producer_me_writes import (  # noqa: F401 — MEH-3569: moved; tests and admin.py import these names from here
+    _PRODUCER_UPDATE_LOCK_NAMESPACE,
     LAST_PHOTO_GUARDED_STATUSES,
     LAST_PHOTO_REMOVAL_CODE,
     LAST_PHOTO_REMOVAL_MESSAGE,
-    _PRODUCER_UPDATE_LOCK_NAMESPACE,
     _apply_delivery_cities,
     _apply_delivery_rows,
     _apply_organizer_city,
@@ -75,26 +72,47 @@ from app.services.producer_me_writes import (  # noqa: F401 — MEH-3569: moved;
 )
 from app.services.producer_owner_update import (  # noqa: F401 — MEH-3841: moved; producer_me_locations / _review / google_profile and tests import these names from here
     SENSITIVE_FIELDS as SENSITIVE_FIELDS,
+)
+from app.services.producer_owner_update import (
     _fire_sensitive_edit as _fire_sensitive_edit,
+)
+from app.services.producer_owner_update import (
     _is_approvable as _is_approvable,
+)
+from app.services.producer_owner_update import (
     _maybe_fire_review_ready as _maybe_fire_review_ready,
+)
+from app.services.producer_owner_update import (
     _maybe_fire_sensitive_edit as _maybe_fire_sensitive_edit,
+)
+from app.services.producer_owner_update import (
     _pending_and_approvable as _pending_and_approvable,
+)
+from app.services.producer_owner_update import (
     _sensitive_edit_task as _sensitive_edit_task,
+)
+from app.services.producer_owner_update import (
     _snapshot_sensitive as _snapshot_sensitive,
+)
+from app.services.producer_owner_update import (
     _test_cause as _test_cause,
+)
+from app.services.producer_owner_update import (
     update_owner_producer,
 )
-from app.services.owner_products import (  # MEH-3569
-    apply_product_update,  # noqa: F401 — kept importable from here (MEH-3569)
-    own_product_or_404,
+from app.services.producer_queries import business_not_found, get_producer_or_404
+from app.services.product_order_menu import (  # MEH-3999
+    attach_home_pickup,
+    attach_takes_site_orders,
 )
-from app.services.owner_page_writes import (  # refs MEH-2109 (owner MCP page tools)
-    create_owner_product,
-    delete_owner_product,
-    set_owner_availability,
-    update_owner_product,
+from app.services.submission_gate import (
+    attach_owner_email_verified,
+    attach_upcoming_events_count,
 )
+from app.utils.clock import utc_now
+from fastapi import APIRouter, BackgroundTasks, Depends, Request
+from sqlalchemy import func
+from sqlalchemy.orm import Session, selectinload
 
 log = logging.getLogger(__name__)
 
@@ -126,42 +144,6 @@ def get_my_producer(
     attach_takes_site_orders(db, producer, producer)
     attach_home_pickup(db, [producer])  # MEH-4786: the map-card preview
     return producer
-
-
-# MEH-1938 follow-up (Sapir, 02/09) — the single-primary invariant speaks with
-# ONE voice. Both the demote arm and the delete arm of the locations CRUD are
-# the same rule seen from two sides, so they share this exact string; a second
-# wording (or a second status code) would read to a client as a second rule.
-# Hebrew in `detail=` is required — backend/app/routers/CLAUDE.md.
-ONE_PRIMARY_REQUIRED = "חובה מיקום ראשי אחד"
-
-# Promotion is branch-only. `pickup` and `market_stand` are the secondary
-# layer (MEH-1412) and cannot answer "where is the business".
-#
-# The second sentence is load-bearing and was added on Sapir's copy ruling
-# (rule 22): the prohibition alone leaves a delivery-only owner stuck, since
-# she flags her only pickup point and is told no with no way forward. It names
-# the legitimate state MEH-213 already recognises instead. Mirrored for the UI
-# as settings.locations.errors.primary_must_be_branch in he.json + en.json.
-PRIMARY_MUST_BE_BRANCH = (
-    "המיקום הראשי חייב להיות סניף. "
-    "אם אין לעסק כתובת פיזית, אפשר להשאיר את המיקום הראשי ריק."
-)
-
-# MEH-1943 chunk 1: `{code, message, params}` (the MEH-1164 / MEH-1940 shape).
-# `message` is the approved sentence above, word for word, so a consumer that
-# still renders `detail.message` shows exactly what it showed before; the
-# frontend maps the `code` to settings.locations.errors.<code> (he + en).
-ONE_PRIMARY_REQUIRED_DETAIL = {
-    "code": "one_primary_required",
-    "message": ONE_PRIMARY_REQUIRED,
-    "params": {},
-}
-PRIMARY_MUST_BE_BRANCH_DETAIL = {
-    "code": "primary_must_be_branch",
-    "message": PRIMARY_MUST_BE_BRANCH,
-    "params": {},
-}
 
 
 @router.put("", response_model=ProducerOwnerOut)
@@ -278,6 +260,7 @@ def dashboard(
         .filter(
             ProducerWhatsAppClick.producer_id == producer.id,
             ProducerWhatsAppClick.clicked_at >= week_ago,
+            counted(ProducerWhatsAppClick.clicked_at),
         )
         .scalar()
         or 0
@@ -332,12 +315,6 @@ def _community_invite_url(producer: Producer) -> str | None:
 # ---------------------------------------------------------------------------
 
 
-OTP_NOT_SENT = api_error_detail(
-    "phone_code_not_sent",
-    "לא הצלחנו לשלוח את הקוד בוואטסאפ כרגע. נסו שוב בעוד כמה דקות.",
-)
-
-
 # ---------------------------------------------------------------------------
 # MEH-56: AI bio generator
 # ---------------------------------------------------------------------------
@@ -389,14 +366,24 @@ def my_alert_reach(
     so the owner knows each is a message to the people who asked for updates
     from her. Same predicate as the send itself (`alert_reach` in routers/alerts.py).
     """
-    from app.routers.alerts import alert_reach, alert_reach_now
+    from app.services.alert_sends import alert_reach, alert_reach_now
+    from app.services.producer_posts import alert_hold_until, held_alert
 
     if user.producer_id is None:
         return AlertReachOut(new_product=0, new_post=0, new_post_now=0)
+    # Counted for the moment the alert would really go out.
+    at = alert_hold_until(utc_now())
+    now = alert_reach_now(db, user.producer_id, "new_post", at)  # type: ignore[arg-type]
+    # By day an update tells at once, even if an earlier one still waits.
+    waiting = (
+        at is not None and now > 0 and held_alert(db, user.producer_id) is not None
+    )
     return AlertReachOut(
         new_product=alert_reach(db, user.producer_id, "new_product"),  # type: ignore[arg-type]
         new_post=alert_reach(db, user.producer_id, "new_post"),  # type: ignore[arg-type]
-        new_post_now=alert_reach_now(db, user.producer_id, "new_post"),  # type: ignore[arg-type]
+        new_post_now=0 if waiting else now,
+        new_post_at=at,
+        new_post_waiting=waiting,
     )
 
 
@@ -413,21 +400,27 @@ def list_my_products(
     return (
         db.query(Product)
         .filter(Product.producer_id == user.producer_id, Product.is_draft.is_(False))
+        .order_by(*Product.shop_order())
         .all()
     )
 
 
 @router.post("/products", response_model=OwnerProductOut, status_code=201)  # MEH-4254
 @limiter.limit("60/hour")
-def create_my_product(
+def create_my_product(  # noqa: PLR0913 — all args are FastAPI-injected
     request: Request,
     data: ProductCreate,
     background_tasks: BackgroundTasks,
+    copy_of: UUID | None = None,  # «שכפול»: her product this one starts from
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> ProductOut | Product:
     # REUSES: services/owner_page_writes.py — the owner MCP tool saves the same way.
-    return create_owner_product(db, user, data, background_tasks)
+    once = create_once.look(request, db, Product, user.producer_id, not_owner_removed())
+    if once.saved is not None:
+        return once.saved
+    with once.naming(db):
+        return create_owner_product(db, user, data, background_tasks, copy_of)
 
 
 @router.put("/products/{product_id}", response_model=OwnerProductOut)  # MEH-4254

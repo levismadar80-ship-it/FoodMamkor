@@ -14,7 +14,10 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
+from joserfc import jwt as jose_jwt
+from joserfc.jwk import OctKey
 
+from app.config import settings
 from app.models.models import Producer, User
 from app.routers import admin_kashrut as kashrut_module
 from app.services import onboarding_followup, owner_email_prefs as prefs, pending_nudge
@@ -105,7 +108,56 @@ def test_a_weekly_summary_token_is_not_an_owner_email_token():
     assert prefs.decode_token("not-a-token") is None
 
 
-@pytest.mark.parametrize("kind", [prefs.TIPS, prefs.INFO, prefs.CUSTOMER_ACTIVITY])
+@pytest.mark.parametrize(
+    "claims", [{"kind": "orders"}, {"kind": None}, {"sub": None}, {"sub": "x"}]
+)
+def test_a_signed_token_with_a_wrong_part_stops_nothing(claims):
+    payload = {"sub": str(uuid.uuid4()), "scope": prefs.SCOPE, "kind": prefs.TIPS}
+    key = OctKey.import_key(settings.secret_key.encode())
+    good, bad = (
+        jose_jwt.encode({"alg": settings.algorithm}, {**payload, **part}, key)
+        for part in ({}, claims)
+    )
+    assert prefs.decode_token(good) is not None
+    assert prefs.decode_token(bad) is None
+
+
+@pytest.mark.parametrize("host_page", [False, True])
+@pytest.mark.parametrize("kind", prefs.KINDS)
+def test_the_stop_line_names_its_category_and_links_our_page(
+    monkeypatch, kind, host_page
+):
+    monkeypatch.setattr(settings, "frontend_url", "https://site.example/")
+    pid = uuid.uuid4()
+    line, headers = prefs.stop_footer(pid, kind, host_page=host_page)
+    token = prefs.create_token(pid, kind)
+    # A market organizer has a page here, not a shop: the tips line says so.
+    label = (
+        prefs.HOST_PAGE_TIPS_LINE
+        if host_page and kind == prefs.TIPS
+        else prefs.STOP_LINE[kind]
+    )
+    page = "https://site.example/unsubscribe/owner"
+    assert line == f"{label}: {page}?token={token}&kind={kind}"
+    assert headers["List-Unsubscribe"] == (
+        f"<https://site.example/api{prefs.ONE_CLICK_PATH}?token={token}>"
+    )
+
+
+def test_why_a_reminder_waits(db):
+    producer = make_producer(db)
+    now = utc_now()
+    assert prefs.send_block_reason(producer, prefs.TIPS, now) is None
+    producer.freshness_email_sent_at = now - prefs.DAILY_GAP + timedelta(minutes=1)
+    assert prefs.send_block_reason(producer, prefs.TIPS, now) == "mailed_today"
+    assert prefs.opt_out(producer, prefs.TIPS) is True
+    assert prefs.opt_out(producer, prefs.TIPS) is False
+    assert prefs.send_block_reason(producer, prefs.TIPS, now) == "opted_out"
+    producer.freshness_email_sent_at = now - prefs.DAILY_GAP
+    assert prefs.send_block_reason(producer, prefs.INFO, now) is None
+
+
+@pytest.mark.parametrize("kind", prefs.KINDS)
 def test_the_link_stops_its_own_category_only(client, db, kind):
     producer = make_producer(db)
     token = prefs.create_token(producer.id, kind)
@@ -113,7 +165,8 @@ def test_the_link_stops_its_own_category_only(client, db, kind):
     resp = client.post("/owner-emails/unsubscribe", json={"token": token})
 
     assert resp.status_code == 200, resp.text
-    assert resp.json()["kind"] == kind
+    done = {"detail": "לא נשלח עוד מיילים מהסוג הזה.", "kind": kind}
+    assert resp.json() == done
     db.refresh(producer)
     assert producer.email_opt_outs == [kind]
     assert producer.weekly_summary_opt_out is False
@@ -143,6 +196,9 @@ def test_a_bad_token_is_400_and_changes_nothing(client, db):
         "/owner-emails/unsubscribe", json={"token": weekly_token(producer.id)}
     )
     assert resp.status_code == 400
+    # The page looks its sentence up by this code.
+    assert resp.json()["detail"]["code"] == "unsubscribe_link_invalid"
+    assert resp.json()["detail"]["message"] == "הקישור אינו תקין או שפג תוקפו."
     db.refresh(producer)
     assert producer.email_opt_outs == []
     assert producer.weekly_summary_opt_out is False
@@ -249,7 +305,7 @@ def test_stopped_reminders_skip_the_draft_nudge(db, sent):
 
 
 def test_new_review_mail_respects_customer_activity(db, monkeypatch):
-    from app.routers import reviews
+    from app.services import review_public_writes
 
     queued: list = []
 
@@ -262,13 +318,13 @@ def test_new_review_mail_respects_customer_activity(db, monkeypatch):
     owner.producer_id = producer.id
     db.commit()
 
-    reviews._queue_new_review_mail(db, _Tasks(), producer.id, 5, True)
+    review_public_writes._queue_new_review_mail(db, _Tasks(), producer.id, 5, True)
     assert len(queued) == 1
     assert queued[0]["producer_id"] == producer.id
 
     producer.email_opt_outs = [prefs.CUSTOMER_ACTIVITY]
     db.commit()
-    reviews._queue_new_review_mail(db, _Tasks(), producer.id, 5, True)
+    review_public_writes._queue_new_review_mail(db, _Tasks(), producer.id, 5, True)
     assert len(queued) == 1
 
 

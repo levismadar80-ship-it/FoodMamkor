@@ -235,15 +235,16 @@ it("a guest's removal goes back to its own place, without the account API", asyn
 describe("a stop of the route", () => {
   const stop = (n) => ({ key: `k${n}`, producerId: `p${n}`, main: true, name: `עסק ${n}`, place: "", lat: 32, lng: 34 + n, path: `/producer/p${n}` });
   const keys = () => getRouteStops().map((s) => s.key);
-  const open = (count) => {
+  const open = async (count) => {
     for (let n = 1; n <= count; n += 1) addRouteStop(stop(n));
     show(<VisitRoutePill />);
     fireEvent.click(screen.getByTestId("map-route-pill"));
+    await screen.findByTestId("map-route-dialog"); // its own download
   };
   const removeStop = (n) => fireEvent.click(screen.getByRole("button", { name: `להסיר את עסק ${n} מהמסלול` }));
 
   it("one of many returns to its place, with the list still open", async () => {
-    open(3);
+    await open(3);
     removeStop(2);
     expect(keys()).toEqual(["k1", "k3"]);
     await undo();
@@ -261,11 +262,11 @@ describe("a stop of the route", () => {
     });
     fireEvent.click(await screen.findByRole("button", { name: he.map.route.title }));
     rects.mockRestore();
-    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(await screen.findAllByRole("dialog")).toHaveLength(1);
   });
 
   it("clearing the route offers the same", async () => {
-    open(3);
+    await open(3);
     fireEvent.click(screen.getByTestId("map-route-clear"));
     expect(keys()).toEqual([]);
     expect(await screen.findByText(he.map.route.cleared)).toBeInTheDocument();
@@ -274,7 +275,7 @@ describe("a stop of the route", () => {
   });
 
   it("a route that filled up meanwhile says so and keeps the new stop", async () => {
-    open(MAX_ROUTE_STOPS);
+    await open(MAX_ROUTE_STOPS);
     removeStop(1);
     act(() => { addRouteStop(stop(9)); });
     await undo();
@@ -356,5 +357,5 @@ describe("a deleted product group", () => {
 it("the cart-reminder page links to the settings it names", async () => {
   show(<CartRemindersUnsubscribe token="tok" />);
   const link = await screen.findByRole("link", { name: he.cart_reminder_unsubscribe.cta_settings });
-  expect(link).toHaveAttribute("href", expect.stringMatching(/\/settings$/));
+  expect(link).toHaveAttribute("href", expect.stringMatching(/\/settings\?tab=emails$/));
 });

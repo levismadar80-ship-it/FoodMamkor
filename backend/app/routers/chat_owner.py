@@ -23,20 +23,13 @@ History:  owner assistant (26/11); products, cards in the chat, English,
 
 import hashlib
 import json
-import logging
 from typing import Any, cast
 
-from fastapi import APIRouter, Depends, HTTPException, Request
-from limits import parse as parse_limit
-from sqlalchemy.orm import Session
-
 from app.api_errors import api_error_detail
-from app.auth import require_producer
 from app.config import ai_fast_request_kwargs
 from app.database import get_db
 from app.models import Category, User
 from app.rate_limit import get_real_client_ip, limiter
-from app.routers import chat as site_chat  # REUSES client, caps, knowledge
 from app.schemas.owner_chat import (
     OwnerAction,
     OwnerChange,
@@ -49,23 +42,30 @@ from app.schemas.page_fill import TEXT_MIN, PageDraft
 from app.services import (
     ai_budget,
     ai_text,
+    chat_shared,
     menu_reader,
     owner_assistant,
     owner_assistant_tools,
     owner_assistant_turn,
     page_filler,
 )
+from app.services.ai_client import log_stopped
 from app.services.chat_intent_router import cached_text_block, log_cache_usage
-
-logger = logging.getLogger(__name__)
+from app.services.owner_chat_gate import (
+    NOT_FOUND_DETAIL,
+    _heavy_allowed,
+    _owner_user,
+    logger,
+)
+from fastapi import APIRouter, Depends, HTTPException, Request
+from limits import parse as parse_limit
+from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
 MAX_OUTPUT_TOKENS = 600
 DAILY_CAP = "150/day"
 
-# Hebrew in `detail=` is required — backend/app/routers/CLAUDE.md.
-NOT_FOUND_DETAIL = "בית העסק לא נמצא"
 EMPTY_DETAIL = "השיחה ריקה. כתבו הודעה ונסו שוב."
 
 # Fixed lines, per interface language (the model's own answers follow the
@@ -103,7 +103,7 @@ LINES: dict[str, dict[str, str]] = {
             "להיום הכנתי כבר את כל ההצעות שאפשר. אפשר להמשיך מחר, או למלא "
             "ישירות ב- /producer/dashboard/edit."
         ),
-        "offline": site_chat.OFFLINE_REPLY,
+        "offline": chat_shared.OFFLINE_REPLY,
         # MEH-2109: a change to her page, waiting for her button.
         "change_saved": "השינוי נשמר.",
         "change_failed": "השינוי לא נשמר בגלל תקלה. אפשר ללחוץ שוב בעוד רגע.",
@@ -162,24 +162,6 @@ DRAFT_FAILED = LINES["he"]["draft_failed"]
 FAILED_REPLY = LINES["he"]["failed"]
 
 
-# A page fill or a product read is a second, larger model call (page_filler /
-# menu_reader), so it has its own, tighter daily count per business on top of
-# DAILY_CAP, which is sized for one fast answer.
-HEAVY_DAILY = 20
-HEAVY_NAMESPACE = "owner_chat_heavy"
-
-
-def _heavy_allowed(business: str) -> bool:
-    """Spend one fill / product read for this business today. Fail-open like
-    ai_budget.allow: a broken counter must not switch the tool off."""
-    try:
-        item = parse_limit(f"{HEAVY_DAILY}/day")
-        return bool(limiter._limiter.hit(item, HEAVY_NAMESPACE, business))
-    except Exception as e:  # noqa: BLE001 — best-effort ceiling, logged
-        logger.warning("owner chat heavy counter unavailable: %s", e)
-        return True
-
-
 # A change her button applied, kept a little longer than a confirm token
 # lives (15 minutes), so a second press of the same button (a lost answer, a
 # double tap) answers «saved» and not «not saved», for every tool, also the
@@ -222,14 +204,8 @@ def _owner_chat_key(request: Request) -> str:
     return key or get_real_client_ip(request)
 
 
-def _owner_user(request: Request, user: User = Depends(require_producer)) -> User:
-    # One daily bucket per business, whatever IP she writes from.
-    request.state.owner_chat_key = f"owner_chat:{user.producer_id or user.id}"
-    return user
-
-
 def _messages(body: OwnerChatRequest) -> list[dict[str, Any]]:
-    history = body.messages[-(site_chat.MAX_HISTORY_TURNS * 2) :]
+    history = body.messages[-(chat_shared.MAX_HISTORY_TURNS * 2) :]
     api_messages = [{"role": m.role, "content": m.content} for m in history]
     while api_messages and api_messages[0]["role"] != "user":
         api_messages.pop(0)
@@ -287,7 +263,7 @@ def _owner_answer(
     """The model's text and tool calls → one answer. A fill or a product read
     replaces the text with its fixed line; a card keeps the model's line."""
     text = " ".join(b.text for b in response.content if b.type == "text").strip()
-    text = ai_text.clean_for_reader(site_chat._strip_markdown(text))
+    text = ai_text.clean_for_reader(chat_shared._strip_markdown(text))
     calls = {b.name: b.input for b in response.content if b.type == "tool_use"}
     out: OwnerChatResponse | None = None
     owner_words = owner_assistant.owner_text(api_messages)
@@ -367,18 +343,18 @@ def owner_chat(
     answer_lang = owner_assistant.answer_language(question, body.locale)
     lines = LINES[answer_lang]  # the fixed lines and cards follow her question too
     ctx = _context(db, user, body.section)
-    client = site_chat._get_client()
+    client = chat_shared._get_client()
     if client is None:
         return OwnerChatResponse(reply=lines["offline"])
     # Not the site chat's anonymous daily cap (chat.py): public traffic must not
     # switch the owners' assistant off. ai_budget is the global ceiling here.
     if not ai_budget.allow("fast"):
         return OwnerChatResponse(reply=lines["offline"])
-    rescue_on = site_chat._rescue_knowledge() is not None
+    rescue_on = chat_shared._rescue_knowledge() is not None
     ctx.topics = owner_assistant.topics(rescue_on)
     prompt = owner_assistant.system_prompt(
         rescue_on=rescue_on,
-        site_knowledge=site_chat._base_system_prompt(db),
+        site_knowledge=chat_shared._base_system_prompt(db),
         locale=body.locale,
     )
     # MEH-2109: the owner MCP tools first (the cache mark is on the last of
@@ -420,9 +396,11 @@ def owner_chat(
         logger.warning("owner chat completion failed: %s", e)
         return OwnerChatResponse(reply=lines["failed"])
     log_cache_usage("chat_owner", response)
+    if getattr(response, "stop_reason", None) == "refusal":
+        log_stopped("chat_owner", "refusal")
     if change is not None:
         text = " ".join(b.text for b in response.content if b.type == "text").strip()
-        text = ai_text.clean_for_reader(site_chat._strip_markdown(text))
+        text = ai_text.clean_for_reader(chat_shared._strip_markdown(text))
         if not text:
             # A button with no words above it says nothing she can check.
             return OwnerChatResponse(reply=lines["failed"])

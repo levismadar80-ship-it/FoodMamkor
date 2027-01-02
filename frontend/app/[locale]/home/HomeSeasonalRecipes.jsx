@@ -31,7 +31,7 @@ export default function HomeSeasonalRecipes({ recipes }) {
       <SectionHeading id="home-seasonal-recipes-heading" className="mb-4">
         {t("heading")}
       </SectionHeading>
-      <CardRail colClassName="auto-cols-[min(62%,240px)]">
+      <CardRail>
         {rows.map((r) => (
           <RecipeCard
             key={r.id}

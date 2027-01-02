@@ -14,6 +14,8 @@ import ShowMore from "@/components/ui/ShowMore";
 import Input from "@/components/ui/Input";
 import SHARED from "@/lib/server-constants.json";
 import Pressable from "@/components/ui/Pressable";
+import MarkedText from "@/components/ui/MarkedText";
+import { NON_FOOD_CATEGORY_SLUGS } from "@/lib/server-lists";
 
 /**
  * CategorySelector — register step-02 producer category picker (S7 card aesthetic).
@@ -29,7 +31,7 @@ import Pressable from "@/components/ui/Pressable";
  *
  * Does NOT: own the license field (RegisterProducerClient.jsx — MEH-530), the
  * taxonomy (backend/seed_data.py — 18 DB categories), or routing.
- * Related: components/CategoryIcons.jsx (glyph paths); lib/home-categories.js
+ * Related: components/icons/CategoryIcons.jsx (glyph paths); lib/home-categories.js
  * (the homepage marketing-group variant — intentionally a separate concept).
  * History: MEH-203 (S7 card re-skin; emoji-pill grid → card grid + dim-filter).
  */
@@ -116,8 +118,8 @@ const REST_DESC_SLUGS = new Set([
 // ADR-007): the transitional pre-rename alias was removed after the production
 // rename to "קוסמטיקה טבעית" was confirmed.
 // MEH-2139: by slug, same reason as POPULAR — renaming any of these three used
-// to silently drop it out of the «בית וטיפוח» group and back into «מזון».
-const HOME_CARE_SLUGS = ["care", "cosmetics", "candles"];
+// to silently drop it out of the «בית וטיפוח» group and back into «מזון». The
+// slugs are the server's: NON_FOOD_CATEGORY_SLUGS in lib/server-lists.js.
 
 // MEH-1297: a producer may pick at most MAX_CATEGORIES categories (Yelp model);
 // MEH-2925 raised it 3 → 5, read from schemas.MAX_PRODUCER_CATEGORIES via lib/server-constants.json. The first
@@ -181,11 +183,11 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
     ? [
         { header: t("group_food"), key: "grp-food" },
         ...ordered
-          .filter((c) => !HOME_CARE_SLUGS.includes(c.slug))
+          .filter((c) => !NON_FOOD_CATEGORY_SLUGS.includes(c.slug))
           .map((c) => ({ cat: c })),
         { header: t("group_home"), key: "grp-home" },
         ...ordered
-          .filter((c) => HOME_CARE_SLUGS.includes(c.slug))
+          .filter((c) => NON_FOOD_CATEGORY_SLUGS.includes(c.slug))
           .map((c) => ({ cat: c })),
       ]
     : shown.map((c) => ({ cat: c }));
@@ -239,8 +241,8 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
       {noResults ? (
         <p className="text-xs text-fg-muted mt-1">
           {t("no_results_prefix")}{" "}
-          <Pressable type="button" onClick={onRequestCategory} className="text-primary underline">
-            {t("no_results_cta")}
+          <Pressable type="button" onClick={onRequestCategory} className="tap-area text-primary font-semibold hover:underline">
+            <MarkedText mark="next">{t("no_results_cta")}</MarkedText>
           </Pressable>
         </p>
       ) : (

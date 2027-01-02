@@ -134,7 +134,7 @@ import { googleCodeClientReady, googleCodeConfig, sendGoogleCode, stubGoogleCode
 // token endpoint (oauth2.googleapis.com/token) before it answers. If the
 // backend has no GOOGLE_CLIENT_SECRET the route answers 503 with another
 // detail, and the assertion below fails LOUDLY — wanted, not an oversight.
-const GOOGLE_CODE_REFUSED = "ההתחברות עם Google לא הושלמה. נסו שוב.";
+const GOOGLE_CODE_REFUSED = "הכניסה עם Google לא הושלמה. נסו שוב.";
 
 // /auth/google/code is limited to 10/minute, like /auth/google. This spec's
 // two real calls (mobile + desktop) are far under that.

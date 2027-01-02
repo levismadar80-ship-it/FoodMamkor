@@ -39,17 +39,10 @@ import SignupCountField from "@/components/dashboard/SignupCountField";
 import { ENDED_ROW, OwnerSplitList } from "@/components/dashboard/EndedSection";
 import { deleteMayMail, eventPast, splitOwnerEvents } from "@/lib/owner-lists";
 import useRevealRow from "@/lib/reveal-row";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { useUndoRows } from "@/lib/use-undo-rows";
 import { buttonLook } from "@/components/ui/button-look";
-
-// MEH-3753: the not-live note above the events list, per producer status.
-const NOT_LIVE_NOTE_KEY = {
-  draft: "pending_note",
-  pending: "pending_note",
-  rejected: "rejected_note",
-  inactive: "inactive_note",
-};
+import NotLiveNote from "@/components/dashboard/NotLiveNote";
 
 /**
  * MEH-4800: the row shows «נרשמו מחוץ לאתר» only where the number changes what
@@ -64,7 +57,6 @@ function countsOutsideSignups(ev, today) {
 export default function ManageEventsPage() {
   const t = useTranslations("dashboard.producer.manage_events");
   const tAsk = useTranslations("ask_first");
-  const tGuides = useTranslations("dashboard.producer.guides");
   const tPosts = useTranslations("producer.posts"); // one text for a delete that failed
   const { ask, question } = useAskFirst();
   const tList = useTranslations("registration.list");
@@ -203,7 +195,7 @@ export default function ManageEventsPage() {
       )}
       {/* MEH-2766: «טופס הרשמה באתר» sign-ups, closed by default. */}
       {(ev.registration_method === "site_form" || (ev.registered_count ?? 0) > 0) && (
-        <RegistrationsList kind="events" itemId={ev.id} count={ev.registered_count ?? 0} />
+        <RegistrationsList kind="events" itemId={ev.id} count={ev.registered_count ?? 0} waiting={ev.waiting_count} rowCount={ev.signup_rows} />
       )}
     </li>
     );
@@ -237,12 +229,8 @@ export default function ManageEventsPage() {
       {/* MEH-3753: every status but approved is hidden, each with the note
           that is true for it (a rejected or paused business is not waiting
           for an approval). */}
-      {NOT_LIVE_NOTE_KEY[user?.producer_status] && (
-        <p data-testid="events-pending-note" role="status" className="text-sm text-warning-800 bg-warning-50 border border-warning-200 rounded-md px-4 py-3 mb-4">
-          {t(NOT_LIVE_NOTE_KEY[user.producer_status])}
-        </p>
-      )}
-      <ToolGuideLink href={guidePath("events-workshops")} label={tGuides("rows.events_workshops")} testId="events-guide-link" className="mb-3" />
+      <NotLiveNote t={t} testId="events-pending-note" />
+      <ToolGuideLink href={guidePath("events-workshops")} testId="events-guide-link" className="mb-3" />
       {loadFailed ? (
         <ListLoadError message={tList("load_error")} onRetry={retry} testId="manage-events-error" />
       ) : items === null ? (

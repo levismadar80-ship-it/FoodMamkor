@@ -15,7 +15,7 @@ import api from "@/lib/api";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import Pressable from "@/components/ui/Pressable";
 
 /**
@@ -65,7 +65,7 @@ export default function GroupBuyWaitlistPanel({ gb, user, waiting = false, onCha
             type="button"
             onClick={leave}
             busy={busy} disabled={waiting}
-            className="w-full text-sm text-fg-muted hover:text-error transition text-center"
+            className="min-h-11 w-full text-sm text-fg-muted hover:text-error transition text-center"
           >
             {t("waitlist_leave")}
           </Pressable>

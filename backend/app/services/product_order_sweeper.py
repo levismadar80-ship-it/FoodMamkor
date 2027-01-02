@@ -21,14 +21,17 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import (
+    PRODUCT_ORDER_WAITING_STATUSES,
+    ProductOrder,
+)
 from app.sentry import capture_background_exception
 from app.services.product_order_state import SYSTEM, apply_transition
 from app.utils.clock import utc_now
 
 log = logging.getLogger(__name__)
 
-EXPIRABLE = ("pending", "change_proposed")
+EXPIRABLE = PRODUCT_ORDER_WAITING_STATUSES
 BATCH = 50
 
 
@@ -40,7 +43,13 @@ def _expire_one(db: Session, order_id: UUID, now: datetime) -> bool:
         .with_for_update(skip_locked=True)
         .first()
     )
-    if order is None or order.status not in EXPIRABLE or order.expires_at > now:
+    if (
+        order is None
+        or order.status not in EXPIRABLE
+        # no expiry time on the locked row: nothing says it is due
+        or order.expires_at is None
+        or order.expires_at > now
+    ):
         db.rollback()
         return False
     apply_transition(db, order, "expired", SYSTEM)

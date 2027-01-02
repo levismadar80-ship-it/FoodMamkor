@@ -13,16 +13,20 @@ from typing import Literal, Self
 from uuid import UUID
 from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 from app.allergens import normalize_allergens
-from app.limits import MAX_TAG_LIST
+from app.limits import MAX_TAG_LIST, SIGNUP_NOTE_MAX
 from app.services.sanitization import sanitize_text
 from app.models.utc_datetime import as_utc
 from app.schemas.schemas import (
     BUSINESS_NAME_MAX,
+    SanitizedBusinessNameField,
     SanitizedLabelField,
     SanitizedTitleField,
     _LETTER_REGEX,
     _min_letters_validator,
 )
+
+# MEH-4821: named, so scripts/server_lists.py can write it for the site.
+GroupBuyStatus = Literal["open", "funded", "cancelled", "fulfilled"]
 
 
 # --- MEH-52 Group Buys ---
@@ -33,6 +37,8 @@ class GroupBuyCommitOut(BaseModel):
     quantity: int
     # MEH-3735: her own pickup code, shown on the page she joined from.
     pickup_code: str | None = None
+    # MEH-4467: what she wrote to the business, back to her alone (`user_commit`).
+    note: str | None = None
     # MEH-1651: `phone` removed. The column is no longer written (Expand-
     # Contract — the DROP is post-launch, Sapir-only), so exposing it here
     # would strand a permanently-NULL field in the API contract.
@@ -87,7 +93,7 @@ TIERS_FIRST_ABOVE_MIN = "הכמות במדרגה הראשונה צריכה לה�
 # (routers/group_buy_capacity._set_max_participants).
 MAX_BELOW_TARGET = "המקסימום לא יכול להיות קטן מהיעד ({min_participants} משתתפים)"
 MAX_UNITS_BELOW_TARGET = (
-    "מקסימום היחידות לא יכול להיות קטן מהיעד ({min_participants} משתתפים)"
+    "מקסימום היחידות לא יכול להיות קטן ממספר המשתתפים שביעד ({min_participants})"
 )
 
 
@@ -385,6 +391,13 @@ class GroupBuyCommitRequest(BaseModel):
     # MEH-1626's intent (no silently broken WhatsApp link) is served better by
     # not collecting the number than by validating one nobody dials. Amendment
     # 13 also bars collecting a field that serves no purpose.
+    # MEH-4467: an allergy, an hour she cannot come. Only the business and she read it.
+    note: str | None = Field(None, max_length=SIGNUP_NOTE_MAX)
+
+    @field_validator("note")
+    @classmethod
+    def _clean_note(cls, v: str | None) -> str | None:
+        return sanitize_text(v or "", max_length=SIGNUP_NOTE_MAX) or None
 
 
 class GroupBuyQuantityUpdate(BaseModel):
@@ -442,18 +455,18 @@ class GroupBuySettingsUpdate(BaseModel):
 # MEH-2436: the owner's status change. The four values are the whole domain of
 # GroupBuy.status; which of them a caller may move to is decided in the router.
 class GroupBuyStatusUpdate(BaseModel):
-    status: Literal["open", "funded", "cancelled", "fulfilled"]
+    status: GroupBuyStatus
     # MEH-2489: the status the dashboard showed when the owner pressed the
     # button. Optional, so a caller that omits it behaves exactly as before;
     # when sent and the row has moved on (a last participant joined, open →
     # funded), the router refuses with 409 instead of acting on a state she
     # never saw.
-    expected_status: Literal["open", "funded", "cancelled", "fulfilled"] | None = None
+    expected_status: GroupBuyStatus | None = None
 
 
 class GroupBuyStatusOut(BaseModel):
     detail: str
-    status: Literal["open", "funded", "cancelled", "fulfilled"]
+    status: GroupBuyStatus
 
 
 # MEH-141: category request flow
@@ -502,16 +515,12 @@ class CategoryRequestUpdate(BaseModel):
 
 class ProducerNameChangeRequestCreate(BaseModel):
     # Same bounds as ProducerAdminCreate.name, so a request can never encode a name
-    # the producers table would reject on approval.
-    requested_name: str = Field(..., min_length=2, max_length=BUSINESS_NAME_MAX)
+    # the producers table would reject on approval. The same cleaning too: since
+    # 30/12/2026 the name can go live with no person reading it first.
+    requested_name: SanitizedBusinessNameField = Field(
+        ..., min_length=2, max_length=BUSINESS_NAME_MAX
+    )
     reason: str | None = Field(None, max_length=500)
-
-    @field_validator("requested_name")
-    @classmethod
-    def _validate_letters(cls, v: str) -> str:
-        # MEH-555: punctuation-only names ("???") reach an admin queue and a
-        # public surface. Same guard the sibling free-text fields carry.
-        return _min_letters_validator(v)
 
     @field_validator("reason")
     @classmethod
@@ -534,8 +543,19 @@ class ProducerNameChangeRequestOwnerOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class NameTakenByOut(BaseModel):
+    """A business whose name is the requested one, or close to it."""
+
+    id: UUID
+    name: str
+    status: str
+    same: bool  # True: the same name, False: a similar one
+
+
 class ProducerNameChangeRequestOut(ProducerNameChangeRequestOwnerOut):
     admin_notes: str | None = None
+    # Of a waiting request only, the same name first.
+    taken_by: list[NameTakenByOut] = Field(default_factory=list)
 
 
 class ProducerNameChangeRequestUpdate(BaseModel):

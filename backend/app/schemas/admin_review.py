@@ -20,8 +20,12 @@ from app.schemas.seen import SeenMixin
 from app.utils.clock import israel_today
 from app.validation_messages import BAD_LINK
 from app.schemas.schemas import (
+    WEB_HOST_RE,
     _min_letters_validator,
 )
+
+# MEH-4821: named, so scripts/server_lists.py can write it for the site.
+VerificationDocType = Literal["license", "exemption", "cosmetics"]
 
 
 # --- MEH-4476: «בלי תעודת כשרות», the owner's own switch ---
@@ -81,7 +85,7 @@ class KashrutRequestCreate(SupervisorNamed):
     @field_validator("cert_url")
     @classmethod
     def _validate_cert_url(cls, v: str | None) -> str | None:
-        if v is not None and not v.startswith(("https://", "http://")):
+        if v is not None and not WEB_HOST_RE.match(v):
             raise ValueError(BAD_LINK)
         return v
 
@@ -352,7 +356,7 @@ class GrantVerifiedIn(BaseModel):
     # the tier-1 "מאומת" badge. Literal → an invalid value 422s before the
     # handler. 1:1 with VERIFICATION.md §3 document_type. "cosmetics" has no
     # tooltip key yet (MEH-758 micro-follow-up); the Chunk-3 resolver maps it.
-    doc_type: Literal["license", "exemption", "cosmetics"]
+    doc_type: VerificationDocType
 
 
 class RequestChangesIn(BaseModel):

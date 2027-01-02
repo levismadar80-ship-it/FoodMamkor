@@ -21,7 +21,7 @@ vi.mock("next-intl/server", () => ({
 }));
 vi.mock("@/lib/use-intent-prefetch", () => ({ useIntentPrefetch: () => () => ({}) }));
 vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
-vi.mock("@/components/ui/BackLink", () => ({ default: () => null }));
+vi.mock("@/components/ui/BackLink", () => ({ default: ({ href }) => <span data-testid="back-link" data-href={href} /> }));
 
 import CategoriesPage from "@/app/[locale]/categories/page";
 
@@ -66,11 +66,13 @@ describe("/categories", () => {
   it("one: a single tile", async () => {
     await renderPage({ 6: 1 });
     expect(hrefs()).toEqual(["/producers?category=6"]);
+    expect(screen.queryByTestId("back-link")).toBeNull(); // MEH-4821: no second way out beside the tiles
   });
 
   it("none: the empty line, and no list", async () => {
     await renderPage({});
     expect(screen.getByTestId("categories-empty")).toBeTruthy();
     expect(screen.queryByRole("list")).toBeNull();
+    expect(screen.getByTestId("back-link")).toHaveAttribute("data-href", "/producers");
   });
 });

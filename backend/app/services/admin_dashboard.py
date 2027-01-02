@@ -11,7 +11,8 @@ Related:  backend/app/routers/admin_extra.py (the two handlers that call this)
 History:  MEH-3538 (moved here unchanged from routers/admin_extra.py);
           MEH-4098 (search_misses); refs MEH-2109, 20/12/2026 (site_orders:
           were there real orders through the site); refs MEH-4896, 27/12/2026
-          (product_discounts: how many businesses use a discount)
+          (product_discounts: how many businesses use a discount); MEH-4821
+          (assistant_misses)
 """
 
 from datetime import datetime, timedelta, timezone
@@ -32,21 +33,19 @@ from app.models import (
     ProducerLocation,
     ProducerPageView,
     Product,
-    Report,
     SearchQuery,
     User,
 )
 from app.models.models import (
-    CategoryRequest,
     GroupBuy,
-    KashrutBadgeRequest,
     OutboundMessage,
-    ProducerNameChangeRequest,
     ProducerRecipe,
 )
 
-from app.models.product_orders import NOT_A_SALE
-from app.services import agent_usage, product_multi_buy, product_sale
+from app.models.product_orders import NOT_A_SALE, PRODUCT_ORDER_OPEN_STATUSES
+from app.services import agent_usage, unanswered_topics
+from app.models import product_prices
+from app.services.admin_waiting import queue_counts
 from app.services.analytics import (
     count_by_town,
     israel_day_of,
@@ -58,6 +57,7 @@ from app.services.producer_listing import (  # MEH-2459
     not_test_producer,
 )
 from app.services.whatsapp import undelivered_predicate
+from app.services.count_start import counted  # MEH-4467
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 
@@ -221,6 +221,8 @@ def build_analytics(db: Session) -> dict[str, Any]:
         "top_producers": top_producers,
         "map_points": map_points,
         "search_misses": search_misses(db, now),
+        # MEH-4821: topics the site chat could not answer, counts only.
+        "assistant_misses": unanswered_topics.site_topics(db),
         # Refs MEH-2109 (07/12): AI assistants calling the MCP servers.
         "agent_usage": agent_usage.summary(db),
         # Refs MEH-2109 (20/12): real orders customers sent through the site.
@@ -233,7 +235,7 @@ def build_analytics(db: Session) -> dict[str, Any]:
 # אמיתיות דרך האתר?» and no card answered it.
 SITE_ORDERS_DAYS = 30
 _HANDED = ("handed",)
-_OPEN = ("pending", "confirmed", "change_proposed", "ready")
+_OPEN = PRODUCT_ORDER_OPEN_STATUSES
 
 
 def site_orders(db: Session, now: datetime) -> dict[str, Any]:
@@ -268,6 +270,10 @@ def site_orders(db: Session, now: datetime) -> dict[str, Any]:
     }
 
 
+# The kinds of a product discount, in the order the admin screen lists them.
+PRODUCT_DISCOUNT_KINDS = ("sale", "set", "percent")
+
+
 def product_discounts(db: Session, now: datetime) -> dict[str, int]:
     """How many live businesses give a discount on a product right now.
 
@@ -293,16 +299,18 @@ def product_discounts(db: Session, now: datetime) -> dict[str, int]:
         .all()
     )
     kinds: dict[str, set[Any]] = {
-        "sale": {p.producer_id for p in products if product_sale.sale_running(p, now)},
-        "set": {p.producer_id for p in products if product_multi_buy.deal_of(p, now)},
+        "sale": {
+            p.producer_id for p in products if product_prices.sale_running(p, now)
+        },
+        "set": {p.producer_id for p in products if product_prices.deal_of(p, now)},
         "percent": {
-            p.producer_id for p in products if product_multi_buy.public_steps(p, now)
+            p.producer_id for p in products if product_prices.public_steps(p, now)
         },
     }
     return {
         "live_businesses": _count_rows(db, Producer.id, is_business()),
         "businesses": len(set().union(*kinds.values())),
-        **{kind: len(ids) for kind, ids in kinds.items()},
+        **{kind: len(kinds[kind]) for kind in PRODUCT_DISCOUNT_KINDS},
     }
 
 
@@ -372,15 +380,11 @@ def _stats(db: Session, now: datetime) -> dict[str, int]:
     # six queues (MEH-997 added recipes). Individual counts stay
     # available for the alert cards.
     pending_producers = _count_rows(db, Producer.id, Producer.status == "pending")
-    # MEH-1266: count OPEN reports only (status != resolved|dismissed) so the
-    # red dashboard alert + sidebar badge (pending_moderation_count) drop as
-    # admins close reports, instead of the all-time inflation they had before.
-    open_reports = _count_rows(db, Report.id, Report.status == "open")
+    # MEH-2359: one count per queue, each with the predicate of its screen; the
+    # morning digest reads the same list. MEH-1266: open reports only.
+    waiting = queue_counts(db)
     pending_experiences = _count_rows(
         db, Experience.id, Experience.status.in_(["pending", "changes_requested"])
-    )
-    pending_kashrut_requests = _count_rows(
-        db, KashrutBadgeRequest.id, KashrutBadgeRequest.status == "pending"
     )
     # MEH-997: recipes were the one moderation queue missing from the
     # sidebar badge (admin_recipes.py shipped in MEH-589 with no UI and
@@ -390,44 +394,14 @@ def _stats(db: Session, now: datetime) -> dict[str, int]:
         ProducerRecipe.id,
         ProducerRecipe.moderation_status.in_(["pending", "needs_revision"]),
     )
-    # MEH-2359: per-queue counts for the admin home + sidebar — a queue entry
-    # is shown only while its count is > 0, so each queue needs its own
-    # number, not the aggregate below. `pending_experiences` /
-    # `pending_recipes` above also count the OWNER's turn (changes_requested /
-    # needs_revision) because the aggregate badge was "work in the queue";
-    # the per-queue number must be the ADMIN's turn only, or a queue shows
-    # "2 items pending approval" while nothing needs a decision. Same predicate
-    # as the default «ממתינים» tab of each page (status == "pending").
-    experiences_awaiting_review = _count_rows(
-        db, Experience.id, Experience.status == "pending"
-    )
-    recipes_awaiting_review = _count_rows(
-        db, ProducerRecipe.id, ProducerRecipe.moderation_status == "pending"
-    )
-    # Same predicates as the pages they link to (category_requests.py /
-    # producer_name_requests.py list `pending`; admin_whatsapp.py lists the
-    # undelivered 7-day window).
-    pending_category_requests = _count_rows(
-        db, CategoryRequest.id, CategoryRequest.status == "pending"
-    )
-    pending_name_change_requests = _count_rows(
-        db, ProducerNameChangeRequest.id, ProducerNameChangeRequest.status == "pending"
-    )
-    # MEH-4271: businesses with a praise screenshot waiting — the same
-    # predicate as services/testimonials.py queue("pending") (the page it links to).
-    pending_testimonials = _count_rows(
-        db, Producer.id, Producer.testimonial_images.contains([{"status": "pending"}])
-    )
-    # MEH-339: same predicate as GET /admin/videos/pending.
-    pending_videos = _count_rows(db, Producer.id, Producer.video_pending_id.isnot(None))
     undelivered_whatsapp_7d = _count_rows(
         db, OutboundMessage.id, undelivered_predicate(OutboundMessage, now)
     )  # MEH-2122 Chunk E
     pending_moderation_count = int(
         pending_producers
-        + open_reports
+        + waiting["open_reports"]
         + pending_experiences
-        + pending_kashrut_requests
+        + waiting["pending_kashrut_requests"]
         + pending_recipes
     )
 
@@ -444,23 +418,16 @@ def _stats(db: Session, now: datetime) -> dict[str, int]:
         ),
         "total_users": _count_rows(db, User.id),
         "new_users_this_week": _count_rows(db, User.id, User.created_at >= week_ago),
-        "open_reports": open_reports,
         # MEH-1267: real group-buys count replaces the hardcoded "›" placeholder
         # on the admin dashboard card.
         "total_group_buys": _count_rows(db, GroupBuy.id),
         "total_events": _count_rows(db, Event.id),
         "total_experiences": _count_rows(db, Experience.id),
         "pending_experiences": pending_experiences,
-        "pending_kashrut_requests": pending_kashrut_requests,
         "pending_recipes": pending_recipes,
-        "pending_category_requests": pending_category_requests,
-        "pending_name_change_requests": pending_name_change_requests,
-        "pending_testimonials": pending_testimonials,
-        "pending_videos": pending_videos,
         "undelivered_whatsapp_7d": undelivered_whatsapp_7d,
-        "experiences_awaiting_review": experiences_awaiting_review,
-        "recipes_awaiting_review": recipes_awaiting_review,
         "pending_moderation_count": pending_moderation_count,
+        **waiting,
     }
 
 
@@ -580,7 +547,7 @@ def _top_cities(db: Session) -> list[dict[str, Any]]:
             ProducerPageView.city,
             admin_city_views.label("count"),
         )
-        .filter(ProducerPageView.city.isnot(None))
+        .filter(ProducerPageView.city.isnot(None), counted(ProducerPageView.created_at))
         .group_by(ProducerPageView.city)
         .all()
     )

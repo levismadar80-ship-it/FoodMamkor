@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ShieldCheck, Star, User } from "@phosphor-icons/react";
+import { Star, User } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import LoginPromptModal from "@/components/LoginPromptModal";
 import { showToast } from "@/lib/toast";
@@ -53,7 +53,7 @@ const DRAFT_KEY = (producerId) => `review_draft_stars_${producerId}`;
 function saveDraftStars(producerId, value) {
   try {
     sessionStorage.setItem(DRAFT_KEY(producerId), String(value));
-  } catch {}
+  } catch { /* full quota: the tapped star is not kept through sign-in */ }
 }
 
 /** Read the kept star without clearing it; 0 when none (or storage is blocked). */
@@ -62,7 +62,7 @@ export function peekDraftStars(producerId) {
     // eslint-disable-next-line no-restricted-syntax -- restores a draft the visitor typed on this page earlier; the field it fills is already on screen
     const n = Number(sessionStorage.getItem(DRAFT_KEY(producerId)));
     if (n >= 1 && n <= STAR_COUNT) return n;
-  } catch {}
+  } catch { /* cannot read: no star kept */ }
   return 0;
 }
 
@@ -70,7 +70,7 @@ export function peekDraftStars(producerId) {
 export function clearDraftStars(producerId) {
   try {
     sessionStorage.removeItem(DRAFT_KEY(producerId));
-  } catch {}
+  } catch { /* cannot remove: the star may be offered once more */ }
 }
 
 /** The contact card renders twice (inline on phones, sidebar on desktop). */
@@ -222,10 +222,7 @@ export default function ReviewInviteCard(p) {
         </div>
       </div>
       {mode !== "write" && (
-        <p className="mt-2 flex items-center gap-1.5 text-sm text-fg-muted">
-          <ShieldCheck size={16} className="flex-none text-primary" aria-hidden="true" />
-          {t("invite_hint")}
-        </p>
+        <p className="mt-2 text-sm text-fg-muted">{t("invite_hint")}</p>
       )}
       {mode === "login" && (
         <LoginPromptModal

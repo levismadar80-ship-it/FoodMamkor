@@ -17,9 +17,8 @@
 // DO NOT collapse this back to 4 sections. Q10 ("difference") needs its own:
 // it lands after Q9, and `trust` — where it belongs by subject — is already spent
 // on Q7/Q8, so any 4-section arrangement of this sequence mis-files at least one
-// question. `categories.difference` ("ההבדל והאנשים") was approved for exactly
-// this slot; the 4 pre-existing headings are unchanged (MEH-579: an unauthorized
-// heading change cost a revert PR).
+// question. `categories.difference` is that slot. Sapir renamed all five headings
+// on 01/01/2027.
 // Sapir 13/12: price, home, branches, license and updates join the categories
 // they belong to by subject; the Q1..Q10 order above still holds among the ten,
 // and organizers stays last.
@@ -48,22 +47,21 @@ export const BUSINESS_FAQ_CATEGORIES = [
       { key: "new_site" },
       // Sapir 25/12: why «בתי עסק דומים» stands at the end of every shop.
       { key: "similar" },
-      // Sapir 13/12: moved here from /join.
-      { key: "home" },
-      { key: "branches" },
     ],
   },
   {
     key: "trust",
     items: [
       { key: "reviews" },
+      // Sapir 01/01/2027: said only in the terms and on the joining pages.
+      { key: "who_can_join" },
       // Sapir 06/12 + 13/12: without a licence the page goes up without «מאומת».
       { key: "license" },
     ],
   },
   {
     key: "time_effort",
-    items: [{ key: "time" }, { key: "updates" }],
+    items: [{ key: "time" }, { key: "updates" }, { key: "home" }, { key: "branches" }],
   },
   {
     key: "difference",

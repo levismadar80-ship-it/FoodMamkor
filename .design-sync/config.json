@@ -19,7 +19,7 @@
     "BadgeRow": "components/BadgeRow.jsx",
     "BottomNav": "components/BottomNav.jsx",
     "Breadcrumb": "components/Breadcrumb.jsx",
-    "ButtonSpinner": "components/ButtonSpinner.jsx",
+    "ButtonSpinner": "components/ui/ButtonSpinner.jsx",
     "CalendarView": "components/CalendarView.jsx",
     "CategoryRequestModal": "components/CategoryRequestModal.jsx",
     "CategorySelector": "components/CategorySelector.jsx",

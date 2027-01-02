@@ -10,19 +10,18 @@
  *           backend services/product_multi_buy.py).
  */
 
+import { AddButton, RowAction } from "@/components/ui/ActionButton";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Trash } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
-import IconButton from "@/components/ui/IconButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import DiscountLeft, { SizesAfter } from "@/components/dashboard/DiscountLeft";
 import api from "@/lib/api";
 import { afterPercent, wholeIn } from "@/lib/discount-margin";
 import { offerUndo } from "@/lib/offer-undo";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import { useDiscountRequest } from "@/lib/use-discount-request";
 
 const MAX_STEPS = SHARED.field_range.QtyDiscountIn.steps.max;
@@ -127,15 +126,12 @@ export function PercentForm({ productId, margin, onSaved, onClose, onBusy }) {
               onChange={(e) => edit(row.id, { percent: e.target.value })} data-testid="product-percent-value" />
           </div>
           {rows.length > 1 && (
-            <IconButton label={t("percent_drop")} onClick={() => drop(row.id)} data-testid="product-percent-drop"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm text-fg-muted hover:text-text">
-              <Trash size={18} aria-hidden="true" />
-            </IconButton>
+            <RowAction action="delete" label={t("percent_drop")} onClick={() => drop(row.id)} data-testid="product-percent-drop" />
           )}
         </div>
       ))}
       {rows.length < MAX_STEPS && (
-        <Button type="button" variant="text" size="sm" onClick={add} data-testid="product-percent-add">{t("percent_add")}</Button>
+        <AddButton onClick={add} data-testid="product-percent-add">{t("percent_add")}</AddButton>
       )}
       {margin.sizes
         ? <SizesAfter margin={margin} percent={deepest} priceAfter={afterPercent} />

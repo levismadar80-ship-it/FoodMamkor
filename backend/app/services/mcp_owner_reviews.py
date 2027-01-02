@@ -8,7 +8,7 @@ Purpose:  Owner MCP tools for what customers say and how the page is doing:
 Touches:  producer_reviews.reply, only through the dashboard's own path
           (routers/reviews.apply_review_reply: the AI check, the reviewer's
           email on a first reply) · the owner tools' shared write budget ·
-          reads routers/producer_me_analytics.producer_analytics.
+          reads services/business_analytics.business_analytics.
 Does NOT: hide or delete a review (only the admin can), name a reviewer,
           or return the pickup-host emails the dashboard's numbers carry.
 Related:  services/mcp_owner_page_writes.py (preview, token, budget) ·
@@ -21,20 +21,17 @@ from __future__ import annotations
 from typing import Any, Callable
 from uuid import UUID
 
-from sqlalchemy.orm import Session
-
 from app.models import ProducerReview
-from app.routers.producer_me_analytics import producer_analytics
-from app.routers.reviews import apply_review_reply
 from app.schemas.reviews import ReviewReplyUpdate
+from app.services import mcp_owner_page_writes as writes
+from app.services.business_analytics import business_analytics
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_page import _READ, _require
 
 # One line per few names, so no import block repeats another owner module's.
-from app.services.mcp_owner_page_writes import _CONFIRM, _WRITE, _apply
-from app.services.mcp_owner_page_writes import _confirm_flag, _known_page_args
-from app.services.mcp_owner_page_writes import _page_preview, _page_token_ok
-from app.services.mcp_owner_page_writes import _page_validated, _require_write, _stale
+from app.services.producer_insights import WINDOWS
+from app.services.review_public_writes import apply_review_reply
+from sqlalchemy.orm import Session
 
 _REVIEWS_URL = "producer/dashboard/reviews"
 _STATS_URL = "producer/dashboard/insights"
@@ -110,13 +107,13 @@ def _reply_bound(review: ProducerReview) -> dict[str, Any]:
 
 
 def tool_reply_to_review(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
-    _known_page_args(arguments, {"review_id", "reply"})
-    _require_write(ctx)
+    writes._known_page_args(arguments, {"review_id", "reply"})
+    writes._require_write(ctx)
     db: Session = ctx.db
     review = _her_review(ctx, arguments.get("review_id"))
     if "reply" not in arguments:
         raise ToolInputError('Give reply: her answer, or "" to remove it.')
-    data: ReviewReplyUpdate = _page_validated(
+    data: ReviewReplyUpdate = writes._page_validated(
         ReviewReplyUpdate, {"reply": arguments["reply"]}
     )
     tool = "reply_to_review"
@@ -127,8 +124,8 @@ def tool_reply_to_review(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         action = "Change her reply to this review"
     else:
         action = "Reply to this review on her page (the reviewer is emailed)"
-    if not _confirm_flag(arguments):
-        return _page_preview(
+    if not writes._confirm_flag(arguments):
+        return writes._page_preview(
             ctx,
             tool,
             action,
@@ -139,13 +136,13 @@ def tool_reply_to_review(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         )
     review = _her_review(ctx, review.id, lock=True)
     token = arguments.get("confirm_token")
-    if not _page_token_ok(ctx, tool, args, _reply_bound(review), token):
+    if not writes._page_token_ok(ctx, tool, args, _reply_bound(review), token):
         db.rollback()
-        raise _stale()
+        raise writes._stale()
     user = ctx.session.user
     # The dashboard's reply route allows 30 an hour; every try counts (each
     # is one AI check of the reply, and a refused confirm keeps its token).
-    _apply(
+    writes._apply(
         ctx,
         token,
         lambda tasks: apply_review_reply(db, user, review, data, tasks),
@@ -164,11 +161,11 @@ def tool_get_my_stats(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     if arguments:
         raise ToolInputError("get_my_stats takes no arguments")
     _require(ctx, "business:read")
-    numbers = producer_analytics(user=ctx.session.user, db=ctx.db)
+    numbers = business_analytics(user=ctx.session.user, db=ctx.db)
     out: dict[str, Any] = {}
     for key in _WINDOWED:
         window = numbers[key]
-        out[key] = {k: int(window[k]) for k in ("last_7d", "last_30d", "total")}
+        out[key] = {k: int(window[k]) for k, _days in WINDOWS}
     for key in _PLAIN:
         out[key] = numbers[key]
     joins = numbers["group_buy_joins_30d"]
@@ -213,12 +210,12 @@ REVIEW_TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "review_id": {"type": "string", "maxLength": 40},
                 "reply": {"type": "string", "maxLength": 1000},
-                **_CONFIRM,
+                **writes._CONFIRM,
             },
             "required": ["review_id", "reply"],
             "additionalProperties": False,
         },
-        "annotations": _WRITE,
+        "annotations": writes._WRITE,
     },
     {
         "name": "get_my_stats",

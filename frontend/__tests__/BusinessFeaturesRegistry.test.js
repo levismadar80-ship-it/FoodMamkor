@@ -114,10 +114,10 @@ describe("the drift guard — codeRef must resolve", () => {
 /**
  * MEH-3416 — the drift guard above catches a tool that was REMOVED. This one
  * catches the other direction: an owner-facing editor that was ADDED and never
- * placed in the tool list. Every file under producer/dashboard/edit/ must be
+ * placed in the tool list. Every file under the two dashboard/edit/ folders must be
  * named in some tool's codeRef, or in EDITOR_FILES_WITHOUT_TOOL with a reason.
  */
-const EDIT_DIR = "frontend/app/[locale]/producer/dashboard/edit";
+const EDIT_DIRS = ["frontend/app/[locale]/producer/dashboard/edit", "frontend/components/dashboard/edit"];
 
 function editorFiles() {
   const out = [];
@@ -128,7 +128,7 @@ function editorFiles() {
       else if (/\.(jsx?|tsx?)$/.test(entry.name)) out.push(child);
     }
   };
-  walk(EDIT_DIR);
+  EDIT_DIRS.forEach(walk);
   return out;
 }
 
@@ -157,7 +157,7 @@ describe("the reverse guard — every dashboard editor belongs to a tool (MEH-34
   it("control: a new editor file with no registry entry is caught", () => {
     const files = editorFiles();
     expect(files.length).toBeGreaterThan(10);
-    const ghost = `${EDIT_DIR}/cards/BrandNewToolCard.jsx`;
+    const ghost = `${EDIT_DIRS[0]}/cards/BrandNewToolCard.jsx`;
     expect(unclaimed([...files, ghost], BUSINESS_FEATURES, EDITOR_FILES_WITHOUT_TOOL)).toEqual([ghost]);
   });
 });
@@ -205,7 +205,6 @@ describe("copy", () => {
     const line = msgs.business_features.total_line;
     expect(line).toMatch(/\{count[,}]/);
     expect(line, "the count must come from countVisibleBusinessFeatures()").not.toMatch(/\d/);
-    expect(msgs.business_features.note_line).toBeTruthy();
   });
 
   it("en copy holds no Hebrew", () => {
@@ -213,7 +212,6 @@ describe("copy", () => {
     const ns = en.business_features;
     const values = [
       ns.total_line,
-      ns.note_line,
       ...Object.values(ns.groups).flatMap((g) => [g.label, g.lead]),
       ...Object.values(ns.items).flatMap((i) => [i.label, i.tip].filter(Boolean)),
     ];

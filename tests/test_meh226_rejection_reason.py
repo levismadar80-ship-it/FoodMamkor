@@ -24,7 +24,7 @@ composed string that landed in the column (the two must not drift).
 """
 
 import app.routers.admin_decisions as admin_module
-from app.routers.admin_decisions import PRODUCER_REJECTION_PRESETS
+from app.services.producer_rejection_presets import PRODUCER_REJECTION_PRESETS
 from conftest import auth_header, make_producer, make_user
 
 FREE_TEXT = "הרישיון שהועלה פג תוקף ביוני"
@@ -167,7 +167,7 @@ def test_email_body_carries_the_same_string_that_was_persisted(client, db, monke
     # MEH-2210 chunk C: the rejection mail gained an HTML twin (same shape the
     # approval mail took in MEH-2151), so the capture accepts the keyword the
     # handler now passes. The assertion below is still about the TEXT body.
-    def _capture(db, kind, to_email, subject, body, html=None, test_cause=False):
+    def _capture(db, kind, to_email, subject, body, html=None, test_cause=False, producer_id=None):
         sent["to"] = to_email
         sent["body"] = body
 
@@ -205,8 +205,36 @@ def test_rejected_owner_sees_the_reason_on_auth_me(client, db):
     assert me.status_code == 200, me.text
     body = me.json()
     assert body["producer_status"] == "rejected"
-    expected = f"{PRODUCER_REJECTION_PRESETS['incomplete_info']}: {FREE_TEXT}"
-    assert body["producer_rejection_reason"] == expected
+    # The banner says the preset itself from the code; the label in front of
+    # the free text showed the owner the same reason twice.
+    assert body["producer_rejection_reason_code"] == "incomplete_info"
+    assert body["producer_rejection_reason"] == FREE_TEXT
+
+
+def test_auth_me_repeats_no_preset_label_when_there_is_no_free_text(client, db):
+    """Every preset but «other», with nothing typed: the code alone says it."""
+    admin = _admin(db)
+    for preset in PRODUCER_REJECTION_PRESETS.keys() - {"other"}:
+        producer = make_producer(db, status="pending")
+        owner = make_user(db, role="producer")
+        owner.producer_id = producer.id
+        db.commit()
+        assert _reject(client, producer.id, admin, preset_key=preset).status_code == 200
+
+        body = client.get("/auth/me", headers=auth_header(owner)).json()
+        assert body["producer_rejection_reason_code"] == preset
+        assert body["producer_rejection_reason"] is None, preset
+
+
+def test_auth_me_keeps_the_free_text_of_other(client, db):
+    producer = make_producer(db, status="pending")
+    owner = make_user(db, role="producer")
+    owner.producer_id = producer.id
+    db.commit()
+    _reject(client, producer.id, _admin(db), preset_key="other", reason=FREE_TEXT)
+
+    body = client.get("/auth/me", headers=auth_header(owner)).json()
+    assert body["producer_rejection_reason"] == FREE_TEXT
 
 
 # --- the email's recovery line must stay true -------------------------------

@@ -136,11 +136,11 @@ describe("AdminReviewChecklist component", () => {
     const { rerender } = render(
       <AdminReviewChecklist {...baseProps} open items={null} />,
     );
-    expect(screen.getByText("טוענת…")).toBeInTheDocument();
+    expect(screen.getByText("בטעינה…")).toBeInTheDocument();
     expect(screen.queryByText(/אין סעיפים פעילים/)).not.toBeInTheDocument();
 
     rerender(<AdminReviewChecklist {...baseProps} open items={[]} />);
-    expect(screen.queryByText("טוענת…")).not.toBeInTheDocument();
+    expect(screen.queryByText("בטעינה…")).not.toBeInTheDocument();
     expect(screen.getByText(/אין סעיפים פעילים/)).toBeInTheDocument();
   });
 
@@ -442,7 +442,7 @@ describe("useReviewChecklist — persistence + the soft approve gate", () => {
     // The copy has to branch, or the dialog reads "נשארו null סעיפים".
     const unavailable = confirmMessage(null);
     expect(unavailable).toBe(
-      "רשימת הבדיקה לא נטענה, אז אי אפשר לוודא שכל הסעיפים נבדקו.",
+      "לא הצלחנו לטעון את רשימת הבדיקה, אז אי אפשר לוודא שכל הסעיפים נבדקו.",
     );
     expect(unavailable).not.toMatch(/null|\d/);
     // …and the counted case is untouched.

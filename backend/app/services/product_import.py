@@ -26,10 +26,12 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
+from app.market import MARKET
 from app.limits import MAX_PRODUCT_GROUPS, MAX_PRODUCTS, PRODUCT_GROUPS_DETAIL
 from app.models import Producer, Product
 from app.services.owner_products import not_owner_removed  # ADR-044 §7
 from app.schemas.product_organize import ProductGroupIn
+from app.schemas.schemas import WEB_HOST_RE
 from app.schemas.catalog import (
     ProductCreate,
     ProductImportInvalidRow,
@@ -90,7 +92,7 @@ _UNIT_MAP: dict[str, str] = {
 # Marks nobody sees that a copied Hebrew cell carries: direction marks, a
 # zero-width space, a BOM (the set of schemas/product_orders.py).
 _HIDDEN_MARKS = re.compile(r"[\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]")
-_PRICE_NOISE = re.compile(r"[₪\s]|ש\"ח|ש״ח")
+_PRICE_NOISE = re.compile(rf"[{MARKET.currency_symbol}\s]|ש\"ח|ש״ח")
 # "1,200" is a thousands comma; "12,5" is a decimal comma (Hebrew habit).
 _THOUSANDS = re.compile(r"^\d{1,3}(,\d{3})+(\.\d+)?$")
 
@@ -140,7 +142,7 @@ def _unit(raw: str | None) -> tuple[str, bool]:
 
 
 def _source_image(raw: str | None) -> str | None:
-    if raw and re.match(r"^https?://[^\s]+$", raw.strip()):
+    if raw and " " not in raw.strip() and WEB_HOST_RE.match(raw.strip()):
         return raw.strip()
     return None
 

@@ -6,7 +6,7 @@ import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
 import { lineKey } from "@/lib/product-variants";
-import ProductPhotoGrid, { photoGridFits } from "@/app/[locale]/producer/[id]/components/ProductPhotoGrid";
+import ProductPhotoGrid, { photoGridFits } from "@/components/business/ProductPhotoGrid";
 
 const PHOTO = "https://res.cloudinary.com/mehamakor/image/upload/v1/a.jpg";
 const product = (id, over = {}) => ({ id, name: `מוצר ${id}`, image_url: PHOTO, price_min: 25, price_max: 25, ...over });
@@ -81,7 +81,7 @@ describe("ProductPhotoGrid", () => {
   });
 
   it("the leading product has its label and description; the others do not", () => {
-    show({ lead: product("a", { description: "תיאור ארוך" }), eyebrow: "המוצר המוביל", products: [product("b", { description: "תיאור אחר" })] });
+    show({ lead: product("a", { description: "תיאור ארוך" }), marked: true, products: [product("b", { description: "תיאור אחר" })] });
     expect(screen.getByTestId("signature-product-trigger")).toHaveTextContent("המוצר המוביל");
     expect(screen.getByTestId("signature-product-trigger")).toHaveTextContent("תיאור ארוך");
     expect(screen.getByTestId("product-row")).not.toHaveTextContent("תיאור אחר");
@@ -112,7 +112,7 @@ describe("ProductPhotoGrid", () => {
   });
 
   it("the leading product keeps its one label", () => {
-    show({ lead: product("a"), eyebrow: "המוצר המוביל", products: [product("b")], mostOrdered: new Set(["a"]) });
+    show({ lead: product("a"), marked: true, products: [product("b")], mostOrdered: new Set(["a"]) });
     expect(screen.queryByTestId("product-most-ordered")).not.toBeInTheDocument();
   });
 

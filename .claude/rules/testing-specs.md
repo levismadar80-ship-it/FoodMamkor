@@ -114,7 +114,7 @@ Review every new E2E assertion for these shapes.
 **A changed spec is burned in on its PR (MEH-4371).** The `e2e-burn-in` job of
 `e2e.yml` (once the PR has `merge-queue` or `run-e2e`, and on the batch) runs every
 spec the PR adds or changes (at most 3) ten times (fewer
-for a large spec) on desktop and mobile, retries 0. It does not block yet; a red
+for a large spec) on desktop and mobile, retries 0. It blocks the PR; a red
 burn-in is a flake to fix before it lands. Locally: `npx playwright test <spec>
 --project=desktop --project=mobile --repeat-each=10 --retries=0`.
 
@@ -201,7 +201,7 @@ burn-in is a flake to fix before it lands. Locally: `npx playwright test <spec>
 
 ---
 
-<!-- Moved from testing.md (MEH-4736): headings and text unchanged -->
+Every test: [checklist.md](../../docs/testing/checklist.md).
 
 ## A test runs the code; it does not read it as text (MEH-3531)
 

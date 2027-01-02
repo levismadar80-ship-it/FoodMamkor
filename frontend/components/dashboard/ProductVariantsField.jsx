@@ -15,14 +15,16 @@
  * History:  MEH-3617 (creation)
  */
 
+import { AddButton, RowAction } from "@/components/ui/ActionButton";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Trash } from "@phosphor-icons/react";
+import { ArrowDown, ArrowUp } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
 import OptionalMark from "@/components/ui/OptionalMark";
+import RemovedRow, { useRemovedRow } from "@/components/ui/RemovedRow";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
@@ -34,8 +36,9 @@ import { shekelsPlain } from "@/lib/product-orders";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import SHARED from "@/lib/server-constants.json";
+import FORM_SHARED from "@/lib/server-form-constants.json";
 import { MARKET } from "@/lib/site-region";
-import { costFieldAgorot } from "@/components/dashboard/ProductCostFields";
+import { costFieldAgorot } from "@/lib/product-cost";
 import { LeftText } from "@/components/dashboard/DiscountLeft";
 
 // MAX_VARIANTS_PER_PRODUCT (backend/app/limits.py), via lib/server-constants.json; the server holds it.
@@ -162,6 +165,7 @@ export default function ProductVariantsField({ productId, variants = [], withCos
     [next[i], next[i + by]] = [next[i + by], next[i]];
     return next;
   });
+  const removed = useRemovedRow(rows, setRows);
   const add = () => setRows((rs) => [...rs, { key: `new-${Date.now()}-${rs.length}`, id: null, name: "", price: "", cost: "", in_stock: true }]);
   const save = async () => {
     if (hasBadPrice(rows)) {
@@ -173,6 +177,7 @@ export default function ProductVariantsField({ productId, variants = [], withCos
       return;
     }
     setSaving(true);
+    removed.forget(); // a stored size that was taken off is gone once this is saved
     setError("");
     try {
       const payload = bodyFrom(rows, withCost);
@@ -196,18 +201,18 @@ export default function ProductVariantsField({ productId, variants = [], withCos
       {withCost && rows.length > 0 && <p className="text-xs text-fg-muted" data-testid="product-variant-cost-hint">{t("cost_hint")}</p>}
       {rows.map((row, i) => (
         <VariantRow key={row.key} row={row} index={i} last={i === rows.length - 1} edit={edit} move={move}
-          remove={() => setRows((rs) => rs.filter((_, n) => n !== i))} t={t}>
+          remove={() => removed.remove(i)} t={t}>
           {withCost && <CostField id={variantCostId(productId, row.key)} row={row} productPrice={productPrice} onChange={(cost) => edit(i, { cost })} />}
         </VariantRow>
       ))}
+      <RemovedRow name={rows.length < MAX_VARIANTS ? removed.gone?.name.trim() : null} row={removed.gone} onUndo={removed.putBack} />
       {rows.length >= MAX_VARIANTS && (
         <p className="text-xs text-fg-muted" data-testid="product-variant-cap">{t("cap", { max: MAX_VARIANTS })}</p>
       )}
-      {/* MEH-4606: one width for both actions; the cap line is not an action, so it sits above the row. */}
+      {rows.length < MAX_VARIANTS && (
+        <AddButton onClick={add} data-testid="product-variant-add">{t("add")}</AddButton>
+      )}
       <ActionRow>
-        {rows.length < MAX_VARIANTS && (
-          <Button type="button" variant="outlined" size="sm" onClick={add} data-testid="product-variant-add">{t("add")}</Button>
-        )}
         <Button type="button" size="sm" onClick={save} busy={saving} data-testid="product-variant-save">{t("save")}</Button>
       </ActionRow>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
@@ -221,11 +226,11 @@ function VariantRow({ row, index, last, edit, move, remove, t, children }) {
   return (
     <div className="flex flex-wrap items-end gap-2 border-b border-border-subtle pb-2" data-testid="product-variant-edit-row">
       <div className="flex-1 min-w-[8rem]">
-        <Input size="sm" label={t("name_label")} value={row.name} {...serverTextLimit(SHARED.field_max.ProductVariantIn.name)} placeholder={t("name_placeholder")}
+        <Input size="sm" label={t("name_label")} value={row.name} {...serverTextLimit(FORM_SHARED.field_max.ProductVariantIn.name)} placeholder={t("name_placeholder")}
           onChange={(e) => edit(index, { name: e.target.value })} />
       </div>
       <div className="w-28">
-        <Input size="sm" label={t("price_label")} startAdornment={MARKET.currencySymbol} value={row.price} inputMode="decimal" dir="ltr" placeholder={t("price_placeholder")}
+        <Input size="sm" label={t("price_label")} startAdornment={MARKET.currencySymbol} value={row.price} inputMode="decimal" placeholder={t("price_placeholder")}
           onChange={(e) => edit(index, { price: e.target.value })} />
       </div>
       {children}
@@ -236,15 +241,16 @@ function VariantRow({ row, index, last, edit, move, remove, t, children }) {
       >
         {t("in_stock")}
       </Checkbox>
+      {/* The bin is apart from the arrows, which are pressed again and again (29/12). */}
+      <div className="flex flex-1 items-center">
       <IconButton className={ICON_BTN} disabled={index === 0} onClick={() => move(index, -1)} label={t("move_up", { name: label })}>
         <ArrowUp size={18} aria-hidden="true" />
       </IconButton>
       <IconButton className={ICON_BTN} disabled={last} onClick={() => move(index, 1)} label={t("move_down", { name: label })}>
         <ArrowDown size={18} aria-hidden="true" />
       </IconButton>
-      <IconButton className={ICON_BTN} onClick={remove} label={t("remove", { name: label })}>
-        <Trash size={18} aria-hidden="true" />
-      </IconButton>
+      <RowAction action="delete" className="ms-auto" onClick={remove} label={t("remove", { name: label })} />
+      </div>
     </div>
   );
 }
@@ -261,7 +267,7 @@ function CostField({ id, row, productPrice, onChange }) {
   return (
     <>
       <div className="w-40">
-        <Input id={id} size="sm" label={<>{t("cost_label")} <OptionalMark /></>} startAdornment={MARKET.currencySymbol} value={row.cost} inputMode="decimal" dir="ltr" onChange={(e) => onChange(e.target.value)} />
+        <Input id={id} size="sm" label={<>{t("cost_label")} <OptionalMark /></>} startAdornment={MARKET.currencySymbol} value={row.cost} inputMode="decimal" onChange={(e) => onChange(e.target.value)} />
       </div>
       {/* A line of its own: beside the cost it pushed «במלאי» off the inputs' line. */}
       <div role="status" className="w-full md:order-last">{known && <LeftText left={price - cost} />}</div>

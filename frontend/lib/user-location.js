@@ -43,17 +43,10 @@
  */
 
 import { useMemo, useSyncExternalStore } from "react";
+import { hasStorage } from "@/lib/has-storage";
 
 export const STORAGE_KEY = "user_location";
 export const EVENT_NAME = "mehamakor:user-location";
-
-function hasStorage() {
-  try {
-    return typeof window !== "undefined" && !!window.localStorage;
-  } catch {
-    return false;
-  }
-}
 
 const SOURCE_GPS = "gps";
 export const SOURCE_CITY = "city";
@@ -69,6 +62,7 @@ function readStoredLocation() {
     // eslint-disable-next-line no-restricted-syntax -- measured with a returning visitor in e2e/flows/50-returning-visitor-no-shift.spec.ts (MEH-3858)
     return window.localStorage.getItem(STORAGE_KEY);
   } catch {
+    // cannot read: no saved location
     return null;
   }
 }
@@ -95,6 +89,7 @@ function parseRecord(raw) {
     const source = parsed.source === SOURCE_CITY && city ? SOURCE_CITY : SOURCE_GPS;
     return { lat: parsed.lat, lng: parsed.lng, source, city: source === SOURCE_CITY ? city : "" };
   } catch {
+    // garbled record: no saved location
     return null;
   }
 }
@@ -175,9 +170,7 @@ export function clearUserLocation() {
   try {
     window.localStorage.removeItem(STORAGE_KEY);
     window.dispatchEvent(new CustomEvent(EVENT_NAME));
-  } catch {
-    // ignore
-  }
+  } catch { /* cannot remove: the old location stays saved until she picks another */ }
 }
 
 /**

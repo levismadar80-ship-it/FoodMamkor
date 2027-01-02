@@ -15,6 +15,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine"; // MEH-3618
 import { productDietKeys } from "@/lib/product-diet-keys"; // MEH-4467: lives in lib so the rows do not pull the sheet
+import AlcoholWarning from "@/components/public/AlcoholWarning"; // MEH-3218
 import ProductFacts from "@/components/public/ProductFacts";
 import ProductStampLine from "@/components/public/ProductStampLine"; // MEH-4254
 import Link from "@/components/ui/Link";
@@ -25,6 +26,7 @@ import { usePreviewMode } from "@/lib/preview-mode";
 
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
+import NameUnitPrice from "@/components/public/NameUnitPrice";
 import ProductOrderBlock from "@/components/public/ProductOrderBlock"; // MEH-4572 (was ProductVariantsBlock, MEH-3617)
 import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
 import { ContactCircle, OpenOrderButton } from "@/components/public/OrderBar"; // MEH-4821
@@ -103,6 +105,7 @@ import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
 import useBackCloses from "@/lib/use-back-closes";
 import { isZoomTouch } from "@/lib/use-photo-swipe";
 import useDragToClose from "@/lib/use-drag-to-close";
+import { currentOpener, returnFocus } from "@/lib/opener";
 import { languageOf } from "@/i18n/languages";
 
 // MEH-1916: the sheet's CTA follows the channel the producer actually chose
@@ -136,10 +139,10 @@ const OVERLAY_CONTROL_CLS =
 
 /** MEH-4821: the page's order bar, carried by the sheet that covers it: the
  *  contact circle and «open my order». Under the stepper when it replaces the
- *  contact link, above it when there is no contact to replace. */
-function SheetOrderRow({ order, producer, href, method, external, footerOrder }) {
+ *  contact link there, above it when there is no such link to replace. */
+function SheetOrderRow({ order, producer, href, method, external, footerOrder, above }) {
   const t = useTranslations();
-  const gap = href ? "mt-3 " : "mb-3 ";
+  const gap = above ? "mb-3 " : "mt-3 ";
   const label =
     method === "whatsapp"
       ? t("producer.detail.sections.products.sheet_cta")
@@ -163,6 +166,26 @@ function SheetOrderRow({ order, producer, href, method, external, footerOrder })
         className="min-w-0 flex-1"
       />
     </div>
+  );
+}
+
+/** A question about the product, by its price: the WhatsApp link of a product
+ *  that is ordered here and is not in the cart yet (MEH-4821). */
+function AskAboutProduct({ show, href, method, producerId }) {
+  const t = useTranslations();
+  if (!show) return null;
+  return (
+    <ExternalLink
+      href={href}
+      newTab
+      data-testid="product-sheet-contact-secondary"
+      data-method={method}
+      onClick={() => trackPrimaryCtaClick(producerId, method)}
+      className="inline-flex min-h-touch items-center gap-2 text-sm text-primary text-link focus-ring"
+    >
+      <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
+      {t("producer.detail.sections.products.sheet_ask_wa")}
+    </ExternalLink>
   );
 }
 
@@ -282,7 +305,7 @@ export default function ProductSheet({
   useEffect(() => {
     // Focus moves to the close button on open and RETURNS to whatever opened
     // the sheet on close (the grid row / signature card button).
-    const prevActive = document.activeElement;
+    const opener = currentOpener();
     closeRef.current?.focus();
     const releaseScroll = acquireScrollLock(document.body);
 
@@ -294,7 +317,7 @@ export default function ProductSheet({
     return () => {
       window.removeEventListener("keydown", onKey);
       releaseScroll();
-      if (prevActive instanceof HTMLElement) prevActive.focus();
+      returnFocus(opener);
     };
   }, [onClose]);
 
@@ -307,7 +330,7 @@ export default function ProductSheet({
   }, [product?.id]);
 
   // MEH-2045: arrow-key paging lives in its OWN listener rather than being
-  // folded into the modal effect above. That effect captures `prevActive` and
+  // folded into the modal effect above. That effect captures the opener and
   // moves focus every time it re-runs, so making it depend on `index` would
   // yank focus off the chevron the moment the user pages. This one only adds
   // and removes a listener, so re-running it per index change costs nothing.
@@ -456,17 +479,22 @@ export default function ProductSheet({
   // sheet stays open after «הוספה» on purpose: that is where she sets the
   // quantity, adds a second size, or the same dish with other add-ons
   // (DishChoiceBlock). The stepper does not move under a second tap: this row
-  // takes the place of the contact link (both 48px), and with no contact to
-  // replace it goes above the stepper, since the sheet grows upwards.
+  // takes the place of the contact link (both 48px), and with no link there
+  // (no contact, or a WhatsApp question by the price) it goes above the
+  // stepper, since the sheet grows upwards.
   const footerOrder =
     canOrder &&
     (order.orderable.in_stock || inCart) &&
     !addedInSheet(order.orderable);
+  // In the cart the contact is a circle beside «להזמנה» (SheetOrderRow): not twice.
+  const asksByPrice = Boolean(footerOrder && waIsPrimary && primaryHref);
+  const rowAbove = !primaryHref || asksByPrice;
   const orderRow = inCart && order.onOpenOrder && (
     <SheetOrderRow
       order={order}
       producer={producer}
       footerOrder={footerOrder}
+      above={rowAbove}
       href={primaryHref}
       method={primaryMethod}
       external={opensAway}
@@ -525,7 +553,7 @@ export default function ProductSheet({
           {...dragHandle}
           aria-hidden="true"
         >
-          <div className="w-11 h-[5px] rounded-full bg-surface shadow-md" />
+          <div className="w-11 h-[5px] rounded-full bg-surface shadow-sm" />
         </div>
         {/* MEH-3622: share THIS product — the page's own URL + `?product=<id>`,
             which the page already opens on arrival (PR #3972). Wolt and Etsy
@@ -687,18 +715,18 @@ export default function ProductSheet({
             </Heading>
             <ProductWeekdaysLine product={product} className="-mt-2 text-sm text-fg-muted" />
 
-            {/* Quiet text pills. Per-PRODUCT flags, so no "100%" language and no
+            {/* Plain words with a dot between, no frame: nothing here is pressed. Per-PRODUCT flags, so no "100%" language and no
                 whole-business claim — MEH-1508 owns the producer-level facility
                 story, and .claude/rules/labels.md keeps the two scopes apart. */}
             {dietKeys.length > 0 && (
               <ul
-                className="flex flex-wrap gap-1.5"
+                className="flex flex-wrap"
                 data-testid="product-sheet-diet"
               >
                 {dietKeys.map((key) => (
                   <li
                     key={key}
-                    className="rounded-full border border-border px-2.5 py-1 text-xs text-fg-muted"
+                    className="text-xs text-fg-muted before:content-['·'] before:mx-1.5 first:before:hidden"
                   >
                     {t(`producer.detail.sections.products.diet.${key}`)}
                   </li>
@@ -745,10 +773,12 @@ export default function ProductSheet({
             {/* MEH-2662 · MEH-3450: what the owner declared about the food. */}
             {/* key: a row opened on one product must not stay open on the next (paging keeps the sheet mounted). */}
             <ProductFacts key={product.id} product={product} />
+            <AlcoholWarning products={[product]} />
 
             {numericPrice && (
               <p className="font-medium text-text" data-testid="product-sheet-price">
                 <ProductPrice product={product} />
+                <NameUnitPrice product={product} />
               </p>
             )}
             {freeTextPrice && (
@@ -762,6 +792,9 @@ export default function ProductSheet({
               picks={order?.picks}
               onChange={order?.onChange}
             />
+            {/* A question about the product, where its price is read and not
+                under «הוספה» (Sapir 1/1/2027, MEH-4821). */}
+            <AskAboutProduct show={asksByPrice && !orderRow} href={primaryFinalHref} method={primaryMethod} producerId={producer?.id} />
             {/* MEH-4000 follow-up (placement A): the wide «לעדכן אותי» for a
                 product the owner marked out. */}
             {order?.orderable && !order.orderable.in_stock && !footerOrder && (
@@ -779,7 +812,7 @@ export default function ProductSheet({
             phone are missing — the one state with genuinely nothing to offer. */}
         {orderHere && (footerOrder || primaryHref || orderRow) && (
           <div className="border-t border-border p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
-            {!primaryHref && orderRow}
+            {rowAbove && orderRow}
             {footerOrder && (
               <div className="flex justify-center [&>button]:w-full" data-testid="product-sheet-order">
                 <RowOrderControl
@@ -792,8 +825,8 @@ export default function ProductSheet({
                 />
               </div>
             )}
-            {primaryHref && orderRow}
-            {primaryHref && !orderRow && (
+            {!rowAbove && orderRow}
+            {primaryHref && !orderRow && !asksByPrice && (
               <ExternalLink
                 href={primaryFinalHref}
                 {...(opensAway
@@ -802,15 +835,12 @@ export default function ProductSheet({
                 data-testid="product-sheet-contact-secondary"
                 data-method={primaryMethod}
                 onClick={() => trackPrimaryCtaClick(producer?.id, primaryMethod)}
-                className={`${footerOrder ? "mt-3 " : ""}flex min-h-[48px] items-center justify-center gap-1.5 text-sm text-fg-muted underline underline-offset-4 transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary/40`}
+                className={`${footerOrder ? "mt-3 " : ""}flex min-h-[48px] items-center justify-center gap-1.5 text-sm text-fg-muted text-link transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary`}
               >
                 {waIsPrimary && <WhatsappLogo size={16} weight="fill" aria-hidden="true" />}
-                {/* «או …» only beside the add control it is the other option to. */}
-                {!waIsPrimary
-                  ? getPrimaryContactLabel(producer, t)
-                  : footerOrder
-                    ? t("producer.detail.sections.products.sheet_secondary_wa")
-                    : t("producer.detail.sections.products.sheet_cta")}
+                {waIsPrimary
+                  ? t("producer.detail.sections.products.sheet_cta")
+                  : getPrimaryContactLabel(producer, t)}
               </ExternalLink>
             )}
           </div>
@@ -851,7 +881,7 @@ export default function ProductSheet({
                 newTab
                 data-testid="product-sheet-wa-secondary"
                 onClick={fireWaTracking}
-                className="mt-3 flex min-h-touch items-center justify-center gap-1.5 text-sm text-fg-muted underline underline-offset-4 transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary/40"
+                className="mt-3 flex min-h-touch items-center justify-center gap-1.5 text-sm text-fg-muted text-link transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <WhatsappLogo size={16} weight="fill" aria-hidden="true" />
                 {t("producer.detail.sections.products.sheet_secondary_wa")}

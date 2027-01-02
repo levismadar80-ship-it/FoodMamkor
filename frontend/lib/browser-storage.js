@@ -34,6 +34,7 @@ export const GOES_ON_SIGN_OUT = [
   "meh_send_*", // the key of an order whose answer has not come (MEH-4467)
   "meh_order_again",
   "group_buy_draft_qty_*",
+  "group_buy_draft_note_*",
   "review_draft_stars_*",
   "contact_history",
   "wa_clicked_*",
@@ -68,7 +69,6 @@ export const STAYS_ON_THE_DEVICE = [
   // is when it is needed, so it outlives a sign-out; it names no account.
   "mehamakor.passkey_device",
   "meh_diet_no", // diet tags a business said do not fit, by product id (lib/diet-from-text.js); her answer outlives a sign-out
-  "friday_mode_override",
   "mehamakor.signed_out_at", // when the last sign-out was, so the other open tabs sign out too
   "favorite_hint_shown",
   "app_open_counted", // this opening of the installed app was already counted (MEH-4467)
@@ -109,6 +109,7 @@ export const STAYS_ON_THE_DEVICE = [
   "mehamakor.link-everywhere.*",
   "mehamakor:cover-suggest-dismissed",
   "mehamakor.orders_intro_closed",
+  "mehamakor.opening_question.*", // answered or closed «מה היה קשה או לא ברור?»; by business (MEH-4467)
   "mehamakor.owner_welcome.dismissed",
   "mehamakor.passkey_offer_closed",
   "mehamakor.whats_new.seen",
@@ -168,6 +169,7 @@ export function leftOpen() {
     // eslint-disable-next-line no-restricted-syntax -- read to pick a code path, never drawn
     return localStorage.getItem(LEFT_OPEN_BY) !== null;
   } catch {
+    // cannot read: nobody's page is known to be waiting
     return false;
   }
 }
@@ -209,6 +211,7 @@ export function lastSignOut() {
     // eslint-disable-next-line no-restricted-syntax -- compared in a listener, never drawn
     return localStorage.getItem(SIGNED_OUT_AT);
   } catch {
+    // cannot read: no sign-out to compare, so the other tabs show «sign in again»
     return null;
   }
 }

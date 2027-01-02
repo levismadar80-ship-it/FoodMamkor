@@ -1,9 +1,11 @@
-import fs from "fs";
-import path from "path";
-import type { Page } from "@playwright/test";
-import { test, expect } from "./_cloudinary-stub";
+import { test, expect, type Page } from "./_cloudinary-stub";
 import he from "../../messages/he.json";
-import { discoveryChecks, repeatedFactChecks } from "../_screen-checks.mjs";
+import { discoveryChecks, repeatedCardChecks, repeatedFactChecks } from "../_screen-checks.mjs";
+import { LOCAL_BACKEND } from "./_delivery-days-shared";
+import { keepRefreshedSession, notProvisioned, sessionOf } from "./_every-page";
+import { readList } from "./_list-read";
+import { blockCounts, MAX_TIMES, OURS, repeats, textStill } from "./_repeated-copy";
+import { lineChecks } from "../_line-checks.mjs";
 
 /**
  * MEH-4451 — a sentence of ours is said once on a page, not on every row.
@@ -15,13 +17,18 @@ import { discoveryChecks, repeatedFactChecks } from "../_screen-checks.mjs";
  * linter (Vale, the brand-lexicon guard, scripts/checks/copy-repeat-guard.sh)
  * reads strings, not pages, so only a rendered page shows it.
  *
- * HOW. Open the page as its real user, wait until the text has been still for
+ * WHERE. 94-every-page-big-text.spec.ts asks it of every page of
+ * ../axe-routes.ts (_page-looks.ts), as the role that uses the page; until
+ * 29/12/2026 this file held a list of 24. Here: the controls, and the groups of
+ * the owner's edit page, which share one address.
+ *
+ * HOW (_repeated-copy.ts). Open the page as its real user, wait until the text has been still for
  * STILL_FRAMES frames, then count every painted text block whose whole text is
  * one of OUR plain strings (a he.json value with no placeholder, at least
  * MIN_CHARS long). A block that appears MAX_TIMES or more is a repeat. Data
  * (business names, reviews, category chips) is never one of our plain strings,
- * so it cannot trip this; field labels (<label>, <legend>) are skipped, since a
- * label sits next to every field by design. A button or link that a list draws
+ * so it cannot trip this; the names of fields and values (<label>, <legend>,
+ * <dt>) are skipped, since each sits next to its own field by design. A button or link that a list draws
  * once in each row is that row's own action («תזכורת תשלום בוואטסאפ» on every
  * unpaid order), so the rows of <main> count once for it; a second one inside a
  * row still adds up. A sentence on every row is still a repeat.
@@ -35,107 +42,24 @@ import { discoveryChecks, repeatedFactChecks } from "../_screen-checks.mjs";
  * on a desktop, since the desktop is where a closed row's summary meets its
  * open details (MEH-4467, Sapir 26/12).
  *
+ * The same pages also hold lineChecks (MEH-4821): a « · » a line break left alone,
+ * and a card's line that only says its title again.
+ *
  * A TAB'S NAME AGAIN AS THE HEADING UNDER IT («מוצרים», 28/12): discoveryChecks
  * finds it; the last test here blocks on it, at the three widths of a page.
  *
- * NOT COVERED: a repeat shorter than MIN_CHARS and with no number in it, a
- * sentence said twice (not three times), pages
- * outside PAGES, text inside a closed card of an edit group, and the same
+ * ONE BUSINESS IN TWO ROWS, OR ONE SHORT LINE ON EVERY SMALL CARD (the empty
+ * cart, Sapir 29/12): repeatedCardChecks, on every page (_page-looks.ts). A
+ * row appears only from three businesses up, so a page can pass because it had
+ * none: the cart test brings its own three and requires the row to be there.
+ *
+ * A SENTENCE SAID TWICE: 103-every-page-said-twice.spec.ts.
+ *
+ * NOT COVERED: a repeat shorter than MIN_CHARS outside a row of small cards and
+ * with no number in it, text inside a closed card of an edit group, and the same
  * words reached through two different keys.
  * The heading-vs-intro and in-sentence repeats are the static guard's job.
  */
-
-const MIN_CHARS = 20;
-const MAX_TIMES = 3;
-const STILL_FRAMES = 30;
-const MAX_FRAMES = 900;
-
-/** Known repeats, reviewed. Only shrinks. key → why it stays for now. */
-const KNOWN: Record<string, string> = {};
-
-function plainStrings(): Map<string, string> {
-  const out = new Map<string, string>();
-  const walk = (node: unknown, prefix: string) => {
-    if (typeof node === "string") {
-      const v = node.trim();
-      if (v.length >= MIN_CHARS && !/[{}<>]/.test(v) && /[א-ת]/.test(v)) out.set(v, prefix);
-      return;
-    }
-    if (node && typeof node === "object") {
-      for (const [k, v] of Object.entries(node)) walk(v, prefix ? `${prefix}.${k}` : k);
-    }
-  };
-  walk(he, "");
-  return out;
-}
-const OURS = plainStrings();
-
-async function textStill(page: Page): Promise<void> {
-  await page.evaluate(
-    ([still, max]) =>
-      new Promise<void>((resolve) => {
-        let last = -1;
-        let same = 0;
-        let n = 0;
-        const tick = () => {
-          const len = document.body.innerText.length;
-          same = len === last ? same + 1 : 0;
-          last = len;
-          if (same >= still || ++n >= max) return resolve();
-          requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-      }),
-    [STILL_FRAMES, MAX_FRAMES],
-  );
-}
-
-/** Every painted block's text → how many times it appears. */
-async function blockCounts(page: Page): Promise<Record<string, number>> {
-  return page.evaluate(() => {
-    const seen = new Set<Element>();
-    const counts: Record<string, number> = {};
-    const rowActions = new Map<Element, Record<string, number>>();
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    while (walker.nextNode()) {
-      const node = walker.currentNode;
-      if (!node.textContent?.trim()) continue;
-      let el = node.parentElement;
-      while (el && el !== document.body && getComputedStyle(el).display.startsWith("inline")) el = el.parentElement;
-      if (!(el instanceof HTMLElement) || seen.has(el)) continue;
-      seen.add(el);
-      if (el.closest("label, legend, option, script, style, noscript, [aria-hidden='true']")) continue;
-      const r = el.getBoundingClientRect();
-      const cs = getComputedStyle(el);
-      if (!r.width || !r.height || cs.visibility === "hidden" || Number(cs.opacity) === 0) continue;
-      const text = el.innerText.replace(/\s+/g, " ").trim();
-      if (!text) continue;
-      // An inline button's block is its parent, so look inside `el` too.
-      const action = el.closest("button, a[href]") ?? el.querySelector<HTMLElement>("button, a[href]");
-      const isAction = action instanceof HTMLElement && action.innerText.replace(/\s+/g, " ").trim() === text;
-      const row = isAction ? action.closest("main li") : null;
-      if (!row) {
-        counts[text] = (counts[text] ?? 0) + 1;
-        continue;
-      }
-      const own = rowActions.get(row) ?? {};
-      own[text] = (own[text] ?? 0) + 1;
-      rowActions.set(row, own);
-    }
-    // All rows together say it once; every extra time inside a row adds one.
-    const fromRows: Record<string, number> = {};
-    for (const own of rowActions.values())
-      for (const [text, n] of Object.entries(own)) fromRows[text] = (fromRows[text] ?? 1) + n - 1;
-    for (const [text, n] of Object.entries(fromRows)) counts[text] = (counts[text] ?? 0) + n;
-    return counts;
-  });
-}
-
-function repeats(counts: Record<string, number>): string[] {
-  return Object.entries(counts)
-    .filter(([text, n]) => n >= MAX_TIMES && OURS.has(text) && !(OURS.get(text)! in KNOWN))
-    .map(([text, n]) => `${n}× ${OURS.get(text)} «${text}»`);
-}
 
 async function open(page: Page, route: string): Promise<void> {
   await page.goto(route);
@@ -199,53 +123,25 @@ test.describe("repeated copy — control (MEH-4451)", () => {
   }
 });
 
-const PASSWORD_ENV = { producer: "DEMO_OWNER_PASSWORD", admin: "DEMO_ADMIN_PASSWORD" } as const;
+/** Screens of one address, which the list of pages opens once (94 reads every page). */
+const EDIT_GROUPS = ["profile", "contact", "location", "trust", "products"];
 
-const PAGES = {
-  anon: ["/", "/events", "/experiences", "/group-buys", "/producers", "/about", "/join"],
-  producer: [
-    "/producer/dashboard",
-    "/producer/dashboard/orders",
-    "/producer/dashboard/experiences",
-    "/producer/dashboard/events",
-    "/producer/dashboard/group-buys",
-    "/producer/dashboard/tools",
-    "/producer/dashboard/insights",
-    "/producer/dashboard/rescue/schedule",
-    "/producer/dashboard/edit?group=profile",
-    "/producer/dashboard/edit?group=contact",
-    "/producer/dashboard/edit?group=location",
-    "/producer/dashboard/edit?group=trust",
-    "/producer/dashboard/edit?group=products",
-    "/settings",
-  ],
-  admin: ["/admin", "/admin/producers", "/admin/settings"],
-} as const;
-
-for (const role of Object.keys(PAGES) as (keyof typeof PAGES)[]) {
-  test.describe(`repeated copy — ${role} (MEH-4451)`, () => {
-    if (role !== "anon") {
-      // REUSES: flows/12-axe-a11y.spec.ts (MEH-3539) — skip only when the
-      // fixture is missing AND the password is unset; a set password with a
-      // missing fixture still fails loud.
-      // eslint-disable-next-line playwright/no-skipped-test -- gated on the login fixture and env, not on the page under test
-      test.skip(
-        !fs.existsSync(path.join(__dirname, "..", ".auth", `${role}.json`)) && !process.env[PASSWORD_ENV[role]],
-        `no e2e/.auth/${role}.json and ${PASSWORD_ENV[role]} is unset`,
-      );
-      test.use({ storageState: `e2e/.auth/${role}.json` });
-    }
-    for (const route of PAGES[role]) {
-      test(route, async ({ page }) => {
-        await open(page, route);
-        // The error boundary also has a heading, so open() alone would pass on
-        // a crashed page and measure nothing.
-        await expect(page.getByText(he.errors.boundary.heading), `${route} crashed`).toHaveCount(0);
-        expect(repeats(await blockCounts(page)), `our text repeated on ${route}`).toEqual([]);
-      });
-    }
-  });
-}
+test.describe("repeated copy — the groups of the owner's edit page (MEH-4451)", () => {
+  const reason = notProvisioned("producer");
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the login fixture and env, not on the page under test
+  test.skip(reason !== null, reason ?? "");
+  test.use({ storageState: async ({}, use) => use(sessionOf("producer")) });
+  for (const group of EDIT_GROUPS) {
+    test(group, async ({ page }) => {
+      await open(page, `/producer/dashboard/edit?group=${group}`);
+      // The error boundary also has a heading, so open() alone would pass on
+      // a crashed page and measure nothing.
+      await expect(page.getByText(he.errors.boundary.heading), `${group} crashed`).toHaveCount(0);
+      expect(repeats(await blockCounts(page)), `our text repeated in ${group}`).toEqual([]);
+      await keepRefreshedSession(page, "producer");
+    });
+  }
+});
 
 // The seeded businesses with a list of towns, a nationwide delivery and
 // several pickup points, and one page of every other public kind.
@@ -270,6 +166,10 @@ for (const [device, width, height] of [["phone", 390, 844], ["desktop", 1280, 90
         const r = await repeatedFactChecks(page);
         expect(r.metrics.blocks, "no text was read").toBeGreaterThan(0);
         expect(r.out.map((f) => f.detail), `the same number twice on ${route}`).toEqual([]);
+        // MEH-4821: a « · » alone at a row's edge, a card's line that repeats its title.
+        const lines = await lineChecks(page);
+        expect(lines.metrics.dots + lines.metrics.titles, "no line was read").toBeGreaterThan(0);
+        expect(lines.out.map((f) => `${f.checkName}: ${f.detail}`), `an untidy line on ${route}`).toEqual([]);
       });
     }
   });
@@ -285,6 +185,38 @@ for (const [device, width, height] of [["phone", 390, 844], ["tablet", 768, 1024
         await expect(page.getByTestId("section-nav-row"), `no tab row on ${route}`).toBeVisible();
         const said = (await discoveryChecks(page)).out.filter((f) => f.checkName === "Tab name repeated as heading");
         expect(said.map((f) => f.detail), `a tab's name twice on ${route}`).toEqual([]);
+      });
+    }
+  });
+}
+
+for (const [device, width, height] of [["phone", 390, 844], ["desktop", 1280, 900]] as const) {
+  test.describe(`a business once on a page — ${device} (MEH-4467)`, () => {
+    test.use({ viewport: { width, height } });
+    // The first three order businesses are the row on /cart, so a visitor who
+    // opened them last had the same three cards twice.
+    for (const [seen, left, pick] of [
+      ["the ones that take orders", 0, (order: string[]) => order.slice(0, 3)],
+      ["some of them and others", 3, (order: string[], others: string[]) => [...order.slice(0, 2), ...others.slice(0, 3)]],
+    ] as const) {
+      test(`an empty cart after visiting ${seen}`, async ({ page, request }) => {
+        // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's backend (env), never on the page: staging has no three businesses that take orders
+        test.skip(!LOCAL_BACKEND, "needs the PR run's local backend (E2E_API_URL): staging has fewer than three businesses that take orders");
+        const read = async (url: string) => ((await (await readList(request, url)).json()) as { id: string }[]).map((p) => String(p.id));
+        const order = await read("/api/producers?site_orders=true&limit=12");
+        const others = (await read("/api/producers")).filter((id) => !order.includes(id));
+        expect(order.length, "the seed must have three businesses that take orders").toBeGreaterThanOrEqual(3);
+        expect(others.length, "and three that do not").toBeGreaterThanOrEqual(3);
+        const ids = pick(order, others);
+        await page.addInitScript((viewed) => {
+          localStorage.setItem("cookieConsent", "essential");
+          localStorage.setItem("recently_viewed", JSON.stringify(viewed.map((id) => ({ id, viewedAt: Date.now() }))));
+        }, ids);
+        await open(page, "/cart");
+        await expect(page.getByTestId("empty-page-strip-card"), "the row of businesses that take orders").toHaveCount(3);
+        await expect(page.getByTestId("recent-strip-loading")).toHaveCount(0);
+        expect((await repeatedCardChecks(page)).out.map((f) => f.detail)).toEqual([]);
+        await expect(page.getByTestId("recent-strip-card"), "«צפית לאחרונה»: what is left, from three up").toHaveCount(left);
       });
     }
   });

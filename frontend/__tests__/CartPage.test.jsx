@@ -306,7 +306,7 @@ describe("/cart", () => {
       const card = await screen.findByTestId("cart-business");
       // 3 × 28 = 84 at the unit price, but the set costs 75: 5 short of 80.
       expect((await within(card).findByTestId("cart-min-short")).textContent).toContain("5");
-      expect(within(card).getByTestId("cart-deal-saving").textContent.replaceAll("\u00A0", " ")).toBe("הנחת כמות−9 ₪");
+      expect(within(card).getByTestId("cart-deal-saving").textContent.replaceAll("\u00A0", " ")).toBe("−9 ₪");
       expect(within(card).getByTestId("cart-total").textContent).toContain("75");
       fireEvent.click(within(card).getByTestId("order-minus"));
       await waitFor(() => expect(within(card).queryByTestId("cart-deal-saving")).toBeNull());
@@ -340,17 +340,20 @@ describe("/cart", () => {
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/producers"]);
     expect(screen.getByRole("link", { name: he.empty_pages.all })).toBeTruthy();
     expect(screen.queryByTestId("cart-list")).toBeNull();
+    // One explanation: the empty state's own (Sapir 29/12).
+    expect(screen.queryByText(he.cart.intro)).toBeNull();
   });
 
   it("1 cart: its lines, total and «להמשך ההזמנה» to the business page", async () => {
     saveCart(BAKERY, { [BREAD]: 2 });
     show(<CartClient />);
     const card = await screen.findByTestId("cart-business");
+    expect(screen.getByText(he.cart.intro)).toBeTruthy();
     await within(card).findByText("חלה");
     expect(within(card).getByTestId("order-qty").textContent).toBe("2");
     // MEH-4467: nothing in this cart has a photo, so the line is text only.
     expect(within(within(card).getByTestId("order-sheet-line")).queryByTestId("product-thumb")).toBeNull();
-    expect(within(card).getByTestId("cart-total").textContent).toBe(he.producer.detail.order_sheet.total_label + he.producer.detail.order_sheet.amount.replace("{amount}", "56"));
+    expect(within(card).getByTestId("cart-total").textContent).toBe(he.producer.detail.order_sheet.amount.replace("{amount}", "56"));
     // 22/12: the line says what its price is per, and the stepper is the outlined one.
     expect(within(card).getByTestId("order-sheet-line-price").textContent).toBe(`${he.producer.detail.order_sheet.line_price.replace("{price}", "28")} ${he.price_unit.unit}`);
     expect(within(card).getByTestId("order-stepper").className).toContain("border");

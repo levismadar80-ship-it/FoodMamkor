@@ -69,6 +69,23 @@ KNOWN_DYNAMIC_EXPANSIONS: dict[tuple[str, str], list[tuple[str, str]]] = {
         ("POST", "/producers/me/product-orders/{_}/undo-no-show"),
         ("POST", "/producers/me/product-orders/{_}/cancel"),
     ],
+    # frontend/app/[locale]/admin/approvals/decisions.js `content` (MEH-4467) —
+    # `item.kind` is "recipe" or "experience" there (SEND in the same file).
+    ("POST", "/admin/{_}s/{_}/approve"): [
+        ("POST", "/admin/recipes/{_}/approve"),
+        ("POST", "/admin/experiences/{_}/approve"),
+    ],
+    # The same file, `reportDecision` — `take_down` is a Literal in
+    # backend/app/schemas/admin_approvals.py; "business" has its own branch above.
+    ("POST", "/admin/{_}s/{_}/reject"): [
+        ("POST", "/admin/recipes/{_}/reject"),
+        ("POST", "/admin/experiences/{_}/reject"),
+    ],
+    # The same file, SEND.video — a video is approved or rejected (`Decision`).
+    ("POST", "/admin/producers/{_}/video/{_}"): [
+        ("POST", "/admin/producers/{_}/video/approve"),
+        ("POST", "/admin/producers/{_}/video/reject"),
+    ],
 }
 
 FRONTEND_EXTS = {".js", ".jsx", ".ts", ".tsx"}
@@ -95,9 +112,10 @@ USE_API_CALL_RE = re.compile(
 # fetch("..."). The method option, if present, is read from the balanced
 # {...} options object that follows the URL and comma — e.g.
 # fetch("/api/x", { method: "POST", ... }). Missing or unparsed option
-# defaults to GET.
+# defaults to GET. serverFetch is the same call made while the page is built
+# on the server (frontend/lib/server-fetch.js).
 FETCH_CALL_RE = re.compile(
-    r"""\bfetch\s*\(\s*(?P<quote>["'`])(?P<url>[^"'`]+)(?P=quote)""",
+    r"""\b(?:fetch|serverFetch)\s*\(\s*(?P<quote>["'`])(?P<url>[^"'`]+)(?P=quote)""",
     re.VERBOSE | re.DOTALL,
 )
 FETCH_METHOD_RE = re.compile(
@@ -127,8 +145,9 @@ METHODS_KWARG_RE = re.compile(r"""methods\s*=\s*\[([^\]]+)\]""")
 
 
 def normalise(path: str) -> str:
-    path = path.split("?", 1)[0].split("#", 1)[0]
+    # The placeholders first: a «?.» inside one is not the start of a query.
     path = re.sub(r"\$\{[^}]+\}", "{_}", path)
+    path = path.split("?", 1)[0].split("#", 1)[0]
     path = re.sub(r"\{[^}]+\}", "{_}", path)
     return path[:-1] if len(path) > 1 and path.endswith("/") else path
 
@@ -551,25 +570,69 @@ def run_probe(base_url: str, static_result):
 
     session = requests.Session()
     session.headers.update(_probe_headers(base_url=base_url))
-    rows = []
-    for method, path in _probe_targets(static_result["frontend_calls"]):
-        url = _probe_url(base_url, path)
-        try:
-            # allow_redirects=False is load-bearing, not a default: requests
-            # follows redirects for every verb except HEAD, and a followed
-            # redirect would report the STATUS OF THE DESTINATION (200 from
-            # vercel.com/sso-api) as though the route had answered it. Keep it
-            # explicit — _verdict's 3xx branch assumes the status is the route's
-            # own. If a redirect is ever followed deliberately, assert the final
-            # status; do not assert that a response arrived.
-            r = session.request(method, url, timeout=10, allow_redirects=False)
-            status: object = r.status_code
-            detail = _response_detail(r) if status == 404 else None
-        except Exception as exc:
-            status = f"ERR:{type(exc).__name__}"
-            detail = None
-        rows.append((method, path, status, url, detail))
+    rows = [
+        _ask(session, base_url, method, path)
+        for method, path in _probe_targets(static_result["frontend_calls"])
+    ]
+    unanswered = [i for i, row in enumerate(rows) if _no_answer(row[2])]
+    if len(unanswered) <= MAX_ASKED_AGAIN:
+        for i in unanswered:
+            method, path, first, *_ = rows[i]
+            if not _only_reads(method, path):
+                continue
+            rows[i] = _ask(session, base_url, method, path)
+            # The second answer says the route is served, not that it is fast:
+            # the first loss stays on the run's page as a warning of its own.
+            print(
+                f"::warning title=Slow or lost first answer::{method} {path}: "
+                f"{first}, then {rows[i][2]}"
+            )
     return rows
+
+
+# The probe asks whether a route is served and how it answers. A timeout or a
+# gateway error is no answer to that: on 29/12 one route of 493 took 10.6 s
+# behind a browser run on staging's one process, and answered 422, as it should.
+# So a few routes with no answer are asked once more, after the pass.
+# - Only routes that read. No answer does not mean the server did nothing, so a
+#   route that writes is never sent twice.
+# - Only a lost connection. Any other exception is a fault of this script.
+# - Never an answer outside the contract (404, 405, 500).
+# - Not more than a few: that is the server's own trouble, and stays red.
+MAX_ASKED_AGAIN = 5
+GATEWAY_STATUSES = frozenset({502, 503, 504})
+LOST_CONNECTION = frozenset({
+    "ERR:ReadTimeout", "ERR:ConnectTimeout", "ERR:ConnectionError", "ERR:ChunkedEncodingError",
+})
+# POST routes that only read: the token travels in the body, not in the address.
+READING_POSTS = frozenset({"/producer-claim/preview"})
+
+
+def _no_answer(status: object) -> bool:
+    return status in GATEWAY_STATUSES or status in LOST_CONNECTION
+
+
+def _only_reads(method: str, path: str) -> bool:
+    return method == "GET" or (method == "POST" and path in READING_POSTS)
+
+
+def _ask(session, base_url: str, method: str, path: str) -> tuple:
+    url = _probe_url(base_url, path)
+    try:
+        # allow_redirects=False is load-bearing, not a default: requests
+        # follows redirects for every verb except HEAD, and a followed
+        # redirect would report the STATUS OF THE DESTINATION (200 from
+        # vercel.com/sso-api) as though the route had answered it. Keep it
+        # explicit — _verdict's 3xx branch assumes the status is the route's
+        # own. If a redirect is ever followed deliberately, assert the final
+        # status; do not assert that a response arrived.
+        r = session.request(method, url, timeout=10, allow_redirects=False)
+        status: object = r.status_code
+        detail = _response_detail(r) if status == 404 else None
+    except Exception as exc:
+        status = f"ERR:{type(exc).__name__}"
+        detail = None
+    return (method, path, status, url, detail)
 
 
 def run_cross_env(staging_url: str, prod_url: str, static_result):

@@ -1,5 +1,5 @@
 // @ts-check
-/* eslint-disable max-lines-per-function, complexity, security/detect-object-injection */
+/* eslint-disable max-lines-per-function, complexity, security/detect-object-injection -- one admin form; the keys index the settings object the server sent, never user input */
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -10,7 +10,7 @@ import { errorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
 import { showToast } from "@/lib/toast";
 import { useAdminAction } from "@/lib/use-admin-action";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { withSeen } from "@/lib/use-seen";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import InfoTooltip from "@/components/InfoTooltip";
@@ -104,14 +104,6 @@ export default function AdminSettingsPage() {
         setStored(response.data);
         const data = { ...response.data };
         data.friday_mode_override = (data.friday_mode_override === true || data.friday_mode_override === "true") ? "true" : "false";
-        // Hydrate localStorage so isFridayMode() reflects the stored setting
-        try {
-          if (data.friday_mode_override === "true") {
-            localStorage.setItem("friday_mode_override", "1");
-          } else {
-            localStorage.removeItem("friday_mode_override");
-          }
-        } catch {}
         setSettings(data);
         setOriginalSettings(data);
       })
@@ -152,10 +144,23 @@ export default function AdminSettingsPage() {
     : [];
   const isDirty = changedKeys.length > 0;
 
+  // The three settings this button saves, in the page's own words: the window
+  // used to print the stored key and value («holiday_override_enabled: true»).
+  /** @param {string} key */
+  const settingName = (key) => {
+    if (key === "holiday_override_key") return t("settings.fields.holiday_key_label");
+    return t(key === "friday_mode_override" ? "settings.sections.friday_mode" : "settings.sections.holiday_active");
+  };
+  /** @param {string} key @param {string | null | undefined} value */
+  const settingValue = (key, value) => {
+    if (key !== "holiday_override_key") return t(value === "true" ? "settings.save.on" : "settings.save.off");
+    return t(value ? `settings.fields.holiday_${value}` : "settings.fields.holiday_none");
+  };
+
   const askToSave = () => {
     if (!isDirty) return;
     const summary = changedKeys
-      .map((key) => `• ${key}: ${originalSettings[key] || "∅"} → ${settings[key] || "∅"}`)
+      .map((key) => `• ${settingName(key)}: ${settingValue(key, settings[key])}`)
       .join("\n");
     ask({ title: t("settings.save.confirm_prefix"), body: summary, confirm: t("settings.save.submit"), danger: false, run: save });
   };
@@ -298,13 +303,9 @@ export default function AdminSettingsPage() {
             checked={settings.friday_mode_override === "true"}
             onClick={() => {
               const next = settings.friday_mode_override === "true" ? "false" : "true";
+              // MEH-3455: saved for every visitor (GET /friday-mode); the
+              // home page reads it with its ten-minute cache.
               update("friday_mode_override", next);
-              // Sync to localStorage so isFridayMode() picks it up immediately
-              if (next === "true") {
-                localStorage.setItem("friday_mode_override", "1");
-              } else {
-                localStorage.removeItem("friday_mode_override");
-              }
             }}
           />
         </div>
@@ -370,7 +371,7 @@ export default function AdminSettingsPage() {
           <Button
             onClick={saveVacation}
             disabled={vacationSaving || !vacationCanSave}
-            variant="primary" size="sm"
+            variant="primary" size="sm" className="w-full sm:w-auto"
           >
             {vacationSaving ? t("settings.save.saving") : t("settings.sections.vacation_save")}
           </Button>

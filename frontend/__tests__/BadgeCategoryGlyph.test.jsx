@@ -13,7 +13,7 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { BADGE_CONFIG } from "@/lib/badges";
 import { badgeIcon } from "@/lib/chip-icons";
-import { CATEGORY_GLYPHS } from "@/components/CategoryIcons";
+import { CATEGORY_GLYPHS } from "@/components/icons/CategoryIcons";
 import { CATEGORY_TAXONOMY } from "@/lib/category-taxonomy";
 
 // outerHTML: the glyph's paths AND its svg attributes (viewBox, fill, stroke),
@@ -44,7 +44,7 @@ describe("badge that names a category uses the category glyph (MEH-4356)", () =>
     );
   });
 
-  for (const { key, slug, cert } of named.filter((n) => !n.cert)) {
+  for (const { key, slug } of named.filter((n) => !n.cert)) {
     it(`${key} shows the «${slug}» category glyph`, () => {
       const Glyph = CATEGORY_GLYPHS[slug];
       expect(Glyph, `no category glyph for ${slug}`).toBeTruthy();

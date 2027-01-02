@@ -19,8 +19,11 @@
  *           1/12/2026 (Refs MEH-4121): `slug` adds the dashboard screenshots +
  *           links (`dashboard` blocks) and «מדריכים נוספים» at the end.
  */
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { BRAND_NAME } from "@/lib/constants";
+import { urlForLocalePath } from "@/lib/i18n-seo";
+import { buildGuideArticleJsonLd } from "@/lib/guide-article-json-ld";
+import { serializeJsonLd } from "@/lib/seo";
 import SeedMark from "@/components/brand/SeedMark";
 import Link from "@/components/ui/Link";
 import Card from "@/components/ui/Card";
@@ -56,7 +59,7 @@ function RefLink({ id, children }) {
     <a
       href={`#${id}`}
       data-testid={`guide-section-ref-${id}`}
-      className="font-semibold text-primary underline underline-offset-2 focus-ring"
+      className="font-semibold text-primary text-link focus-ring"
     >
       {children}
     </a>
@@ -117,7 +120,7 @@ function GuideTerm({ term, newWindow, whatsThis, alone = false }) {
     <span className="ms-1 text-sm font-normal text-fg-muted" data-testid="guide-term">
       {alone ? null : "("}
       {term.href ? (
-        <Link href={term.href} target="_blank" rel="noopener noreferrer">
+        <Link href={term.href} target="_blank" hint={false} rel="noopener noreferrer" className={alone ? "tap-area" : undefined}>
           <bdi>{term.label}</bdi>
           <span className="sr-only"> ({newWindow})</span>
         </Link>
@@ -161,7 +164,7 @@ function renderBlock(block, i, Sub = "h3") {
       return (
         <Sub
           key={key}
-          className="relative font-headline-md mt-8 mb-2 text-primary-dark text-lg font-bold"
+          className="relative font-headline-md mt-8 mb-2 text-text text-lg font-bold"
         >
           {block.text}
           {block.term ? <GuideTerm term={block.term} newWindow={block.newWindow} whatsThis={block.whatsThis} /> : null}
@@ -345,11 +348,17 @@ export default async function GuideArticle({
     ? Object.fromEntries(jump.map((b) => [String(b.text).match(/^\d+/)?.[0], b.id]).filter(([n]) => n))
     : undefined;
   const body = refs ? shown.map((b) => ({ ...b, refs })) : shown;
+  const locale = await getLocale();
   const related = (RELATED_GUIDES[slug] ?? [])
     .map((s) => BUSINESS_GUIDES.find((g) => g.slug === s))
     .filter(Boolean);
   return (
     <section className="min-h-svh bg-background text-text">
+      {slug ? (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildGuideArticleJsonLd({
+          title, description: subtitle, url: urlForLocalePath(guidePath(slug), locale), locale,
+        })) }} />
+      ) : null}
       <article className="read-lines max-w-read-page mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <ReadingProgress />
         {slug && <RememberGuide href={guidePath(slug)} />}
@@ -357,7 +366,7 @@ export default async function GuideArticle({
           <p className="text-xs sm:text-sm mb-3 text-accent">
             {t("eyebrow", { minutes: readMinutes })}
           </p>
-          <PageTitle kind="page" tone="primary" className="mb-3">
+          <PageTitle kind="page" className="mb-3">
             {title}
           </PageTitle>
           {subtitle ? (
@@ -379,7 +388,7 @@ export default async function GuideArticle({
 
         {related.length > 0 ? (
           <nav aria-labelledby="related-guides-heading" className="mt-14 sm:mt-16" data-testid="related-guides">
-            <SectionHeading id="related-guides-heading" size="content" className="mb-4 text-primary">
+            <SectionHeading id="related-guides-heading" size="content" className="mb-4">
               {t("related_heading")}
             </SectionHeading>
             {/* Design pass 3 (10/12): one short row per guide (title and read
@@ -393,7 +402,7 @@ export default async function GuideArticle({
                     className="flex items-center gap-3 min-h-[56px] px-4 py-3 focus-ring"
                   >
                     <div className="min-w-0 flex-1">
-                      <Heading level={3} size={4} className="text-primary-dark">
+                      <Heading level={3} size={4}>
                         {tAll(`guides.${g.nsKey}.title`)}
                       </Heading>
                       <span className="block text-xs text-accent mt-0.5">

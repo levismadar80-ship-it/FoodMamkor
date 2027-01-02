@@ -17,63 +17,10 @@
  */
 
 import { useTranslations } from "next-intl";
-import { agorotFromInput, shekelsPlain } from "@/lib/product-orders"; // REUSES: the dashboard's one money-field reader
 import Input from "@/components/ui/Input";
 import CostCalculator from "@/components/dashboard/CostCalculator"; // MEH-4896: five questions in place
-import { agorotToShekels } from "@/lib/money";
+import { MAX_COST_SHEKELS, costErrors } from "@/lib/product-cost";
 import { MARKET } from "@/lib/site-region";
-import SHARED from "@/lib/server-constants.json";
-
-const MAX_SHEKELS = agorotToShekels(SHARED.field_range.ProductCreate.cost_materials_agorot.max);
-
-/** Money string → agorot, null when blank, NaN when not an amount (lib/product-orders).
- * @param {unknown} raw */
-export const costFieldAgorot = (raw) => agorotFromInput(raw, MAX_SHEKELS);
-
-/** The edit form's two cost keys, filled from a saved product.
- * @param {{ cost_materials_agorot?: number | null, cost_labour_agorot?: number | null }} product */
-export function costFormFields(product) {
-  return {
-    cost_materials: shekelsPlain(product.cost_materials_agorot),
-    cost_labour: shekelsPlain(product.cost_labour_agorot),
-  };
-}
-
-/** @param {unknown} raw */
-const notAnAmount = (raw) => Number.isNaN(costFieldAgorot(raw));
-
-/** The add / edit body's cost fields: blank → null clears the stored cost.
- * Call only after costErrors(f) is empty.
- * @param {Record<string, any>} form */
-export function costPayload(form) {
-  return {
-    cost_materials_agorot: costFieldAgorot(form.cost_materials),
-    cost_labour_agorot: costFieldAgorot(form.cost_labour),
-  };
-}
-
-/** Field → error message for a cost that is not a money amount.
- * @param {Record<string, any>} form @param {(k: string) => string} tErr */
-export function costErrors(form, tErr) {
-  return {
-    ...(notAnAmount(form.cost_materials) && { cost_materials: tErr("cost_invalid") }),
-    ...(notAnAmount(form.cost_labour) && { cost_labour: tErr("cost_invalid") }),
-  };
-}
-
-/** Whether a cost field holds something that is not an amount — the panel stays open on it.
- * @param {Record<string, any>} form */
-export const hasCostError = (form) => notAnAmount(form.cost_materials) || notAnAmount(form.cost_labour);
-
-/** @param {Record<string, any>} form */
-export const hasCost = (form) => [form.cost_materials, form.cost_labour].some((raw) => String(raw ?? "").trim() !== "");
-
-/** One unit's cost in agorot as typed now, or null when none is filled or a field is not an amount.
- * @param {Record<string, any>} form @returns {number | null} */
-export function unitCostAgorot(form) {
-  if (!hasCost(form) || hasCostError(form)) return null;
-  return (costFieldAgorot(form.cost_materials) ?? 0) + (costFieldAgorot(form.cost_labour) ?? 0);
-}
 
 /** The id of the first cost field, for a link that leads to it. @param {string} idPrefix */
 export const costFieldId = (idPrefix) => `${idPrefix}-cost-materials`;
@@ -95,7 +42,7 @@ export default function ProductCostFields({ idPrefix, form, set, tForm }) {
       <p className="font-body-sm text-xs text-text-secondary">{tForm("cost_help")}</p>
       <CostInput idPrefix={idPrefix} name="cost_materials" value={form.cost_materials} error={errors.cost_materials} set={set} tForm={tForm} />
       <CostInput idPrefix={idPrefix} name="cost_labour" value={form.cost_labour} error={errors.cost_labour} set={set} tForm={tForm} />
-      <CostCalculator priceUnit={form.price_unit} max={MAX_SHEKELS} set={set} tForm={tForm} />
+      <CostCalculator priceUnit={form.price_unit} max={MAX_COST_SHEKELS} set={set} tForm={tForm} />
     </fieldset>
   );
 }

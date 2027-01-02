@@ -8,7 +8,7 @@
  *           copies through rankGallery.
  * Does NOT: move a photo itself (ImagesCard.makeMain does, on her tap), score
  *           photos (lib/photo-rank.js) or show anything with fewer than two.
- * Related:  app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx;
+ * Related:  components/dashboard/edit/cards/ImagesCard.jsx;
  *           lib/photo-rank-browser.js.
  * History:  MEH-4818 (creation, 25/12/2026; placement and copy decided by a
  *           Fable reviewer on Sapir's word «מאשרת מה שתחליט»). Review: ranks
@@ -86,7 +86,7 @@ export default function CoverSuggestion({ images, onMove, paused = false, rank =
     );
     return () => stop.abort();
     // `key` stands for `images`: a new array with the same photos is not a new gallery.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- key stands for images, a new array with the same photos
   }, [seen, key, rank]);
 
   const pair = result && result.key === key ? `${images[0]}>${images[result.suggest]}` : null;
@@ -107,7 +107,7 @@ export default function CoverSuggestion({ images, onMove, paused = false, rank =
       aria-labelledby="cover-suggestion-title"
       className="mt-4 flex gap-3 rounded-md border border-border bg-surface p-3"
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- a suggestion thumbnail Cloudinary already sized; next/image would resize it a second time */}
       <img
         src={optimizeCloudinary(images[result.suggest], { aspectRatio: IMAGE_RATIOS.card, width: 320 })}
         alt={tPhoto("photo_n", { number: result.suggest + 1 })}
@@ -151,7 +151,7 @@ export function MainPhotoMark({ index, onMove, disabled = false }) {
       disabled={disabled}
       onClick={() => onMove(index)}
       aria-label={`${t("make_main")} ${index + 1}`}
-      className="mt-1 block text-start text-xs text-fg-muted underline underline-offset-2 hover:text-fg focus-ring"
+      className="mt-1 block text-start text-xs text-fg-muted text-link hover:text-fg focus-ring"
     >
       {t("make_main")}
     </Pressable>

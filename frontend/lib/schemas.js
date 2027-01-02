@@ -1,5 +1,6 @@
 // @ts-check
 import { z } from "zod";
+import { HOLIDAY_SEASONS, LOCATION_KINDS, VERIFICATION_DOC_TYPES } from "@/lib/server-lists";
 
 // Producer from API — lat/lng can be null in the DB (producers registered
 // without geocoding). Marked optional/nullable so the schema doesn't reject
@@ -73,7 +74,7 @@ export const ProducerListSchema = z.object({
   // verification_doc_type:86 tooltip variant). verified_at is a date-only
   // string (backend _verified_at_date_only collapses to YYYY-MM-DD).
   verified_at: z.string().nullable().optional(),
-  verification_doc_type: z.enum(["license", "exemption", "cosmetics"]).nullable().optional(),
+  verification_doc_type: z.enum(VERIFICATION_DOC_TYPES).nullable().optional(),
   plan: z.string().optional(),
   // MEH-2459: 'producer' | 'organizer'. Public business feeds never carry an
   // organizer (is_business() filters it server-side); the dashboard and the
@@ -550,24 +551,15 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
   tiktok: z.string().nullable().optional(), // MEH-4564
   // MEH-4564: the table-booking link (contact channel "reservation").
   reservation_url: z.string().nullable().optional(),
-  // MEH-1677: the business's opt-out for the coverage-request CTA. Declared
-  // here rather than baselined in KNOWN_UNDECLARED because z.object STRIPS
-  // undeclared keys -- an omission would delete the flag from every parsed
-  // payload and silently re-enable the CTA for a business that opted out,
-  // which is the exact failure the opt-out exists to prevent.
-  // `.optional()` (no default) so an older payload without the field stays
-  // `undefined`, which CoverageRequestCta reads as "not opted out" via its
-  // `=== false` comparison. A `.default(true)` here would be equivalent today
-  // but would hide a genuine null from a future reader.
-  // DELIBERATE DIVERGENCE from lib/generated/api.zod.js, which renders this
-  // as `_default(boolean(), true)` (absent -> true) because the OpenAPI schema
-  // carries a default. Here it is `.optional()` (absent -> undefined). Both
-  // behave identically for the only consumer today, which compares
-  // `=== false` — but they differ for `!x` and for `x ?? false`, so the
-  // divergence is written down rather than left for a reader to trip over.
-  // Kept as optional on purpose: `undefined` says "this payload did not carry
-  // the field", which a default would erase.
+  // MEH-1676: the owner's switch for the coverage-request CTA, off until turned
+  // on. Declared here because z.object STRIPS undeclared keys: without it the
+  // flag never reaches CoverageRequestCta and the button never shows.
+  // `.optional()` with no default: `undefined` says "this payload did not carry
+  // the field"; the consumers compare `=== true`.
   coverage_cta_enabled: z.boolean().optional(),
+  // MEH-4590: a live business no account owns: «אודות» ends with «לניהול החנות».
+  // Declared because z.object strips undeclared keys.
+  can_request_ownership: z.boolean().optional(),
   // MEH-3035: «איך משלמים?» — served as `dict | None`; the closed lists live in
   // lib/payment-info.js and are applied by paymentAnswer(), not here, so a
   // method the backend adds before this bundle deploys is dropped there, not
@@ -718,7 +710,7 @@ export const ProducersFeedSchema = z.array(z.unknown()).transform((rows, ctx) =>
 // MEH-4568: GET /producers/me/holiday-hours — the dashboard row's question
 // (null when there is nothing to ask; the row parses and shows nothing then).
 export const HolidayHoursQuestion = z.object({
-  season: z.enum(["tishrei", "pesach", "shavuot"]),
+  season: z.enum(HOLIDAY_SEASONS),
   days: z.array(z.object({ date: z.string(), holiday: z.string() })),
 });
 
@@ -856,7 +848,7 @@ export const CoordSchema = z.object({
 export const LOCATION_INPUT_ERROR_KEYS = Object.freeze(["kind_required", "lat_invalid", "lng_invalid"]);
 
 export const LocationInputSchema = z.object({
-  kind: z.enum(["branch", "pickup", "market_stand"], {
+  kind: z.enum(LOCATION_KINDS, {
     error: "kind_required",
   }),
   label: z.string().trim().max(200).nullable().optional(),
@@ -875,7 +867,7 @@ export const LocationInputSchema = z.object({
     .nullable()
     .optional(),
   opening_hours: z.string().trim().max(2000).nullable().optional(),
-  phone: z.string().trim().max(20).nullable().optional(),
+  phone: z.string().trim().max(30).nullable().optional(),
   is_primary: z.boolean().optional(),
   location_precision: z.enum(["exact", "approximate"]).optional(),
   // MEH-3512: the server whitelists the days and the HH:MM (Hebrew 422).

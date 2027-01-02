@@ -6,12 +6,19 @@
  * Related:  frontend/__tests__/site-claims/ledger.js · docs/MCP.md «The customer server»
  * History:  MEH-2109 (sign-ups and surprise bags through an assistant).
  */
-import { CONNECTORS_SCREEN } from "@/lib/ai-assistants";
+import { CONNECTORS_SCREEN, PREFILL_LINK } from "@/lib/ai-assistants";
 
 const SIGNUPS = "pytest:tests/test_meh2109_customer_signups.py";
 const ORDERS = "pytest:tests/test_meh2109_customer_order_tools.py";
 
 export const AI_CUSTOMER_CLAIMS = {
+  "mcp_docs.sections.business.title": {
+    sha: "17572195c8c5",
+    claims: [
+      { says: "assistants connect to the business account", check: "pytest:tests/test_owner_mcp_oauth.py::test_registration_accepts_claude_and_chatgpt_redirects" },
+      { says: "the shop is managed from there", check: "pytest:tests/test_owner_mcp_page_writes.py::test_price_and_allergen_change_previews_then_saves" },
+    ],
+  },
   "mcp_docs.sections.customers.title": {
     sha: "1403b45f367e",
     noClaim: "a heading; the body under it carries the claims",
@@ -62,5 +69,19 @@ export const AI_CUSTOMER_CLAIMS = {
   "mcp_docs.sections.connect.item_chatgpt": {
     sha: "cc53133a37af",
     claims: [{ says: "the page that opens is ChatGPT's Plugins", check: () => CONNECTORS_SCREEN.ChatGPT === "https://chatgpt.com/plugins" }],
+  },
+  "mcp_docs.install.add": { sha: "9c55f2f4881a", noClaim: "the button's name; what it opens is checked under item_claude_prefill" },
+  "mcp_docs.sections.connect.item_claude_prefill": {
+    sha: "7e1b04a81f98",
+    claims: [
+      { says: "the link opens Claude's add window with the name and the address in it", check: () => PREFILL_LINK.Claude("https://a.example/mcp", "מהמקור") === `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=${encodeURIComponent("מהמקור")}&connectorUrl=${encodeURIComponent("https://a.example/mcp")}` },
+      { says: "the button carries that link for the picked goal", check: "vitest:__tests__/McpGuide.test.jsx::an assistant with a prefilled link: its button carries the address, and the address still shows under it, once" },
+    ],
+  },
+  "mcp_docs.sections.connect.item_claude_fallback": {
+    sha: "c07322860f1e",
+    claims: [
+      { says: "the address is under the button, to copy", check: "vitest:__tests__/McpGuide.test.jsx::an assistant with a prefilled link: its button carries the address, and the address still shows under it, once" },
+    ],
   },
 };

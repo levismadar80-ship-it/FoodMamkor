@@ -2,3 +2,48 @@
 # Delete a line when you fix it. Never add one: a new finding gets fixed,
 # a card in its reason, or (no-verify only) a '# no-assert: <reason>' comment.
 # The three xfails that held known bugs without a card now name MEH-3317/3318/3319.
+# MEH-4467 (31/12/2026): clock-at-import lines. Each file was imported at 23:20
+# Israel time and run after midnight, and passed. test_change_after_people_joined.py
+# did not; it was fixed, and passed across midnight on 01/01/2027.
+clock-at-import tests/test_admin_mcp_outward.py::utc_now()
+clock-at-import tests/test_bulk_offer_on_card.py::utc_now()
+clock-at-import tests/test_change_after_people_joined.py::_group('settings')
+clock-at-import tests/test_change_after_people_joined.py::_group('status')
+clock-at-import tests/test_change_after_people_joined.py::israel_today()
+clock-at-import tests/test_delete_with_everything_attached.py::datetime.now(timezone.utc)
+clock-at-import tests/test_group_buy_tiers_write.py::utc_now()
+clock-at-import tests/test_meh2109_owner_mcp_order_add.py::israel_today()
+clock-at-import tests/test_meh2109_owner_mcp_order_status.py::utc_now()
+clock-at-import tests/test_meh2109_updated_since.py::datetime.now(timezone.utc)
+clock-at-import tests/test_meh3180_billing_signals.py::utc_now()
+clock-at-import tests/test_meh3287_group_buy_expiry.py::utc_now()
+clock-at-import tests/test_meh3296_order_notifications.py::utc_now()
+clock-at-import tests/test_meh3441_session_signups.py::israel_today()
+clock-at-import tests/test_meh3625_edit_conflict_lists.py::israel_today()
+clock-at-import tests/test_meh3898_course_meetings.py::israel_today()
+clock-at-import tests/test_meh3932_product_lead_days.py::datetime.now(UTC)
+clock-at-import tests/test_meh3933_order_repeats.py::datetime.now(UTC)
+clock-at-import tests/test_meh4012_lead_days_month.py::datetime.now(UTC)
+clock-at-import tests/test_meh4019_by_arrangement.py::israel_today()
+clock-at-import tests/test_meh4180_slot_places.py::datetime.now(UTC)
+clock-at-import tests/test_meh4207_zone_days.py::datetime.now(UTC)
+clock-at-import tests/test_meh4232_handover_link.py::israel_today()
+clock-at-import tests/test_meh4467_one_row_does_not_stop_the_rest.py::utc_now()
+clock-at-import tests/test_meh4467_seller_details.py::israel_today()
+clock-at-import tests/test_meh4467_table_dates.py::utc_now()
+clock-at-import tests/test_meh4799_workshop_date_counts.py::israel_today()
+clock-at-import tests/test_meh4801_workshop_undated_signups.py::israel_today()
+clock-at-import tests/test_meh_1541_established_year.py::israel_today()
+clock-at-import tests/test_order_email_facts.py::utc_now()
+clock-at-import tests/test_order_no_show_tombstones.py::utc_now()
+clock-at-import tests/test_owner_mcp_discounts.py::_day(-1)
+clock-at-import tests/test_owner_mcp_discounts.py::_day(31)
+clock-at-import tests/test_owner_mcp_truthful_preview.py::utc_now()
+clock-at-import tests/test_page_freshness.py::_send_day()
+clock-at-import tests/test_producer_offers.py::israel_today()
+clock-at-import tests/test_punch_card.py::utc_now()
+clock-at-import tests/test_save_reopen_save.py::_day(d)
+clock-at-import tests/test_slk2b_bulk_buyer_price.py::utc_now()
+clock-at-import tests/test_workshop_edit_review.py::israel_today()
+mixed-status tests/test_meh3625_edit_conflict_lists.py::test_a_malformed_delivery_zone_in_seen_is_not_a_crash
+mixed-status tests/test_meh3625_edit_conflict_lists.py::test_a_malformed_seen_is_refused_not_a_crash

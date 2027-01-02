@@ -30,7 +30,10 @@ from app.market import MARKET  # MEH-4444
 from app.models import Event, Producer
 from app.models.models import ProducerLocation
 from app.models.events import GroupBuy
-from app.constants import EVENT_CATEGORIES as SITE_EVENT_CATEGORIES
+from app.constants import (
+    EVENT_CATEGORIES as SITE_EVENT_CATEGORIES,
+    GROUP_BUY_LIVE_STATUSES,
+)
 from app.models.recipes import ProducerRecipe
 from app.schemas.experiences import EXPERIENCE_CATEGORIES
 from app.listing_filters import (
@@ -41,6 +44,7 @@ from app.listing_filters import (
     RESCUE_PICKUP_HOURS,
 )
 from app.services import mcp_apps, product_weekdays
+from app.services.kashrut_claim_words import public_product_name
 from app.services.mcp_listing_args import (
     BUSINESS_SCHEMA,
     RESCUE_AGENT_SORTS,
@@ -213,9 +217,17 @@ def _is_public_whatsapp_phone(phone: str, digits: str) -> bool:
 
 
 def _sign_up(
-    method: str | None, url: str | None, phone: str | None = None, *, is_full: bool
+    method: str | None,
+    url: str | None,
+    phone: str | None = None,
+    *,
+    is_full: bool,
+    closed: bool | None = False,
 ) -> dict[str, Any]:
-    """The configured method and the actionable public signup contact, if any."""
+    """The configured method and the actionable public signup contact, if any.
+    `closed`: the page says «ההרשמה סגורה» (MEH-3180)."""
+    if closed:
+        return {"method": "closed", "url": None, "phone": None}
     method = method or "site_form"
     contact = None
     # Match RegistrationCta: full off-site items have no signup phone. A full
@@ -258,6 +270,7 @@ def _event_row(ev: Any) -> dict[str, Any]:
             ev.registration_url,
             ev.producer_phone,
             is_full=ev.max_participants is not None and ev.spots_left == 0,
+            closed=ev.signup_closed,
         ),
         "description": _clip(ev.description, 300),
         "business": _owner_link(
@@ -341,6 +354,7 @@ def _experience_row(data: dict[str, Any]) -> dict[str, Any]:
             data["registration_url"],
             host.get("producer_phone"),
             is_full=data["max_participants"] is not None and data["spots_left"] == 0,
+            closed=data["signup_closed"],
         ),
         # MEH-3898: a course's meetings, soonest first; [] = not a course.
         "course_meetings": [
@@ -357,6 +371,7 @@ def search_experiences(db: Session, arguments: dict[str, Any]) -> dict[str, Any]
     upcoming or recurring ones, dated first."""
     from app.models import Experience
     from app.services.experience_views import _serialize_list
+    from app.services.registration_waitlist import paid_stopped_among
     from app.services.registrations import registered_counts
 
     _reject_unknown(
@@ -403,7 +418,11 @@ def search_experiences(db: Session, arguments: dict[str, Any]) -> dict[str, Any]
     rows: list[Any] = query.all()
     ids: list[Any] = [ex.id for ex in rows]
     counts = registered_counts(db, experience_ids=ids)
-    data = [_serialize_list(ex, counts.get(ex.id, 0)) for ex in rows]
+    closed = paid_stopped_among(db, rows)
+    data = [
+        {**_serialize_list(ex, counts.get(ex.id, 0)), "signup_closed": ex.id in closed}
+        for ex in rows
+    ]
     if first or last:
         moved = (moved_to_day(d, first, last) for d in data)
         data = [d for d in moved if d]
@@ -427,7 +446,7 @@ def _group_buy_row(gb: Any) -> dict[str, Any]:
 
     data = _enrich(gb)
     # A funded one takes joins until its deadline; a fulfilled one is done.
-    closed = gb.status not in ("open", "funded") or gb.deadline < utc_now()
+    closed = gb.status not in GROUP_BUY_LIVE_STATUSES or gb.deadline < utc_now()
     return {
         "title": gb.title,
         "status": gb.status,
@@ -646,7 +665,7 @@ def _recipe_row(recipe: Any) -> dict[str, Any]:
         # The products the recipe page links to, as it filters them: the
         # business's public products only (no draft, none an admin hid).
         "products": [
-            p.name
+            public_product_name(p)  # MEH-2572
             for p in recipe.products or []
             if not p.is_draft
             and p.hidden_by_admin_at is None
@@ -926,6 +945,7 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "price_on_request": "price_on_request",
             "spots_left": "spots_left",
             "registration_method": "sign_up.method",
+            "signup_closed": "sign_up.method",
             "registration_url": "sign_up.url",
             "producer_phone": "sign_up.phone",
             "description": "description",

@@ -21,9 +21,9 @@ from uuid import UUID
 import pytest
 from app.models import Event, Experience
 from app.models.models import GroupBuy, Product, RescueOffer
-from app.routers import alerts
+from app.services import alert_sends
 from app.services import experience_writes
-from app.routers import rescue as rescue_routes
+from app.services import rescue_offer_writes
 from app.services import approved_edit_moderation
 from app.services.mcp_directory import ToolInputError
 from app.utils.clock import utc_now
@@ -241,8 +241,8 @@ def test_no_other_preview_asks_the_ai_or_tells_anyone(
 ):
     ask, tell = mock.Mock(), mock.Mock()
     monkeypatch.setattr(approved_edit_moderation, "check_item", ask)
-    monkeypatch.setattr(alerts, "fire_alerts", tell)
-    monkeypatch.setattr(rescue_routes, "queue_new_rescue_alert", tell)
+    monkeypatch.setattr(alert_sends, "fire_alerts", tell)
+    monkeypatch.setattr(rescue_offer_writes, "queue_new_rescue_alert", tell)
     token = rescue._token(client, db, shop)
     args = rescue._new(shop, item_name="לחם שאור")
     _ok(_call(client, token, "create_rescue_bag", args))

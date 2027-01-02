@@ -21,8 +21,7 @@ import { detailToMessage } from "@/lib/errors";
 import useImageUpload from "@/lib/image-upload";
 import { useSeen } from "@/lib/use-seen";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Pressable from "@/components/ui/Pressable";
-import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import PhotoField from "@/components/PhotoField";
 
 /** @param {{ profile: any, onSave: (patch: object) => void }} props */
 export function LogoCard({ profile, onSave }) {
@@ -40,7 +39,6 @@ export function LogoCard({ profile, onSave }) {
   };
 
   const { uploading, pick } = useImageUpload({ words: { failed: t("upload_error") }, onError: (m) => setError(m ?? "") });
-  const busy = uploading || removing;
   const upload = (e) =>
     pick(e, async (url) => {
       try {
@@ -68,44 +66,12 @@ export function LogoCard({ profile, onSave }) {
         <span className="text-sm font-medium">{t("label")}</span>
         <span className="text-xs text-fg-muted">{t("where")}</span>
       </div>
-      <div className="flex items-center gap-3">
-        {logoUrl ? (
-          /* raw img: an owner-uploaded preview that may be the local
-             /placeholder-image.png fallback; authenticated chrome, 64px. */
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
-            src={optimizeCloudinary(logoUrl, { width: 320 })}
-            alt={t("label")}
-            className="w-16 h-16 rounded-full object-contain bg-surface border border-border"
-            data-testid="logo-preview"
-          />
-        ) : (
-          <span className="w-16 h-16 rounded-full bg-primary/10 border border-border" aria-hidden="true" />
-        )}
-        <div className="flex flex-col items-start gap-1">
-          <label className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-primary-dark cursor-pointer transition">
-            <input
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              onChange={upload}
-              disabled={busy}
-              data-testid="logo-input"
-            />
-            <span aria-live="polite">{busy ? t("uploading") : logoUrl ? t("replace_cta") : t("cta")}</span>
-          </label>
-          {logoUrl && !busy && (
-            <Pressable
-              type="button"
-              onClick={remove}
-              className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-xs text-fg-muted hover:text-text underline"
-              data-testid="logo-remove"
-            >
-              {t("remove_cta")}
-            </Pressable>
-          )}
-        </div>
-      </div>
+      <PhotoField
+        url={logoUrl} alt={t("label")} shape="round" contain
+        words={{ add: t("cta"), replace: t("replace_cta"), busy: t("uploading"), remove: t("remove_cta") }}
+        onPick={upload} onRemove={remove} busy={uploading} disabled={removing}
+        data-testid="logo-input" previewTestId="logo-preview" removeTestId="logo-remove"
+      />
       <p className="text-xs text-fg-muted">{t("hint")}</p>
       {error && (
         <InlineMessage size="xs" className="flex items-start gap-1.5">

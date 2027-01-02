@@ -10,12 +10,12 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { DeliveryCard } from "@/app/[locale]/producer/dashboard/edit/cards";
-import {
+import DeliveryZonesEditor, {
   suggestZoneName,
   pickCities,
   zonesFromProfile,
   zonesForSave,
-} from "@/app/[locale]/producer/dashboard/edit/cards/DeliveryZonesEditor";
+} from "@/components/dashboard/edit/cards/DeliveryZonesEditor";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
@@ -171,6 +171,25 @@ describe("nationwide zones, clearer (MEH-4056)", () => {
     const zones = screen.getByTestId("delivery-zones");
     expect(within(zones).getByTestId("delivery-zone-0")).toBeInTheDocument();
     expect(within(zones).getByTestId("delivery-zone-1")).toBeInTheDocument();
+    // A hint is said in the first zone only.
+    for (const hint of [he.search.cities_autocomplete.paste_hint, D.zone_days_hint, D.zone_free_above_hint, D.zone_cutoff_hint]) {
+      expect(within(zones).getAllByText(hint)).toHaveLength(1);
+      expect(within(screen.getByTestId("delivery-zone-0")).getByText(hint)).toBeInTheDocument();
+    }
+  });
+
+  it("the days hint moves to the first zone that has the field; no zones, no hint", () => {
+    const zones = [{ ...nationwide.delivery_zones[0], key: "a" }, { name: "צפון", cities: [], key: "b" }].map((z) => ({ days: [], ...z }));
+    const editor = (list) => (
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+        <DeliveryZonesEditor zones={list} cities={[]} onChange={() => {}} hourDays={{ קריות: ["שני"] }} />
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(editor(zones));
+    expect(within(screen.getByTestId("delivery-zone-1")).getByText(D.zone_days_hint)).toBeInTheDocument();
+    expect(screen.getAllByText(D.zone_days_hint)).toHaveLength(1);
+    rerender(editor([]));
+    expect(screen.queryByText(D.zone_days_hint)).toBeNull();
   });
 
   const fmt = (key, v) => (key === "two" ? `${v.a} ו${v.b}` : `${v.a} ועוד ${v.n}`);
