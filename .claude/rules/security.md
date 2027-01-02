@@ -45,7 +45,7 @@ nothing. Measurements and the documented ways to run hooks in a thread:
   email or post to anyone outside the project (a push or a PR to this repo is
   not one), or a delete outside the thread's own checkout. A cloud thread hands
   each one to a Remote Control thread on Sapir's PC (environment
-  «topazschnapp:FoodMamkor:f243», awake only while the PC is), unless the probe
+  "topazschnapp:FoodMamkor:f243", awake only while the PC is), unless the probe
   shows its own hooks are live.
 - **Before asking Sapir to open the PC**, confirm it has the access the step
   needs. For a write to the staging database it had none on 01/01/2027
@@ -59,7 +59,7 @@ nothing. Measurements and the documented ways to run hooks in a thread:
   If it prints, the hooks are off: say so in one line, take no guarded step in
   this thread, and hand it to a thread on Sapir's PC or to a later thread,
   which probes again. A thread that sends probes before every send burst, not
-  once (browser.md «Hooks in the keeper»).
+  once (browser.md "Hooks in the keeper").
 - **Token guard** (`scripts/hooks/token_guard.py`, MEH-4467) refuses a
   foreground wait inside the turn (`sleep` over 60 s, `gh run watch`,
   `gh pr checks --watch`, `watch`, a loop that polls CI) and the 4th CI-status
@@ -69,7 +69,7 @@ nothing. Measurements and the documented ways to run hooks in a thread:
   social post, a chat message typed or pasted in Chrome, or a Cloudinary
   delete/move runs only when all three hold:
   1. no opted-out business is named (`opt-outs.txt`);
-  2. no emoji, no «!», none of three brand words (yatzran, home-cooking, marketplace), none of the phrases in
+  2. no emoji, no "!", none of three brand words (yatzran, home-cooking, marketplace), none of the phrases in
      `scripts/checks/outreach-banned-phrases.txt`; a `/v/` link goes only in a
      message that asks for «מאשרים» in quotes (nusach 1 or 3), never together
      with a `/c/` link;

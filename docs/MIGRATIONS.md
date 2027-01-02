@@ -1,9 +1,9 @@
 # מהמקור — מדריך מיגרציות (Alembic)
 
 > **Baseline:** `ef8fb1858f5b` — 34 טבלאות (ללא `alembic_version`). מוטמע על staging ו-production.
-> **Alembic הוא הסמכות היחידה לשינויי סכמה.** ⚠️ **`Base.metadata.create_all` עדיין על נתיב ה-boot** — `backend/app/startup.py:150`, בתוך `_run_db_init_sync`. השורה הזו אמרה קודם שהוא «הוסר מ-boot path ב-MEH-267», וזה **לא נכון**: MEH-267 הסיר את `_migrate_columns()`, ‏ADR-003 §Consequences שימר את `create_all` במפורש כרשת ביטחון ל-dev/CI, ו-MEH-352 (27/04, *אחרי* MEH-267) דווקא **הוסיף** אותו — ‏DB ריק ⇒ `seed()` קרס. תוקן 01/09 מול הקוד. שאלת ההסרה שייכת ל-MEH-2219 — אל תסירי אותו מכאן.
+> **Alembic הוא הסמכות היחידה לשינויי סכמה.** ⚠️ **`Base.metadata.create_all` עדיין על נתיב ה-boot** — `backend/app/startup.py:150`, בתוך `_run_db_init_sync`. השורה הזו אמרה קודם שהוא "הוסר מ-boot path ב-MEH-267", וזה **לא נכון**: MEH-267 הסיר את `_migrate_columns()`, ‏ADR-003 §Consequences שימר את `create_all` במפורש כרשת ביטחון ל-dev/CI, ו-MEH-352 (27/04, *אחרי* MEH-267) דווקא **הוסיף** אותו — ‏DB ריק ⇒ `seed()` קרס. תוקן 01/09 מול הקוד. שאלת ההסרה שייכת ל-MEH-2219 — אל תסירי אותו מכאן.
 >
-> **למה זה לא סותר את «סמכות יחידה» בפרודקשן:** ה-`Dockerfile` מריץ את המיגרציות לפני uvicorn: ב-staging דרך `backend/scripts/migrate_on_boot.py`, שמריץ `alembic upgrade head` חוץ ממצב rollback שבו ה-DB כבר מקדים את ה-image (MEH-2903); ב-production עדיין `alembic upgrade head` ישירות, עד v1.5.1. בסביבות האלה `create_all` בכלל לא נקרא (`startup.py`, ‏MEH-2219), ובפיתוח מקומי הוא מוסיף רק טבלאות חסרות. הוא **אינו** מוסיף עמודות לטבלה קיימת — רק טבלאות חסרות — ולכן אינו יכול להסביר דריפט ברמת עמודה. ‏`alembic check` ב-CI (job ה-pytest ב-`pr-checks.yml`) חוסם טבלה שקיימת במודלים ואין לה revision.
+> **למה זה לא סותר את "סמכות יחידה" בפרודקשן:** ה-`Dockerfile` מריץ את המיגרציות לפני uvicorn: ב-staging דרך `backend/scripts/migrate_on_boot.py`, שמריץ `alembic upgrade head` חוץ ממצב rollback שבו ה-DB כבר מקדים את ה-image (MEH-2903); ב-production עדיין `alembic upgrade head` ישירות, עד v1.5.1. בסביבות האלה `create_all` בכלל לא נקרא (`startup.py`, ‏MEH-2219), ובפיתוח מקומי הוא מוסיף רק טבלאות חסרות. הוא **אינו** מוסיף עמודות לטבלה קיימת — רק טבלאות חסרות — ולכן אינו יכול להסביר דריפט ברמת עמודה. ‏`alembic check` ב-CI (job ה-pytest ב-`pr-checks.yml`) חוסם טבלה שקיימת במודלים ואין לה revision.
 > **גיבוי ושחזור:** מיגרציות מתקנות סכמה; גיבויים מתקנים data. ל-runbook של גיבוי/שחזור Postgres ראו [docs/BACKUPS.md](./BACKUPS.md).
 
 ---
@@ -202,7 +202,7 @@ Postgres 18 service (fresh DB; the major version production runs, MEH-2914)
 
 **כשה-gate נכשל:**
 - `alembic upgrade head` נכשל → migration chain שבורה (revision חסר, down_revision שגוי) — נתפס ישירות ב-upgrade. **MEH-836** הסיר את ה-assertion על `EXPECTED_REV` / `alembic_version` (היה toil ידני; `alembic check` + upgrade מכסים את אותו class).
-- «table in the models but not in the migrated database» (או ההפך) → טבלה נוספה למודלים בלי revision, או revision יצר/מחק טבלה שהמודלים לא מכירים. הפלט מונה כל טבלה בשמה.
+- "table in the models but not in the migrated database" (או ההפך) → טבלה נוספה למודלים בלי revision, או revision יצר/מחק טבלה שהמודלים לא מכירים. הפלט מונה כל טבלה בשמה.
 - `alembic check` נכשל (MEH-492) → drift בין `Base.metadata` (מודלים) לסכמה ש-`upgrade head` יצרה. הסיבה הקלאסית: הוסיפי שדה ל-`models.py` בלי `alembic revision --autogenerate`. הפלט מצביע על העמודה/הטבלה החסרה. תיקון: ג'נרטי revision חדש, הריצי `upgrade head` מקומית.
 
 טבלה חדשה לא דורשת שום שינוי ב-pr-checks.yml (MEH-4428): קבוצת הטבלאות נגזרת מ-`Base.metadata` בזמן ריצה (`scripts/ci/schema_tables.py`).
@@ -273,7 +273,7 @@ regex עם `re.search` על `^down_revision.*=` תופס את **שורת ה-docs
 
 ### אודיט DROP ב-`upgrade()` — שלוש מחלקות חומרה, לא מילה אחת (MEH-1909)
 
-**«אפס DROPs ב-`upgrade()`» היא טענה שאסור לכתוב, כי "DROP" מכסה שתי תשובות שונות.** בהכנת release #2 גוף ה-PR טען בדיוק את זה, והוא היה **שגוי** — בעוד שמסקנת הבטיחות שנשענה עליו הייתה **נכונה**. זהו הצירוף המסוכן: משפט שקורא סומכת עליו בלי לגזור מחדש, שמסקנתו במקרה יצאה נכונה.
+**"אפס DROPs ב-`upgrade()`" היא טענה שאסור לכתוב, כי "DROP" מכסה שתי תשובות שונות.** בהכנת release #2 גוף ה-PR טען בדיוק את זה, והוא היה **שגוי** — בעוד שמסקנת הבטיחות שנשענה עליו הייתה **נכונה**. זהו הצירוף המסוכן: משפט שקורא סומכת עליו בלי לגזור מחדש, שמסקנתו במקרה יצאה נכונה.
 
 בכל אודיט release, סווגי כל קריאת `op.*` הרסנית ב-`upgrade()` לאחת משלוש:
 
@@ -363,7 +363,7 @@ revision שצריך לחכות יותר בתוך הטרנזקציה: `op.execute
 **CREATE INDEX CONCURRENTLY.** בתוך `autocommit_block` אין `SET LOCAL`, ו-CONCURRENTLY מחכה לכל טרנזקציה פתוחה שהתחילה לפניו בכל מסד הנתונים, לא רק לכותבות לאותה טבלה, כך ש-5 שניות היו מפילים אותו ומשאירים אינדקס INVALID. המתכון (נבדק ב-`tests/test_meh4275_migration_lock_timeout.py`):
 
 ```python
-# squawk-ok: require-lock-timeout — the CONCURRENTLY recipe of docs/MIGRATIONS.md «נעילות»
+# squawk-ok: require-lock-timeout — the CONCURRENTLY recipe of docs/MIGRATIONS.md "נעילות"
 
 def upgrade() -> None:
     with op.get_context().autocommit_block():
@@ -379,7 +379,7 @@ def upgrade() -> None:
 
 **squawk על כל revision חדש ב-PR** (`scripts/ci/squawk-new-revisions.sh`, workflow `squawk.yml`, squawk-cli מקובע ב-`scripts/ci/squawk/package-lock.json`). נכשל על CREATE INDEX בלי CONCURRENTLY, שינוי סוג עמודה, עמודת NOT NULL בלי default, מחיקת עמודה/טבלה, lock_timeout שבוטל, SQL שלא נקרא, ו-revision שאי אפשר להפיק לו SQL. מזהיר בלבד על CHECK/FK בלי NOT VALID (זול בטבלאות של מאות שורות) ועל `timestamp` בלי tz (עד שהקוד של שלב C ב-MEH-4443 משווה זמנים עם tz). revision שכלל לא חל עליו כותב בקובץ `# squawk-ok: <rule> — <why>`; ויתור בלי סיבה נדחה, וכל ויתור מודפס בסיכום. **ה-workflow חוסם merge** ל-PR עם revision, דרך תנאי התור ב-`.mergify.yml` (MEH-4467).
 
-**revision שמוחק נתונים אומר איך הם חוזרים (MEH-4467).** מחיקת טבלה (`ban-drop-table`), מחיקת עמודה (`ban-drop-column`) ומחיקת שורות (`deletes-rows`) או שינוי שורות (`updates-rows`; שני כללים שלנו: `DELETE`, `TRUNCATE`, `UPDATE`, `MERGE` ו-`ON CONFLICT DO UPDATE` ב-SQL, `scripts/ci/sql_removes_rows.py`) ו-revision שאי אפשר להפיק לה SQL (`not-renderable`) עוברות רק עם ויתור שיש בו `way back:`, למשל `# squawk-ok: ban-drop-column — nothing reads it since #7000; way back: the daily backup`. «none» או «n/a» לא נחשבים דרך חזרה. ה-reviewer של כלל 5a קורא כל revision, ושורת ה-`Reviewer:` שלו חובה (`pr-evidence-guard.sh`).
+**revision שמוחק נתונים אומר איך הם חוזרים (MEH-4467).** מחיקת טבלה (`ban-drop-table`), מחיקת עמודה (`ban-drop-column`) ומחיקת שורות (`deletes-rows`) או שינוי שורות (`updates-rows`; שני כללים שלנו: `DELETE`, `TRUNCATE`, `UPDATE`, `MERGE` ו-`ON CONFLICT DO UPDATE` ב-SQL, `scripts/ci/sql_removes_rows.py`) ו-revision שאי אפשר להפיק לה SQL (`not-renderable`) עוברות רק עם ויתור שיש בו `way back:`, למשל `# squawk-ok: ban-drop-column — nothing reads it since #7000; way back: the daily backup`. "none" או "n/a" לא נחשבים דרך חזרה. ה-reviewer של כלל 5a קורא כל revision, ושורת ה-`Reviewer:` שלו חובה (`pr-evidence-guard.sh`).
 
 **revision שמוחק או משנה מידע קיים מחכה לספיר (24/12/2026, MEH-4467).** תוספת (טבלה, עמודה nullable או עם default, אינדקס) לא מחכה לה. ויתור על `ban-drop-table`, `ban-drop-column`, `deletes-rows`, `updates-rows`, `changing-column-type`, `adding-not-nullable-field` או `not-renderable` עובר רק כשיש בקובץ גם שורה אחת עם קישור להודעה שבה היא אישרה: `# sapir-ok: https://claude.ai/code/project/…cmsg_…`. הסקריפט בודק שיש קישור, לא מה כתוב בו; ה-reviewer פותח אותו. `-- squawk-ignore` בתוך ה-SQL נדחה. revision שמריץ קוד אחר מול מסד נתונים חי (`as_sql`, `is_offline_mode`) נעצר עד ששורת `# squawk-ok: online-branch — <מה רץ שם>` אומרת מה הוא עושה, וה-reviewer קורא את זה.
 
@@ -397,7 +397,7 @@ def upgrade() -> None:
 
 **כלל שמות לאילוצים (MEH-4443 C4, revision `5c1e9a7d3b20`, 15/12).** ‏`NAMING_CONVENTION` ב-`backend/app/database.py`: ‏`pk_<טבלה>`, ‏`fk_<טבלה>_<עמודות>_<טבלת יעד>`, ‏`uq_<טבלה>_<עמודות>`, ‏`ix_` כמו קודם. אילוצי CHECK נקראים ביד ונשארו כמו שהם. ה-revision שינה את שמות 229 האילוצים הקיימים, כל אחד לפי מה שהוא (טבלה, סוג, עמודות, טבלת יעד) ולא לפי שמו הישן, ובודק את כולם לפני השינוי הראשון.
 
-**CHECK על אורך טקסט (MEH-4443, revision `87f92b7a76b5`, 21/12).** ה-CHECK נוסף `NOT VALID`, ואחר כך כל אחד עובר `VALIDATE` רק אם אין שורה שמורה מעל הגבול. שורה ישנה ארוכה מדי לא מפילה את ה-deploy: ה-CHECK שלה נשאר `NOT VALID` (בודק שורות חדשות ומעודכנות בלבד) וה-log של ה-migration כותב «left NOT VALID». אחרי deploy בודקים `SELECT conname FROM pg_constraint WHERE NOT convalidated AND conname LIKE 'ck_%_len'`; שורה שחזרה מקצרים ביד ומריצים `VALIDATE CONSTRAINT`. גבול חדש שווה תמיד לגבול הגדול ביותר ש-API מקבל לאותה עמודה (`tests/test_meh4443_text_length_checks.py`).
+**CHECK על אורך טקסט (MEH-4443, revision `87f92b7a76b5`, 21/12).** ה-CHECK נוסף `NOT VALID`, ואחר כך כל אחד עובר `VALIDATE` רק אם אין שורה שמורה מעל הגבול. שורה ישנה ארוכה מדי לא מפילה את ה-deploy: ה-CHECK שלה נשאר `NOT VALID` (בודק שורות חדשות ומעודכנות בלבד) וה-log של ה-migration כותב "left NOT VALID". אחרי deploy בודקים `SELECT conname FROM pg_constraint WHERE NOT convalidated AND conname LIKE 'ck_%_len'`; שורה שחזרה מקצרים ביד ומריצים `VALIDATE CONSTRAINT`. גבול חדש שווה תמיד לגבול הגדול ביותר ש-API מקבל לאותה עמודה (`tests/test_meh4443_text_length_checks.py`).
 
 **CHECK על מחירים וכמויות (MEH-4467, revision `f4d8b1e6a3c9`, 23/12).** אותה דרך בדיוק: `NOT VALID`, ואז `VALIDATE` רק כשאין שורה שמורה שעוברת את הכלל. אחרי deploy בודקים `SELECT conname FROM pg_constraint WHERE NOT convalidated AND conname LIKE 'ck_%_amounts'`. שורה שחזרה מתקנים ביד ומריצים `VALIDATE CONSTRAINT`: עד אז כל עדכון שלה נדחה, גם של שדה אחר, והשרת מחזיר 500. עמודת מחיר, עמלה או כמות חדשה מקבלת CHECK באותו revision (`tests/test_meh4467_amount_checks.py`).
 

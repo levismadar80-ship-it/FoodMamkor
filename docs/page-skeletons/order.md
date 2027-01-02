@@ -8,7 +8,7 @@ Routes: `/order/[id]`
 מה מצב ההזמנה?
 - המצב במשפט אחד, שם בית העסק ותמונה שלו (בלי תמונה: האות הראשונה של השם)
 - השלבים
-- כשההזמנה הגיעה: ביקורת או תודה, ו«להזמין שוב»
+- כשההזמנה הגיעה: ביקורת או תודה, ו"להזמין שוב"
 
 ## 2. מה צריך לעשות
 מתי, איפה ועם מה?
@@ -28,11 +28,11 @@ Routes: `/order/[id]`
 למי פונים?
 - הדף של בית העסק והודעה אליו
 - קבלת עדכונים
-- «יש בעיה בהזמנה?» ופרטי המוכר
+- "יש בעיה בהזמנה?" ופרטי המוכר
 
 ## 5. מה הלאה
 ומה עכשיו?
-- [חסר] «להזמין שוב», כל עוד החבילה בדרך (PR 8427)
+- [חסר] "להזמין שוב", כל עוד החבילה בדרך (PR 8427)
 - תזכורת לשבת
 - פתיחת חשבון
 
@@ -45,6 +45,6 @@ Routes: `/order/[id]`
 תקצירים בחיפוש, לא הדפים המלאים:
 - https://baymard.com/blog/integrate-tracking-info
 - https://shopify.dev/docs/api/customer-account-ui-extensions/latest/targets/order-status.md
-- WooCommerce, קוד פתוח: טבלת מוצרים עם סכום לכל שורה, «להזמין שוב» רק בהזמנה שהושלמה, ופרטי לקוח רק למי שמחובר. https://woocommerce.github.io/code-reference/files/woocommerce-templates-order-order-details.html
+- WooCommerce, קוד פתוח: טבלת מוצרים עם סכום לכל שורה, "להזמין שוב" רק בהזמנה שהושלמה, ופרטי לקוח רק למי שמחובר. https://woocommerce.github.io/code-reference/files/woocommerce-templates-order-order-details.html
 - Medusa, קוד פתוח: מוצרים עם כמות ומחיר, מספר ותאריך הזמנה, סכומים. https://docs.medusajs.com/resources/storefront-development/checkout/order-confirmation
 - https://service-manual.nhs.uk/design-system/patterns/confirmation-page

@@ -41,7 +41,7 @@ a PR.** Measurements and stories:
 ## /ultrareview gate
 
 Not required (Sapir 25/12): a model reviews only money, sign-in, privacy and
-data, by testing.md «Rule 5a». Sapir may still run `/ultrareview` herself.
+data, by testing.md "Rule 5a". Sapir may still run `/ultrareview` herself.
 
 ---
 
@@ -128,11 +128,11 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
 
 38. **A PR that changes what users see: CC queues it for staging after the
     full self-check (Sapir 09/11, MEH-2860 — replaces MEH-2825's wait for
-    «go merge» on staging merges).** "Changes what users see" = any rendered
+    "go merge" on staging merges).** "Changes what users see" = any rendered
     pixel or copy on any surface, `/admin` included; unsure → treat it as UI.
     All five before the merge:
     1. `CI gate` + `Deploy gate` green on the head. Without `merge-queue` that
-       green covers only the light legs («Required status checks» below).
+       green covers only the light legs ("Required status checks" below).
     2. Screenshots, phone 390×844 WebKit, tablet 768 and desktop 1280 Chromium
        (375 / 1440 equally accepted; this is the one home of the sizes), read by CC.
        `.github/workflows/pr-screenshots.yml` takes them on every ready PR from
@@ -176,7 +176,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     then `E2E gate` and `Full checks` on its batch), never the reviewer.
     `do-not-merge` keeps a PR out of the queue. Confirm the staging deploy is
     green, and report (card · PR · what changed · screenshots · next item).
-    **Still gated:** staging → main only on Sapir's «go merge» via
+    **Still gated:** staging → main only on Sapir's "go merge" via
     [RELEASE_CHECKLIST](../../docs/RELEASE_CHECKLIST.md); an Alembic revision
     that deletes or changes existing data waits for her, an addition only for
     its two CI checks (db.md); a `do-not-merge` label, a card or batch that says Sapir
@@ -232,7 +232,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     (Sapir 11/11).** The only PR that may merge into a red staging is the one
     that fixes the red, and its body says so. Its label is `fixes-staging-red`:
     first in the queue, and `Staging health` passes it and its Mergify draft
-    (docs/DEPLOYMENT.md «only the merge queue writes to `staging`»). A thread
+    (docs/DEPLOYMENT.md "only the merge queue writes to `staging`"). A thread
     puts it on without asking, only on a PR that fixes the red, and reports it.
     **Deciding whether staging is red:** `scripts/ci/staging_health.py decide`.
     It takes the last staging run whose `Playwright E2E` jobs EXECUTED: a run
@@ -255,7 +255,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
 
 49. **No Claude scheduled task for a recurring check (Sapir 16/12/2026).**
     A thread never creates a recurring scheduled task (`create_trigger` with a
-    cron, a «routine»), on any account. A need that repeats becomes, in this
+    cron, a "routine"), on any account. A need that repeats becomes, in this
     order: (1) code that runs free on a clock (GitHub Actions `schedule`,
     Apps Script, a Cloudflare Worker) and opens a GitHub issue only when
     something is wrong; (2) if it needs judgement, a monthly or quarterly

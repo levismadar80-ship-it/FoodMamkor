@@ -11,10 +11,10 @@
 
 ## Product Overview
 **One-liner:** A Hebrew site (with an English version) where people find food from small local food businesses in Israel.
-**Public one-liner (Hebrew, ADR-047, approved 22/12/2026):** «במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.» Use it where a machine reads (meta description, structured data, llms.txt). For a consumer, the brand sentence «אוכל מבתי עסק מקומיים שבחרנו, קרוב לבית, בלי לחפש שעות.»; for a business, the tagline «מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.» (docs/BRAND.md §1b). Do not invent a new one.
+**Public one-liner (Hebrew, ADR-047, approved 22/12/2026):** "במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק." Use it where a machine reads (meta description, structured data, llms.txt). For a consumer, the brand sentence "אוכל מבתי עסק מקומיים שבחרנו, קרוב לבית, בלי לחפש שעות."; for a business, the tagline "מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל." (docs/BRAND.md §1b). Do not invent a new one.
 **What it does:** Helps readers discover and trust local food businesses near them, and gives each business its own page. Every business is reviewed and approved by a person. Contact is direct — WhatsApp, phone, or Instagram. A business that turns ordering on also takes orders on its page: the buyer has a cart per business, the business confirms the order (some confirm automatically), and payment goes straight to the business. Most businesses do not take orders on the site, so never write that everything can be ordered there.
 **Product category:** Local food discovery, positioned against the marketplace category that dominates Israeli food discovery.
-**Product type:** A site for finding local food; a marketplace (find, order and pay in one place) is the goal, never the description of today (ADR-047). In conversation: «במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.» A person decides who appears, and money never buys a place. «מגזין» is internal only.
+**Product type:** A site for finding local food; a marketplace (find, order and pay in one place) is the goal, never the description of today (ADR-047). In conversation: "במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק." A person decides who appears, and money never buys a place. "מגזין" is internal only.
 **Business model:** The base page is free for every business. A price list is published from day one; a business pays only after its paid bookings through the site cross a results threshold, and only on bookings recorded in the site's tools (paid events, workshops, group buys, rescue bags, product orders), as a commission or a tools subscription with a reduced commission. Customer money never passes through Mehamakor. Numbers live only in `docs/PRICING.md`; the model is ADR-042. Never promise "no fees" or "ever". Two-tier licensing: מאומת (license verified — gold badge, free forever) and מוצהר (binding declaration for legally-exempt categories, never labeled negatively).
 
 ## Target Audience
@@ -34,7 +34,7 @@ Mehamakor is two-sided (B2B2C: businesses pay, buyers use it free; which label t
 ## Personas
 | Persona | Cares about | Challenge | Value we promise |
 |---------|-------------|-----------|------------------|
-| Reader / local shopper | Real, local, healthy food close to home; knowing where it comes from | Quality local food isn't discoverable — it's scattered across groups, Google, Instagram | «אוכל מבתי עסק מקומיים שבחרנו, קרוב לבית, בלי לחפש שעות.» |
+| Reader / local shopper | Real, local, healthy food close to home; knowing where it comes from | Quality local food isn't discoverable — it's scattered across groups, Google, Instagram | "אוכל מבתי עסק מקומיים שבחרנו, קרוב לבית, בלי לחפש שעות." |
 | Business owner | An editorial home, direct customer contact, keeping the customer relationship | Buried on marketplaces that take a cut and flatten their story | Own page with photos + story, direct WhatsApp line, a free base page — every business chosen by hand |
 
 ## Problems & Pain Points
@@ -69,7 +69,7 @@ Mehamakor is two-sided (B2B2C: businesses pay, buyers use it free; which label t
 | (Business) "How much does it cost?" | The page is free. Paid bookings through the site carry a small commission, or a subscription with a reduced one, and only after a results threshold. Quote the numbers from `docs/PRICING.md`, never from memory. |
 | (Reader / business) "Does every business have a license?" | Not necessarily. A person approves every business before it goes up. A business whose license or official exemption was checked carries the מאומת badge; without it, the badge is not shown (ADR-022). Never say that all businesses are licensed or verified. |
 
-**Anti-persona:** Industrial brands, and sellers who present others' products as their own (ADR-040). A business that wants to buy a higher place in the results is also not a fit: no place is sold today, and a paid one, if it ever comes, is marked «ממומן» (ADR-030 Amendment).
+**Anti-persona:** Industrial brands, and sellers who present others' products as their own (ADR-040). A business that wants to buy a higher place in the results is also not a fit: no place is sold today, and a paid one, if it ever comes, is marked "ממומן" (ADR-030 Amendment).
 
 ## Switching Dynamics
 **Push:** Buried on marketplaces; paying high marketplace commissions; story flattened into a listing; discovery scattered across groups and search.

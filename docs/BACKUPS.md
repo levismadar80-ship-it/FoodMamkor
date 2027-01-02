@@ -18,7 +18,7 @@
 
 | גיבוי | מצב |
 |---|---|
-| **dump לילי ל-R2** (שירות `backup-cron`, ‏23:00 UTC) | הגיבוי היחיד שרץ לבד. נשמר לפי כלל ה-lifecycle של ה-bucket ([DEPLOYMENT.md](./DEPLOYMENT.md) «R2 lifecycle rule»). |
+| **dump לילי ל-R2** (שירות `backup-cron`, ‏23:00 UTC) | הגיבוי היחיד שרץ לבד. נשמר לפי כלל ה-lifecycle של ה-bucket ([DEPLOYMENT.md](./DEPLOYMENT.md) "R2 lifecycle rule"). |
 | **snapshots אוטומטיים של Railway** | **אין.** ‏Railway פותחת אותם רק בתוכנית Pro, וה-workspace לא בה: בקשה להפעיל לוח גיבויים נדחתה. |
 | **snapshot ידני של Railway** | אחד, מ-12/12/2026, נמחק ב-11/01/2027. |
 | **תמונות** | אין גיבוי אוטומטי. הישנות ב-Cloudinary; תמונה חדשה של בית עסק (MEH-4225) נמצאת רק ב-R2, ואחרי מחיקה מחכה 30 יום ב-`deleted/`. ספיר דחתה גיבוי בתשלום (30/12/2026) עד בערך 1,000 תמונות חדשות. |
@@ -166,7 +166,7 @@ bash scripts/ci/backup-restore-verify.sh --source "$DATABASE_URL" --target "$DRI
 - **ה-dump** מכיל נתונים אמיתיים, ולכן הוא לא עולה כ-artifact.
 - **ספירת המקור באה מאותו snapshot של ה-dump (MEH-2912):**
   - session אחד על המקור: `BEGIN ISOLATION LEVEL REPEATABLE READ, READ ONLY` → `pg_export_snapshot()` → `COUNT(*)` לכל טבלה → `pg_dump --snapshot=<id>` → `COMMIT`. הספירה באה **לפני** ה-dump, כך שנעילות ה-AccessShare שלה מוחזקות עד ה-`COMMIT`, לאורך כל ה-dump: ‏`TRUNCATE` או שכתוב טבלה במקור (שאינם MVCC-safe) לא יכולים להיכנס בין ה-dump לספירה. אין צורך בהרשאה מעבר ל-SELECT; ה-self-test מריץ את זה כ-role שהוא SELECT בלבד.
-  - כתיבה ל-staging באמצע הריצה (למשל ריצת E2E) לא נכנסת לא ל-dump ולא לספירה. לכן «row count differs» הוא תמיד אובדן אמיתי. אין סף «הפרש קטן מותר», ואין «מריצים שוב».
+  - כתיבה ל-staging באמצע הריצה (למשל ריצת E2E) לא נכנסת לא ל-dump ולא לספירה. לכן "row count differs" הוא תמיד אובדן אמיתי. אין סף "הפרש קטן מותר", ואין "מריצים שוב".
   - עד MEH-2912 הספירה נלקחה חיה **אחרי** השחזור. הריצה האמיתית הראשונה נכשלה כך על `producer_page_views` (‏180347 במקור, 180344 בעותק).
 
 ---
@@ -205,9 +205,9 @@ drill שלא תועד = drill שלא קרה. רשמי תאריך + תוצאה כ
 
 כל ריצה של `scripts/backup_production_db.py` מדווחת ל-Sentry:
 
-* **Crons check-in** למוניטור `production-db-backup` (‏`0 23 * * *` UTC, מרווח 60 דקות): ריצה שנכשלה, נתקעה או לא קרתה בכלל פותחת issue. המוניטור צריך מקום פנוי ב-Crons של Sentry; בלי מקום פנוי הוא מוצג כ«disabled» ומתעלם מה-check-ins. זה המצב גם ב-22/12/2026.
+* **Crons check-in** למוניטור `production-db-backup` (‏`0 23 * * *` UTC, מרווח 60 דקות): ריצה שנכשלה, נתקעה או לא קרתה בכלל פותחת issue. המוניטור צריך מקום פנוי ב-Crons של Sentry; בלי מקום פנוי הוא מוצג כ"disabled" ומתעלם מה-check-ins. זה המצב גם ב-22/12/2026.
 * **אירוע שגיאה** בכל ריצה שנכשלה (exit 1/2/3), שמגיע להתראות ה-issues הקיימות של הפרויקט, בכל תוכנית.
-* **גיבוי שלא רץ בכלל:** אחרי העלאה מוצלחת ל-R2 הסקריפט רושם את השעה ב-`admin_settings` (מפתח `job_ok:production-db-backup`). ה-backend ב-production בודק את השורה כל 30 דקות, וכשעברו יותר מ-26 שעות הוא שולח `ops_alert` ל-Sentry (או מייל לאדמין כש-Sentry כבוי), פעם ביום עד שיש גיבוי חדש. הקוד: `backend/app/services/job_staleness.py`, ‏`OUTSIDE_JOBS`. deploy לא מאפס את השעון הזה. אם הרישום עצמו נכשל הגיבוי עדיין תקין, וההתראה תגיע למחרת: בודקים קודם את הלוג של `backup-cron` («Could not record the backup time»).
+* **גיבוי שלא רץ בכלל:** אחרי העלאה מוצלחת ל-R2 הסקריפט רושם את השעה ב-`admin_settings` (מפתח `job_ok:production-db-backup`). ה-backend ב-production בודק את השורה כל 30 דקות, וכשעברו יותר מ-26 שעות הוא שולח `ops_alert` ל-Sentry (או מייל לאדמין כש-Sentry כבוי), פעם ביום עד שיש גיבוי חדש. הקוד: `backend/app/services/job_staleness.py`, ‏`OUTSIDE_JOBS`. deploy לא מאפס את השעון הזה. אם הרישום עצמו נכשל הגיבוי עדיין תקין, וההתראה תגיע למחרת: בודקים קודם את הלוג של `backup-cron` ("Could not record the backup time").
 
 תנאי: משתנה הסביבה `SENTRY_DSN` מוגדר בשירות `backup-cron` ב-Railway כהפניה `${{FoodMamkor.BACKEND_SENTRY_DSN}}`. בשירות ה-backend אין משתנה בשם `SENTRY_DSN`, השם שם הוא `BACKEND_SENTRY_DSN`. ההפניה מוגדרת ב-production מ-21/11/2026. בלעדיו הגיבוי רץ כרגיל ושום דבר לא נשלח.
 

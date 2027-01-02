@@ -1,8 +1,8 @@
 # Known Bug Patterns
 
 The recipe book: one bug a section, with its cause and the fix to copy. Do not
-read it whole. The way in is the skill `mehamakor-past-bugs`, whose list «Bugs
-with a written recipe» says which section goes with which part of the site.
+read it whole. The way in is the skill `mehamakor-past-bugs`, whose list "Bugs
+with a written recipe" says which section goes with which part of the site.
 
 A bug gets a section here only when its fix is not obvious from the code and a
 test cannot explain it. Its type goes on the PR's `Pattern:` line, and
@@ -166,7 +166,7 @@ grid stretches the CELL to the row's tallest item, but the card's wrapper and
 link are not `h-full`, so cards in one row come out at different heights, a
 full-height decoration (the start-edge tick, the bottom border) stops short,
 and the footer row (chip + price) sits on a different line in each card. Home
-«אירועים קרובים», lg+ 3-up: `EventEntryRow` compact had none of it.
+"אירועים קרובים", lg+ 3-up: `EventEntryRow` compact had none of it.
 
 **Rule:** a card in a grid fills its cell, and its footer is pushed to the
 bottom — the MDN card cookbook pattern, already in `ProducerCard.jsx`
@@ -180,7 +180,7 @@ the tallest card.
 
 **Guard:** `frontend/e2e/flows/45-card-grid-equal-height.spec.ts` — at 1280px on
 `/`, equal card height (±1px) per grid row and one chip+price bottom line, for
-«אירועים קרובים» and the seasonal `ProducerCard` grid. jsdom has no layout, so
+"אירועים קרובים" and the seasonal `ProducerCard` grid. jsdom has no layout, so
 the class half (`__tests__/EventEntryRow.test.jsx`) cannot catch a height bug on
 its own. Fewer than 2 cards → the spec skips with the reason, decided from the
 API's answer and not from the rendered count.
@@ -200,24 +200,24 @@ Never render both at the same breakpoint.
 ## Same fact in two sections (MEH-2803)
 
 **Pattern:** one fact rendered in two places on one page, each correct on its
-own. The business page showed its hours under «מתי מקבלים הזמנות» (the order
-window) and again, unlabelled, under «הגעה ומיקום» (store hours) — nearly the
-same values in two formats («7:00» beside «07:00», «ראשון–חמישי» beside
-«א'-ה'»), so a visitor reads a duplicate and wonders which one is right. Same
-family as «Duplicate producer-detail CTAs» above: two renderers, no single
+own. The business page showed its hours under "מתי מקבלים הזמנות" (the order
+window) and again, unlabelled, under "הגעה ומיקום" (store hours) — nearly the
+same values in two formats ("7:00" beside "07:00", "ראשון–חמישי" beside
+"א'-ה'"), so a visitor reads a duplicate and wonders which one is right. Same
+family as "Duplicate producer-detail CTAs" above: two renderers, no single
 owner of the fact.
 
 **Rule:** one fact, one place. A second set of the same KIND of fact is shown
 only under its own label, saying what it is the hours OF — Google Business
-Profile's «More hours» (pickup, delivery, online ordering beside the regular
+Profile's "More hours" (pickup, delivery, online ordering beside the regular
 hours). When the two sets are equal, they are one fact: one set, one label
-(«הזמנות וביקור במקום»). Unreadable data is never merged — it is shown as
+("הזמנות וביקור במקום"). Unreadable data is never merged — it is shown as
 typed, labelled.
 
-**Guard:** `frontend/__tests__/ProducerHoursSection.test.jsx` («one fact, one
-place») — renders ProducerSections with identical order window and store
+**Guard:** `frontend/__tests__/ProducerHoursSection.test.jsx` ("one fact, one
+place") — renders ProducerSections with identical order window and store
 hours and asserts exactly one `[data-testid="hours-set"]` and that each time
-range appears ONCE in the page text. Red on the pre-MEH-2803 page («7:00–14:00»
+range appears ONCE in the page text. Red on the pre-MEH-2803 page ("7:00–14:00"
 ×2). Companion: `__tests__/hoursHebrewParse.test.js` reads the demo seed's
 `opening_hours` and fails if it drifts into a format `parseHours` cannot read.
 
@@ -287,7 +287,7 @@ still be zoomed back out and the way out found. A new overlay
 that fills the screen with something that eats every touch (a map, a canvas,
 an image viewer) uses the hook.
 
-**Regression spec:** `frontend/__tests__/MiniMap.test.jsx` «MEH-3509».
+**Regression spec:** `frontend/__tests__/MiniMap.test.jsx` "MEH-3509".
 
 ## A root provider's update during hydration throws the page back to the loader (MEH-3828)
 
@@ -337,7 +337,7 @@ A real-device signal: the `ios_viewport_drift` PostHog event (once per mount).
 
 ## A lazy add-on whose download fails takes the whole page to the error screen (MEH-3946)
 
-**Symptom:** «משהו השתבש» instead of the page, after a navigation or on a weak
+**Symptom:** "משהו השתבש" instead of the page, after a navigation or on a weak
 network; in WebKit E2E a `ChunkLoadError` for the chat chunk.
 
 **Root cause:** `next/dynamic` rethrows a failed `import()` during render, so the
@@ -353,10 +353,10 @@ page needs (the /map map, the order sheet). Browser test:
 `frontend/e2e/flows/55-optional-chunk-failure.spec.ts`.
 
 
-## «נסו שוב» on the error screen brings the same error back (MEH-4467)
+## "נסו שוב" on the error screen brings the same error back (MEH-4467)
 
-**Symptom:** the network drops while a page downloads (Safari: «TypeError: Load
-failed»), «משהו השתבש» shows, and «נסו שוב» never helps, with the network back.
+**Symptom:** the network drops while a page downloads (Safari: "TypeError: Load
+failed"), "משהו השתבש" shows, and "נסו שוב" never helps, with the network back.
 
 **Root cause:** the button called the boundary's `reset`, which draws the data
 Next already holds again and sends no request. Next's `retry` fetches the page
@@ -385,14 +385,14 @@ Browser test: `frontend/e2e/flows/84-card-opens-ready-page.spec.ts`.
 ## An email address breaks in the middle of a word on a narrow phone (MEH-2109)
 
 **Symptom:** on a 320-390 px phone our contact address splits mid-word, for
-example «mehamakor.co.» on one line and «il» on the next; on /mcp the server
+example "mehamakor.co." on one line and "il" on the next; on /mcp the server
 address split the same way.
 
 **Root cause:** `break-all` lets the browser break between any two letters,
 even when the word would fit on the next line.
 
 **Held by:** our own mailbox renders through `ui/EmailAddress`
-(`frontend/components/ui/EmailAddress.jsx`), which breaks only before «@».
+(`frontend/components/ui/EmailAddress.jsx`), which breaks only before "@".
 Other people's addresses use `[overflow-wrap:anywhere]`, which breaks only a
 word that cannot fit its line. `scripts/checks/text-wrap-guard.sh` (Repo
 guards) fails any `break-all` in the frontend and any file that names
@@ -401,7 +401,7 @@ guards) fails any `break-all` in the frontend and any file that names
 
 ## A hydration error throws away what she typed before the page woke up (MEH-4710)
 
-**Symptom:** on WebKit, spec 17 «typing a term + Enter sets ?q=» waited 20 s
+**Symptom:** on WebKit, spec 17 "typing a term + Enter sets ?q=" waited 20 s
 for `?q=` and the box was empty (PR #6748, retry green).
 
 **Cause:** when hydration fails (a server/client text mismatch, or a browser
@@ -442,10 +442,10 @@ so the next red names the mismatch.
 
 **Pattern:** Google answers a Place ID it no longer knows with 404
 `NOT_FOUND`, or with 400 `INVALID_ARGUMENT` and a message about the ID. Code
-that treats every non-200 as «Google is down» tells the owner to try again
-later, forever. Code that treats every 400 as «the place is gone» tells her to
+that treats every non-200 as "Google is down" tells the owner to try again
+later, forever. Code that treats every 400 as "the place is gone" tells her to
 reconnect when the fault is ours, such as a bad field mask, whose message also
-contains the word «places».
+contains the word "places".
 
 **Fix:** `_place_is_gone` in `backend/app/services/google_profile.py` reads the
 status and how the message starts, never a loose word search.

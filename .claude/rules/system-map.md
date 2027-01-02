@@ -18,11 +18,11 @@ A PR updates them in the same diff when it does any of these:
 
 | The PR… | Update |
 |---|---|
-| adds, renames or removes a status value or a status column | STATE_MACHINES: the section, and the «Every status column» table |
+| adds, renames or removes a status value or a status column | STATE_MACHINES: the section, and the "Every status column" table |
 | adds a transition, or a new way out of a state (a new route, job or admin action that writes a status) | STATE_MACHINES: the transition table of that machine |
-| adds an external service, a webhook, a scheduled job or a new store (a cache, a queue, a bucket, browser storage that holds user data) | SYSTEM_MAP: the diagram, «What talks to what», «Where each kind of data lives» |
-| moves data from one store to another (e.g. the token from localStorage to a cookie) | SYSTEM_MAP: «Where each kind of data lives» |
-| changes a limit that decides what breaks first (pool size, a plan, a replica count, caching of public pages) | SYSTEM_MAP: «What gives first under load» |
+| adds an external service, a webhook, a scheduled job or a new store (a cache, a queue, a bucket, browser storage that holds user data) | SYSTEM_MAP: the diagram, "What talks to what", "Where each kind of data lives" |
+| moves data from one store to another (e.g. the token from localStorage to a cookie) | SYSTEM_MAP: "Where each kind of data lives" |
+| changes a limit that decides what breaks first (pool size, a plan, a replica count, caching of public pages) | SYSTEM_MAP: "What gives first under load" |
 
 What is checked, and what is not:
 

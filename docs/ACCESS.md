@@ -6,7 +6,7 @@
 **This repo is public, so this file holds names and dates only** (Sapir
 30/12/2026). Which login holds an account, IDs, permissions, plans, balances and
 open items live in one place: `ACCESS.md` in the private Drive folder
-«מהמקור · מסמכים פרטיים», subfolder «3 · חשבונות וגישות». A fact is written in one
+"מהמקור · מסמכים פרטיים", subfolder "3 · חשבונות וגישות". A fact is written in one
 of the two, never in both. `scripts/checks/private-docs-guard.sh` checks this
 file for IDs and addresses.
 
@@ -151,7 +151,7 @@ workflow without an entry. `scripts/check_env_drift.sh` still checks only the
 ## 6. Quarterly review (≈15 minutes, Claude in Chrome)
 
 The prompt is in §6 of the Drive copy, because it compares that copy with the
-live settings pages. Every row checked gets today's date in its «Last checked»
+live settings pages. Every row checked gets today's date in its "Last checked"
 cell here; a row nobody could check keeps `unchecked`. Then Claude Code updates
 this file (a docs-only PR), including `Last reviewed:`.
 
@@ -191,7 +191,7 @@ When an item is renewed, change its date here in a docs-only PR.
 | `RESEND_API_KEY` (Railway; MEH-4132) | none (does not expire; can be revoked) | Sapir (resend.com → API Keys) | Create a key, replace it in Railway. `/api/health/email` answers `token_invalid` if it is revoked |
 | Fine-grained token `uptime-probe` (GitHub, for the Worker) | 2027-12-15 | Sapir | Regenerate, then replace the Worker's secret `GITHUB_TOKEN` (`infra/cloudflare/uptime-probe/README.md`) |
 | Meta business assets, re-check (MEH-3710) | 2027-03-16 | Claude (Chrome keeper) | Quarterly, with the §6 review: compare the Drive copy with the screen, then move this date three months on |
-| `SENTRY_RELEASE_READ_TOKEN` (§4) | none (Sentry shows «Expires: Never», 23/12/2026; it can be revoked) | Sapir | Only if it leaks: create a new token, replace the Actions secret, revoke the old one. A dead token opens an issue within the hour |
+| `SENTRY_RELEASE_READ_TOKEN` (§4) | none (Sentry shows "Expires: Never", 23/12/2026; it can be revoked) | Sapir | Only if it leaks: create a new token, replace the Actions secret, revoke the old one. A dead token opens an issue within the hour |
 | `META_PUBLISH_TOKEN` (Railway production; system-user token, 16/12/2026) | none (a system-user token does not expire; it can be revoked) | Sapir | Regenerate and replace it in Railway only if it leaks. Never put the value in the repo |
 | Anthropic plan credit, the site | 2026-12-29 | Sapir (claude.ai → Billing) | The site's AI fails open without it. Check the balance in the Console |
 | Anthropic plan credit, second account | 2027-01-16 | Sapir | See the Drive copy |
@@ -209,7 +209,7 @@ When an item is renewed, change its date here in a docs-only PR.
 | Python 3.12 (`Dockerfile`, workflows) | 2028-10-31 (PEP 693: October 2028) | Claude | Move the Dockerfile and workflows together |
 <!-- expiry-register:end -->
 
-## 10. How this file stays current (20/12/2026, Sapir: «שנהיה בבקרה על זה»)
+## 10. How this file stays current (20/12/2026, Sapir: "שנהיה בבקרה על זה")
 
 Three layers, all free. Same idea as GitLab's single `tech_stack.yml` and a
 quarterly access review: one list, a machine check where the code can see the
@@ -218,11 +218,11 @@ thing, a person where it cannot.
 | Layer | What it catches | Where |
 |---|---|---|
 | **PR guard** (blocking) | A workflow that reads a GitHub secret, a new Worker under `infra/cloudflare/`, a new `infra/apps-script/*.gs`, or a vendor config file (Mergify, Dependabot, Vercel, Sentry …) with no entry in a table row here | `scripts/checks/access-register-guard.sh` (Repo guards). It prints the file and line and the name to add |
-| **Weekly issue** (warning) | A row in §2 or §5 whose «Last checked» is `unchecked` or older than 120 days | `scripts/checks/access-staleness.sh`: on the Monday run of `recurring-checks.yml` it prints WARNING, and the job files it in the issue «בדיקה שבועית: אזהרות בריפו». On a PR it only prints counts |
+| **Weekly issue** (warning) | A row in §2 or §5 whose "Last checked" is `unchecked` or older than 120 days | `scripts/checks/access-staleness.sh`: on the Monday run of `recurring-checks.yml` it prints WARNING, and the job files it in the issue "בדיקה שבועית: אזהרות בריפו". On a PR it only prints counts |
 | **Quarterly review** (person + Claude in Chrome) | What leaves no trace in the repo: an app installed by hand, a connector, a collaborator, a token | §6 |
 
 **When you add something** (a session or Sapir by hand): add its row the same
-day, in the section it belongs to, with the date in «Last checked». Names only,
+day, in the section it belongs to, with the date in "Last checked". Names only,
 never a value. Details (which login, IDs, scopes, plan, balance) go in the Drive
 copy, never here. A secret's value lives in the platform that uses it, nowhere
 else (OWASP Secrets Management Cheat Sheet).

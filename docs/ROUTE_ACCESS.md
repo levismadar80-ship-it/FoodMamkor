@@ -16,7 +16,7 @@
 > GETs are treated as reads. Known open GETs that do more, by hand:
 > `GET /auth/verify-email` (marks the address verified; the e-mailed token is
 > the credential) and `GET /internal/leads-sync` (a header secret checked in
-> the handler; shown as «anyone» here).
+> the handler; shown as "anyone" here).
 >
 > Not shown: whether a signed-in route also checks the row is the caller's
 > (IDOR, `.claude/rules/security.md`). Rate limits come from slowapi's

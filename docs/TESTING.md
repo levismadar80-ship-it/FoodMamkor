@@ -56,7 +56,7 @@ GitHub keeps only **one pending** job per group. With 3+ PRs waiting, an older p
 
 **Only the related specs on a labeled PR (MEH-4467, Sapir 15/12).** A full staging run records which pages each spec opens (`frontend/e2e/flows/_route-map.ts`, on when `E2E_ROUTE_MAP` is set) and uploads the map as `e2e-route-map-<shard>`. On a PR run, `scripts/ci/e2e-select-specs.mjs --base HEAD^1` maps the changed files to the specs that reach them and runs only those, on as few shards as they need (Lighthouse then runs on shard 1). A change it cannot place (shared code, config, a missing map) runs the whole suite; a change that reaches no spec skips the suite and `E2E gate` passes on mode `none`. A Mergify batch (`mergify/merge-queue/*`), a release PR, the nightly and a manual run always run everything. The workflow half is `docs/ci/e2e-smart-select.patch.md`.
 
-**After a landing only the main paths (MEH-4467, Sapir 30/12/2026).** The batch has just run the whole suite on the same code, so a push to staging runs only search, order, login and the dashboard against the staging server: the files in `frontend/e2e/after-landing.txt`, one Chromium shard, and in WebKit the lines that `webkit-core.txt` has too. Both jobs carry «main paths» in their name. The price: a fault that shows only on the staging server and outside these paths is found at night. `scripts/ci/staging_health.py after-landing` picks the whole suite instead when the last verdict on staging is not a green, so a short green never clears a red night, and `Staging health` reads a nightly that ran beside a short run. Real orders do not run on the staging server, where no business takes orders on the site; they run in the batch and in the nightly job «Every form (nightly)».
+**After a landing only the main paths (MEH-4467, Sapir 30/12/2026).** The batch has just run the whole suite on the same code, so a push to staging runs only search, order, login and the dashboard against the staging server: the files in `frontend/e2e/after-landing.txt`, one Chromium shard, and in WebKit the lines that `webkit-core.txt` has too. Both jobs carry "main paths" in their name. The price: a fault that shows only on the staging server and outside these paths is found at night. `scripts/ci/staging_health.py after-landing` picks the whole suite instead when the last verdict on staging is not a green, so a short green never clears a red night, and `Staging health` reads a nightly that ran beside a short run. Real orders do not run on the staging server, where no business takes orders on the site; they run in the batch and in the nightly job "Every form (nightly)".
 
 **Only the related unit tests on a labeled PR (MEH-4467, Sapir 25/12/2026).** `scripts/ci/select-unit-tests.mjs --base HEAD^1` picks the vitest and pytest files a PR runs: the ones that import a changed file, name it, quote a changed wording, or walk the source tree. Backend code, manifests, shared test files and `pr-checks.yml` run the whole suite, and so does a selector that fails. The batch, a release PR and a manual run always run everything, with the coverage floors. Measured that day: 153 full runs on PRs used 38% of the runner minutes, and 6 failed.
 
@@ -115,7 +115,7 @@ When a test fails the guard, every `/api` answer of 500 or more is printed under
 the failures with who made it (MEH-4502): the backend (its `X-Request-ID`, or
 `x-railway-request-id` through Railway's edge) or not; under `next start` a 5xx
 with neither header is the local proxy's own bare 500. A proxy-made 500 means the backend never
-answered; its cause is in the job's `next start` log («Failed to proxy»). Since
+answered; its cause is in the job's `next start` log ("Failed to proxy"). Since
 MEH-4502 `npm run start` (every CI and VRT job, the Docker image) preloads `frontend/scripts/next-proxy-fresh-socket.cjs`,
 so that proxy no longer sends a request down a pooled connection Railway's edge
 closed after 60 s idle, which was the cause of those 500s. `scripts/local-frontend.sh` and
@@ -159,7 +159,7 @@ drawn in it, or a bare box with nothing drawn at all. Centred boxes, page
 shells (half the screen or more), painted placeholders and loaders are not
 judged. The rule for code: hold space for what the server said will come, not
 for the most there could be; the CI seed has every hub, so a hold sized for
-the seed passes here and is empty in production (13/12: the footer's «גלו»).
+the seed passes here and is empty in production (13/12: the footer's "גלו").
 Helper and self-test: `flows/_empty-hold.ts`, the first test in the spec.
 
 ### Slow-phone navigation — `flows/manual/nav-throttled.spec.ts` (MEH-3810)
@@ -181,7 +181,7 @@ route `loading.js` files, it sampled the loader instead.
 `frontend/e2e/golden/` walks seven seeded personas on **staging**, one spec per persona, in order (`01-g1` … `07-a1`), then `08-owner-sweep-and-privacy`: as each of the five business personas, every owner-dashboard page (the list and checks of `frontend/e2e/flows/_owner-sweep.ts`, shared with flows/73), and that one business cannot edit another's product, event or location or read `/admin/producers` (MEH-4503). The persona table is `frontend/e2e/golden/personas.ts`; the accounts are created by `seed_demo_business.py --golden` (see [DEPLOYMENT.md](./DEPLOYMENT.md), "Golden-path personas").
 
 - **Targets:** the two staging hosts and a local stack only (`goldenTargetAllowed` in `frontend/e2e/golden-selection.ts`); production and Vercel URLs are refused before the first login. Until 09/12 the check refused `staging.mehamakor.co.il` too (MEH-2892).
-- **Where it runs:** `.github/workflows/golden-path.yml`, Monday 04:00 UTC and by hand (Actions → «Golden path»), staging only. A failed scheduled run opens a `ci-alert` issue that reaches Linear (`docs/MONITORING.md` §7).
+- **Where it runs:** `.github/workflows/golden-path.yml`, Monday 04:00 UTC and by hand (Actions → "Golden path"), staging only. A failed scheduled run opens a `ci-alert` issue that reaches Linear (`docs/MONITORING.md` §7).
 - **The public page is not awaited after a write.** Business pages are cached for an hour and refreshed by the backend on a save (MEH-4637), and on staging the host's login wall answers that refresh call with 401, so a change can take up to an hour to show there. The specs check the public API the page is built from (`GET /producers/by-slug/{slug}`, `GET /producers/{id}/reviews`). The run of 21/12 failed two tests that waited 150 s for the page.
 - **Not in the default suite.** The project is defined only when the command line says `--project=golden` (`frontend/e2e/golden-selection.ts`), and every other project ignores `e2e/golden/`. A bare `npx playwright test` (what CI runs) lists the same tests as before. Guard: `frontend/__tests__/GoldenProjectSelection.test.js`.
 - **Logins are serial**, one worker, each through `withRateLimitRetry` (`e2e/login-retry.ts`, MEH-2895): `/auth/login` is 5/minute per IP, plus 10 failed attempts per address in 15 minutes (MEH-3372; a successful login is not counted). A golden-only run skips global-setup's demo-role logins. Never run it while an E2E job is running on staging.
@@ -535,7 +535,7 @@ Vercel ב-09/11, ולכן:
 ב-Repo guards. ה-self-test בודק את פונקציית התקציב, את ה-hosts שב-`post-deploy-checks.yml`,
 וגם סורק שרת מקומי של 91 עמודים פעמיים, כ-staging וכ-full.
 
-**איפה רצה סריקת הקישורים (MEH-2864, «ייעול הבדיקות»).** הסריקה רצה
+**איפה רצה סריקת הקישורים (MEH-2864, "ייעול הבדיקות").** הסריקה רצה
 ב-E2E, מול ה-`next start` המקומי של ה-job
 (`frontend/e2e/flows/manual/link-crawl.spec.ts`, פעם אחת לריצה, בפרויקט
 `desktop`). היא לא שולחת אף בקשה ל-Vercel. הסריקה מוגבלת ל-400 עמודים, עם השהיה של 600ms בין עמודים, כי השרת המקומי מרנדר מול ה-backend המשותף של staging. היא רצה בכל push ל-staging, וב-PR עם התווית `run-e2e`. E2E איננו gate חובה, ולכן קישור שבור **יכול** להיתפס לפני המיזוג, אבל לא בהכרח.
@@ -544,7 +544,7 @@ Vercel ב-09/11, ולכן:
 כש-API מחזיר `[]`, דף העסק הוא SKIP; תשובה בכל צורה אחרת בלי slug היא FAIL). סריקה מלאה של האתר החי רצה פעם
 בשבוע, ב-production בלבד. push שלא שינה שום דבר תחת `frontend/`
 (בדיקות לא נחשבות), ב-`backend/` או בבדיקות עצמן מאז ה-push האחרון שנבדק, מדלג על כל הבדיקות מול האתר החי
-(`scripts/frontend-touched.sh`, שבמקרה של ספק עונה «השתנה»). כל בדיקה מדפיסה
+(`scripts/frontend-touched.sh`, שבמקרה של ספק עונה "השתנה"). כל בדיקה מדפיסה
 בסוף `requests to Vercel: N`. השינוי ב-workflow ממתין לספיר:
 [docs/ci/post-deploy-trim.patch.md](./ci/post-deploy-trim.patch.md).
 
@@ -616,7 +616,7 @@ npx @lhci/cli@0.17.0 assert  --config=scripts/checks/lighthouserc.cjs
   כך שהם לא הופכים לרגל של Repo guards.
 - ה-workflow עצמו: [docs/ci/meh-2749-post-deploy-checks.patch.md](./ci/meh-2749-post-deploy-checks.patch.md).
 
-### ‏`wait_for_deploy` לא שואל «האם Railway פרס», אלא «האם הקוד שרץ הוא הקוד של ה-commit»
+### ‏`wait_for_deploy` לא שואל "האם Railway פרס", אלא "האם הקוד שרץ הוא הקוד של ה-commit"
 
 השער של ה-frontend הוא ה-build id בדף הבית. ל-backend יש grace של 3 דקות, ואחריה
 הסקריפט **לא** משווה sha ל-sha — הוא שואל את git אם קובץ תחת `backend/`
@@ -647,7 +647,7 @@ npx @lhci/cli@0.17.0 assert  --config=scripts/checks/lighthouserc.cjs
 
 ## טסטים שעוברים מהסיבה הלא נכונה (MEH-3295)
 
-הבדיקות האוטומטיות, והכללים ב-[.claude/rules/testing.md](../.claude/rules/testing.md) «Tests that pass for the wrong reason»:
+הבדיקות האוטומטיות, והכללים ב-[.claude/rules/testing.md](../.claude/rules/testing.md) "Tests that pass for the wrong reason":
 
 | מה | איפה | מתי |
 |---|---|---|

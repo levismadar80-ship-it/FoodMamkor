@@ -29,7 +29,7 @@ and 10 can be one request.
 
 ## In the visitor's own browser
 
-Sapir approved this on 23/12/2026. Google's «good» limits (web.dev/articles/vitals,
+Sapir approved this on 23/12/2026. Google's "good" limits (web.dev/articles/vitals,
 read through search results), for three quarters of real visits over 28 days:
 
 | What a visitor meets | Limit | Everyone, 28 days to 23/12 | Safari on iPhone |
@@ -94,7 +94,7 @@ change the iPhone row above.
 ## The alerts
 
 Both live in Sentry, project `mehamakor-backend`, and email the Sentry account's
-members through the alert «האתר איטי או מחזיר שגיאות».
+members through the alert "האתר איטי או מחזיר שגיאות".
 
 | Monitor | Fires when | Why this level |
 |---|---|---|
