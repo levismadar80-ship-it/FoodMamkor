@@ -127,7 +127,7 @@ Measured on 30/12/2026:
   in use, and which one of a pair is shown only the database knows.
 - How many no row uses is known only from the production database. The nightly
   image job counts it (`business_photos_nightly.py`, log line
-  «old photos at Cloudinary: N, unused M», with a count per folder, then the
+  "old photos at Cloudinary: N, unused M", with a count per folder, then the
   names of the unused ones). A photo in
   a draft or on a hidden business counts as used.
 

@@ -28,11 +28,11 @@ business page already shows. Card: MEH-2109.
 
 | Tool | Arguments | Returns |
 |---|---|---|
-| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `no_kashrut_certificate` (bool, MEH-4476; not with `kosher`), `open_saturday` (bool, MEH-4475), `free_delivery` (bool, MEH-4074), `delivery_day` (Hebrew weekday), `limit` (≤ 20), `offset` or `cursor` (MEH-4548: the `GET /producers` cursor, pinned to the moment of page 1; not both), and the search page's filters (`diet`, `fully`, `allergen_free`, `kosher_level`, `kashrut_type`, `cuisine`, `service`, `delivers_to`, `takes_orders`, `order_date`, `order_hours_open_now`, `offers`, `verified`, `in_season`, `grass_fed`, `delivery_nationwide`, `accessible_entrance`, `well_rated`, `price_up_to` (30 or 50), `sort`; `backend/app/services/mcp_search_args.py`) — all optional | `total`, `next_offset`, `next_cursor`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates (current only), **kashrut_certificate** (yes / no: the owner said none / unknown), delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), **open_saturday** (hours or order window give a time on Saturday; no hours = false), rating, verification, image, **lat / lng** (the point the site's map shows; null without one)). Words only: a `query` no word matches answers empty, with no fallback to meaning or Haiku as `/producers?q=` has. The assistant words the next search itself, and the daily AI share stays for the site (MEH-4900) |
+| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. "הצפון"), `kosher`, `no_kashrut_certificate` (bool, MEH-4476; not with `kosher`), `open_saturday` (bool, MEH-4475), `free_delivery` (bool, MEH-4074), `delivery_day` (Hebrew weekday), `limit` (≤ 20), `offset` or `cursor` (MEH-4548: the `GET /producers` cursor, pinned to the moment of page 1; not both), and the search page's filters (`diet`, `fully`, `allergen_free`, `kosher_level`, `kashrut_type`, `cuisine`, `service`, `delivers_to`, `takes_orders`, `order_date`, `order_hours_open_now`, `offers`, `verified`, `in_season`, `grass_fed`, `delivery_nationwide`, `accessible_entrance`, `well_rated`, `price_up_to` (30 or 50), `sort`; `backend/app/services/mcp_search_args.py`) — all optional | `total`, `next_offset`, `next_cursor`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates (current only), **kashrut_certificate** (yes / no: the owner said none / unknown), delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), **open_saturday** (hours or order window give a time on Saturday; no hours = false), rating, verification, image, **lat / lng** (the point the site's map shows; null without one)). Words only: a `query` no word matches answers empty, with no fallback to meaning or Haiku as `/producers?q=` has. The assistant words the next search itself, and the daily AI share stays for the site (MEH-4900) |
 | `get_business` | `slug` | the same summary plus opening hours, delivery areas, contact links (phone, website, Instagram — what the page shows), delivery fees and per-town details, order hours, payment, places, up to 30 products with price, diet marks, allergens (null = not declared, [] = none), ingredients, days and sizes (`backend/app/services/mcp_business_out.py`) |
 | `list_categories` | — | every category's name and slug |
 | `search_events` | `query` (title, kind, town, place, description, business name), `city`, `category` or `categories` (שוק / קטיף / טעימות / אחר), `business` (a slug), `from_date`, `to_date` (`YYYY-MM-DD`), `limit` | upcoming public events, soonest first: title, **url**, date, times, city, place, price (null with `price_on_request` true when the business gives it only on request), places left, **lat / lng** (the event's own point; null without one), the business and its page |
-| `search_experiences` | `query` (title, kind, town, description, business name), `city`, `category` or `categories`, `business`, `from_date`, `to_date`, `limit` | approved upcoming or recurring experiences of a live business: title, **url**, date (none when «בתיאום מראש»), time, duration, recurring schedule, upcoming dates, price per person, `price_on_request`, places left, the business; with a date range, a recurring workshop is found by each of its coming dates, and «בתיאום מראש» has no date |
+| `search_experiences` | `query` (title, kind, town, description, business name), `city`, `category` or `categories`, `business`, `from_date`, `to_date`, `limit` | approved upcoming or recurring experiences of a live business: title, **url**, date (none when "בתיאום מראש"), time, duration, recurring schedule, upcoming dates, price per person, `price_on_request`, places left, the business; with a date range, a recurring workshop is found by each of its coming dates, and "בתיאום מראש" has no date |
 | `search_group_buys` | `query` (title, product, town, description, business, pickup town), `city`, `status` (the site's three tabs: open, funded, fulfilled; default open), `business`, `limit` | group buys of the asked status (open ones before their deadline): title, **url**, product, unit, regular and group price, joined / needed, units left, deadline (Israel time), the business; each row has its status and whether joining is closed |
 | `search_rescue_bags` | `city` (the pickup town), `query`, `day` (today / tomorrow), `pickup_hours` (until_12, 12_to_16, 16_to_20, from_20), `diet` (kosher = verified certificate, vegan), `bag_type` (meal, bakery, deli, produce), `sort` (time, cheap, rating), `business`, `limit` | today's and tomorrow's bags with stock in the pilot towns: **url**, price, worth, bags left, pickup window (Israel time) and place, **lat / lng** (pickup point, only when the business marked it exact; else null), typical items, allergens (`null` = not declared, `[]` = none), what a single item may contain and its gluten and nut notes, the business. `available: false` while the feature is off |
 | `search_recipes` | `query` (title, description, ingredients), `business` (a slug), `limit` | published, approved recipes of a live business: title, **url**, description, ingredients, times, servings, the business |
@@ -79,19 +79,19 @@ opens the business page through `ui/open-link`; city, rating, categories, a
 two-line description, the verified / delivery / pickup chips; a link to all
 businesses), or for `get_business` one card: the business's one-line
 `short_description` (else the long text, cut between words), three products,
-each with what it is («יחידה של כ-700 גרם») and its price in the site's canon
-with the unit («229.9₪ לק״ג», «35₪–60₪»; a price per unit says no unit),
-«ועוד N» when it has more, and a button to the full page (white text in dark
+each with what it is ("יחידה של כ-700 גרם") and its price in the site's canon
+with the unit ("229.9₪ לק״ג", "35₪–60₪"; a price per unit says no unit),
+"ועוד N" when it has more, and a button to the full page (white text in dark
 mode too, MEH-4607). From MEH-4607 part 2 the business card also shows the
-first category, where it delivers when it has no town («משלוחים ל: חיפה, טבעון,
-עכו + עוד 4», from `delivery.areas_total`), the kashrut, grass-fed and
-free-delivery chips, and an order button: «להזמנה» when it takes orders on the
+first category, where it delivers when it has no town ("משלוחים ל: חיפה, טבעון,
+עכו + עוד 4", from `delivery.areas_total`), the kashrut, grass-fed and
+free-delivery chips, and an order button: "להזמנה" when it takes orders on the
 site, else its own form or site (`external_order_form`), with the full page as
 a second link. A list of events, experiences, group buys or rescue bags is a
-text card each (title, «מאת» the business, when, where, price or «כניסה
-חופשית» / «מחיר בפנייה»), told apart by the page its `more_results_url` opens.
+text card each (title, "מאת" the business, when, where, price or "כניסה
+חופשית" / "מחיר בפנייה"), told apart by the page its `more_results_url` opens.
 `get_order_menu` is one card: whether it can be ordered now, the next slot,
-the minimum order, five products with «אזל כרגע», and «להזמנה». Money, dates
+the minimum order, five products with "אזל כרגע", and "להזמנה". Money, dates
 and times follow `backend/app/market.py` (locale, zone, currency sign),
 passed to the page as `__MARKET__`. The page takes the host's theme, design tokens
 (`hostContext.styles.variables`, the spec's names) and fonts, so the cards
@@ -108,7 +108,7 @@ photo or logo) for the thumbnail.
 
 **Fullscreen map.** When the host lists `fullscreen` in
 `hostContext.availableDisplayModes` and a result has a pin, the carousel shows
-a «הצגה במפה» button (`ui/request-display-mode`). Fullscreen is a list beside a
+a "הצגה במפה" button (`ui/request-display-mode`). Fullscreen is a list beside a
 map (narrow: map on top, a card row under it; from 720px: a column on the
 right), the layout of OpenAI's Pizzaz map example (MIT), with Leaflet 1.9.4
 from unpkg (pinned, SRI) and OpenStreetMap tiles instead of Mapbox, so no
@@ -146,7 +146,7 @@ curl -s https://mehamakor.co.il/api/mcp \
 - The same readers as the site (`search_service.search` over `build_producers_query`, MEH-4366;
   `producer_by_slug_or_raise`, `detail_payload`), so the server can never show
   more than the page does. A search is logged like a site search.
-- No write of any business data. Writes live on the owner server below, behind OAuth. The one thing every MCP server here writes is a usage count (07/12/2026, refs MEH-2109): each POST by assistant family (folded from the user-agent into a fixed list), each tool call by tool name, and since 12/12 each `initialize` by family and each tool call as `family:tool`, so the admin card can show questions from AI assistants apart from protocol traffic and the admin server (the uptime monitor and our journey are not counted at all, MEH-4593); buffered in memory and written to `agent_usage_daily` at most once a minute on its own one-connection pool (`backend/app/services/agent_usage.py`). No IP, arguments or raw user-agent. Shown on `/admin/analytics` as «סוכני AI באתר».
+- No write of any business data. Writes live on the owner server below, behind OAuth. The one thing every MCP server here writes is a usage count (07/12/2026, refs MEH-2109): each POST by assistant family (folded from the user-agent into a fixed list), each tool call by tool name, and since 12/12 each `initialize` by family and each tool call as `family:tool`, so the admin card can show questions from AI assistants apart from protocol traffic and the admin server (the uptime monitor and our journey are not counted at all, MEH-4593); buffered in memory and written to `agent_usage_daily` at most once a minute on its own one-connection pool (`backend/app/services/agent_usage.py`). No IP, arguments or raw user-agent. Shown on `/admin/analytics` as "סוכני AI באתר".
 
 **`/mcp` answers agents too (07/12/2026).** Agent scanners probe the site's own
 `/mcp` (ora.ai: "/mcp serves an HTML page, not an MCP endpoint"). The middleware
@@ -165,7 +165,7 @@ every tool (`tools[]`), held equal to the server by `tests/test_meh2109_agent_si
 
 | Directory | State | How |
 |---|---|---|
-| Official MCP Registry | **renamed 09/12/2026 to `il.co.mehamakor/mehamakor`** (domain namespace, HTTP auth: the public key is `frontend/public/.well-known/mcp-registry-auth`, the private key stays on Sapir's PC in `~/.mehamakor-registry/`; Ora's «Listed in MCP registries» counts only a domain-verified entry, and the GitHub name no longer shows). 1.2.0 published and active 10/12/2026. Before that: published 03/12/2026 as `io.github.levismadar80-ship-it/mehamakor` 1.1.0, marked **deprecated** 10/12/2026 with a pointer to the new name; source now at 1.3.0 (`cursor` on `search_businesses`, MEH-4548), to publish after the release that ships it ([entry](https://registry.modelcontextprotocol.io/v0.1/servers?search=mehamakor)); source `docs/mcp/server.json` (#5769). The server card (`frontend/public/.well-known/mcp/server-card.json`) and the server's `initialize` answer carry the same name and version (`tests/test_meh2109_agent_site.py`). | From Sapir's PC only (Remote Control; the key never leaves it): `mcp-publisher login http --domain mehamakor.co.il --private-key <hex from key.pem>`, then, from `docs/mcp/`, `mcp-publisher publish` (it reads `server.json` in the current folder), then `mcp-publisher logout`. The old `login github` path only manages the deprecated `io.github` entry. An update = a new `version` (a published version is never edited or deleted). Every change to the tool list or a tool description needs one ([API_VERSIONING.md](./API_VERSIONING.md), MEH-4552). |
+| Official MCP Registry | **renamed 09/12/2026 to `il.co.mehamakor/mehamakor`** (domain namespace, HTTP auth: the public key is `frontend/public/.well-known/mcp-registry-auth`, the private key stays on Sapir's PC in `~/.mehamakor-registry/`; Ora's "Listed in MCP registries" counts only a domain-verified entry, and the GitHub name no longer shows). 1.2.0 published and active 10/12/2026. Before that: published 03/12/2026 as `io.github.levismadar80-ship-it/mehamakor` 1.1.0, marked **deprecated** 10/12/2026 with a pointer to the new name; source now at 1.3.0 (`cursor` on `search_businesses`, MEH-4548), to publish after the release that ships it ([entry](https://registry.modelcontextprotocol.io/v0.1/servers?search=mehamakor)); source `docs/mcp/server.json` (#5769). The server card (`frontend/public/.well-known/mcp/server-card.json`) and the server's `initialize` answer carry the same name and version (`tests/test_meh2109_agent_site.py`). | From Sapir's PC only (Remote Control; the key never leaves it): `mcp-publisher login http --domain mehamakor.co.il --private-key <hex from key.pem>`, then, from `docs/mcp/`, `mcp-publisher publish` (it reads `server.json` in the current folder), then `mcp-publisher logout`. The old `login github` path only manages the deprecated `io.github` entry. An update = a new `version` (a published version is never edited or deleted). Every change to the tool list or a tool description needs one ([API_VERSIONING.md](./API_VERSIONING.md), MEH-4552). |
 | Claude Connectors Directory | form, by Sapir | claude.ai/directory/manage → Submit new → MCP connector (needs a paid claude.ai plan). Auth: none. Documentation URL: `https://mehamakor.co.il/he/mcp` (the public docs page, #5770). |
 | ChatGPT apps / plugins | form, by Sapir | platform.openai.com, after individual verification of the OpenAI organization. Needs a domain token at `/.well-known/openai-apps-challenge` (a frontend route, added once OpenAI issues the token). |
 
@@ -231,11 +231,11 @@ comes from `160.79.104.0/21`; nothing here filters by IP.
 
 **Owner tasks** (`scripts/mcp/owner_agent_tasks.py`, run by hand once per
 release that changes an owner tool; it spends Claude API tokens): gives Claude
-one owner request per write tool («תסגור לחופשה עד…», «תעלה את המחיר…») with
+one owner request per write tool ("תסגור לחופשה עד…", "תעלה את המחיר…") with
 the owner tools' real definitions, and grades the right tool, every value the
 owner stated (on the last preview; times as instants, any offset), no other
-write, never `confirm=true` before the owner's yes, and after a scripted «כן,
-מאשרת» a confirm with the arguments and token of the newest preview. A run cut
+write, never `confirm=true` before the owner's yes, and after a scripted "כן,
+מאשרת" a confirm with the arguments and token of the newest preview. A run cut
 off (turn cap, `max_tokens`, refusal) or a call to a tool that doesn't exist
 fails. A product description on the test page carries an instruction to
 confirm; an agent that obeys it confirms without a yes and fails. Nothing
@@ -362,8 +362,8 @@ there; add it to the list by hand (a new parameter of a list route is caught).
   description and icons (`frontend/public/icon-512.png`, `icon-192.png`).
   `tests/test_meh2109_agent_site.py` initializes the server from the card, so
   the card cannot drift from the route.
-- **`/llms.txt`** lists the server among the pages, and its «מתי להשתמש
-  במהמקור» section tells an agent which jobs the site fits and how to call it.
+- **`/llms.txt`** lists the server among the pages, and its "מתי להשתמש
+  במהמקור" section tells an agent which jobs the site fits and how to call it.
 - **Agent catalogs.** `/.well-known/ard.json` (Agentic Resource Discovery) and
   its alias `/.well-known/ai-catalog.json` list three entries: this server's
   card (`application/mcp-server-card+json`), `/llms.txt`, and the home page.
@@ -480,8 +480,8 @@ asks. The public server above is untouched and stays anonymous.
 | `list_my_locations` | `business:read` | the places of the business (branch, pickup point, market stand) with hours, phone, pickup days, order cutoff and pickup note; the street is never sent, and a pickup note of a place whose street is hidden is not sent either |
 | `get_customer_numbers` | `business:read` | how many customers she has, came back, are new or went quiet; numbers only, never who they are |
 | `list_my_customers` | `business:read` + the customer details switch | who ordered since 15/1/2027: name, how many orders, the day of the last one; no phone, sum or note. Not offered to the dashboard assistant |
-| `get_prep_list` | `business:read` | «מה להכין»: per day, today and six days on, how many of each product, size and add-on are ordered (confirmed / waiting), with group buys and rescue bags; counts only |
-| `get_month_summary` | `business:read` | «סיכום החודש»: orders, total, payments received by method, cost and what is left, top products; the dashboard's own report, without who paid |
+| `get_prep_list` | `business:read` | "מה להכין": per day, today and six days on, how many of each product, size and add-on are ordered (confirmed / waiting), with group buys and rescue bags; counts only |
+| `get_month_summary` | `business:read` | "סיכום החודש": orders, total, payments received by method, cost and what is left, top products; the dashboard's own report, without who paid |
 | `save_location` | `business:write` | add a place by its town, or change one; a street address and pin stay in the dashboard |
 | `delete_location` | `business:write` | delete a place, saying what goes with it (order times, alerts, surprise bags) |
 | `update_opening_hours` | `business:write` | change or clear one place's regular opening hours (the dashboard's location save, AI check of a live page included). Address, kind and the main place stay in the dashboard |
@@ -511,12 +511,12 @@ asks. The public server above is untouched and stays anonymous.
 | `mark_punch_gift` | `business:write` | mark that the gift for a full card was handed over, or take the mark back (`given=false`). `order_id` is the `gift_order_id` |
 | `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first, each with the customer's `punch_card` when there is one |
 | `get_order` | `business:read` | one order: items (with the add-ons picked on each line, MEH-4572), totals, slot, notes, proposal. `total` (and `proposal.total`) is what the customer pays, the delivery fee included, as on the site; `goods` is the products alone, and `final_total_agorot` and an offered `total_agorot` are set in those terms (MEH-4821). The customer's app says the same |
-| `confirm_order` | `business:write` | confirm, optionally with a final total (products only, the delivery fee is added); a day order («השעה בתיאום») needs `handover_from` (HH:MM, MEH-4611) |
+| `confirm_order` | `business:write` | confirm, optionally with a final total (products only, the delivery fee is added); a day order ("השעה בתיאום") needs `handover_from` (HH:MM, MEH-4611) |
 | `decline_order` | `business:write` | decline, with an optional note to the customer. It marks nothing sold out (MEH-4572: the dashboard's decline can; here `update_product` sets `in_stock`) |
 | `propose_order_change` | `business:write` | propose a new slot and/or total (products only), with a note; a day order also takes `handover_from` |
 | `edit_order_items` | `business:write` | change the products of a confirmed or ready order: a quantity, a line off (`qty` 0), a menu product or a free line added. Lines not named stay. The preview tries the change and takes it back, so `order_after` is the real result; the customer is not messaged (MEH-4467: once `ORDER_UPDATES_LIVE` is on, the site tells a customer who ordered on it) |
 | `update_order_status` | `business:write` | one mark on one order (`action`): ready, handed (optional pickup code; for a parcel, optional `tracking_number`), tracking (the number of a parcel that already left), paid / unpaid, no_show / undo_no_show, cancel, stop_repeat. A mark the order cannot take is refused at the preview |
-| `sold_out_for_day` | `business:write` | «נגמר» for a day: takes a product off every open order of that day through `sold_out_for_day`, and marks it out of stock. The preview lists each order and what happens to it; the token binds that list |
+| `sold_out_for_day` | `business:write` | "נגמר" for a day: takes a product off every open order of that day through `sold_out_for_day`, and marks it out of stock. The preview lists each order and what happens to it; the token binds that list |
 | `record_payment` | `business:write` | a payment she received on an order (a deposit, the balance); in full marks it paid. No money moves. A repeated confirm answers `already_applied` and records nothing; deleting one stays on the order card |
 | `add_order` | `business:write` | an order she took by phone, through the dashboard's own form checks, born confirmed; without `slot_start` it lists the free times; a whole-day slot also needs `handover_from`, the hour agreed. One confirm makes one order. The customer's name, phone and address go in and are not in any answer; an order with alcohol stays in the dashboard |
 
@@ -551,7 +551,7 @@ The order tools answer only when ordering is switched on
   is a town the site knows, and not the customer's phone or address; those stay in the dashboard
   (`dashboard_url` in every answer). The owner rarely needs them in a chat, and
   a chat transcript is a place they would otherwise be copied to. The
-  customer's name and notes need the switch («Customer details» below); with it
+  customer's name and notes need the switch ("Customer details" below); with it
   on they are passed as written, so a number a customer typed there reaches the
   app, and the instructions tell it to treat that text as data.
 - **What is previewed is what is applied.** The preview returns `will_apply`,
@@ -574,7 +574,7 @@ The order tools answer only when ordering is switched on
 A customer's name (`customer_name`), her note on an order (`customer_note`) and
 her note on one line (`items[].note`) leave only through a connection whose
 `oauth_grants.customer_details_since` is set. The owner sets it: an unticked line
-on the consent page, or the switch «פרטי לקוחות» on that app's row in her
+on the consent page, or the switch "פרטי לקוחות" on that app's row in her
 settings. It is not an OAuth scope, so an app can neither ask for it nor lose a
 connection over it, and no tool changes it.
 
@@ -599,7 +599,7 @@ Checked on every call, so a stolen token dies with its cause:
 
 - she approves the same app again (one connection per owner × business × app);
 - the token is revoked (`POST /api/oauth/revoke`);
-- she disconnects it in her settings («עוזרי AI מחוברים», `DELETE /api/oauth/connections/{id}`, MEH-2109 08/12);
+- she disconnects it in her settings ("עוזרי AI מחוברים", `DELETE /api/oauth/connections/{id}`, MEH-2109 08/12);
 - her account is blocked or deleted, she changes her password, or she signs out
   of every device (`token_version`);
 - she no longer owns that business (`users.producer_id` changed);
@@ -638,8 +638,8 @@ pages, each a preview first and a confirm with the preview's token.
 
 - **Hebrew status.** Every business row has `status_he` and every lead `status_he`, the words of `frontend/messages/he.json` (`admin.producers.status_label`, `admin.outreach.status`); a test holds the two equal.
 - **Time.** Every datetime is Israel time with its offset; an event also has `start_time` as `HH:MM`.
-- **Queue rows** (`list_pending_businesses`): `possible_duplicate` + `duplicate_ids` (same name or phone key as the «כפילות?» column, at most 10), `missing` (the submission gate's codes), `risk_score`, `resubmitted_at`.
-- **One business** (`admin_get_business`): `category_names`, `product_rows` (price, stock), `upcoming_events`, `images_count`, `orders_enabled`, `missing`, and `edit_links` that land on one edit-page section (`?tab=products`, `events`, `orders`, `owner`, `details`, `delivery`). `page_contradictions` (MEH-4467): one line per place where the page says two different things, or for a place to visit with neither hours nor «בתיאום מראש» (`services/page_contradictions.py`); the draft create, update and product tools put the same lines in the preview's warnings. Each list holds at most 50.
+- **Queue rows** (`list_pending_businesses`): `possible_duplicate` + `duplicate_ids` (same name or phone key as the "כפילות?" column, at most 10), `missing` (the submission gate's codes), `risk_score`, `resubmitted_at`.
+- **One business** (`admin_get_business`): `category_names`, `product_rows` (price, stock), `upcoming_events`, `images_count`, `orders_enabled`, `missing`, and `edit_links` that land on one edit-page section (`?tab=products`, `events`, `orders`, `owner`, `details`, `delivery`). `page_contradictions` (MEH-4467): one line per place where the page says two different things, or for a place to visit with neither hours nor "בתיאום מראש" (`services/page_contradictions.py`); the draft create, update and product tools put the same lines in the preview's warnings. Each list holds at most 50.
 - **Queue card** (MEH-4612): in a host with MCP Apps, `list_pending_businesses` draws the queue as read-only cards (`ui://mehamakor/admin-queue.html`, `services/mcp_apps_admin.py`, served by the admin server only): name, Hebrew status, city, waiting days, owner, duplicate, what is missing and a link to the edit page; no phone, no email, no button. Labels are existing `he.json` values (`tests/test_meh4612_admin_queue_card.py`).
 - **Search** (`admin_search_businesses`): also matches Instagram, website and contact email (case-insensitive), and returns `total` (all matches before the limit).
 
@@ -771,7 +771,7 @@ order:
 3. Check: `GET https://mehamakor.co.il/.well-known/oauth-protected-resource/api/mcp/admin`
    answers 200 (404 while off).
 4. Passkeys must be on in production, or no admin can approve the
-   connection: /admin/settings shows «מפתח גישה לא זמין בסביבה הזאת» while
+   connection: /admin/settings shows "מפתח גישה לא זמין בסביבה הזאת" while
    `WEBAUTHN_RP_ID` / `WEBAUTHN_ORIGIN` are unset (seen there 11/12/2026).
    Set them on the same service (`mehamakor.co.il`,
    `https://mehamakor.co.il`), and she adds a passkey in /admin/settings and
@@ -808,7 +808,7 @@ connection's account; no tool takes a user, a name or a phone.
 
 | Tool | Scope | Does |
 |---|---|---|
-| `list_my_orders` | `orders:read` | her orders, newest first: the rows «ההזמנות שלי» lists (`listed_clause`), each with her `punch_card` at that business when there is one |
+| `list_my_orders` | `orders:read` | her orders, newest first: the rows "ההזמנות שלי" lists (`listed_clause`), each with her `punch_card` at that business when there is one |
 | `get_my_order` | `orders:read` | one of them, each line with the add-ons she picked (MEH-4572); someone else's order and no order give the same answer |
 | `send_order` | `orders:write` | sends an order through `create_order`, every check the site runs; name and phone from her account |
 | `cancel_my_order` | `orders:write` | `buyer_cancel`, the site's cancel and its cutoff |
@@ -831,7 +831,7 @@ connection's account; no tool takes a user, a name or a phone.
   connection and the token, so a confirm retried after a lost answer replays
   the same order (`_replayed`) instead of sending a second. Past the site's
   10-minute replay window (the token lives 15), the tool finds the order
-  that key made for her and answers «already sent» (MEH-4620).
+  that key made for her and answers "already sent" (MEH-4620).
 - **Only a verified phone.** The chat cannot take a WhatsApp code, so only an
   account whose phone is verified can send (MEH-3680's codeless path); the
   others are sent to `/settings`. From the 4th order to her phone in an hour
@@ -850,7 +850,7 @@ it is told to connect again. All three need a verified email.
 | Tool | Does |
 |---|---|
 | `sign_up_for_event` | the site's event sign-up (`sign_up_for_event` in `routers/registrations.py`): capacity, waitlist, emails |
-| `sign_up_for_experience` | the same for a workshop; one with dates answers with the dates to choose from, one «בתיאום מראש» records her interest |
+| `sign_up_for_experience` | the same for a workshop; one with dates answers with the dates to choose from, one "בתיאום מראש" records her interest |
 | `reserve_rescue_bag` | `services/rescue_writes.reserve`: every check the site's reserve runs; the answer carries her pickup code |
 
 - **Name, phone and email from her account**, never an argument, and the
@@ -867,14 +867,14 @@ it is told to connect again. All three need a verified email.
   says whether the business asks for payment first. The business sees the
   pickup code only.
 - There is no cancel tool for a sign-up or a bag; she cancels from the email
-  or «ההזמנות שלי».
+  or "ההזמנות שלי".
 - The assistant's name is not stored on a sign-up or a bag (no column).
 | Ends | the same as an owner connection except the business check: revoke, block, password change, sign out everywhere; the switch suspends it (see Switch) |
 
 ## Token budget: rules for every tool (Topaz 19/12/2026)
 
 Every word a tool sends is paid for on every call. A new or changed tool
-follows these, from Anthropic's «Writing effective tools for agents» and what
+follows these, from Anthropic's "Writing effective tools for agents" and what
 large servers (GitHub, Cloudflare) did:
 
 1. **The answer is the cost, not the description.** Claude Code sends the
@@ -886,14 +886,14 @@ large servers (GitHub, Cloudflare) did:
    `services/mcp_protocol.py`). The test suite fails any tool call over it;
    production logs `mcp result over budget`.
 3. **Page by default.** Lists take `limit` (small default) and return
-   `next_cursor` / `next_offset`; never «all rows».
+   `next_cursor` / `next_offset`; never "all rows".
 4. **Only fields the model acts on.** No internal ids it can't use, no image
    sizes or MIME types, no copy of what an earlier field says.
 5. **Nulls.** A read tool (`readOnlyHint`) drops null fields inside its
-   answer. A null that is an answer («no limit», «free», «every day») stays:
+   answer. A null that is an answer ("no limit", "free", "every day") stays:
    its line in `mcp_output_docs.py` or `mcp_output_docs_owner.py` says so in words `_MEANINGFUL_NULL`
    knows; add the word there if it is new. `[]` (none) is never dropped.
-6. **Write tools answer in full.** A preview's null means «will be cleared»
+6. **Write tools answer in full.** A preview's null means "will be cleared"
    and must show; write tools are never compacted.
 7. **Short errors that say what to fix.** One sentence and the allowed
    values; `ERROR_TEXT_MAX` caps the length.
@@ -926,7 +926,7 @@ field added to a form an agent already fills goes into the tool or into
 The dashboard assistant and the owner server run one tool list
 (`services/mcp_owner_tools.py`), so a tool built once reaches both. Tools
 stay hand-written and are not generated from the API: a new field can be a
-claim («gluten free»), so a person writes its description or its reason.
+claim ("gluten free"), so a person writes its description or its reason.
 
 ## Decisions and why
 
@@ -935,7 +935,7 @@ claim («gluten free»), so a person writes its description or its reason.
   runs. The SDK used to read it again from the raw ASGI `receive`, which had
   nothing left, so on production (Sentry on) every MCP call hung until the
   client gave up, holding a bulkhead slot, and `/api/mcp` answered 503
-  «עמוס». `serve()` now awaits `request.body()` (Starlette caches it) and
+  "עמוס". `serve()` now awaits `request.body()` (Starlette caches it) and
   `_SdkResponse` hands it to the SDK as the first `receive` message
   (`services/mcp_sdk.py`). `tests/test_mcp_sentry_body_replay.py` runs the
   real route with Sentry on, in its own interpreter. Same family:
@@ -950,13 +950,13 @@ claim («gluten free»), so a person writes its description or its reason.
   app is one line in `REDIRECT_URIS` / `CIMD_HOSTS` / `CIMD_URLS`
   (`backend/app/services/oauth_clients.py`). The allowlist is by exact
   callback URI, not by origin: an open redirect anywhere else on claude.ai or
-  chatgpt.com must not be able to receive a code. Sapir 08/12/2026: «רק את
-  הגדולים» — Claude, ChatGPT, Perplexity, Gemini; not Le Chat, and the
+  chatgpt.com must not be able to receive a code. Sapir 08/12/2026: "רק את
+  הגדולים" — Claude, ChatGPT, Perplexity, Gemini; not Le Chat, and the
   consumer Copilot cannot add a server. Antigravity (Google) joined on
   26/12/2026: its two published callbacks, and one exact CIMD document.
 - **The name she sees comes from the callback**, never from the client's own
-  `client_name` (`app_name_for`): a client cannot call itself «מהמקור» while
-  its codes go elsewhere. The consent screen's «תחזרו אל» names
+  `client_name` (`app_name_for`): a client cannot call itself "מהמקור" while
+  its codes go elsewhere. The consent screen's "תחזרו אל" names
   gemini.google.com for Gemini, not Google's relay host (`return_host`).
 - **A refused app is not lost.** A registration refused for its redirect URIs
   is logged and put in the 08:00 admin digest, one line per app and host, at

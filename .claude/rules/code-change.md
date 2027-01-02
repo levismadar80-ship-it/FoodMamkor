@@ -118,12 +118,12 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
     it (Sapir 09/12, MEH-4506).** A new page, component or API router, or a
     change to `frontend/lib/business-features.js`, carries `Announced:
     <where>` in the PR body: the /join tool list (owners), a
-    `docs/release/whats-new-pending.md` line («מה חדש»), the FAQ, the /about
-    block «מה אפשר לעשות כאן» (customers, `components/about/WhatYouCanDo.jsx`),
+    `docs/release/whats-new-pending.md` line ("מה חדש"), the FAQ, the /about
+    block "מה אפשר לעשות כאן" (customers, `components/about/WhatYouCanDo.jsx`),
     the footer or an email; or `Announced: n/a — <reason>`.
     `scripts/checks/announced-guard.sh` (blocking) fails without it; whether the
     place is right, the rule-5a reviewer reads. A monthly features-vs-copy check
-    (`docs/audits/announce-check.md`) catches a tool whose line said «later».
+    (`docs/audits/announce-check.md`) catches a tool whose line said "later".
 
 ---
 
@@ -153,8 +153,8 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
     **The order for a fix (Sapir 24/12/2026):** a test that fails, the cause, the fix, the search for
     the same shape everywhere, then a guard so it cannot be written again.
     Prefer a lint rule or a type over a sentence in a rule file. The PR reports
-    found, fixed and left, and what the guard cannot see, never «there are no
-    more». [Sources](../../docs/rules-notes/code-change.md).
+    found, fixed and left, and what the guard cannot see, never "there are no
+    more". [Sources](../../docs/rules-notes/code-change.md).
 
     **The same failure a second time means the first fix was a plaster:** the
     second PR changes what allowed it (a default, a type, a generated file)
@@ -175,8 +175,8 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
 51. **Changed code is simplified before each commit (Sapir 26/12/2026).** Run the
     `simplify` skill on the changed files, except in a commit of docs or tests
     only. It changes no behaviour. Claude Code asks for it by itself because the
-    skill sits in the repo (code.claude.com/docs/en/skills, «Run your checks
-    before each commit»); no check here proves that it ran.
+    skill sits in the repo (code.claude.com/docs/en/skills, "Run your checks
+    before each commit"); no check here proves that it ran.
 
 52. **A change to orders, prices or stock is tested with what it touches,
     and every review finding ends in a fix, a card or a reason.**

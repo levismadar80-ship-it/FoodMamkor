@@ -109,7 +109,7 @@ Any hit addressed to a reader → switch to plural (`גלו`, `בחרו`, `של�
 **Bucket-A feminine-PLURAL canary (MEH-1758).** The two guards above cover
 feminine *singular* only — `מחפשת`, `בודקת`, `הוסיפי`, `הצטרפי`. Feminine
 **plural** was never covered, so `מחפשות`/`בודקות`/`שולחות` passed every canary
-without a word. That is how «מחפשות עכשיו:» reached production on the homepage
+without a word. That is how "מחפשות עכשיו:" reached production on the homepage
 filter row (`home.hero.chips_prefix`) despite ADR-014 / MEH-872 / MEH-940 /
 ADR-037 all locking neutral-plural voice. Same `^\+` added-lines anchor as its
 siblings, so a future removal sweep cannot self-block.
@@ -241,7 +241,7 @@ neither surface shows an error. One authority, one answer.
 The allow and deny lists live in `.claude/settings.json`, and
 [security.md](../rules/security.md) says what each forbidden command is. Both are
 changed only by Sapir. Merging to staging: the `merge-queue` label after the rule 38
-checks ([ci-and-merge.md](../rules/ci-and-merge.md)); staging → main only on her «go merge».
+checks ([ci-and-merge.md](../rules/ci-and-merge.md)); staging → main only on her "go merge".
 
 ---
 

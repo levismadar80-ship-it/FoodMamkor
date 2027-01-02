@@ -108,7 +108,7 @@ console (for triage) but do NOT fail the run.
 **The list of pages is `frontend/e2e/axe-routes.ts`** (since 23/12/2026,
 MEH-4467): `SCANNED`, per role (guest, business owner, customer, admin);
 `EXAMPLE_PAGES`, the pages that open only from a personal link, with a row a run
-makes or with the rescue flag on, opened by the nightly job «Every form» after
+makes or with the rescue flag on, opened by the nightly job "Every form" after
 `backend/scripts/example_links.py` made their addresses; `REDIRECTS`, checked for
 where they land; and `NOT_SCANNED`, for a page no built site opens.
 `frontend/__tests__/AxeRouteCoverage.test.js`
@@ -131,9 +131,9 @@ and no fixture it fails.
 **One exception.** On the pages marked `pinsMayOverlap`, two map pins of one
 business that sit close together do not fail `target-size`: WCAG 2.5.8 excepts
 map pins, whose place is the information
-([Understanding 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html), «Essential»).
+([Understanding 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html), "Essential").
 
-The first attempt (#4989) was reverted (#5002): on staging data `/admin/producers` has a second page, so «→ הקודם» rendered with `aria-label="עמוד קודם"` and axe flagged `label-content-name-mismatch` (serious, WCAG 2.5.3). The local backend has one page, so the scan passed there. `Pagination.jsx` prev/next now carry no `aria-label` and are named by their visible text (MEH-3549); `Pagination.test.jsx` checks the name on page 3 of 10. Icon-only buttons (`Lightbox.jsx` arrows, `aria-hidden` glyph) have no visible text, so 2.5.3 does not apply to them.
+The first attempt (#4989) was reverted (#5002): on staging data `/admin/producers` has a second page, so "→ הקודם" rendered with `aria-label="עמוד קודם"` and axe flagged `label-content-name-mismatch` (serious, WCAG 2.5.3). The local backend has one page, so the scan passed there. `Pagination.jsx` prev/next now carry no `aria-label` and are named by their visible text (MEH-3549); `Pagination.test.jsx` checks the name on page 3 of 10. Icon-only buttons (`Lightbox.jsx` arrows, `aria-hidden` glyph) have no visible text, so 2.5.3 does not apply to them.
 
 ### Local (against a local dev server)
 

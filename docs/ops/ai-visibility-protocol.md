@@ -5,7 +5,7 @@ This file is the source of truth for both of her Claude accounts. Project files 
 
 ## What is fixed
 
-- The 20 questions below. Never edit them. A new food type with no matching question gets a new question in the «added later» list, and the 20 stay as they are.
+- The 20 questions below. Never edit them. A new food type with no matching question gets a new question in the "added later" list, and the 20 stay as they are.
 - The 29 baseline businesses below. Businesses added later are scored in their own column, never in the baseline count.
 - Past runs are never edited.
 
@@ -16,7 +16,7 @@ This file is the source of truth for both of her Claude accounts. Project files 
 - Report each score as X/100 and as a percentage. The baseline was 3 runs = 60 answers (0/60 = 0%), and the percentage keeps it comparable.
 - Each results file records the model name, the date and the run conditions.
 - No paid API and no OpenAI key (Sapir, 09/12).
-- Extra free source: Bing Webmaster «AI Performance» (Copilot citations), read monthly through Sapir's Chrome.
+- Extra free source: Bing Webmaster "AI Performance" (Copilot citations), read monthly through Sapir's Chrome.
 - ChatGPT and Gemini: only Sapir's manual screenshots, kept separate and never counted in the 100.
 - This protocol measures the site (מהמקור) for the monthly score. A second, separate mechanism tests single businesses for their owners: `/admin/ai-visibility` (`backend/app/services/ai_visibility_runner.py`, PR #6544) asks Gemini (free tier) and Claude (console credits, hard daily and monthly limits in code; a model over its limit is left out of the run, which goes ahead with the other) and shows the result only on the owner's insights page. Its numbers are never counted here.
 
@@ -43,7 +43,7 @@ Each run pulls the live list from production (`GET https://mehamakor.co.il/api/p
 
 - Project files: `ai-visibility/run-YYYY-MM-DD/answers.md` and `results.md`.
 - One new row in the tracking table below, in a docs-only PR.
-- Runs monthly, on the 9th. The scheduled task is «נראות חודשית», listed in [recurring-checks.md](./recurring-checks.md).
+- Runs monthly, on the 9th. The scheduled task is "נראות חודשית", listed in [recurring-checks.md](./recurring-checks.md).
 
 ## Tracking table
 

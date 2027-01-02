@@ -114,9 +114,9 @@ refused, search Railway's log for `refused` or `session_opened`.
 | `event` | When | Fields |
 |---|---|---|
 | `refused` | any 403 or 429; a 401 on a sign-in route (`POST /auth/…`, not refresh or logout) | `status`, `method`, `route` (the template, `/orders/{order_id}`), `user_id` when a token was sent, or when the wrong password was for an account that exists, `request_id` |
-| `session_opened` | a session opens: password, Google, Apple, passkey, sign-up, owner invite, the email link; also this device's new session after «sign out everywhere». A refresh writes none, and neither does this device's new session after a password or email change | `user_id`, `role`, `request_id` |
+| `session_opened` | a session opens: password, Google, Apple, passkey, sign-up, owner invite, the email link; also this device's new session after "sign out everywhere". A refresh writes none, and neither does this device's new session after a password or email change | `user_id`, `role`, `request_id` |
 
-The `user_id` of a `refused` line is the one written in the token that was sent. The signature is checked, but the token may have expired or been signed out, so read it as «whose token», not «who was signed in». On a wrong password it is the account that was tried.
+The `user_id` of a `refused` line is the one written in the token that was sent. The signature is checked, but the token may have expired or been signed out, so read it as "whose token", not "who was signed in". On a wrong password it is the account that was tried.
 
 Another business's order or product usually answers 404, so that its existence is not told; such an answer writes no line here.
 

@@ -44,13 +44,13 @@ machine measures.
    (`frontend/e2e/_discovery-states.mjs`; `--no-states` skips them, and deployed sweeps do not open overlays or follow Back links).
    Last, across the four widths (`frontend/e2e/_responsive-checks.mjs`, one
    `all` row per page): every control label in the header, in main and in
-   the opened «סינון» sheet on fixture sweeps, flagged when it shows at one width only, on the
+   the opened "סינון" sheet on fixture sweeps, flagged when it shows at one width only, on the
    phone and not on desktop or the reverse, or both on the row and in the
    sheet; and ReDeCheck's five responsive layout failures (Walsh et al.,
    ISSTA 2017): overlap, past the screen edge, past its container, a flex row
    that wraps at some widths only (HIGH when it wraps on a wider screen than
    one where it is a single line, the PR #6632 case; LOW for ordinary reflow
-   on a narrower screen), and «small range», a failure at one width only.
+   on a narrower screen), and "small range", a failure at one width only.
    A label on the phone only can be on purpose (no desktop header links,
    Sapir 11/12): the reader decides.
    Between the fixed widths, the widest screen is resized from 320 to 1440
@@ -70,13 +70,13 @@ machine measures.
 2. **Reviewer, Sonnet, only what needs eyes.** A fresh subagent started with
    `model: "sonnet"` that did not write the change reads the screenshots listed
    in `flagged.md` plus both screenshots of every page the PR changed, the whole
-   screen and not only the changed part, against the «eyes» lines below. It does
+   screen and not only the changed part, against the "eyes" lines below. It does
    not open pages the script passed and the PR did not touch.
 3. **Edge cases, every change.** The `edge-case-sweep` skill on the diff
    (0 / 1 / many × open / closed, long names, Back), before the PR is reported.
 
 Screenshots stay out of the repo (`qa-artifacts/` is ignored; testing.md
-«QA screenshots live outside the repo»).
+"QA screenshots live outside the repo").
 
 ## The checklist
 
@@ -95,30 +95,30 @@ Screenshots stay out of the repo (`qa-artifacts/` is ignored; testing.md
   call to action repeated at the bottom of a long page). *script* (`Same label
   on two controls`, WARN: read it, some are a sticky copy on purpose).
 - **One heading, once.** The same heading twice in the body. *script*.
-- **The same thing in other words.** Two blocks that do one job («חיפוש» and
-  «מה מחפשים?»), a filter shown as chips and again in a sheet on the same
+- **The same thing in other words.** Two blocks that do one job ("חיפוש" and
+  "מה מחפשים?"), a filter shown as chips and again in a sheet on the same
   screen. *eyes* — no script can tell two wordings mean the same.
 
 ### Layout across widths (Sapir 15/12)
 
 The spec rows are held by `frontend/e2e/flows/76-discovery-bar-parity.spec.ts`
 (PR #6632, CI on every PR); the *script* rows by the sweep's cross-width and
-band checks (above, «How it runs»).
+band checks (above, "How it runs").
 
 - **The search sits on the page axis.** At 768, 1024 and 1280, and at every
   width on home, the header search's centre is within 4px of the page centre.
-  *spec 76* «the search sits on the page axis». Sapir 15/12 («החיפוש לא נמצא
-  במרכז»); Airbnb header.
+  *spec 76* "the search sits on the page axis". Sapir 15/12 ("החיפוש לא נמצא
+  במרכז"); Airbnb header.
 - **A bar's controls look alike.** In a DiscoveryBar, the city control,
-  «סינון» and the first chip share one height, border radius and border
-  width. *spec 76*. Sapir 15/12 («שיהיה יותר יפה ויתאים לעיצוב»); Airbnb and
+  "סינון" and the first chip share one height, border radius and border
+  width. *spec 76*. Sapir 15/12 ("שיהיה יותר יפה ויתאים לעיצוב"); Airbnb and
   Booking filter rows.
 - **Home search behaves the same on phone and desktop.** At scroll 0 it sits
   under the title, below the header; scrolled, it docks at the top (y ≤ 16),
-  on the axis. *spec 76* «docks at the top». Sapir 15/12 («כמו Airbnb»).
-- **Same choices at every width, none twice.** The union of row, «סינון»,
+  on the axis. *spec 76* "docks at the top". Sapir 15/12 ("כמו Airbnb").
+- **Same choices at every width, none twice.** The union of row, "סינון",
   city dialog and home tiles is equal at phone, 768 and 1280, minus a KNOWN
-  list with reasons; no choice is both on a row and in «סינון» at any of them.
+  list with reasons; no choice is both on a row and in "סינון" at any of them.
   *spec 76*; the sweep's inventory finds the same at any route, *script*.
 - **The desktop bar is one row.** At 768, 1024 and 1280 the slots' midlines
   are within 6px, and the city slot is no wider than its control by more than
@@ -142,7 +142,7 @@ band checks (above, «How it runs»).
 
 ### Words that run long
 
-- **A long city or business name** (e.g. «קיבוץ גבעת חיים מאוחד», a 40-letter
+- **A long city or business name** (e.g. "קיבוץ גבעת חיים מאוחד", a 40-letter
   business name) wraps or truncates on purpose, never pushes the layout
   sideways. *script* (`Horizontal overflow`, `Clipped by overflow:hidden`) when
   the seed has one; otherwise *eyes* with a long name seeded.
@@ -164,13 +164,13 @@ band checks (above, «How it runs»).
 ### Past the first screen (Sapir 15/12)
 
 The first screen is measured at the top, with every overlay closed. Two bugs
-passed it on 15/12: a second city field inside the «סינון» sheet, and a sticky
+passed it on 15/12: a second city field inside the "סינון" sheet, and a sticky
 bar pinned under the header after a scroll. So the script also measures:
 
 - **Scrolled** (*script*): down 900px, then up 300px (a header that hides on
   the way down comes back on the way up). No two visible sticky or fixed bars
   overlap by more than 2px.
-- **An overlay open** (*script*): the «סינון» button and the city button are
+- **An overlay open** (*script*): the "סינון" button and the city button are
   opened in turn. No city, search or sort control inside the dialog when the
   page behind it already shows one; the button that opened the dialog does not
   count. The dialog closes on Escape. Whether the rest of what the dialog holds

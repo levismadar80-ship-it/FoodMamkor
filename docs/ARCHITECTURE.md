@@ -147,7 +147,7 @@ Not rules, and not kept up to date: each says what was true on its day.
 
 Before adding a page, route, table, flag, job, message, component or helper,
 find its kind here and read its list: something like it may already exist, and
-the list is where the new one is registered. **A list whose guard is «—» is
+the list is where the new one is registered. **A list whose guard is "—" is
 kept by hand and can be stale** — check the code before trusting it. Built
 under MEH-3604 after a session-day of near-duplicates (two offer cards, 49 of 73
 emails without the house layout, an assistant unaware of new tools) whose common
@@ -156,12 +156,12 @@ cause was that the existing thing could not be found.
 | Kind of thing | The list (one home) | What fails when the list and the code part |
 |---|---|---|
 | Code module (helper, hook, component, service, router) | `docs/CODE_INDEX.md` — how to search; the rows are computed from each file's header by `scripts/code_index.py` (not kept in git, MEH-4440) | `tests/test_meh3604_code_index.py` |
-| Which shared UI component to use | `frontend/components/CLAUDE.md` «Shared components» | `frontend/__tests__/ComponentCatalogGuard.test.js` |
+| Which shared UI component to use | `frontend/components/CLAUDE.md` "Shared components" | `frontend/__tests__/ComponentCatalogGuard.test.js` |
 | Central components (extra review) | `.claude/central-components.json` | `scripts/validate-registry-paths.py` |
-| Page on the site | `docs/FEATURES.md` «route inventory» | `scripts/checks/features-route-guard.sh` |
+| Page on the site | `docs/FEATURES.md` "route inventory" | `scripts/checks/features-route-guard.sh` |
 | What was checked on the site, when, and what was not | `docs/checks/README.md`; read it with `scripts/ops/check_tracker.py report` | `scripts/checks/checks-tracker-guard.sh` |
 | The order of the parts on a page, and what stays out | `docs/page-skeletons/README.md`, one file per page | `scripts/checks/whole-screen-guard.sh`, `tests/test_page_skeletons.py` |
-| Pages a check walks («every page») | `frontend/e2e/axe-routes.ts`; what each sweep leaves out: `frontend/e2e/sweep-pages.ts` | `frontend/__tests__/AxeRouteCoverage.test.js`, `frontend/__tests__/SweepPages.test.js` |
+| Pages a check walks ("every page") | `frontend/e2e/axe-routes.ts`; what each sweep leaves out: `frontend/e2e/sweep-pages.ts` | `frontend/__tests__/AxeRouteCoverage.test.js`, `frontend/__tests__/SweepPages.test.js` |
 | Closed list the server and the site share (statuses, kinds, units) | the backend module named in `scripts/server_lists.py` → `frontend/lib/server-lists.js` — generated | `tests/test_shared_constants.py`, `tests/test_meh4821_server_lists.py`, `frontend/__tests__/ServerCodesHaveCopy.test.js` |
 | Towns, their everyday and English names, the towns of a region | `backend/app/data/` (`scripts/server_places.py` names each owner) → `frontend/data/cities-from-server.js`, `frontend/data/regions-from-server.js`, `frontend/data/place-names-en.json`, `frontend/lib/towns-holding-a-town.json` — generated | `tests/test_shared_constants.py`, `scripts/checks/server-constants-guard.sh` |
 | Number the server and the site share (a cap, a limit) | `scripts/shared_constants.py` → `frontend/lib/server-constants.json` — generated | `tests/test_shared_constants.py`, `frontend/__tests__/ServerNumbersNotTyped.test.js`; in the texts: `frontend/__tests__/TextFactsMatchCode.test.js` |
@@ -169,13 +169,13 @@ cause was that the existing thing could not be found.
 | Page the site assistant may link | `backend/app/site_pages.py` (+ `frontend/lib/site-pages.js`) | `tests/test_site_pages_registry.py` |
 | Business tool (what a business can use) | `frontend/lib/business-features.js` | `frontend/__tests__/DashboardPlacementGuard.test.js`, `frontend/__tests__/ChatKnowledgeSync.test.js` |
 | Feature (what it does, routes, files, flags, tests) | `docs/features/README.md` | `scripts/checks/feature-docs-guard.sh` (paths only, not prose) |
-| API path | `docs/DATA.md` «API Endpoints» | `scripts/checks/api-docs-route-guard.sh` |
+| API path | `docs/DATA.md` "API Endpoints" | `scripts/checks/api-docs-route-guard.sh` |
 | Catalog sync contract (snapshot shape, open Catalog API, not served yet) | `docs/api/catalog-v1.openapi.yaml` (ADR-044) | — (reviewer question: a catalog connector or ingest change matches the spec) |
 | Who may call each API path (anyone · signed in · owner · admin), and why each open write is open | `docs/ROUTE_ACCESS.md` — generated from the mounted app; reasons in `docs/route-access-public.tsv` (MEH-4454) | `tests/test_meh4454_route_access_map.py` |
 | API path with no caller on the site | `scripts/checks/unwired-route-baseline.txt` | `scripts/checks/unwired-route-guard.sh` |
 | Field the server accepts that no screen sends | `scripts/checks/unwired-field-baseline.txt` | `scripts/checks/unwired-route-guard.sh` |
 | Which exception lists exist, and who holds each | `scripts/checks/exception-lists.tsv` | `scripts/checks/exception-lists-guard.sh` |
-| DB table | `docs/DATA.md` «DB Schema» | `tests/test_meh3604_map_of_maps.py` |
+| DB table | `docs/DATA.md` "DB Schema" | `tests/test_meh3604_map_of_maps.py` |
 | DB column, type, CHECK, index, privacy category | `docs/DB_SCHEMA.md` — generated (MEH-3929) | `tests/test_db_schema_doc.py` |
 | Status column and its values | `docs/STATE_MACHINES.md` | `tests/test_state_machines_doc_sync.py` (columns only, not transitions) |
 | Per-business cap on a table | `backend/app/limits.py` | `tests/test_meh3022_resource_caps.py` |
@@ -187,7 +187,7 @@ cause was that the existing thing could not be found.
 | External service, store, what breaks first | `docs/SYSTEM_MAP.md` | — (reviewer question, `.claude/rules/system-map.md`) |
 | Place that says what Mehamakor is (site, AI, emails, outreach) | `docs/MAP.md` §2 | — (kept by hand; the sentences themselves: `frontend/__tests__/adr011-tagline.test.js`) |
 | Permanent decision | `docs/decisions/README.md` | `scripts/checks/adr-citation-guard.sh` |
-| Repo guard | `docs/CI_CATALOG.md` «כל שומרי הקוד» — generated from each script's `Purpose:` header; how to write one: `scripts/checks/README.md` | `scripts/checks/ci-catalog-guard.sh` |
+| Repo guard | `docs/CI_CATALOG.md` "כל שומרי הקוד" — generated from each script's `Purpose:` header; how to write one: `scripts/checks/README.md` | `scripts/checks/ci-catalog-guard.sh` |
 | Workflow / domain rule | `.claude/rules/` | `scripts/checks/rules-inventory-guard.sh` (no rule silently dropped) |
 
 **Where each code folder is listed.** `tests/test_meh3604_map_of_maps.py` fails
