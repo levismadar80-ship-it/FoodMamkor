@@ -47,6 +47,12 @@ nothing. Measurements and the documented ways to run hooks in a thread:
   each one to a Remote Control thread on Sapir's PC (environment
   "topazschnapp:FoodMamkor:f243", awake only while the PC is), unless the probe
   shows its own hooks are live.
+  **Exception (Sapir 01/01/2027, "לאפשר"):** building and filling a hidden draft
+  with no owner through the admin connector's `admin_*` tools (create, update,
+  products, events, pictures, preview link) may run in a cloud thread.
+  The site's own admin saves do the write and the audit log records each one; a
+  hidden draft reaches no one. The outward `admin_prepare_*` steps stay Sapir's
+  tap, and every other write still goes to her PC.
 - **Before asking Sapir to open the PC**, confirm it has the access the step
   needs. For a write to the staging database it had none on 01/01/2027
   (`railway run` is denied, no staging env file, no Railway SSH key): use the
