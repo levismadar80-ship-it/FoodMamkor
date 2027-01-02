@@ -176,6 +176,14 @@ def follow_town(
     place.lat, place.lng = city_centroid(db, place.city) or (None, None)
 
 
+def drop_old_private_address(place: Any, town_before: str | None) -> None:
+    """MEH-4467: the private pickup address of a ProducerLocation whose town
+    changed is a street in the old town, and a buyer would read it beside the
+    new one. Without it she gets the town, as before one was written."""
+    if town_key(place.city) != town_key(town_before):
+        place.private_pickup_address = None
+
+
 def bundled_city_names() -> tuple[str, ...]:
     """Every town name in the bundled file (services/address_line.py)."""
     return tuple(_bundled()[0])

@@ -42,13 +42,17 @@ def _home(db, shop, precision="approximate", private=SECRET):
     return loc
 
 
-def _confirmed_by(db, order, actor):
+def _event(db, order, before, after, actor):
     db.add(
         ProductOrderEvent(
-            order_id=order.id, from_status="pending", to_status="confirmed", actor=actor
+            order_id=order.id, from_status=before, to_status=after, actor=actor
         )
     )
     db.commit()
+
+
+def _confirmed_by(db, order, actor):
+    _event(db, order, "pending", "confirmed", actor)
 
 
 def _view(db, order):
@@ -195,14 +199,14 @@ def test_the_order_page_route_carries_it(client, db, monkeypatch):
     assert res.json()["pickup_address"] == "רחובות"
 
 
-def _dispatch(db, monkeypatch, kind, channel, actor):
+def _dispatch(db, monkeypatch, kind, channel, actor, private=SECRET):
     from app.services import product_order_outbox as outbox
     from tests.conftest import make_user
     from tests.test_meh3296_order_notifications import Wire, outcome_of, owe_now
 
     wire = Wire(monkeypatch)
     shop = Shop(db, home=False)
-    _home(db, shop)
+    _home(db, shop, private=private)
     buyer = make_user(db, email=f"{kind}-{channel}-4467@example.com")
     status = "ready" if kind.startswith("ready") else "confirmed"
     order = due_order(db, shop, status, user_id=buyer.id, fulfilment="pickup")
@@ -232,3 +236,119 @@ def test_the_whatsapp_keeps_the_town(db, monkeypatch):
     wire = _dispatch(db, monkeypatch, "confirmed", "whatsapp", "business")
     ((_, template, _),) = wire.wa
     assert SECRET not in str(template)
+
+
+# An order confirmed automatically, then touched by the business in a way that
+# is not a yes to the order: a corrected item or «late» is logged from a status
+# to the same one, and a reopened no-show returns to where it was.
+@pytest.mark.parametrize(
+    "moves",
+    [
+        [("confirmed", "confirmed")],
+        [("confirmed", "no_show"), ("no_show", "confirmed")],
+    ],
+)
+def test_touching_an_automatic_order_is_not_confirming_it(db, moves):
+    _, _, order = _order(db, "confirmed", "system")
+    for before, after in moves:
+        _event(db, order, before, after, "business")
+    assert _view(db, order)["pickup_private_address"] is None
+
+
+def test_ready_marked_by_the_business_reveals_an_automatic_order(db):
+    _, _, order = _order(db, "ready", "system")
+    _event(db, order, "confirmed", "ready", "business")
+    assert _view(db, order)["pickup_private_address"] == SHOWN
+
+
+def test_a_proposal_she_sent_and_the_buyer_accepted_is_a_yes(db):
+    _, _, order = _order(db, "confirmed", None)
+    _event(db, order, "pending", "change_proposed", "business")
+    _event(db, order, "change_proposed", "confirmed", "customer")
+    assert _view(db, order)["pickup_private_address"] == SHOWN
+
+
+def test_a_link_in_the_address_does_not_reach_the_email(db, monkeypatch):
+    wire = _dispatch(
+        db, monkeypatch, "confirmed", "email", "business", f"{SECRET} https://x.co/a"
+    )
+    ((_, _, body, _),) = wire.mail
+    assert f"\nכתובת לאיסוף: {SHOWN}\n" in body
+    assert "x.co" not in body
+
+
+@pytest.mark.parametrize(
+    ("body", "kept"),
+    [
+        ({"city": "חיפה"}, None),
+        ({"city": "חיפה", "private_pickup_address": SECRET}, SECRET),
+        ({"city": "רחובות", "phone": "0501234567"}, SECRET),
+    ],
+)
+def test_a_new_town_drops_the_old_private_street(client, db, body, kept):
+    """Unless the same save says the street: «old street, new town» is a lie."""
+    shop = Shop(db, home=False)
+    loc = _home(db, shop)
+    url = f"/producers/me/locations/{loc.id}"
+    res = client.put(url, json=body, headers=auth_header(shop.owner))
+    assert res.status_code == 200, res.text
+    assert res.json()["private_pickup_address"] == kept
+
+
+@pytest.mark.parametrize("with_point", [False, True])
+def test_an_admins_new_town_drops_it_too(client, db, with_point):
+    from tests.conftest import make_user
+
+    shop = Shop(db, home=False)
+    loc = _home(db, shop)
+    shop.producer.city = "רחובות"
+    db.commit()
+    body = {"city": "חיפה"} | ({"lat": 32.8, "lng": 34.98} if with_point else {})
+    admin = make_user(db, email="admin-4467@example.com", role="admin")
+    res = client.put(
+        f"/admin/producers/{shop.producer.id}", json=body, headers=auth_header(admin)
+    )
+    assert res.status_code == 200, res.text
+    db.expire_all()
+    assert (loc.city, loc.private_pickup_address) == ("חיפה", None)
+
+
+def _spot(address="הרצל 12", private="", exact=False, town="רחובות"):
+    from app.services.address_line import address_line
+    from app.services.order_places import Spot
+
+    return Spot(address_line(address, town), town, exact, private)
+
+
+@pytest.mark.parametrize(
+    ("was", "now", "told"),
+    [
+        (_spot(private=SECRET), _spot(private="האלון 3"), True),
+        (_spot(private=SECRET), _spot(private=SECRET), False),
+        # Writing it for the first time, or taking it off, moves nobody.
+        (_spot(), _spot(private=SECRET), False),
+        (_spot(private=SECRET), _spot(), False),
+        (_spot(address=""), _spot(address="", private=SECRET), False),
+        # From «everyone» to «only buyers I confirmed», the street moved fields.
+        (_spot(exact=True), _spot(address="", private="הרצל 12"), False),
+        # An exact point that really moved, as before.
+        (_spot(exact=True), _spot(address="האלון 3", exact=True), True),
+    ],
+)
+def test_a_waiting_buyer_is_told_when_the_private_place_moved(was, now, told):
+    from app.services.order_places import _spot_news
+
+    news = _spot_news(was, now)
+    assert bool(news) is told
+    assert SECRET not in news
+    assert ("האלון" in news) is (told and now.exact)
+
+
+def test_the_spots_carry_the_private_address_of_an_area_point_only(db):
+    from app.services.order_places import pickup_spots
+
+    shop = Shop(db, home=False)
+    _home(db, shop)
+    assert pickup_spots(db, shop.producer.id)[None].private == SECRET
+    _home(db, shop, precision="exact")
+    assert pickup_spots(db, shop.producer.id)[None].private == ""

@@ -39,7 +39,11 @@ from app.models import (
 )
 from app.data.cities import town_key
 from app.schemas.schemas import DeliveryAreaCreate
-from app.services.city_centroid import city_centroid, follow_town
+from app.services.city_centroid import (
+    city_centroid,
+    drop_old_private_address,
+    follow_town,
+)
 from app.services.kashrut_claim_words import public_item_name  # MEH-2572
 from app.services.same_town_label import reject_same_city_without_label
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
@@ -799,6 +803,7 @@ def move_primary_branch_town(db: Session, producer: Producer) -> None:
         return
     town_before, point_before = row.city, (row.lat, row.lng)
     row.city = producer.city
+    drop_old_private_address(row, town_before)  # type: ignore[arg-type]
     follow_town(db, row, town_before, point_before)  # type: ignore[arg-type]
 
 
@@ -879,7 +884,9 @@ def upsert_primary_branch_location(
     if existing is None:
         return create_primary_branch_location(db, producer)
 
+    town_before = existing.city
     existing.city = producer.city
+    drop_old_private_address(existing, town_before)  # type: ignore[arg-type]
     existing.address = producer.address
     existing.lat = producer.lat
     existing.lng = producer.lng
