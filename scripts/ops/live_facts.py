@@ -43,8 +43,12 @@ from typing import Any
 SITE = "https://mehamakor.co.il"
 WAIT_SECONDS = 1.5
 READ_AGAIN_AFTER = 60
-# The text page says a price as the product row does: «65 ₪», «מ-55 ₪».
-SHEKEL = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*\u20aa|\u20aa\s*(\d[\d,]*(?:\.\d+)?)")
+# The text page says a price as the product row does: one price, "from" a
+# price, or a lowest and a highest with a dash between them (the first counts).
+_SUM = r"(\d[\d,]*(?:\.\d+)?)"
+SHEKEL = re.compile(
+    rf"{_SUM}(?:\s*\u2013\s*{_SUM})?\s*\u20aa|\u20aa\s*(?P<after>\d[\d,]*(?:\.\d+)?)"
+)
 SOLD_OUT = "אזל כרגע"
 CLOSED = ("בחופשה", "סגור זמנית", "נפתח ב")
 MINIMUM = re.compile(r"מינימום\s+(?:\u20aa\s*)?(\d[\d,]*(?:\.\d+)?)")
@@ -95,10 +99,12 @@ def _lowest(rows: list[tuple[float | None, bool]]) -> float | None:
 def from_ai_app(card: Facts) -> Facts:
     prices: dict[str, float | None] = {}
     for p in card["products"]:
-        sizes = [
-            (v["price_ils"], v.get("in_stock", True)) for v in p.get("variants") or []
-        ]
         own = (p.get("price") or {}).get("min")
+        # A size with no price of its own costs what the product does.
+        sizes = [
+            (v.get("price_ils", own), v.get("in_stock", True))
+            for v in p.get("variants") or []
+        ]
         if p.get("sale") and not sizes:
             own = p["sale"]["price_ils"]
         known = any(price is not None for price, _ in sizes)
@@ -126,9 +132,9 @@ def from_order_menu(menu: Facts) -> Facts:
     return {
         "prices": {
             _clean(p["name"]): _lowest(
-                [(v["price_ils"], v["in_stock"]) for v in p.get("variants") or []]
+                [(v.get("price_ils"), v["in_stock"]) for v in p.get("variants") or []]
             )
-            or p["price_ils"]
+            or p.get("price_ils")
             for p in menu["products"]
         }
     }
@@ -147,7 +153,7 @@ def from_text_page(text: str, names: list[str]) -> Facts:
             continue
         terms = line[len(name) + 2 :].split(" · ")
         found = SHEKEL.search(terms[0])
-        prices[name] = _number(found[1] or found[2]) if found else None
+        prices[name] = _number(found[1] or found["after"]) if found else None
         if SOLD_OUT in terms:
             sold_out.add(name)
     least = MINIMUM.search(text)
@@ -321,6 +327,11 @@ def self_test() -> int:
             },
             {"name": "חלה", "price": {"min": 20.0}, "sold_out": True},
             {"name": "מגש", "price": None},
+            {
+                "name": "שמן",
+                "price": {"min": 60.0},
+                "variants": [{}, {"price_ils": 1750.0}],
+            },
         ],
         "delivery": {"areas": ["חיפה", "עכו"], "min_order": 120.0},
         "order_hours": {
@@ -336,6 +347,7 @@ def self_test() -> int:
 - עוגה: מ-90 ₪ · קטנה 60 ₪ (אזל כרגע), גדולה 90 ₪
 - חלה: 20 ₪ · אזל כרגע
 - מגש: מחיר בפנייה
+- שמן: 60\u20131,750 ₪ · ליטר 60 ₪
 """
 
     def offer(name: str, price: str | None, there: bool = True) -> Facts:
