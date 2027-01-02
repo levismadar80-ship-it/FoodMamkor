@@ -1176,6 +1176,97 @@ def _distance_sort_origin(
     return (lat, lng)
 
 
+def _geo_of(filters: dict[str, Any]) -> tuple[float, float, float] | None:
+    lat, lng, radius_km = (filters.get(k) for k in ("lat", "lng", "radius_km"))
+    if lat is None or lng is None or radius_km is None:
+        return None
+    return (lat, lng, radius_km)
+
+
+def _listing_queries(
+    db: Session, text: str | None, days: Any, filters: dict[str, Any]
+) -> tuple["Query[Any]", "Query[Any]"]:
+    """The list's page query and its count query, for these filters and words.
+    `days` is available_on.day_filters' answer for the same filters."""
+    geo = _geo_of(filters)
+    sort = filters.get("sort")
+    q, count_q = _build_base_queries(
+        db,
+        geo=geo,
+        sort=sort,
+        require_physical=filters.get("require_physical", False),
+        sort_origin=_distance_sort_origin(
+            sort, filters.get("lat"), filters.get("lng"), geo_search=geo is not None
+        ),
+        near_city=(filters.get("near_city") or "").strip() or None,
+        first=days.first,
+        as_of=filters.get("created_before"),
+    )
+    q, count_q = _apply_scalar_filters(q, count_q, **filters)
+    # MEH-4000: «הזמנה במהמקור» — AND-ed, like verified.
+    if filters.get("site_orders"):
+        site_cond = site_orders_condition()
+        q, count_q = q.filter(site_cond), count_q.filter(site_cond)
+    q, count_q = q.filter(*days.conditions), count_q.filter(*days.conditions)
+    # MEH-3824: the map's offer switches — a business with ANY asked kind
+    # (OR within the group, AND with every other filter).
+    offer_cond = offer_condition(db, [k for k in OFFER_KEYS if filters.get(k)])
+    if offer_cond is not None:
+        q, count_q = q.filter(offer_cond), count_q.filter(offer_cond)
+    q, count_q = _apply_search_filter(
+        db, q, count_q, text, lead=None if geo is not None else days.first
+    )
+
+    q, count_q = apply_extra_filters(q, count_q, filters)  # MEH-4360, MEH-4369
+    # MEH-102 — exclude a specific producer (used by similar-producers widget).
+    exclude = filters.get("exclude")
+    if exclude is not None:
+        q = q.filter(Producer.id != exclude)
+        count_q = count_q.filter(Producer.id != exclude)
+    # MEH-2109: the cursor's snapshot (services/list_changes.py).
+    q, count_q = apply_time_window(q, count_q, filters)
+    return q, count_q
+
+
+def count_listings(db: Session, asked: dict[str, dict[str, Any]]) -> dict[str, int]:
+    """The total build_producers_query would answer for each set of filters,
+    by the same count query, asked together in one statement.
+
+    The numbers next to the filter options ask for about 65 totals at once;
+    one query each made 66 round trips, and with a date 857, because the day's
+    answers were read again for every option (Sentry MEHAMAKOR-BACKEND-3C).
+
+    # DO NOT write the counts again as FILTER (WHERE ...) over one scan: the
+    # conditions would live in a second place and a number could then
+    # disagree with the list it leads to.
+    """
+    from app.services.available_on import day_filters, day_question
+
+    days: dict[Any, Any] = {}
+
+    def totals(texts: dict[str, str | None]) -> dict[str, int]:
+        columns = []
+        for key, text in texts.items():
+            filters = asked[key]
+            question = day_question(filters)
+            if question not in days:
+                days[question] = day_filters(db, filters)
+            count_q = _listing_queries(db, text, days[question], filters)[1]
+            columns.append(count_q.scalar_subquery())
+        row = db.execute(select(*columns)).one() if columns else ()
+        return {key: number or 0 for key, number in zip(texts, row, strict=True)}
+
+    words = {key: search_text(f.get("search_q")) or None for key, f in asked.items()}
+    found = totals(words)
+    # MEH-3415: a miss is read again on the other keyboard layout, as the list does.
+    retry = {
+        key: other
+        for key, text in words.items()
+        if text and not found[key] and (other := layout_alternative(text.strip()))
+    }
+    return found | totals(retry)
+
+
 def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], int]:
     """Run the producers list query.
 
@@ -1194,65 +1285,23 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
     (MEH-1282: `require_physical` — geo-only opt-in for the has_physical_location
     filter; default False so delivery-only producers appear in geo results.)
     """
-    lat = filters.get("lat")
-    lng = filters.get("lng")
-    radius_km = filters.get("radius_km")
-    require_physical = filters.get("require_physical", False)
-    sort = filters.get("sort")
     search_q = search_text(filters.get("search_q")) or None
     limit = filters.get("limit", 100)
     offset = filters.get("offset", 0)
-    exclude = filters.get("exclude")
-
-    geo = (
-        (lat, lng, radius_km)
-        if (lat is not None and lng is not None and radius_km is not None)
-        else None
+    geo_search = _geo_of(filters) is not None
+    sort_origin = _distance_sort_origin(
+        filters.get("sort"),
+        filters.get("lat"),
+        filters.get("lng"),
+        geo_search=geo_search,
     )
-    geo_search = geo is not None
-    sort_origin = _distance_sort_origin(sort, lat, lng, geo_search=geo_search)
 
     # MEH-4074 «למתי?» / «מתי?». Imported here: available_on reads this module.
     from app.services.available_on import day_filters
 
     days = day_filters(db, filters)
 
-    def _queries(text: str | None) -> tuple["Query[Any]", "Query[Any]"]:
-        q, count_q = _build_base_queries(
-            db,
-            geo=geo,
-            sort=sort,
-            require_physical=require_physical,
-            sort_origin=sort_origin,
-            near_city=(filters.get("near_city") or "").strip() or None,
-            first=days.first,
-            as_of=filters.get("created_before"),
-        )
-        q, count_q = _apply_scalar_filters(q, count_q, **filters)
-        # MEH-4000: «הזמנה במהמקור» — AND-ed, like verified.
-        if filters.get("site_orders"):
-            site_cond = site_orders_condition()
-            q, count_q = q.filter(site_cond), count_q.filter(site_cond)
-        q, count_q = q.filter(*days.conditions), count_q.filter(*days.conditions)
-        # MEH-3824: the map's offer switches — a business with ANY asked kind
-        # (OR within the group, AND with every other filter).
-        offer_cond = offer_condition(db, [k for k in OFFER_KEYS if filters.get(k)])
-        if offer_cond is not None:
-            q, count_q = q.filter(offer_cond), count_q.filter(offer_cond)
-        q, count_q = _apply_search_filter(
-            db, q, count_q, text, lead=None if geo_search else days.first
-        )
-
-        q, count_q = apply_extra_filters(q, count_q, filters)  # MEH-4360, MEH-4369
-        # MEH-102 — exclude a specific producer (used by similar-producers widget).
-        if exclude is not None:
-            q = q.filter(Producer.id != exclude)
-            count_q = count_q.filter(Producer.id != exclude)
-        # MEH-2109: the cursor's snapshot (services/list_changes.py).
-        q, count_q = apply_time_window(q, count_q, filters)
-        return q, count_q
-
-    q, count_q = _queries(search_q)
+    q, count_q = _listing_queries(db, search_q, days, filters)
     # MEH-23 — total BEFORE applying limit/offset so the frontend can render
     # "X מתוך Y" and numbered pagination.
     total_count = count_q.scalar() or 0
@@ -1264,7 +1313,7 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
     if total_count == 0 and search_q:
         alternative = layout_alternative(search_q.strip())
         if alternative:
-            alt_q, alt_count_q = _queries(alternative)
+            alt_q, alt_count_q = _listing_queries(db, alternative, days, filters)
             alt_total = alt_count_q.scalar() or 0
             if alt_total:
                 q, count_q, total_count = alt_q, alt_count_q, alt_total

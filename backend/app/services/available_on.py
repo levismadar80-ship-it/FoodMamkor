@@ -249,6 +249,20 @@ def _day_match(db: Session, filters: dict[str, Any]) -> DayMatch | None:
     return DayMatch(frozenset(by_day), frozenset(arrangement - by_day))
 
 
+def day_question(filters: dict[str, Any]) -> tuple[Any, ...]:
+    """Everything day_filters reads from the filters: two requests with the
+    same question have the same answer."""
+    day, order_day = filters.get("available_on"), filters.get("order_date")
+    if not (day or order_day):
+        return ()
+    return (
+        day,
+        order_day,
+        order_date_fulfilment(filters),
+        tuple(_asked_towns(filters)),
+    )
+
+
 def day_filters(db: Session, filters: dict[str, Any]) -> DayFilters:
     """Both date questions of the listing, read once per request."""
     conditions = []

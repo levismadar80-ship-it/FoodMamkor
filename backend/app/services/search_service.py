@@ -57,7 +57,11 @@ from app.services import llm_query_fallback, semantic_search
 from app.services.listing_extra_filters import PRICE_LIMITS
 from app.services.natural_search import parse_query, search_condition
 from app.services.offer_supply import OFFER_KEYS
-from app.services.producer_listing import build_producers_query, is_business
+from app.services.producer_listing import (
+    build_producers_query,
+    count_listings,
+    is_business,
+)
 from app.services.spelling import correct_query  # MEH-1665, MEH-4562
 from app.utils.hebrew_search import sign_spellings
 from app.utils.pasted_text import search_text
@@ -297,6 +301,10 @@ def _facet_changes(filters: SearchFilters) -> dict[str, dict[str, Any]]:
     return changes
 
 
+# The list with nothing more turned on, among the options' keys.
+_AS_ASKED = ""
+
+
 def facet_counts(
     db: Session, filters: SearchFilters, found: SearchResult
 ) -> dict[str, int] | None:
@@ -312,17 +320,18 @@ def facet_counts(
     error leaves the list without numbers.
     """
 
-    def count(**change: Any) -> int:
-        asked = replace(filters, search_q=text, limit=0, offset=0, **change)
-        return build_producers_query(db, log_search=False, **asked.as_kwargs())[1]
-
     text = found.corrected_query or filters.search_q
     try:
-        if count() != found.total:
-            return None
-        counts = {
-            key: count(**change) for key, change in _facet_changes(filters).items()
+        base = replace(filters, search_q=text, limit=0, offset=0)
+        changes: dict[str, dict[str, Any]] = {
+            _AS_ASKED: {},
+            **_facet_changes(filters),
         }
+        counts = count_listings(
+            db, {key: replace(base, **c).as_kwargs() for key, c in changes.items()}
+        )
+        if counts.pop(_AS_ASKED) != found.total:
+            return None
     except Exception:  # noqa: BLE001 — fail-open: the list stands without numbers
         db.rollback()
         logger.warning("[FACETS] count failed", exc_info=True)

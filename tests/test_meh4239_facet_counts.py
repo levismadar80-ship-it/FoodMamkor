@@ -11,15 +11,20 @@ case goes red.
 """
 
 import json
+from datetime import timedelta
 
 import pytest
+from sqlalchemy import event
 
+from app.database import engine
 from app.models import DeliveryArea, ProducerLocation
 from app.models.catalog import Product
 from app.services import search_service
+from app.utils.clock import israel_today
 from tests.conftest import make_producer
 
 HAIFA = "חיפה"
+DAY = israel_today() + timedelta(days=3)
 
 
 def _seed(db):
@@ -67,6 +72,8 @@ def _turned_on(params, key):
         [("q", "גבינה")],
         [("kosher", "false"), ("delivery_days", "שישי")],
         [("lat", "32.79"), ("lng", "34.98"), ("radius_km", "50")],
+        [("available_on", DAY.isoformat()), ("near_city", HAIFA)],
+        [("q", "dchbv")],  # «גבינה» typed on the English keyboard
     ],
     ids=lambda p: "&".join(f"{k}={v}" for k, v in p) or "no filter",
 )
@@ -119,6 +126,41 @@ def test_a_text_search_leaves_out_an_option_that_counts_zero(client, db):
     counts = _counts(client, [("q", "גבינה")])
     assert "vegan" not in counts
     assert counts["gluten_free"] == 1
+
+
+def _selects(db, **filters):
+    asked = search_service.SearchFilters(limit=1, **filters)
+    found = search_service.search_result(db, asked, log_search=False)
+    seen: list[str] = []
+
+    def note(_conn, _cursor, statement, *_rest):
+        seen.append(statement)
+
+    event.listen(engine, "before_cursor_execute", note)
+    try:
+        assert search_service.facet_counts(db, asked, found)
+    finally:
+        event.remove(engine, "before_cursor_execute", note)
+    return len(seen)
+
+
+def test_the_numbers_are_asked_together(db, monkeypatch):
+    """One query per option made 66 trips to the database, 857 with a date
+    (Sentry MEHAMAKOR-BACKEND-3C). More options must not mean more trips."""
+    _seed(db)
+    every = search_service._facet_changes
+    all_plain, all_on_a_day = _selects(db), _selects(db, available_on=DAY)
+    monkeypatch.setattr(
+        search_service,
+        "_facet_changes",
+        lambda f: {
+            k: v
+            for k, v in every(f).items()
+            if k in ("vegan", "has_delivery", "pickup_points")
+        },
+    )
+    assert all_plain == _selects(db) == 1
+    assert all_on_a_day == _selects(db, available_on=DAY)
 
 
 def test_a_failed_count_leaves_the_list_standing(client, db, monkeypatch):
