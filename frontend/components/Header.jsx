@@ -40,7 +40,7 @@ import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-431
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor, orderedForSurface } from "@/lib/nav-registry";
 import HeaderPageLinks from "@/components/HeaderPageLinks";
-import { WorkAreaAccount } from "@/components/HeaderAccountButton";
+import HeaderAccountButton from "@/components/HeaderAccountButton";
 import AssistantButton from "@/components/AssistantButton";
 import { FLOATING_ICON, FLOATING_PRESS } from "@/components/ui/FloatingShadow";
 import { openSiteChat } from "@/lib/business-chat";
@@ -656,7 +656,7 @@ export default function Header() {
                 cart is always here and the account follows it. */}
             {!ownerBar && <HeaderCartLink className={cartLinkClass(pathname)} />}
             <SideSwitch ownerBar={ownerBar} user={user} />
-            {inWorkArea && <WorkAreaAccount user={user} authLoading={authLoading} logout={logout} />}
+            {inWorkArea && <HeaderAccountButton user={user} authLoading={authLoading} logout={logout} />}
             {/* Phone admin: the panel's menu button is drawn here
                 (AdminLayoutClient), so there is one bar and not two. */}
             {inAdmin && <div id="admin-header-slot" className="flex md:hidden" />}
