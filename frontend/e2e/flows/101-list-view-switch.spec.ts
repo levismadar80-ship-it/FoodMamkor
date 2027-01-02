@@ -77,7 +77,7 @@ test("a finger on the large card brings in a product with its name and price", a
   await page.route("**/api/search/card-products", async (route) => {
     asked += 1;
     await route.fulfill({
-      json: rows.map((row: { id: string }) => ({ producer_id: row.id, products: [{ name: long, image_url, price_min: "25", variants: [] }] })),
+      json: rows.map((row: { id: string }) => ({ producer_id: row.id, producer_name: "מאפייה", products: [{ id: row.id, name: long, image_url, price_min: "25", variants: [] }] })),
     });
   });
   await page.addInitScript(() => localStorage.setItem("meh_card_view", "large"));

@@ -1,6 +1,7 @@
 kind	item	check	prio	result	date	commit	evidence	value	note
 page	/	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/categories	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/surprise	look	2	unchecked					
 page	/map	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/producers	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/producers/[category]	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		

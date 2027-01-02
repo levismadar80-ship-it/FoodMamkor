@@ -126,3 +126,50 @@ def test_a_running_sale_comes_with_the_product(client, db):
     on_sale, regular = row["products"]
     assert on_sale["sale"]["price_agorot"] == 3000
     assert regular["sale"] is None
+
+
+def test_each_business_says_who_sells_and_each_product_has_its_id(client, db):
+    shop = make_producer(db, name="מאפיית הבוקר", city="חיפה")
+    shop.slug = "haboker"
+    wine = _product(db, shop, "יין אדום", contains_alcohol=True)
+    [row] = client.get("/search/card-products").json()
+    assert (row["producer_name"], row["producer_slug"], row["producer_city"]) == (
+        "מאפיית הבוקר",
+        "haboker",
+        "חיפה",
+    )
+    assert row["products"][0]["id"] == str(wine.id)
+    assert row["products"][0]["contains_alcohol"] is True
+
+
+def test_what_the_personal_match_orders_by_is_what_the_owner_declared(client, db):
+    shop = make_producer(db, name="מאפיית הבוקר")
+    _product(
+        db,
+        shop,
+        "עוגת טחינה",
+        position=1,
+        is_lactose_free=True,
+        allergens=["sesame"],
+        may_contain=["peanuts"],
+    )
+    _product(db, shop, "לחם", position=2)
+    [row] = client.get("/search/card-products").json()
+    cake, bread = row["products"]
+    assert cake["is_lactose_free"] is True
+    assert (cake["allergens"], cake["may_contain"]) == (["sesame"], ["peanuts"])
+    # «לא ציין» stays apart from «אין».
+    assert (bread["allergens"], bread["no_allergens"]) == (None, False)
+
+
+def test_a_town_keeps_who_is_there_and_who_delivers_there(client, db):
+    here = make_producer(db, name="כאן", city="באר שבע")
+    delivers = make_producer(
+        db, name="מגיע לבאר שבע", city="חיפה", delivery_cities=["באר שבע"]
+    )
+    far = make_producer(db, name="רחוק", city="חיפה")
+    for shop in (here, delivers, far):
+        _product(db, shop, "גבינה")
+    resp = client.get("/search/card-products", params={"city": "באר שבע"})
+    assert {r["producer_name"] for r in resp.json()} == {"כאן", "מגיע לבאר שבע"}
+    assert len(client.get("/search/card-products", params={"city": " "}).json()) == 3

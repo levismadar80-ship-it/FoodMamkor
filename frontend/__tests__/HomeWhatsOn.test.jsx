@@ -633,7 +633,7 @@ describe("HomeWhatsOn — what one row says", () => {
      * pinned at its call site, and the two wire shapes are pinned to agree.
      */
     it("the deadline goes through parseNaiveUtc, not a bare new Date()", () => {
-      const src = fs.readFileSync(path.resolve(__dirname, "../components/HomeWhatsOn.jsx"), "utf8");
+      const src = fs.readFileSync(path.resolve(__dirname, "../lib/whats-on-entries.js"), "utf8");
       expect(src).toMatch(/import \{ parseNaiveUtc \} from "@\/lib\/dates"/);
       expect(src, "the group buy's deadline is parsed as naive UTC").toMatch(
         /at: parseNaiveUtc\(row\.deadline\)/,

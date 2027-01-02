@@ -315,7 +315,7 @@ export default function ProducersClient({
   // MEH-4360 (Sapir 7/12): the quiz waits for a large enough catalogue. The
   // server's whole-catalogue total, so the chip never appears after load.
   const matchOn = personalMatchOn(initialTotal);
-  const match = usePersonalMatch({ noMatchText: t("personal_match.no_match"), enabled: matchOn });
+  const match = usePersonalMatch({ noMatchText: t("personal_match.no_match"), failedText: t("personal_match.failed"), enabled: matchOn });
   const shownItems = byDateMatch(orderForMatch(displayItems, { ...match, whole: !hasActiveChips }));
   // MEH-4613: which businesses this search showed, for their owners' insights.
   // Not while a fetch is in flight: the list on screen still answers the last search.

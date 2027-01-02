@@ -156,6 +156,7 @@ export const ROUTE_NAMESPACES = {
     "rescue",
     "reviews",
     "stories",
+    "surprise", // 02/01/2027: the entry to /surprise
     "trust",
   ],
   "[slug]": [
@@ -254,6 +255,7 @@ export const ROUTE_NAMESPACES = {
     "rescue",
     "reviews",
     "stories",
+    "surprise",
     "trust",
   ],
   "draft-preview/[token]": [
@@ -393,6 +395,7 @@ export const ROUTE_NAMESPACES = {
     "trust",
     "whats_this",
   ],
+  "surprise": ["common", "events", "filters", "home", "experiences", "map", "price_unit", "product_price", "product_variants", "surprise"],
   "unsubscribe/cart-reminders": ["cart_reminder_unsubscribe", "weekly_summary_unsubscribe"],
   "unsubscribe/order-copies": ["order_copies_unsubscribe", "weekly_summary_unsubscribe"],
   "unsubscribe/weekly": ["weekly_summary_unsubscribe"],
@@ -512,6 +515,7 @@ export const CORE_SUBTREES = {
     "detail.order_cart",
     "detail.order_sheet.close",
     "detail.sections.group_buys",
+    "detail.sections.products.diet", // «טבעוני» on a swipe card (/surprise): five words
     "detail.sections.products.search_clear", // MEH-4300: BusinessQuickFind in the header
   ],
   // The site layout, and the account menu (lib/nav-registry.js).
@@ -607,6 +611,14 @@ export const ROUTE_KEEPS = {
     recipes: ["card"],
     rescue: ["home", "reason", "row"],
     reviews: ["invite_later", "invite_title", "write_cta"],
+    surprise: ["home_line", "title"],
+  },
+  surprise: {
+    experiences: ["detail"],
+    // The quiz «התאמה אישית» (PersonalMatchSheet) brings the next two.
+    filters: ["sheet"],
+    map: ["producer_card"],
+    home: ["producers", "whats_on"],
   },
   producers: {
     group_buys: ["delivery"],

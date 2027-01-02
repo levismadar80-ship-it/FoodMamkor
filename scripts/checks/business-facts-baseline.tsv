@@ -144,7 +144,6 @@ frontend/app/[locale]/experiences/[id]/ExperienceDetailClient.jsx	by-arrangement
 frontend/app/[locale]/favorites/savedItems.js	by-arrangement	1
 frontend/app/[locale]/home/HomeOpenCartRow.jsx	away	1
 frontend/app/[locale]/home/HomeProducersGrid.jsx	delivery	1
-frontend/app/[locale]/map/components/MapPickupPointPanel.jsx	shop-hours	1
 frontend/app/[locale]/map/components/VisitStopHours.jsx	shop-hours	1
 frontend/app/[locale]/producer/[id]/components/BusinessInfo.jsx	by-arrangement	1
 frontend/app/[locale]/producer/[id]/components/BusinessInfo.jsx	delivery	3
@@ -159,12 +158,11 @@ frontend/app/[locale]/register/producer/steps/ImportPreview.jsx	price	2
 frontend/components/BadgeRow.jsx	kashrut	1
 frontend/components/CardFulfillmentLine.jsx	delivery	1
 frontend/components/DeliveryBlock.jsx	order-hours	1
-frontend/components/DeliveryBlock.jsx	shop-hours	2
+frontend/components/DeliveryBlock.jsx	shop-hours	1
 frontend/components/ExperienceForm.jsx	by-arrangement	9
 frontend/components/ExperienceWhenField.jsx	by-arrangement	1
 frontend/components/GroupBuyProductPicker.jsx	price	1
 frontend/components/HeroSearch.jsx	stock	1
-frontend/components/HomeWhatsOn.jsx	by-arrangement	1
 frontend/components/MapProducerCard.jsx	delivery	1
 frontend/components/MenuImport.jsx	price	4
 frontend/components/MenuReviewRow.jsx	price	8

@@ -259,6 +259,7 @@ export async function runLayoutChecks(page, viewportName) {
     );
     interactive.forEach((el) => {
       if (!isVisible(el) || isExempt(el)) return;
+      if (el.closest("[inert]")) return; // nobody can tap it: the cards behind the top one on /surprise, drawn smaller
       if (isScreenReaderOnly(el)) return;
       if (isInlineTextLink(el)) return;
       if (el.closest(".leaflet-control-attribution")) return;

@@ -22,7 +22,7 @@ export const FEW_SPOTS = 3;
  * @param {{ max_participants?: number | null, spots_left?: number | null, is_active?: boolean,
  *   registration_method?: string | null, by_arrangement?: boolean, sessions?: Array<{ spots_left?: number | null }> | null }} row
  */
-function noPlacesLeft(row) {
+export function noPlacesLeft(row) {
   if (row.registration_method === "none" || row.is_active === false) return false;
   if (row.sessions?.length) return row.sessions.every((s) => s.spots_left === 0);
   return !row.by_arrangement && row.max_participants != null && row.spots_left === 0;
@@ -33,7 +33,7 @@ function noPlacesLeft(row) {
  * a workshop with dates has places for each date, and its page says which.
  * @param {Parameters<typeof noPlacesLeft>[0]} row
  */
-function fewPlacesLeft(row) {
+export function fewPlacesLeft(row) {
   if (row.registration_method === "none" || row.is_active === false || row.by_arrangement || row.sessions?.length) return null;
   if (row.max_participants == null || !row.spots_left || row.spots_left > FEW_SPOTS) return null;
   return row.spots_left;

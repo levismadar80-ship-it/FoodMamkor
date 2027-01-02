@@ -29,6 +29,7 @@
   "/en/register",
   "/en/rescue",
   "/en/settings",
+  "/en/surprise",
   "/en/terms",
   "/he",
   "/he/about",
@@ -60,5 +61,6 @@
   "/he/register",
   "/he/rescue",
   "/he/settings",
+  "/he/surprise",
   "/he/terms"
 ]

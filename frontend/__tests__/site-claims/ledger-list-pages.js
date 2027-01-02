@@ -38,4 +38,20 @@ export const LIST_PAGE_CLAIMS = {
   "region_pages.region_names.shfela": { sha: "462484b5e4d0", noClaim: "a region's name on the place button" },
   "region_pages.region_names.jerusalem": { sha: "ac3789fe61d9", noClaim: "a region's name on the place button" },
   "region_pages.region_names.south": { sha: "0cb7431006be", noClaim: "a region's name on the place button" },
+  "seo.surprise.title": { sha: "23ff045f37de", noClaim: "the page's name" },
+  "seo.surprise.og_title": { sha: "23ff045f37de", noClaim: "the page's name" },
+  "seo.surprise.description": {
+    sha: "64dbea8826a5",
+    claims: [
+      { says: "food, workshops and events come in one pile", check: "vitest:__tests__/SurpriseDeck.test.jsx::a workshop with two places left says it, and a full one does not come" },
+      { says: "a swipe to the right keeps the card", check: "vitest:__tests__/SurpriseDeck.test.jsx::right keeps the card under the deck, undo takes it back, and each is counted" },
+    ],
+  },
+  "seo.surprise.og_description": {
+    sha: "bed283769f8e",
+    claims: [
+      { says: "food, workshops and events come in one pile", check: "vitest:__tests__/SurpriseDeck.test.jsx::a workshop with two places left says it, and a full one does not come" },
+      { says: "a swipe to the right keeps the card", check: "vitest:__tests__/SurpriseDeck.test.jsx::right keeps the card under the deck, undo takes it back, and each is counted" },
+    ],
+  },
 };

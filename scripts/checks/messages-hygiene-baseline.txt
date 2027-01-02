@@ -529,6 +529,7 @@ duplicate	4	דחייה
 duplicate	4	הגדרות
 duplicate	4	הוסיפו את העסק שלכם
 duplicate	4	החלפת חשבון
+duplicate	4	הפתיעו אותי
 duplicate	4	הצהרת נגישות
 duplicate	4	הקישור הועתק
 duplicate	4	טבעוני

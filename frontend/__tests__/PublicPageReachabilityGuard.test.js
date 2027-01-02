@@ -165,6 +165,7 @@ const ROUTES = {
   "/messages": { kind: "redirect" }, // → /about#faq (23/12)
   "/my-group-buys": { kind: "redirect" }, // MEH-3698: → /my-orders (MEH-3609 page)
   "/my-orders": { kind: "noindex" }, // MEH-3525: signed-in only
+  "/surprise": { kind: "noindex" }, // 02/01/2027: cards dealt anew in each browser
   "/cart": { kind: "noindex" }, // MEH-4069: browser-local carts
   "/newsletter/confirm": { kind: "noindex" }, // MEH-3300
   "/newsletter/unsubscribe": { kind: "noindex" },

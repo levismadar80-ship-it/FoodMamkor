@@ -7543,13 +7543,81 @@
       "CardProductOut": {
         "description": "A product shown on a photo of its business's large card. The price\nfields are the product row's, so the card words a price as the page does.",
         "properties": {
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergens"
+          },
+          "contains_alcohol": {
+            "default": false,
+            "title": "Contains Alcohol",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
           "image_url": {
             "title": "Image Url",
             "type": "string"
           },
+          "is_gluten_free": {
+            "default": false,
+            "title": "Is Gluten Free",
+            "type": "boolean"
+          },
+          "is_lactose_free": {
+            "default": false,
+            "title": "Is Lactose Free",
+            "type": "boolean"
+          },
+          "is_no_added_sugar": {
+            "default": false,
+            "title": "Is No Added Sugar",
+            "type": "boolean"
+          },
+          "is_vegan": {
+            "default": false,
+            "title": "Is Vegan",
+            "type": "boolean"
+          },
+          "is_vegetarian": {
+            "default": false,
+            "title": "Is Vegetarian",
+            "type": "boolean"
+          },
+          "may_contain": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "May Contain"
+          },
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "no_allergens": {
+            "default": false,
+            "title": "No Allergens",
+            "type": "boolean"
           },
           "price_max": {
             "anyOf": [
@@ -7604,6 +7672,7 @@
           }
         },
         "required": [
+          "id",
           "name",
           "image_url"
         ],
@@ -7613,10 +7682,36 @@
       "CardProductsOut": {
         "description": "The products of one business's large card (GET /search/card-products).",
         "properties": {
+          "producer_city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer City"
+          },
           "producer_id": {
             "format": "uuid",
             "title": "Producer Id",
             "type": "string"
+          },
+          "producer_name": {
+            "title": "Producer Name",
+            "type": "string"
+          },
+          "producer_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Slug"
           },
           "products": {
             "items": {
@@ -7628,6 +7723,7 @@
         },
         "required": [
           "producer_id",
+          "producer_name",
           "products"
         ],
         "title": "CardProductsOut",
@@ -73324,8 +73420,27 @@
     },
     "/search/card-products": {
       "get": {
-        "description": "The products on the photos of the large card, by business (28/12/2026).",
+        "description": "The products on the photos of the large card, by business (28/12/2026).\n\n`city`: only businesses in the town or delivering to it, for the swipe\ncards of «הפתיעו אותי» (02/01/2027).",
         "operationId": "list_card_products_search_card_products_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "city",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "City"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -73340,6 +73455,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "List Card Products",

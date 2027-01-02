@@ -1399,6 +1399,12 @@
       "og_title": "Share Mehamakor",
       "og_description": "Help more people discover local food businesses, and share Mehamakor."
     },
+    "surprise": {
+      "title": "Surprise me",
+      "description": "Cards of local food from the businesses on Mehamakor: swipe right to keep, left to move on.",
+      "og_title": "Surprise me",
+      "og_description": "Swipe through products from local businesses and keep what you like."
+    },
     "favorites": {
       "title": "My favorites",
       "description": "All the food businesses and products you've saved on Mehamakor, in one place. Come back anytime and get alerts on what's new.",
@@ -5415,7 +5421,8 @@
         "listing_questions": "Questions about events and experiences",
         "listing_hints": "Hints beside price and description",
         "billing_kind": "Order kinds in billing",
-        "list_view": "List view"
+        "list_view": "List view",
+        "surprise": "Swipe cards"
       }
     },
     "testimonials": {
@@ -6461,6 +6468,7 @@
       "clear": "Clear",
       "label": "Suits you",
       "no_match": "We found no business that matches all your answers",
+      "failed": "We could not check what fits. You can try again.",
       "allergen_note": "Allergen information is as declared by the business. Check with them before ordering."
     },
     "product_results": {
@@ -6757,6 +6765,54 @@
     "en_notice": {
       "body": "Business and product names are in Hebrew. In English you can search for a town, or for words like honey or bread.",
       "cta": "Switch to Hebrew"
+    }
+  },
+  "surprise": {
+    "title": "Surprise me",
+    "home_line": "Still choosing?",
+    "lead": "Swipe right to keep, left to move on.",
+    "load_failed": "We couldn't load the page.",
+    "open": {
+      "product": "Go to the business",
+      "event": "Go to the event",
+      "experience": "Go to the experience",
+      "groupBuy": "Go to the group buy",
+      "rescue": "Go to the surprise bag"
+    },
+    "place": {
+      "in_city": "Available in {city}",
+      "everywhere": "From all over Israel",
+      "whole_country": "Show all of Israel",
+      "only_city": "Only {city}"
+    },
+    "deck": {
+      "label": "Cards",
+      "pass": "Next",
+      "keep": "Like",
+      "undo": "Bring back the last card",
+      "place": "{place} of {of}",
+      "said_right": "Kept: {title}",
+      "said_left": "Skipped {title}",
+      "said_back": "Back: {title}"
+    },
+    "over": {
+      "title": "End of the round",
+      "again": "Another round"
+    },
+    "empty": {
+      "title": "Nothing to show right now",
+      "all_kept": "You have kept everything here"
+    },
+    "liked": {
+      "kept_here": "Kept only in this browser.",
+      "remove": "Remove: {title}",
+      "not_kept": "Not kept: your browser does not allow it.",
+      "not_removed": "Not removed: the browser does not allow changing the list."
+    },
+    "share": {
+      "intro": "I liked these on Mehamakor. What do you think?",
+      "more": "{count, plural, one {and one more on my list} other {and # more on my list}}",
+      "try": "You can choose here too:"
     }
   },
   "favorites": {
@@ -7732,6 +7788,7 @@
         "storage_3": "Drafts not yet sent: a business registration, an order basket, and an unfinished online-presence check. From a finished check only the score and what was missing are kept.",
         "storage_4": "What you searched for and which businesses you viewed recently, and your «personal match» answers.",
         "storage_12": "Businesses you saved to favorites without signing in.",
+        "storage_14": "What you liked on the «Surprise me» page.",
         "storage_5": "Which businesses you contacted and when, so we can ask a few days later how it went.",
         "storage_6": "Small things you have already seen, such as an explanation you closed, so they are not shown again.",
         "storage_7": "The location or city you chose, to show businesses near you.",
@@ -12609,6 +12666,7 @@
       "map": "The map",
       "events": "Events",
       "experiences": "Experiences",
+      "surprise": "Surprise me",
       "group_buys": "Group buys",
       "favorites": "My favorites",
       "register": "Sign up",

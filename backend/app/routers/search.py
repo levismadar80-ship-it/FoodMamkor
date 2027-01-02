@@ -179,10 +179,15 @@ def record_search_miss(
 @router.get("/search/card-products", response_model=list[CardProductsOut])
 @limiter.limit("60/minute")
 def list_card_products(
-    request: Request, db: Session = Depends(get_db)
+    request: Request,
+    city: str | None = Query(None, max_length=100),
+    db: Session = Depends(get_db),
 ) -> list[dict[str, Any]]:
-    """The products on the photos of the large card, by business (28/12/2026)."""
-    return card_photo_products(db)
+    """The products on the photos of the large card, by business (28/12/2026).
+
+    `city`: only businesses in the town or delivering to it, for the swipe
+    cards of «הפתיעו אותי» (02/01/2027)."""
+    return card_photo_products(db, (city or "").strip() or None)
 
 
 @router.get("/search/products", response_model=list[ProductCardOut])

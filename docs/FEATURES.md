@@ -57,6 +57,7 @@ left in v1" vs "what's planned for v2".
 | `/group-buys/[id]` | Group buy page |
 | `/organizers/[slug]` | Public page of a markets / events organizer and their events |
 | `/recommend` | «המליצו על בית עסק» — suggest a business (goes to the outreach pipeline) |
+| `/surprise` | «הפתיעו אותי»: rounds of 12 cards to swipe (products, and what is open of surprise bags, group buys, events and experiences); right keeps, left passes, buttons and arrow keys do the same; «אהבתי» is kept in this browser; noindex |
 | `/categories` | All categories in one grid, tiles with a business count (MEH-4615) |
 
 ### Visitors — account
