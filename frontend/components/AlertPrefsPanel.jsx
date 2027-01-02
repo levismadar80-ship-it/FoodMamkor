@@ -17,6 +17,7 @@ import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import { errorMessage } from "@/lib/errors";
 import { validateIsraeliPhone } from "@/lib/validators";
 import Button from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import Switch from "@/components/ui/Switch";
@@ -300,7 +301,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose, inW
           {toggleRow("whatsapp_opt_in", t("row_whatsapp_opt_in"), WhatsappLogo)}
 
           {showPhoneField && (
-            <div className="rounded-sm bg-primary/5 border border-primary/20 p-3 space-y-2">
+            <Box tone="tint" corner="field" className="p-3 space-y-2">
               <PhoneField
                 size="sm"
                 autoComplete="tel"
@@ -329,7 +330,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose, inW
                   ×
                 </Pressable>
               </div>
-            </div>
+            </Box>
           )}
 
           {/* MEH-3302 (D14): WhatsApp alerts go only to a verified phone. The

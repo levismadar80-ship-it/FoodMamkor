@@ -934,13 +934,13 @@ function LocationForm({
 
 
   return (
-    <form
+    <Box as="form" tone="tint" corner="card"
       onSubmit={(e) => {
         e.preventDefault();
         if (!hoursValid) return;
         onSubmit(form);
       }}
-      className="space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-3"
+      className="space-y-3 p-3"
       data-testid="location-form"
     >
       <div className="flex items-center justify-between">
@@ -1232,6 +1232,6 @@ function LocationForm({
           {t("cancel_cta")}
         </Button>
       </ActionRow>
-    </form>
+    </Box>
   );
 }

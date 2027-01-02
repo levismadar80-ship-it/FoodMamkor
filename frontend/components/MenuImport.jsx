@@ -39,6 +39,7 @@ import ImportWay from "@/components/ImportWay";
 import ListSources, { isTableFile } from "@/components/ListSources";
 import PriceJumpAsk, { usePriceJumpAsk } from "@/components/dashboard/PriceJumpAsk"; // MEH-4821
 import InlineMessage from "@/components/ui/InlineMessage";
+import Box from "@/components/ui/Box";
 import LongWaitNote from "@/components/ui/LongWaitNote";
 import MenuReview from "@/components/MenuReview";
 import MenuImportResult from "@/components/MenuImportResult";
@@ -307,11 +308,11 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
       <ImportWay testId="menu-entry" icon={<FileArrowUp size={24} />} title={ts("ways.menu_title")}
         body={ts("ways.menu_body")} expanded={open} controls={panelId} onClick={() => setOpen((o) => !o)} />
       {open && (
-        <div id={panelId} data-testid="menu-panel" className="rounded-lg bg-primary/5 p-3">
+        <Box tone="tint" corner="card" bare id={panelId} data-testid="menu-panel" className="p-3">
           <ListSources busy={phase === "reading" ? reading.from : null} busyText={readingText}
             fileTestId="menu-file-input" onFiles={(list) => onFiles(list)} onSheet={(url) => onFiles(null, "menu", url)} />
           {error && <InlineMessage size="sm" className="mt-3">{error}</InlineMessage>}
-        </div>
+        </Box>
       )}
       <ScreenshotEntries busy={phase === "reading"} busyText={readingText} onFiles={onFiles} />
       {/* By the field it is about while that is open, under the rows otherwise. */}

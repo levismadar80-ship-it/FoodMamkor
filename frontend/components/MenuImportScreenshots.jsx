@@ -25,6 +25,7 @@ import { useTranslations } from "next-intl";
 import { Storefront, WhatsappLogo } from "@phosphor-icons/react";
 import ImportWay from "@/components/ImportWay";
 import Button from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 import InlineMessage from "@/components/ui/InlineMessage";
 // MEH-4590: one owner for the screenshot types, shared with the signup opener.
 import { ACCEPT_SCREENSHOTS } from "@/lib/menu-batches";
@@ -51,7 +52,7 @@ export function ScreenshotEntries({ busy, busyText, onFiles }) {
       <ImportWay testId={`${source}-entry`} icon={<Icon size={24} />} title={ts(`ways.${source}_title`)} body={ts(`ways.${source}_body`)}
         expanded={open === source} controls={panelId} onClick={() => setOpen((o) => (o === source ? null : source))} />
       {open === source && (
-        <div id={panelId} data-testid={`${source}-panel`} className="mt-2 rounded-lg bg-primary/5 p-3">
+        <Box tone="tint" corner="card" bare id={panelId} data-testid={`${source}-panel`} className="mt-2 p-3">
           <p className="text-sm text-fg-muted mb-3">{ts(`${source}_how`)}</p>
           <Button type="button" variant="outlined" size="sm" loading={busy} loadingText={busyText} disabled={busy}
             onClick={() => inputRef.current?.click()}>
@@ -63,7 +64,7 @@ export function ScreenshotEntries({ busy, busyText, onFiles }) {
               onFiles(e.target.files, source);
               e.target.value = "";
             }} />
-        </div>
+        </Box>
       )}
     </div>
   ));

@@ -153,7 +153,7 @@ function ExtraHoursRow({ item, busy, onEdit, onDelete }) {
   const tRow = useTranslations("dashboard.producer.manage_events");
   const tDays = useTranslations("opening_hours.weekdays");
   return (
-    <div className="rounded-md bg-primary/5 px-3 py-2.5" data-testid="extra-hours-row" data-kind={item.kind}>
+    <Box tone="tint" bare className="px-3 py-2.5" data-testid="extra-hours-row" data-kind={item.kind}>
       <p className="text-sm font-semibold text-text">{t(`kinds.${item.kind}`)}</p>
       <p className="text-xs text-fg-muted">
         {item.always_open ? t("always_open") : <HoursText text={weekText(item.hours, tDays)} />}
@@ -166,7 +166,7 @@ function ExtraHoursRow({ item, busy, onEdit, onDelete }) {
           {tRow("action_delete")}
         </Pressable>
       </div>
-    </div>
+    </Box>
   );
 }
 

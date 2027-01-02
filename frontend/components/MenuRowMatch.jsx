@@ -16,6 +16,7 @@
 
 import { useTranslations } from "next-intl";
 import PillChoice from "@/components/ui/PillChoice";
+import Box from "@/components/ui/Box";
 import { formatPriceRange } from "@/lib/utils";
 
 /**
@@ -41,7 +42,7 @@ export default function MenuRowMatch({ rowKey, existing, action, onAction }) {
   const said = same ? t("match_same") : t("match_similar", { name: existing.name });
   const other = same ? { value: "skip", label: t("match_skip") } : { value: "add", label: t("match_new") };
   return (
-    <div data-testid="menu-row-match" className="space-y-2 rounded-md bg-primary/5 p-2">
+    <Box tone="tint" bare data-testid="menu-row-match" className="space-y-2 p-2">
       <p className="text-sm text-text">
         {said}
         {price && <span className="text-fg-muted"> {t("match_price", { price })}</span>}
@@ -54,6 +55,6 @@ export default function MenuRowMatch({ rowKey, existing, action, onAction }) {
         <p className="text-xs text-fg-muted">{t(same ? "match_locked" : "match_locked_similar")}</p>
       )}
       {action === "update" && <p className="text-xs text-fg-muted">{t("match_update_hint")}</p>}
-    </div>
+    </Box>
   );
 }

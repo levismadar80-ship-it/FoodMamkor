@@ -20,6 +20,7 @@ import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import AiNotice from "@/components/AiNotice";
 import Input from "@/components/ui/Input";
+import Box from "@/components/ui/Box";
 import Button from "@/components/ui/Button";
 import CardSaveButton from "@/components/dashboard/edit/cards/CardSaveButton";
 import TextOffers from "@/components/dashboard/TextOffers"; // MEH-2572
@@ -74,7 +75,7 @@ function AssistForm({ t, assist }) {
   const canGenerate = !!sells.trim();
 
   return (
-    <div className="bg-primary/5 border border-primary/15 rounded-md p-3 space-y-3">
+    <Box tone="tint" className="p-3 space-y-3">
       <div className="flex items-center gap-2">
         <Sparkle size={16} weight="fill" className="text-accent shrink-0" aria-hidden="true" />
         <strong className="text-sm flex-1">{t("assist_title")}</strong>
@@ -130,7 +131,7 @@ function AssistForm({ t, assist }) {
           {uiNames(error)}
         </InlineMessage>
       )}
-    </div>
+    </Box>
   );
 }
 

@@ -19,6 +19,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import ActionRow from "@/components/ui/ActionRow";
+import Box from "@/components/ui/Box";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -120,11 +121,11 @@ export default function AiTextSuggest({
     return (
       // A labelled group: the screen reader hears which «ביטול» this is when
       // the form around it has its own (the review-reply editor does).
-      <div
+      <Box tone="tint"
         role="group"
         aria-label={t("cta")}
         data-testid={`${testId}-suggestion`}
-        className="mt-2 border border-primary/30 rounded-md p-3 space-y-2"
+        className="mt-2 p-3 space-y-2"
       >
         <Textarea
           id={previewId}
@@ -151,7 +152,7 @@ export default function AiTextSuggest({
           </Button>
         </ActionRow>
         {onOpenChange && <p className="text-xs text-fg-muted">{t("choose")}</p>}
-      </div>
+      </Box>
     );
   }
 
