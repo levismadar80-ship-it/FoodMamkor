@@ -63,16 +63,19 @@ export async function loadOwnerMenuPreview(onFail) {
  * @returns {Promise<OrderMenu | null>}
  */
 async function readMenu(read, onFail) {
+  let response;
   try {
-    const { data } = await read();
-    const parsed = GetOrderMenuProducersProducerIdOrderMenuGetResponse.safeParse(data);
-    if (parsed.success) return withDailyStock(parsed.data);
-    onFail?.();
-    return null;
+    response = await read();
   } catch (err) {
     if (/** @type {any} */ (err)?.response?.status !== 404) onFail?.();
     return null;
   }
+  // Report an invalid response once. A callback failure is not a second
+  // network error, and a stock calculation failure is not a missing menu.
+  const parsed = GetOrderMenuProducersProducerIdOrderMenuGetResponse.safeParse(response?.data);
+  if (parsed.success) return withDailyStock(parsed.data);
+  onFail?.();
+  return null;
 }
 
 /**
