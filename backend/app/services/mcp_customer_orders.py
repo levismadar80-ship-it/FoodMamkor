@@ -184,6 +184,8 @@ def _order_out(
         ],
         "total": _shekels(total),
         "total_agorot": total,
+        "goods": _shekels(total - fee),
+        "goods_agorot": total - fee,
         "delivery_fee": _shekels(view["delivery_fee_agorot"]),
         "delivery_fee_agorot": view["delivery_fee_agorot"],
         # MEH-4620: the business's own pay-ahead link, as her orders page shows.

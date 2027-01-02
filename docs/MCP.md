@@ -510,10 +510,10 @@ asks. The public server above is untouched and stays anonymous.
 | `update_punch_card` | `business:write` | switch it on or off, change the number or the gift through `product_order_punch.save_card` (the AI check of the gift's text runs). While it is on the number only goes down |
 | `mark_punch_gift` | `business:write` | mark that the gift for a full card was handed over, or take the mark back (`given=false`). `order_id` is the `gift_order_id` |
 | `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first, each with the customer's `punch_card` when there is one |
-| `get_order` | `business:read` | one order: items (with the add-ons picked on each line, MEH-4572), totals, slot, notes, proposal |
-| `confirm_order` | `business:write` | confirm, optionally with a final total; a day order («השעה בתיאום») needs `handover_from` (HH:MM, MEH-4611) |
+| `get_order` | `business:read` | one order: items (with the add-ons picked on each line, MEH-4572), totals, slot, notes, proposal. `total` (and `proposal.total`) is what the customer pays, the delivery fee included, as on the site; `goods` is the products alone, and `final_total_agorot` and an offered `total_agorot` are set in those terms (MEH-4821). The customer's app says the same |
+| `confirm_order` | `business:write` | confirm, optionally with a final total (products only, the delivery fee is added); a day order («השעה בתיאום») needs `handover_from` (HH:MM, MEH-4611) |
 | `decline_order` | `business:write` | decline, with an optional note to the customer. It marks nothing sold out (MEH-4572: the dashboard's decline can; here `update_product` sets `in_stock`) |
-| `propose_order_change` | `business:write` | propose a new slot and/or total, with a note; a day order also takes `handover_from` |
+| `propose_order_change` | `business:write` | propose a new slot and/or total (products only), with a note; a day order also takes `handover_from` |
 | `edit_order_items` | `business:write` | change the products of a confirmed or ready order: a quantity, a line off (`qty` 0), a menu product or a free line added. Lines not named stay. The preview tries the change and takes it back, so `order_after` is the real result; the customer is not messaged |
 | `update_order_status` | `business:write` | one mark on one order (`action`): ready, handed (optional pickup code), paid / unpaid, no_show / undo_no_show, cancel, stop_repeat. A mark the order cannot take is refused at the preview |
 | `sold_out_for_day` | `business:write` | «נגמר» for a day: takes a product off every open order of that day through `sold_out_for_day`, and marks it out of stock. The preview lists each order and what happens to it; the token binds that list |

@@ -325,6 +325,14 @@ def _check_confirmable(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=SLOT_PASSED_DETAIL
         )
+    check_final_total(order, has_estimate, final_total_agorot)
+
+
+def check_final_total(
+    order: ProductOrder, has_estimate: bool, final_total_agorot: int | None
+) -> None:
+    """The price half of the rule above; an AI app's preview asks it too, so it
+    never tells the owner a sum the confirmation would refuse."""
     detail: dict[str, Any] | str | None = None
     if has_estimate and final_total_agorot is None:
         detail = NEEDS_FINAL_TOTAL_DETAIL
