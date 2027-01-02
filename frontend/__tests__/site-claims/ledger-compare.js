@@ -238,7 +238,7 @@ export const COMPARE_CLAIMS = {
   },
   "join.compare_page.social.faq.address.q": { sha: "d561537ca4e2", noClaim: "a question; its answer carries the claims" },
   "join.compare_page.social.faq.address.a": {
-    sha: "2a44093baf58",
+    sha: "363233629392",
     claims: [
       { says: "an approximate location keeps its street and pin off the page", check: "pytest:tests/test_meh3610_group_buy_bag_parity.py::test_an_approximate_branch_keeps_its_street_and_pin_off_the_page" },
       { says: "a pin in the town itself stands for it", check: "pytest:tests/test_meh2480_city_centroid.py::TestRegistrationTownOnly::test_town_only_creates_an_approximate_primary_branch" },

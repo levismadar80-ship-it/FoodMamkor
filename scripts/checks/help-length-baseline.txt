@@ -216,7 +216,6 @@ settings.locations.form.kind_helper	19
 settings.locations.form.pickup_cutoff_hint	17
 settings.locations.form.pickup_days_hint	15
 settings.locations.form.pickup_note_hint	20
-settings.locations.form.private_address_hint	31
 settings.locations.intro	18
 settings.products.delete_confirm.body	15
 settings.products.describe.hint	19

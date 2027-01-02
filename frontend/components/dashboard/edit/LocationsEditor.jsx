@@ -46,7 +46,7 @@ import OptionalMark from "@/components/ui/OptionalMark";
 // MEH-3512: pickup days + own order cutoff, as fields.
 import PickupScheduleField from "@/components/dashboard/edit/PickupScheduleField";
 import PlaceFeaturesField from "@/components/dashboard/edit/PlaceFeaturesField"; // MEH-4478
-import PrivatePickupAddressField from "@/components/dashboard/edit/PrivatePickupAddressField";
+import AddressAudienceField, { audienceOf } from "@/components/dashboard/edit/AddressAudienceField";
 import { MapPin, Star, WarningCircle, X } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
@@ -134,7 +134,7 @@ const EMPTY_FORM = {
   phone: "",
   // MEH-3593: «הוראות איסוף» for this point.
   pickup_note: "",
-  private_pickup_address: "", // MEH-4467
+  shares_address: true, // MEH-4467: send the address after a confirmed order
   // MEH-4478: what a visitor finds here.
   place_features: [],
   // A new point is an area until the owner picks «מדויק»: an address may be a
@@ -164,8 +164,9 @@ function buildPayload(form) {
     phone: str(form.phone),
     // MEH-3593: null clears it (the server stores "" as NULL too).
     pickup_note: str(form.pickup_note),
-    // MEH-4467: kept on an exact point too, where the server never shows it.
-    private_pickup_address: str(form.private_pickup_address),
+    // MEH-4467: the address a confirmed buyer of an approximate point gets;
+    // null otherwise, so «כולם» takes it back.
+    private_pickup_address: audienceOf(form) === "confirmed" ? str(form.address) : null,
     // MEH-4478: [] clears. A home point (approximate) shows no picker, and
     // sends [] so a point switched to «משוער» drops what it had.
     place_features: form.location_precision === "exact" ? form.place_features || [] : [],
@@ -210,7 +211,7 @@ function toEditForm(loc) {
     opening_hours: loc.opening_hours || "",
     phone: loc.phone || "",
     pickup_note: loc.pickup_note || "",
-    private_pickup_address: loc.private_pickup_address || "",
+    shares_address: !!loc.private_pickup_address,
     place_features: loc.place_features || [], // MEH-4478
     location_precision: loc.location_precision || "exact",
     is_primary: !!loc.is_primary,
@@ -929,16 +930,6 @@ function LocationForm({
   // drag keeps the map it happened on, or it would jump under her finger.
   const mapKey = pinDragged ? drag.mapKey : `${pin?.lat},${pin?.lng}`;
 
-  // MEH-1579: the city/address hint follows the precision selected RIGHT NOW —
-  // an `approximate` location renders a pin in the area with no address, so a
-  // flat "shown in navigation" line promised a surface the customer never sees
-  // (MEH-1539 standard, principle 2). Reads `form.location_precision`, so it
-  // re-renders live as the owner switches the select — no save round-trip.
-  const placeHint = tForm(
-    form.location_precision === "approximate"
-      ? "place_hint_approximate"
-      : "place_hint_exact",
-  );
 
   return (
     <form
@@ -1074,16 +1065,10 @@ function LocationForm({
 
       {/* What the customers see of this place. In view and not under «more
           details»: nothing is published as exact without this choice. */}
-      <div className="space-y-1.5 text-xs">
-        <PillChoice
-          label={tForm("precision_label")}
-          value={form.location_precision}
-          options={["approximate", "exact"].map((v) => ({ value: v, label: tForm(`precision_${v}`) }))}
-          onChange={(next) => setForm((f) => ({ ...f, location_precision: next }))}
-          testId="location-precision"
-        />
-        <p className="text-fg-muted">{placeHint}</p>
-      </div>
+      <AddressAudienceField
+        value={audienceOf(form)}
+        onChange={(next) => setForm((f) => ({ ...f, ...next }))}
+      />
 
       {/* MEH-3512: a pickup point / market stand states its days up front —
           they are what a customer plans around, so not behind the disclosure. */}

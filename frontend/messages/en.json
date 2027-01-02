@@ -7262,7 +7262,7 @@
           },
           "address": {
             "q": "We don't want to publish our address",
-            "a": "You can choose an approximate location. Then only the town and a pin in the area are shown, without the address."
+            "a": "Under \"Who sees the address?\" you can choose \"Only after a confirmed order\". Then the public sees only the town and the area on the map, without the address."
           },
           "workshops": {
             "q": "We run workshops and have no products. Does it fit?",
@@ -7526,7 +7526,7 @@
       },
       "home": {
         "q": "Working from home. Will my address show on the site?",
-        "a": "Not in your shop: it shows only the town. If you choose «approximate» in the location's «Precision» field, the map pin also shows only the area. A customer whose pickup order was confirmed gets the full address, or only the town if you chose «approximate». The address is visible to everyone on three pages: a surprise bag, an event where you wrote an address, and a group buy whose pickup point is not marked «approximate». Anyone who opens the seller details also sees an address, if you filled one in under your order settings."
+        "a": "Not in your shop: it shows only the town. Under the location's \"Who sees the address?\", only \"Everyone\" marks the address on the map. With \"Everyone\" or \"Only after a confirmed order\", a customer whose pickup order you confirmed gets the address. The address is visible to everyone on three pages: a surprise bag, an event where you wrote an address, and a group buy whose pickup point is set to «Everyone». Anyone who opens the seller details also sees an address, if you filled one in under your order settings."
       },
       "branches": {
         "q": "We have several branches. Do we need a shop for each?",
@@ -8340,7 +8340,7 @@
           "i2": "Under «Pickup instructions» write what customers need to know when they arrive, for example «the boxes are in the fridge by the door» or «the third stall from the entrance»."
         },
         "s4": "What your shop shows, and how to hide the exact address",
-        "s5": "Your shop shows only the town. Don't want a pin at the exact spot on the map? Under «Precision» choose «Approximate». Customers see the full address only after you confirm their order. Chose «Approximate»? Even then they see only the town.",
+        "s5": "Your shop shows only the town. In the location form, answer \"Who sees the address?\": \"Everyone\" for a place open to the public, or \"Only after a confirmed order\" for buyers who collect from you (for an order confirmed automatically, once you mark it ready).",
         "s6": "2. Days and hours for each point",
         "s7": {
           "i0": "In the «Orders» tab, on the «When you hand over orders» card, there is a row for each day. Tap a day and «Add hours», choose «Pickup» or «Delivery», and set when it starts and when it ends.",
@@ -12161,7 +12161,7 @@
         "label_label": "Name",
         "label_hint": "The name customers see next to the point",
         "label_hint_days": "The name customers see next to the point. The day and the city have their own fields.",
-        "pickup_note_hint": "Shown to anyone collecting here, for example on a surprise bag's page and in the email after ordering. Not shown for an approximate point. You can leave it empty.",
+        "pickup_note_hint": "Shown to anyone collecting here, for example on a surprise bag's page and in the email after ordering. Shown only when everyone sees the address. You can leave it empty.",
         "pickup_note_placeholder": "For example: come in through the back door and say the code at the counter",
         "label_placeholder": "e.g. The stall at Hanamal Market",
         "city_label": "City",
@@ -12174,8 +12174,9 @@
         "address_town_moved": "The town changed. To update the pin, choose an address from the list.",
         "address_pin_adjusted": "Location adjusted manually on the map",
         "address_pin_drag_hint": "You can drag the pin to fine-tune the location",
-        "place_hint_exact": "Your shop shows the town, and the map shows the exact location. On a surprise bag, customers also see the full address. Right for a place open to the public.",
-        "place_hint_approximate": "The shop shows the town, and the map pin shows the area only. The full address is not shown, not even after a pickup order. Right if you work from home.",
+        "place_hint_exact": "Your address is marked on the map, and people can navigate to it.",
+        "place_hint_approximate": "The map shows the area only. The address is not sent to anyone.",
+        "place_hint_confirmed": "The map shows the area only. The address goes to a buyer whose pickup you confirmed. For an order confirmed automatically, once you mark it ready.",
         "lat_label": "Latitude",
         "lng_label": "Longitude",
         "more_summary": "More details: name, phone, hours",
@@ -12187,12 +12188,9 @@
         "hours_where_pickup": "Shown in your shop next to this point, under «Self pickup»",
         "hours_where_map": "Shown in your shop, in this point's map popup",
         "phone_label": "Phone",
-        "precision_label": "Precision",
-        "private_address_label": "Full address for customers you confirmed",
-        "private_address_hint": "Shown only on the order page and in the email of customers whose pickup order you confirmed. It does not appear in your shop, on the map or anywhere else. For an order confirmed automatically, it is shown after you mark the order as ready. You can leave it empty.",
-        "private_address_placeholder": "For example: 12 Herzl St, floor 2, apartment 5",
-        "precision_exact": "Exact",
-        "precision_approximate": "Approximate",
+        "precision_label": "Who sees the address?",
+        "precision_confirmed": "Only after a confirmed order",
+        "precision_exact": "Everyone",
         "primary_label": "Primary location",
         "hours_copy_all": "Same hours for all open days",
         "pickup_days_label": "Pickup days",
@@ -13085,7 +13083,7 @@
       "items_saved": "Saved.",
       "leftover_hint": "Instead of throwing them away, you can give them away free.",
       "leftover_link": "Facebook group",
-      "needs_address": "To publish bags you need an exact pickup address. In the location editor, open «More details» and choose «Precision: exact».",
+      "needs_address": "To publish bags you need a pickup address everyone can see. In the location editor, under \"Who sees the address?\", choose \"Everyone\".",
       "needs_address_privacy": "The address shows on the bag, so customers know where to come.",
       "needs_address_cta": "Edit the location",
       "leftover_title": "{count, plural, one {Not collected today: one bag} other {Not collected today: # bags}}",
@@ -14411,7 +14409,7 @@
     "setup_title": "Getting started: 3 steps",
     "setup_lead": "Sign in, open «Tools» and then «Surprise bags».",
     "setup_1": "Check you have an exact pickup address",
-    "setup_1_body": "If an address is missing, the screen tells you and shows an “Edit the location” button. There, pick “Precision: exact”.",
+    "setup_1_body": "If an address is missing, the screen tells you and shows an \"Edit the location\" button. There, under \"Who sees the address?\", pick \"Everyone\".",
     "setup_2": "Write what is usually in the bag",
     "setup_2_body": "For example: breads, pastries, a cake. You can also mark allergens. This is what customers see before they reserve.",
     "setup_3": "Post for today or tomorrow",

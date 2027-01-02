@@ -811,39 +811,45 @@ describe("pickup instructions (MEH-3593)", () => {
   });
 });
 
-// MEH-4467: the address only buyers whose order she confirmed will see.
-describe("private pickup address (MEH-4467)", () => {
-  const field = () => screen.queryByTestId("location-private-address");
+// MEH-4467: one question, who sees the address. No column of its own: «כולם» is
+// an exact point, «after a confirmed order» an approximate one with the address.
+describe("who sees the address (MEH-4467)", () => {
   const AREA = { id: 9, kind: "pickup", city: "חיפה", address: "הנמל 5", location_precision: "approximate" };
+  const checked = () => precisionButtons().querySelector('[aria-checked="true"]')?.dataset.value ?? null;
   const saved = async () => {
     apiMock.put.mockClear();
     fireEvent.click(screen.getByTestId("location-save"));
     await waitFor(() => expect(apiMock.put).toHaveBeenCalled());
-    return apiMock.put.mock.calls.at(-1)[1].private_pickup_address;
+    const { location_precision, private_pickup_address } = apiMock.put.mock.calls.at(-1)[1];
+    return { location_precision, private_pickup_address };
   };
 
-  it("is offered only for an approximate point, and empty: never filled from the address", async () => {
+  it.each([
+    ["confirmed", "approximate", "הנמל 5"],
+    ["exact", "exact", null],
+  ])("the answer %s is saved as a %s point", async (answer, location_precision, private_pickup_address) => {
     await openEditForm(AREA);
-    expect(field().value).toBe("");
+    pickPrecision(answer);
+    expect(screen.getAllByText(`settings.locations.form.place_hint_${answer}`)).toHaveLength(1);
+    expect(await saved()).toEqual({ location_precision, private_pickup_address });
+  });
+
+  it("a stored address opens on «only after a confirmed order»", async () => {
+    await openEditForm({ ...AREA, private_pickup_address: "הנמל 5" });
+    expect(checked()).toBe("confirmed");
+  });
+
+  it("an area point saved without an address has no answer picked, and saving sends none", async () => {
+    await openEditForm(AREA);
+    expect(checked()).toBeNull();
+    expect(screen.getAllByText("settings.locations.form.place_hint_approximate")).toHaveLength(1);
+    expect(await saved()).toEqual({ location_precision: "approximate", private_pickup_address: null });
+  });
+
+  it("«everyone» takes back an address that was being sent", async () => {
+    await openEditForm({ ...AREA, private_pickup_address: "הנמל 5" });
     pickPrecision("exact");
-    expect(field()).toBeNull();
-    pickPrecision("approximate");
-    expect(field().value).toBe("");
-    expect(await saved()).toBeNull();
-  });
-
-  it("a stored address is in view, and is sent back as edited", async () => {
-    await openEditForm({ ...AREA, private_pickup_address: "הרצל 12" });
-    expect(field().value).toBe("הרצל 12");
-    expect(field().closest("details").open).toBe(true);
-    fireEvent.change(field(), { target: { value: " הרצל 14, קומה 2 " } });
-    expect(await saved()).toBe("הרצל 14, קומה 2");
-  });
-
-  it("an emptied address is sent as null, which clears it", async () => {
-    await openEditForm({ ...AREA, private_pickup_address: "הרצל 12" });
-    fireEvent.change(field(), { target: { value: " " } });
-    expect(await saved()).toBeNull();
+    expect((await saved()).private_pickup_address).toBeNull();
   });
 });
 
