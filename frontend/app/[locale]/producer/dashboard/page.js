@@ -56,6 +56,7 @@ import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import OwnerAssistantNudge from "@/components/owner-assistant/OwnerAssistantNudge";
 import OwnerPasskeyOffer, { usePasskeyOffer } from "@/components/producer/OwnerPasskeyOffer"; // MEH-4467
 import PageTitle from "@/components/ui/PageTitle";
+import ViewShopLink from "@/components/producer/ViewShopLink";
 import Pressable from "@/components/ui/Pressable";
 import Notice from "@/components/ui/Notice";
 import { SkeletonDashboardPage, SkeletonRows } from "@/components/Skeleton";
@@ -720,7 +721,15 @@ export default function ProducerDashboardPage() {
       {/* MEH-4467: the page's own title is small (24px, like every tool
           screen), so what waits for her starts on the first screen. */}
       <div>
-        <PageTitle kind="tool">{t("greeting", { name: user.name })}</PageTitle>
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          <PageTitle kind="tool">{t("greeting", { name: user.name })}</PageTitle>
+          {/* Below xl the link is in the tab row (DashboardLayoutClient). */}
+          <ViewShopLink
+            user={user}
+            testId="overview-view-page"
+            className="hidden xl:inline-flex min-h-touch items-center gap-1.5 text-sm font-medium text-primary hover:underline focus-ring rounded-md"
+          />
+        </div>
         <p className="text-fg-muted break-words">{producer.name || t("welcome_subtitle_generic")}</p>
       </div>
 

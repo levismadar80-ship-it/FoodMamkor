@@ -3,10 +3,11 @@
 
 // MEH-2578: locale-aware Link — next/link dropped the /en prefix, and with
 // localeDetection off an /en reader landed on the Hebrew page.
-import { Link } from "@/i18n/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
+import { isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
 import JoinLink from "@/components/join/JoinLink";
 import { useEffect, useRef } from "react";
-import { User, ArrowUpLeft } from "@phosphor-icons/react";
+import { Storefront, User, ArrowUpLeft } from "@phosphor-icons/react";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { useTranslations } from "next-intl";
@@ -23,6 +24,10 @@ import useBackCloses from "@/lib/use-back-closes";
 import { keepTabInside, tabStops } from "@/lib/tab-stops";
 import { currentOpener, returnFocus } from "@/lib/opener";
 import { acquireScrollLock } from "@/lib/scroll-lock";
+import dynamic from "next/dynamic";
+
+// Loaded for an owner only: it brings the orders client with it.
+const WaitingOrdersCount = dynamic(() => import("@/components/WaitingOrdersCount"), { ssr: false });
 
 /**
  * Module:   AccountSheet
@@ -68,6 +73,7 @@ function Icon({ id, ...props }) {
 /** @param {{ open: boolean, onClose: () => void, user: any, logout: () => void }} props */
 export default function AccountSheet({ open, onClose, user, logout }) {
   const t = useTranslations();
+  const pathname = usePathname();
   const panelRef = useRef(null);
   const isIn = !!user;
   useBackCloses(open, onClose); // the phone's Back closes the sheet (Sapir 22/12)
@@ -147,11 +153,22 @@ export default function AccountSheet({ open, onClose, user, logout }) {
   const rowCls = rowBase + " text-text";
   const iconCls = "text-primary";
   const dashboard = row("producerDashboard");
-  const dashboardRow = dashboard && (
+  // Inside the dashboard the same place leads back out to the site.
+  const inDashboard = isOwnerDashboardRoute(pathname);
+  const siteRow = (
+    <li className={liCls}>
+      <Link href="/" onClick={onClose} className={rowCls} data-testid="account-sheet-to-site">
+        <Storefront size={20} className={iconCls} aria-hidden="true" />
+        {t("nav.to_site")}
+      </Link>
+    </li>
+  );
+  const dashboardRow = dashboard && !inDashboard && (
     <li className={liCls}>
       <Link href={dashboard.item.href} onClick={onClose} className={rowCls}>
         <Icon id="producerDashboard" size={20} className={iconCls} aria-hidden="true" />
         {t(labelKeyFor(dashboard.surface, user))}
+        {ownerStatus === "approved" && <WaitingOrdersCount />}
       </Link>
     </li>
   );
@@ -228,8 +245,9 @@ export default function AccountSheet({ open, onClose, user, logout }) {
               </Link>
             </li>
           )}
+          {inDashboard && siteRow}
           {!pendingOwner && dashboardRow}
-          {row("staffOrders") && (
+          {row("staffOrders") && !inDashboard && (
             <li className={liCls}>
               <Link href={row("staffOrders").item.href} onClick={onClose} className={rowCls}>
                 <Icon id="staffOrders" size={20} weight="regular" className={iconCls} aria-hidden="true" />

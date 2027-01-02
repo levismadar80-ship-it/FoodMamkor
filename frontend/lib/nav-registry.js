@@ -320,6 +320,8 @@ export const NAV_ITEMS = Object.freeze([
     kind: "link",
     href: "/producer/dashboard",
     surfaces: {
+      // The way back from the site, in the header from xl (Sapir 02/01/2027).
+      header: { labelKey: "nav.to_dashboard", audience: "producer" },
       headerMenu: { labelKey: "account.menu.dashboard", audience: "producer" },
       accountSheet: {
         labelKey: "account.menu.dashboard",

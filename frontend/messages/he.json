@@ -10,6 +10,10 @@
     "text_count": "{count} מתוך {max} תווים"
   },
   "nav": {
+    "to_site": "מעבר לאתר",
+    "to_dashboard": "ללוח הבקרה",
+    "brand_dashboard_aria": "מהמקור: לוח הבקרה",
+    "orders_waiting": "{count, plural, one {הזמנה אחת ממתינה} two {שתי הזמנות ממתינות} other {# הזמנות ממתינות}}",
     "discover": "גלו",
     "map": "מפה",
     "experiences": "חוויות",

@@ -9,7 +9,10 @@ vi.mock("next-intl", () => ({
 }));
 
 // MEH-2578: the sheet takes Link from @/i18n/navigation (locale-aware).
+const pathRef = vi.hoisted(() => ({ current: "/" }));
+vi.mock("@/components/WaitingOrdersCount", () => ({ default: () => null }));
 vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => pathRef.current,
   Link: ({ children, href, ...props }) => (
     <a href={href} {...props}>
       {children}
@@ -34,6 +37,25 @@ const baseProps = () => ({
   onClose: vi.fn(),
   user: null,
   logout: vi.fn(),
+});
+
+describe("AccountSheet on the two sides (Sapir 02/01/2027)", () => {
+  const owner = { name: "דנה", role: "producer", producer_id: "p-1", producer_status: "approved" };
+  it("inside the dashboard the way out replaces the dashboard row, for an owner and for order staff", () => {
+    pathRef.current = "/producer/dashboard/orders";
+    for (const user of [owner, { name: "נועה", role: "user", staff_of: { id: "p-1" } }]) {
+      const view = render(<AccountSheet {...baseProps()} user={user} />);
+      expect(screen.getByTestId("account-sheet-to-site")).toHaveAttribute("href", "/");
+      expect(view.baseElement.querySelector('a[href^="/producer/dashboard"]')).toBeNull();
+      view.unmount();
+    }
+    pathRef.current = "/";
+  });
+  it("on the site there is the dashboard row and no way out", () => {
+    const view = render(<AccountSheet {...baseProps()} user={owner} />);
+    expect(screen.queryByTestId("account-sheet-to-site")).toBeNull();
+    expect(view.baseElement.querySelector('a[href="/producer/dashboard"]')).not.toBeNull();
+  });
 });
 
 describe("AccountSheet", () => {

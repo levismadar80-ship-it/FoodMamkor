@@ -10,6 +10,10 @@
     "text_count": "{count} of {max} characters"
   },
   "nav": {
+    "to_site": "Go to site",
+    "to_dashboard": "Dashboard",
+    "brand_dashboard_aria": "Mehamakor: dashboard",
+    "orders_waiting": "{count, plural, one {1 order waiting} other {# orders waiting}}",
     "discover": "Discover",
     "map": "Map",
     "experiences": "Experiences",

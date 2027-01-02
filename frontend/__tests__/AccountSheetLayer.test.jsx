@@ -15,7 +15,9 @@ import AccountSheet from "@/components/AccountSheet";
 vi.mock("next-intl", () => ({
   useTranslations: () => (key) => key,
 }));
+vi.mock("@/components/WaitingOrdersCount", () => ({ default: () => null }));
 vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => "/",
   Link: ({ children, href, ...props }) => (
     <a href={href} {...props}>
       {children}
