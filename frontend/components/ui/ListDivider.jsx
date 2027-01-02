@@ -15,7 +15,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
  */
 export default function ListDivider({ children, aside = null, action = null, as = "h2", testId = undefined }) {
   return (
-    <div className="flex items-center gap-1.5 pt-6 pb-1.5" data-testid={testId}>
+    <div className="flex flex-wrap items-center gap-1.5 pt-6 pb-1.5" data-testid={testId}>
       <SectionHeading as={as} size="content" className="leading-none">{children}</SectionHeading>
       {aside && <span dir="ltr" className="font-headline-display text-headline-md font-bold text-text numeric">{aside}</span>}
       {action}

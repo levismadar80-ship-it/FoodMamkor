@@ -30,7 +30,8 @@ export default function ShopOwnershipLine({ producerId }) {
   };
   return (
     <>
-      <p className="mt-1 text-sm leading-[44px] text-fg-muted" data-testid="shop-ownership-line">
+      {/* sm:mt-4: there the links above stand right over this one, and each reaches 14px past its own line to the finger. */}
+      <p className="mt-1 text-sm leading-[44px] text-fg-muted sm:mt-4" data-testid="shop-ownership-line">
         {t.rich("line", {
           link: (chunks) => (
             <Pressable tapArea onClick={show} aria-haspopup="dialog" className="text-link hover:text-text transition">
