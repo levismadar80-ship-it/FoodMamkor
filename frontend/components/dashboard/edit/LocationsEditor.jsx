@@ -675,6 +675,7 @@ function LocationForm({
 }) {
   const t = useTranslations("settings.locations");
   const tForm = useTranslations("settings.locations.form");
+  const tDelivery = useTranslations("group_buys.delivery"); // the field's name, as customers read it on the map card
   const kinds = useChoices(LOCATION_KIND);
   const [form, setForm] = useState(initial);
   // MEH-3915: unsaved = differs from what the form opened with. A save closes
@@ -1147,7 +1148,7 @@ function LocationForm({
             <PhoneField size="sm" aria-label={tForm("phone_label")} value={form.phone} onChange={set("phone")} />
           </Field>
           {/* MEH-3593: how to collect here, read by every pickup surface. */}
-          <Field label={tForm("pickup_note_label")} hint={tForm("pickup_note_hint")}>
+          <Field label={tDelivery("pickup_note_label")} hint={tForm("pickup_note_hint")}>
             <TextInput
               value={form.pickup_note}
               onChange={set("pickup_note")}
