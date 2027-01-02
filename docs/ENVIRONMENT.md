@@ -229,6 +229,7 @@
 |---|---|
 | `AGENT_GUARD_DIR` | `scripts/hooks/token_guard.py`, `scripts/usage/thread_usage_report.py` |
 | `ANTHROPIC_API_KEY` | `scripts/oneoff/eval_meh2335_moderation.py` |
+| `BACK_MERGE_TOKEN` | `scripts/release/register_release.py` |
 | `BROWSERSTACK_ACCESS_KEY` | `scripts/ios-sim/browserstack_swipe.py` |
 | `BROWSERSTACK_USERNAME` | `scripts/ios-sim/browserstack_swipe.py` |
 | `BYPASS_ORIGIN` | `scripts/ios-sim/side_swipe_check.py` |
@@ -244,6 +245,7 @@
 | `DEMO_OWNER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/example_links.py`, `backend/scripts/reset_staging.py` and more |
 | `ENV` | `scripts/backup_production_db.py` |
 | `GH_REPO` | `scripts/ci/railway_ensure_deployed.py` |
+| `GH_TOKEN` | `scripts/release/register_release.py` |
 | `GITHUB_EVENT_NAME` | `scripts/ci/stale_pr_runs.py` |
 | `GITHUB_EVENT_PATH` | `scripts/ci/staging_health.py` |
 | `GITHUB_REF` | `scripts/ci/stale_pr_runs.py` |
@@ -307,8 +309,8 @@
 | `secrets.STAGING_DATABASE_URL_READONLY` | `backup-restore-verify.yml`, `migration-timing.yml` |
 | `secrets.VERCEL_AUTOMATION_BYPASS_SECRET` | `cls-measure.yml`, `deploy.yml`, `golden-path.yml` and more |
 | `secrets.VERCEL_TOKEN` | `post-deploy-checks.yml` |
-| `secrets.VRT_BOT_APP_ID` | `product-shots.yml`, `recurring-checks.yml`, `sync-generated-conflicts.yml` and more |
-| `secrets.VRT_BOT_PRIVATE_KEY` | `product-shots.yml`, `recurring-checks.yml`, `sync-generated-conflicts.yml` and more |
+| `secrets.VRT_BOT_APP_ID` | `product-shots.yml`, `recurring-checks.yml`, `release-check.yml` and more |
+| `secrets.VRT_BOT_PRIVATE_KEY` | `product-shots.yml`, `recurring-checks.yml`, `release-check.yml` and more |
 | `vars.BATCH_FULL_TESTS` | `pr-checks.yml` |
 | `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` and more |
 | `vars.RAILWAY_SERVICE_NAME` | `deploy.yml`, `staging-smoke.yml` |

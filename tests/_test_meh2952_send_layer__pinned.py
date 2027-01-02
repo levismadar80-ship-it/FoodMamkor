@@ -221,6 +221,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         BUS,
         "order_people(): producer.is_test or owner.is_test or buyer.is_test",
     ),
+    # --- MEH-4821: two orders in a row that a business did not answer, to the admin ---
+    ("services/product_order_silent_alert.py", "_alert_business", "enqueue_email"): (
+        1,
+        BUS,
+        "order_people(): producer.is_test or owner.is_test or buyer.is_test",
+    ),
     # --- MEH-3296: the on-site order outbox (business and buyer alike) ---
     ("services/product_order_outbox.py", "_wa.send", "send_template_result"): (
         1,

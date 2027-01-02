@@ -118,6 +118,14 @@ status = "active"
 set_in = ["vercel:all"]
 purpose = "API origin for Next rewrites (server side)."
 
+[vars.BACK_MERGE_TOKEN]
+owner = "platform"
+integration = "github"
+secret = true
+status = "active"
+set_in = []
+purpose = "Made for one run of release-check.yml by the VRT bot app, so the back-merge PR of a release starts its checks (register_release.py, MEH-4821). Nobody sets it."
+
 [vars.BATCH_FULL_TESTS]
 owner = "ci"
 integration = "github"
@@ -333,6 +341,14 @@ secret = false
 status = "active"
 set_in = []
 purpose = "Set by deploy.yml from github.repository; railway_ensure_deployed.py reads the branch head through it."
+
+[vars.GH_TOKEN]
+owner = "platform"
+integration = "github"
+secret = true
+status = "active"
+set_in = []
+purpose = "The token the gh command reads; a workflow gives it the run's own token (release-check.yml, register_release.py). Nobody sets it."
 
 [vars.GITHUB_EVENT_NAME]
 owner = "platform"

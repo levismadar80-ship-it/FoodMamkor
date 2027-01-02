@@ -90,13 +90,6 @@ type Known = { page: RegExp; side: "phone" | "desktop" | "both"; label: RegExp; 
 /** Intended differences. A new difference gets a fix, or a row that says why. */
 const KNOWN: readonly Known[] = [
   {
-    page: /^\/(producers)?$/,
-    side: "phone",
-    label: /^(בית עסק אחד בשורה|שני בתי עסק בשורה)$/,
-    reason: "Not a filter: how many cards stand in a row, which only a phone has to choose (BusinessListBar.jsx).",
-    seenOn: "/producers",
-  },
-  {
     page: /^\/(producers|map)$/,
     side: "phone",
     label: /^(משלוח|איסוף עצמי)$/,
