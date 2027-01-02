@@ -46,8 +46,8 @@ describe("names of buttons, tabs and fields", () => {
   });
 
   it("a link that is a name loses the marks around it, and the names after it stay whole", () => {
-    expect(html(uiNames(['ב"', <a key="a" href="/x">הגדרות</a>, '", בכפתור "שמירה".']))).toBe('<p>ב<a href="/x">הגדרות</a><span>, בכפתור <strong class="font-semibold">שמירה</strong>.</span></p>');
-    expect(html(uiNames(['המוצר "', <a key="a" href="/x">לחם כוסמין</a>, '" אזל']))).toBe('<p>המוצר "<a href="/x">לחם כוסמין</a>" אזל</p>');
+    expect(html(uiNames(['ב"', <em key="a">הגדרות</em>, '", בכפתור "שמירה".']))).toBe('<p>ב<em>הגדרות</em><span>, בכפתור <strong class="font-semibold">שמירה</strong>.</span></p>');
+    expect(html(uiNames(['המוצר "', <em key="a">לחם כוסמין</em>, '" אזל']))).toBe('<p>המוצר "<em>לחם כוסמין</em>" אזל</p>');
   });
 
   it("a stray mark before a name does not take the name's mark", () => {
@@ -59,6 +59,6 @@ describe("names of buttons, tabs and fields", () => {
     expect(uiNames("בלי שמות")).toBe("בלי שמות");
     expect(uiNames(element)).toBe(element);
     expect(uiNames(null)).toBeNull();
-    expect(html(uiNames(['ב"הגדרות" ', <a key="a" href="/x">כאן</a>]))).toBe('<p><span>ב<strong class="font-semibold">הגדרות</strong> </span><a href="/x">כאן</a></p>');
+    expect(html(uiNames(['ב"הגדרות" ', <em key="a">כאן</em>]))).toBe('<p><span>ב<strong class="font-semibold">הגדרות</strong> </span><em>כאן</em></p>');
   });
 });
