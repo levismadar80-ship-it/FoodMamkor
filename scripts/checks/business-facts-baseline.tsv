@@ -187,7 +187,6 @@ frontend/app/[locale]/favorites/savedItems.js	by-arrangement	1
 frontend/app/[locale]/home/HomeOpenCartRow.jsx	away	1
 frontend/app/[locale]/home/HomeProducersGrid.jsx	delivery	1
 frontend/app/[locale]/map/components/MapPickedCardExtras.jsx	offer	2
-frontend/app/[locale]/map/components/MapPickupPointPanel.jsx	shop-hours	1
 frontend/app/[locale]/map/components/VisitStopHours.jsx	shop-hours	1
 frontend/app/[locale]/producer/[id]/components/BusinessInfo.jsx	by-arrangement	1
 frontend/app/[locale]/producer/[id]/components/BusinessInfo.jsx	delivery	3
@@ -207,7 +206,7 @@ frontend/components/CardFulfillmentLine.jsx	delivery	1
 frontend/components/DeliveryBlock.jsx	delivery-terms	8
 frontend/components/DeliveryBlock.jsx	order-hours	1
 frontend/components/DeliveryBlock.jsx	order-minimum	1
-frontend/components/DeliveryBlock.jsx	shop-hours	2
+frontend/components/DeliveryBlock.jsx	shop-hours	1
 frontend/components/ExperienceForm.jsx	allergens	2
 frontend/components/ExperienceForm.jsx	by-arrangement	9
 frontend/components/ExperienceWhenField.jsx	by-arrangement	1
