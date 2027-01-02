@@ -119,6 +119,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   // MEH-2476: the place-type labels are the form's own («בבית פרטי» / «מקום ציבורי»).
   const tForm = useTranslations("experiences.new");
   // MEH-2549: the event page's shared strings (time chip, calendar).
+  const tCommon = useTranslations("common");
   const tEv = useTranslations("events.detail");
   const tList = useTranslations("events.list");
   const tCat = useTranslations("experiences.categories");
@@ -404,7 +405,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
               <OffNotice
                 data-testid={isCancelled ? "experience-cancelled-notice" : "experience-past-notice"}
                 href={hostHref}
-                linkLabel={hostName ? tEv("owner_page", { name: hostName }) : ""}
+                linkLabel={hostName ? tCommon("owner_page", { name: hostName }) : ""}
               >
                 {t(isCancelled ? "cancelled_notice" : "past_notice")}
               </OffNotice>

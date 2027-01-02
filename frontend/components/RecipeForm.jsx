@@ -46,6 +46,7 @@ import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import InlineMessage from "@/components/ui/InlineMessage";
+import revealOnMount from "@/lib/reveal-on-mount";
 import ListLoadError from "@/components/ui/ListLoadError";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import FormFillBox from "@/components/FormFillBox";
@@ -361,7 +362,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
       </div>
 
       {error && (
-        <InlineMessage>
+        <InlineMessage ref={revealOnMount}>
           {error}
         </InlineMessage>
       )}

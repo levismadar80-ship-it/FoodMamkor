@@ -401,13 +401,14 @@ function EventFacts({ event, when, isOver, fewLeft }) {
  * @param {{ cancelled: boolean, event: any, nextEvent: any }} props */
 function OverNotice({ cancelled, event, nextEvent }) {
   const t = useTranslations("events.detail");
+  const tCommon = useTranslations("common");
   const locale = useLocale();
   const ownerName = event.producer_name;
   // One line of text, not a card: the next event's own card would push this
   // one's date off the screen.
   const way = nextEvent
     ? { href: `/events/${nextEvent.id}`, linkLabel: `${nextEvent.title} · ${formatEventDate(nextEvent.event_date, locale, TICKET_DATE_OPTIONS)}` }
-    : { href: ownerPage(event), linkLabel: ownerName ? t("owner_page", { name: ownerName }) : "" };
+    : { href: ownerPage(event), linkLabel: ownerName ? tCommon("owner_page", { name: ownerName }) : "" };
   return (
     <OffNotice data-testid={cancelled ? "event-cancelled-notice" : "event-past-notice"} {...way}>
       {t(cancelled ? "cancelled_notice" : "past_notice")}

@@ -1243,6 +1243,7 @@
     }
   },
   "common": {
+    "owner_page": "לעמוד של {name}",
     "undo": "ביטול",
     "back": "חזרה",
     "date_field": {
@@ -2346,7 +2347,6 @@
       "pickup_when": "איסוף: {when}"
     },
     "detail": {
-      "owner_page": "לעמוד של {name}",
       "more_from": "עוד קבוצות רכישה של {name}",
       "loading": "בטעינה…",
       "not_found_title": "קבוצת הרכישה לא נמצאה",
@@ -5706,7 +5706,6 @@
       "when_tomorrow": "מחר",
       "when_this_week": "השבוע",
       "past_notice": "האירוע הזה כבר התקיים.",
-      "owner_page": "לעמוד של {name}",
       "past_next": "האירוע הבא של {name}:",
       "cancelled_notice": "האירוע בוטל."
     },
@@ -13122,7 +13121,6 @@
       "footer": "התשלום בקופה, במחיר שמופיע בהזמנה. שאלות? כותבים לנו."
     },
     "offer_page": {
-      "business_link": "לעמוד של {name}",
       "cta": "לשריין סל",
       "pay_cancel_until": "משלמים לבית העסק. ביטול חינם עד {time}.",
       "pay_no_cancel": "משלמים לבית העסק. אם תשריינו עכשיו, לא תוכלו לבטל באתר.",

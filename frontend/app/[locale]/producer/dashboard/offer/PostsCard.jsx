@@ -34,6 +34,7 @@ import { parseNaiveUtc } from "@/lib/dates";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
+import revealOnMount from "@/lib/reveal-on-mount";
 import PillChoice from "@/components/ui/PillChoice";
 import Pressable from "@/components/ui/Pressable";
 import Textarea from "@/components/ui/Textarea";
@@ -300,7 +301,7 @@ export function PostsCard({ approved, reportDirty = () => {}, sharePage = null, 
       )}
 
       {error && (
-        <InlineMessage size="xs" className="flex items-start gap-1.5" data-testid="posts-error">
+        <InlineMessage ref={revealOnMount} size="xs" className="flex items-start gap-1.5" data-testid="posts-error">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0 mt-px" />
           {error}
         </InlineMessage>

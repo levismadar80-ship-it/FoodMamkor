@@ -133,11 +133,11 @@ const OWNER: WindowEntry[] = [
   { file: "components/dashboard/orders/OrderPayments.jsx", role: "producer", at: ORDERS, open: ["#order-pay-toggle", "#order-payment-delete"], is: "#ask-first" },
   { file: "components/dashboard/orders/HandoverLinkCard.jsx", which: "new link", role: "producer", at: "/producer/dashboard/orders/day (one place)", open: ["#handover-link-remake"], is: "#ask-first" },
   { file: "components/dashboard/orders/HandoverLinkCard.jsx", which: "stop", role: "producer", at: "/producer/dashboard/orders/day (one place)", open: ["#handover-link-stop"], is: "#ask-first" },
-  { file: "components/dashboard/orders/OrderCalendarFeedCard.jsx", which: "new link", role: "producer", at: SETTINGS, open: ["#orders-feed-remake"], is: "#ask-first" },
-  { file: "components/dashboard/orders/OrderCalendarFeedCard.jsx", which: "stop", role: "producer", at: SETTINGS, open: ["#orders-feed-stop"], is: "#ask-first" },
-  { file: "components/dashboard/orders/OrderDestinationsCard.jsx", role: "producer", as: ORDER_OWNER, at: SETTINGS, open: ["#destinations-remove"], is: "#ask-first" },
+  { file: "components/dashboard/orders/OrderCalendarFeedCard.jsx", which: "new link", role: "producer", at: SETTINGS, open: ["#orders-feed", "#orders-feed-remake"], is: "#ask-first" },
+  { file: "components/dashboard/orders/OrderCalendarFeedCard.jsx", which: "stop", role: "producer", at: SETTINGS, open: ["#orders-feed", "#orders-feed-stop"], is: "#ask-first" },
+  { file: "components/dashboard/orders/OrderDestinationsCard.jsx", role: "producer", as: ORDER_OWNER, at: SETTINGS, open: ["#destinations", "#destinations-remove"], is: "#ask-first" },
   { file: "components/dashboard/orders/StaffLeave.jsx", role: "consumer", as: "example-staff@example.com", at: ORDERS, open: ["#staff-leave"], is: "לעזוב את הצוות" },
-  { file: "components/dashboard/staff/StaffCard.jsx", role: "producer", at: "/producer/dashboard/tools", open: ["#staff-remove"], is: "#ask-first" },
+  { file: "components/dashboard/staff/StaffCard.jsx", role: "producer", at: "/producer/dashboard/tools", open: ["#staff-card", "#staff-remove"], is: "#ask-first" },
 ];
 
 /** What the team opens in the admin. Its waiting rows come from example_admin_queue.py and example_windows.py. */

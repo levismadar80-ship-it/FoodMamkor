@@ -25,6 +25,7 @@ import { MIN_ESTABLISHED_YEAR, currentIsraelYear } from "@/lib/established-year"
 import Input from "@/components/ui/Input";
 import CardSaveButton from "@/components/dashboard/edit/cards/CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
+import revealOnMount from "@/lib/reveal-on-mount";
 import Textarea from "@/components/ui/Textarea";
 import WritingHelp from "@/components/dashboard/WritingHelp";
 import SHARED from "@/lib/server-constants.json";
@@ -217,7 +218,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
       <CardSaveButton t={t} saving={saving} saved={saved && !dirty} onClick={save} disabled={!dirty || choosing} />
 
       {error && (
-        <InlineMessage size="xs" className="flex items-start gap-1.5">
+        <InlineMessage ref={revealOnMount} size="xs" className="flex items-start gap-1.5">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0 mt-px" />
           {error}
         </InlineMessage>

@@ -42,12 +42,12 @@ export default function PickupPass({ title, when, address, nav, code, codeRef, a
       {nav}
       {code && (
         <div className="border-t border-border pt-3 text-center">
-          {/* Digits, so never reversed; read aloud across a counter, so the largest thing on the screen. */}
+          {/* Digits, so never reversed; read aloud across a counter, so the largest thing on the screen; with large text, never wider than it. */}
           <p
             dir="ltr"
             ref={codeRef}
             data-testid={`${testId}-code`}
-            className="font-headline-md text-6xl font-bold leading-[1.1] tracking-[0.2em] text-text"
+            className="font-headline-md text-[min(3.75rem,20vw)] font-bold leading-[1.1] tracking-[0.2em] text-text"
           >
             {code}
           </p>
