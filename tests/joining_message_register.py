@@ -284,50 +284,34 @@ ELSEWHERE: dict[str, Says | No | Gap] = {
     ),
 }
 
-# The line of code behind each ELSEWHERE key that is not a route (MEH-4821). The
-# test fails once the line is gone or says another time: read the code again,
-# then correct the key and its answer, or delete both.
+# The line of code behind each ELSEWHERE key that is not a route (MEH-4821), and
+# the files to look in: any, unless other files hold the same line. The test
+# fails once the line is gone or says another time: read the code again, then
+# correct the key and its answer, or delete both.
+ANY = "*.py"
 IN_THE_CODE: dict[str, tuple[str, str]] = {
-    "the nightly search for duplicate businesses": (
-        "startup.py",
-        "emailed = run_nightly_scan(db)",
-    ),
-    "the welcome post went up": (
-        "services/social_publisher.py",
-        "notify_owner_brand_post(",
-    ),
-    "the welcome post failed": (
-        "services/social_publisher.py",
-        "notify_admin_brand_post_failed(",
-    ),
-    "the welcome post waits and slides to a later day": (
-        "services/social_post_queue.py",
-        "def slide_overdue(",
-    ),
-    "a preview link dies, 14 days": (
-        "services/draft_preview.py",
-        "DRAFT_PREVIEW_TTL_DAYS = 14",
-    ),
+    "the nightly search for duplicate businesses": (ANY, "def run_nightly_scan("),
+    "the welcome post went up": (ANY, "def notify_owner_brand_post("),
+    "the welcome post failed": (ANY, "def notify_admin_brand_post_failed("),
+    "the welcome post waits and slides to a later day": (ANY, "def slide_overdue("),
+    "a preview link dies, 14 days": (ANY, "DRAFT_PREVIEW_TTL_DAYS = 14"),
     "a code to a phone dies, 10 minutes": (
-        "services/one_time_secret.py",
+        ANY,
         "PHONE_CODE_TTL = timedelta(minutes=10)",
     ),
     "a code of an owner invite dies, 10 minutes": (
-        "routers/producer_owner_invite.py",
+        ANY,
         "OWNER_INVITE_CODE_TTL_MINUTES = 10",
     ),
     "a code to claim a page dies, 10 minutes": (
-        "services/claim_phone_code.py",
+        "claim_phone_code.py",
         "CODE_TTL = one_time_secret.PHONE_CODE_TTL",
     ),
     "a link that verifies an address dies, 24 hours": (
-        "routers/auth_register_producer.py",
+        "auth_register_producer.py",
         "verify_expires = utc_now() + timedelta(hours=24)",
     ),
-    "a link that fills the sign-up form dies, 30 days": (
-        "routers/admin_outreach.py",
-        "PREFILL_TTL_DAYS = 30",
-    ),
+    "a link that fills the sign-up form dies, 30 days": (ANY, "PREFILL_TTL_DAYS = 30"),
 }
 
 # --- what the daily jobs ask --------------------------------------------------

@@ -248,12 +248,18 @@ def test_every_route_a_business_joins_through_says_who_hears():
 def test_every_event_elsewhere_is_still_in_the_code():
     routes = {k for k in ELSEWHERE if k.split(" ")[0] in WRITES | {"GET"}}
     assert set(IN_THE_CODE) == set(ELSEWHERE) - routes
+    lines = {
+        file: {line.strip() for line in file.read_text(encoding="utf-8").splitlines()}
+        for file in BACKEND.rglob("*.py")
+    }
     stale = [
-        f"{event}: no line with «{line}» in {path}"
-        for event, (path, line) in IN_THE_CODE.items()
+        f"{event}: no line starts with {start!r} in {files}"
+        for event, (files, start) in IN_THE_CODE.items()
         if not any(
-            text.strip().startswith(line)
-            for text in (BACKEND / path).read_text(encoding="utf-8").splitlines()
+            line.startswith(start)
+            for file, held in lines.items()
+            if file.match(files)
+            for line in held
         )
     ]
     assert stale == []

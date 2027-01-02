@@ -50,7 +50,6 @@ ALLOW=(
   "app/[locale]/contact/ContactClient.jsx|the contact page itself, beside the form"
   "app/[locale]/register/producer/steps/ConsentSubmit.jsx|the consent text names the mailbox"
   "app/[locale]/about/for-businesses/page.js|shown beside the /contact?topic=business form link"
-  "app/[locale]/forgot-password/ForgotPasswordClient.jsx|address shown as text; the link goes to /contact"
   "components/SupportContactSheet.jsx|the support sheet lists every way to reach us"
 )
 
