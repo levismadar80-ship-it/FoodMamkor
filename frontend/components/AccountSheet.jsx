@@ -12,7 +12,7 @@ import { House, User, ArrowUpLeft } from "@phosphor-icons/react";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { useTranslations } from "next-intl";
-import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
+import LanguageToggle from "@/components/LanguageToggle";
 import ThemePicker, { ThemeIcon } from "@/components/ThemePicker";
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import { loginLinkBackHere } from "@/lib/safe-redirect";
@@ -30,6 +30,10 @@ import dynamic from "next/dynamic";
 
 // Loaded for an owner only: it brings the orders client with it.
 const WaitingOrdersCount = dynamic(() => import("@/components/WaitingOrdersCount"), { ssr: false });
+
+/** A small button of the sheet: an icon over one or two words. */
+const TILE =
+  "flex min-h-touch min-w-20 flex-1 basis-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-border px-1 py-3 text-center text-sm font-medium text-text hover:bg-background aria-expanded:border-primary [&>svg]:text-primary transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring";
 
 /**
  * Module:   AccountSheet
@@ -286,41 +290,15 @@ export default function AccountSheet({ open, onClose, user, logout }) {
               </Link>
             </li>
           )}
-          {/* Language row.
-              MEH-908: dropped the redundant leading Globe + "שפה" label; the
-              LanguageToggle already renders its own Globe (single control),
-              and "עב / EN" reads as the language affordance on its own.
-              MEH-1196: dropped the leftover `ms-auto` wrapper that pushed this
-              row to the OPPOSITE (END) edge from its siblings.
-              MEH-1279: MEH-1196 fixed the SIDE but not the GEOMETRY — the
-              embedded LanguageToggle was a 36px circle chip, so its Globe sat
-              ~8px inside the sibling icon line and inflated the row height. The
-              row is now the toggle itself (`variant="bare"` → bare Globe 19)
-              carrying rowCls — geometrically identical to the SignOut row (same
-              min-h-[48px], gap-3, start line, muted tier) and a single
-              full-row tap target (≥44px). "עב / EN" moves inside as the visible
-              label, which is also the button's name (WCAG 2.5.3). */}
-          {row("language") && (
-            <li className={liCls}>
-              <LanguageToggle
-                variant={row("language").surface.variant}
-                className={rowBase + " text-fg-muted [&>svg]:text-primary"}
-              >
-                {/* MEH-1542: full native language names replace the "עב / EN"
-                    abbreviation — W3C / NN/g best practice (language named in its
-                    own script, no flags). Text-only change; dir="ltr" keeps the
-                    Hebrew-then-English visual order and order logic is untouched. */}
-                <LanguageNames />
-              </LanguageToggle>
-            </li>
-          )}
-          {/* MEH-4358: appearance, light / dark / automatic. */}
-          <li className={liCls}>
-            <ThemePicker
-              className="w-full"
-              toggleClassName={rowBase + " text-fg-muted [&>svg]:text-primary"}
-              icon={<ThemeIcon />}
-            />
+          {/* Language, appearance and the home screen: small buttons in one row, not a
+              row each (Sapir 02/01/2027). What one of them opens takes the full
+              width under the row; the last is missing once the site is installed. */}
+          <li className={liCls} data-testid="account-sheet-tiles">
+            <div className="flex flex-wrap gap-2 py-3">
+              {row("language") && <LanguageToggle variant={row("language").surface.variant} className={TILE} />}
+              <ThemePicker tile toggleClassName={TILE} icon={<ThemeIcon />} />
+              <InstallMenuAction className={TILE} />
+            </div>
           </li>
           {row("registerProducer") && !user?.producer_id && (
             <li className={isIn ? "mt-1 border-t border-border pt-1" : liCls}>
@@ -336,7 +314,6 @@ export default function AccountSheet({ open, onClose, user, logout }) {
               </JoinLink>
             </li>
           )}
-          <InstallMenuAction className={rowBase + " text-fg-muted"} iconClass={iconCls} />
           {row("logout") && (
             <li className={liCls}>
               <Pressable

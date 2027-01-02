@@ -226,7 +226,7 @@ export const NAV_ITEMS = Object.freeze([
       // menu, like the phone sheet's row — it left the header pill. A
       // signed-out desktop visitor switches from the footer link.
       headerMenu: { labelKey: null, audience: "auth", variant: "bare" },
-      accountSheet: { labelKey: null, audience: "all", variant: "bare" },
+      accountSheet: { labelKey: null, audience: "all", variant: "tile" },
     },
     note:
       "The MEH-1698 incident: removed from the Header in b7919b39 (21/06) and " +

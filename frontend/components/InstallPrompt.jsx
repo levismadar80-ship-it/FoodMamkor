@@ -110,19 +110,19 @@ export function InstallMenuAction({ className = "", iconClass = "" }) {
   };
 
   return (
-    <li className="border-b border-border last:border-b-0" data-testid="install-menu-action">
+    <div className="contents" data-testid="install-menu-action">
       <Pressable type="button" className={className} onClick={start}
         aria-expanded={deferred ? undefined : showInstructions}
         aria-controls={!deferred && showInstructions ? "install-menu-instructions" : undefined}>
         <DeviceMobile size={20} className={iconClass} aria-hidden="true" />
-        {t("title")}
+        {t("tile")}
       </Pressable>
       {showInstructions && !deferred && (
-        <p id="install-menu-instructions" className="px-1 pb-3 text-sm text-fg-muted" role="status">
+        <p id="install-menu-instructions" className="order-last basis-full px-1 pb-2 text-sm text-fg-muted" role="status">
           {inApp ? t("in_app_instructions") : <IosAddToHomeSteps />}
         </p>
       )}
-    </li>
+    </div>
   );
 }
 

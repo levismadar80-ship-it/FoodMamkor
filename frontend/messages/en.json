@@ -6127,6 +6127,7 @@
     "install_prompt": {
       "aria_label": "Add to home screen",
       "title": "Mehamakor on your home screen",
+      "tile": "Home screen",
       "ios_instructions": "Tap <share>Share</share>, then <add>Add to Home Screen</add>",
       "in_app_instructions": "Open the site in your browser (Safari or Chrome), then add it to your home screen",
       "android_subtitle": "Add to home screen: app-like experience, no App Store",

@@ -85,3 +85,12 @@ describe("LanguageToggle", () => {
     mockLocale = "he";
   });
 });
+
+describe("the phone sheet's small button (MEH-4821)", () => {
+  it("shows the globe over the name of the language it leads to, and is named by it", () => {
+    render(<LanguageToggle variant="tile" className="tile" />);
+    const btn = screen.getByRole("button", { name: "English" });
+    expect(btn.querySelector("svg")).not.toBeNull();
+    expect(btn.className).toBe("tile");
+  });
+});
