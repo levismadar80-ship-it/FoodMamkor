@@ -89,8 +89,7 @@ describe("MEH-2461 — organizer pages in the sitemap", () => {
 //   - one `GET /producers` with no limit/offset → "walks past 100" reds, because
 //     only the first page's 100 businesses reach the sitemap;
 //   - totalPages computed from 100 instead of 150 → "paginated index" reds;
-//   - an unbounded Promise.all over the recipes fan-out → "never exceeds 10"
-//     reds at a measured peak of 150;
+//   - a recipes read per business → "from one read" reds at 150;
 //   - returning [] instead of null when page 1 fails → "API down" reds, since
 //     a sitemap that lists zero businesses is not the same as one that omits
 //     the section.
@@ -99,28 +98,13 @@ describe("MEH-2787 — the sitemap lists every approved business", () => {
   const PAGE = 100;
 
   /** `total` businesses served as pages of 100, like the real endpoint. */
-  function mockCatalog(total, { recipesPerProducer = 0, onRecipeCall } = {}) {
+  function mockCatalog(total) {
     const all = Array.from({ length: total }, (_, i) => ({
       id: `id-${i}`,
       slug: `biz-${i}`,
     }));
     return vi.fn((url) => {
       const href = String(url);
-      if (href.includes("/recipes")) {
-        onRecipeCall?.();
-        return new Promise((resolve) =>
-          setTimeout(
-            () =>
-              resolve({
-                ok: true,
-                status: 200,
-                json: async () =>
-                  Array.from({ length: recipesPerProducer }, (_r, i) => ({ id: `r-${i}` })),
-              }),
-            0,
-          ),
-        );
-      }
       if (href.includes("/producers?")) {
         const offset = Number(new URL(href).searchParams.get("offset") || 0);
         return Promise.resolve({
@@ -171,62 +155,31 @@ describe("MEH-2787 — the sitemap lists every approved business", () => {
     expect(urls).toContain(`${BASE}/producers?page=6`);
   });
 
-  it("the recipes fan-out never exceeds 10 requests in flight", async () => {
-    let inFlight = 0;
-    let peak = 0;
-    const settle = [];
-    global.fetch = vi.fn((url) => {
-      const href = String(url);
-      if (href.includes("/recipes")) {
-        inFlight += 1;
-        peak = Math.max(peak, inFlight);
-        return new Promise((resolve) => {
-          settle.push(() => {
-            inFlight -= 1;
-            resolve({ ok: true, status: 200, json: async () => [] });
-          });
-          setTimeout(() => settle.pop()?.(), 0);
-        });
-      }
-      if (href.includes("/producers?")) {
-        const offset = Number(new URL(href).searchParams.get("offset") || 0);
-        const all = Array.from({ length: 150 }, (_x, i) => ({ id: `id-${i}`, slug: `biz-${i}` }));
-        return Promise.resolve({ ok: true, status: 200, json: async () => all.slice(offset, offset + PAGE) });
-      }
-      return Promise.resolve({ ok: true, status: 200, json: async () => [] });
-    });
-
-    await sitemap();
-    expect(peak).toBeGreaterThan(0); // control: the fan-out actually ran
-    expect(peak).toBeLessThanOrEqual(10);
+  it("MEH-4467: every recipe under its own business, from one read for any number of businesses", async () => {
+    const catalog = mockCatalog(150);
+    global.fetch = vi.fn((url) =>
+      String(url).endsWith("/recipes/public")
+        ? Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () => [{ id: "soup", producer_slug: "biz-0" }, { id: "jam", producer_slug: "biz-149" }],
+          })
+        : catalog(url),
+    );
+    const urls = (await sitemap()).map((e) => e.url);
+    expect(urls).toContain(`${BASE}/biz-0/recipes/soup`);
+    expect(urls).toContain(`${BASE}/biz-149/recipes/jam`);
+    expect(global.fetch.mock.calls.filter(([url]) => String(url).includes("/recipes"))).toHaveLength(1);
   });
 
-  it("keeps each business's recipes attached to that business (input order)", async () => {
-    global.fetch = vi.fn((url) => {
-      const href = String(url);
-      if (href.includes("/recipes")) {
-        const slug = href.match(/producers\/([^/]+)\/recipes/)[1];
-        // resolve out of order: later slugs finish first
-        const delay = slug === "biz-0" ? 5 : 0;
-        return new Promise((resolve) =>
-          setTimeout(
-            () => resolve({ ok: true, status: 200, json: async () => [{ id: `recipe-of-${slug}` }] }),
-            delay,
-          ),
-        );
-      }
-      if (href.includes("/producers?")) {
-        const offset = Number(new URL(href).searchParams.get("offset") || 0);
-        const all = [{ id: "a", slug: "biz-0" }, { id: "b", slug: "biz-1" }];
-        return Promise.resolve({ ok: true, status: 200, json: async () => all.slice(offset, offset + PAGE) });
-      }
-      return Promise.resolve({ ok: true, status: 200, json: async () => [] });
-    });
-
+  it("recipes unavailable: the businesses are still listed", async () => {
+    const catalog = mockCatalog(2);
+    global.fetch = vi.fn((url) =>
+      String(url).includes("/recipes") ? Promise.resolve({ ok: false, status: 404, json: async () => ({}) }) : catalog(url),
+    );
     const urls = (await sitemap()).map((e) => e.url);
-    expect(urls).toContain(`${BASE}/biz-0/recipes/recipe-of-biz-0`);
-    expect(urls).toContain(`${BASE}/biz-1/recipes/recipe-of-biz-1`);
-    expect(urls).not.toContain(`${BASE}/biz-0/recipes/recipe-of-biz-1`);
+    expect(urls).toContain(`${BASE}/biz-1`);
+    expect(urls.some((u) => u.includes("/recipes/"))).toBe(false);
   });
 
   it("API down on page 1 → no producer URLs, and the sitemap still builds", async () => {
@@ -541,7 +494,7 @@ describe("a slow API: all the reads share one clock", () => {
 
   it.each([
     ["the second page of businesses", listing(100)],
-    ["the first recipes", (u) => u.endsWith("/recipes")],
+    ["the recipes", (u) => u.endsWith("/recipes/public")],
   ])("stuck on %s: the businesses already read are listed", async (_name, isSlow) => {
     const urls = await sitemapWhenSlow(isSlow);
     expect(urls).toContain(BASE);

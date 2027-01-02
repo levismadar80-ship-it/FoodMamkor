@@ -95,10 +95,6 @@ function localizeEntry(path, meta) {
   }));
 }
 
-// The recipes fan-out calls a 120/minute endpoint from one IP. 10 in flight
-// keeps a full 2,000-business walk comfortably under it.
-const RECIPE_FAN_OUT_LIMIT = 10;
-
 // One clock for all the reads below. Each has its own 8 s limit, but they run one
 // after another, so a slow API added up past the ~54 s Next gives a "use cache"
 // function, and the whole build failed on /sitemap.xml (28/12/2026). Past the
@@ -107,54 +103,33 @@ const RECIPE_FAN_OUT_LIMIT = 10;
 const READS_BUDGET_MS = 40_000;
 
 /**
- * Run `task` over `items` with at most `limit` promises in flight, preserving
- * input order in the result.
- *
- * Order matters here: the caller zips the results back against `slugged` by
- * position, so a completion-ordered result would attach each business's
- * recipes to a different business.
- */
-async function mapWithConcurrency(items, { limit, task }) {
-  const queue = items.map((item, index) => ({ item, index }));
-  const byIndex = new Map();
-  const worker = async () => {
-    for (let job = queue.shift(); job !== undefined; job = queue.shift()) {
-      byIndex.set(job.index, await task(job.item));
-    }
-  };
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, () => worker()),
-  );
-  // Rebuilt from `items`, so the result is in INPUT order rather than
-  // completion order, with no sort and no indexed array write.
-  return items.map((_item, index) => byIndex.get(index));
-}
-
-/**
- * MEH-4406 / MEH-2790 / MEH-4285: category, region, category x region and
- * holiday pages. Listed ONLY when they clear their page's own threshold: a
- * listed URL that answers 404 or noindex is an indexing fault, a missing one
- * costs discovery time. So every failure leaves them out.
+ * MEH-4406 / MEH-2790 / MEH-4285 / MEH-1935: category, region, category x
+ * region, holiday and diet pages. Listed ONLY when they clear their page's own
+ * threshold: a listed URL that answers 404 or noindex is an indexing fault, a
+ * missing one costs discovery time. So every failure leaves them out.
  *
  * MEH-4467: counted from the catalog the sitemap already read, by the rule the
- * pages use (lib/catalog-counts.js); it was ~60 reads of the server. A walk
+ * pages use (lib/catalog-counts.js); it was ~65 reads of the server. A walk
  * cut in the middle counts less, so it leaves pages out, never in.
  * @param {any[] | null} catalog
  * @param {(url: string) => Promise<Response>} readInTime
  */
 async function countedLandingPages(catalog, readInTime) {
   if (!catalog) return [];
+  const counts = countCatalog(catalog);
+  const diets = BACKED_DIET_PAGES.filter((page) => counts.diet(page.attribute) >= DIET_PAGE_MIN).flatMap((page) =>
+    localizeEntry(dietPagePath(page.slug), { priority: 0.8, changeFrequency: "weekly" }),
+  );
   let categories;
   try {
     const res = await readInTime(`${API_URL}/categories`);
     categories = res.ok ? await res.json() : null;
   } catch {
     // API unavailable during build; serverFetch reported it unless the build deadline ran out
-    return [];
+    return diets;
   }
-  if (!Array.isArray(categories)) return [];
+  if (!Array.isArray(categories)) return diets;
 
-  const counts = countCatalog(catalog);
   const regions = REGION_KEYS.filter((key) => counts.region(key) >= REGION_PAGE_MIN);
   const live = categories.filter((category) => counts.category(category.id) >= REGION_PAGE_MIN);
   const idBySlug = new Map(categories.map((category) => [category?.slug, category?.id]));
@@ -168,7 +143,7 @@ async function countedLandingPages(catalog, readInTime) {
       .filter((page) => counts.category(idBySlug.get(page.categorySlug)) >= HOLIDAY_PAGE_MIN)
       .map((page) => holidayPagePath(page.slug)),
   ];
-  return paths.flatMap((path) => localizeEntry(path, { priority: 0.7, changeFrequency: "weekly" }));
+  return [...diets, ...paths.flatMap((path) => localizeEntry(path, { priority: 0.7, changeFrequency: "weekly" }))];
 }
 
 // MEH-3987: with cacheComponents this file is prerendered only through a
@@ -270,68 +245,20 @@ async function buildSitemap() {
           }),
         );
       }
-
-      // MEH-1062 (SEO-03): recipe detail URLs. Recipes are per-producer
-      // (GET /producers/{slug}/recipes — published+approved only), so fan out
-      // concurrently over slugged producers; each fetch fails open (recipes
-      // are additive — a miss must never drop the producer/event sitemap).
-      // MEH-2787: bounded at RECIPE_FAN_OUT_LIMIT. The bare `Promise.all`
-      // this replaces fired one request per slugged business in a single
-      // burst, from the build server's single IP, against an endpoint limited
-      // to 120/minute (backend/app/routers/producer_recipes.py:358). Under
-      // 120 businesses that was invisible; at the 2,000 ceiling the loop
-      // above now reaches it would have been ~17× the limit, and because each
-      // fetch fails open (an empty list on any error) the overflow would return 429
-      // and silently drop recipe URLs — the same shape of silent loss this
-      // ticket exists to fix, reintroduced one line below the fix.
-      const slugged = producers.filter((p) => p.slug);
-      const recipeLists = await mapWithConcurrency(slugged, {
-        limit: RECIPE_FAN_OUT_LIMIT,
-        task: (producer) =>
-          readInTime(`${API_URL}/producers/${encodeURIComponent(producer.slug)}/recipes`)
-            .then((response) => (response.ok ? response.json() : []))
-            .catch(() => /* no recipe URLs for this business; serverFetch reported a failure that was not the build deadline */ []),
-      });
-      recipePages = slugged.flatMap((p, i) =>
-        (recipeLists[i] || []).flatMap((recipe) =>
-          sourceLanguageEntry(`/${p.slug}/recipes/${recipe.id}`, {
-            priority: 0.6,
-            changeFrequency: "monthly",
-          }),
-        ),
-      );
     }
   } catch {
     // API not available during build — skip dynamic pages
   }
 
-  // MEH-1935: diet landing pages (/producers/diet/[dietSlug]). Emitted ONLY for
-  // slugs that clear DIET_PAGE_MIN — the route returns a real 404 below the
-  // threshold, and listing a URL that 404s is a GSC error, the mirror of the
-  // MEH-803 noindex rule above. The count comes from the SAME filtered endpoint
-  // the page itself gates on, so sitemap and route cannot disagree.
-  //
-  // Fails OPEN (pages omitted) on any error: an absent sitemap entry costs
-  // discovery latency, whereas a listed-but-404 URL is an indexing fault.
-  let dietPages = [];
+  // MEH-1062 (SEO-03): recipe detail URLs, all from one read (MEH-4467: it was
+  // one per business). Additive: a miss leaves them out and drops nothing else.
   try {
-    const counts = await Promise.all(
-      BACKED_DIET_PAGES.map((p) =>
-        readInTime(`${API_URL}/producers?${p.filterParam}=true&limit=1&offset=0`)
-          .then((r) => (r.ok ? Number(r.headers.get("x-total-count") || 0) : 0))
-          .catch(() => /* 0: the diet page is left out of the sitemap; serverFetch reported a failure that was not the build deadline */ 0),
-      ),
-    );
-    dietPages = BACKED_DIET_PAGES.flatMap((p, i) =>
-      counts[i] >= DIET_PAGE_MIN
-        ? localizeEntry(dietPagePath(p.slug), {
-            priority: 0.8,
-            changeFrequency: "weekly",
-          })
-        : [],
+    const res = await readInTime(`${API_URL}/recipes/public`);
+    recipePages = (res.ok ? await res.json() : []).flatMap((recipe) =>
+      sourceLanguageEntry(`/${recipe.producer_slug}/recipes/${recipe.id}`, { priority: 0.6, changeFrequency: "monthly" }),
     );
   } catch {
-    // API unavailable during build — skip the diet pages.
+    // API unavailable during build: no recipe pages; serverFetch reported it unless the build deadline ran out
   }
 
   const countedPages = await countedLandingPages(catalog, readInTime);
@@ -418,7 +345,6 @@ async function buildSitemap() {
   return [
     ...staticPages,
     ...producerIndexPages,
-    ...dietPages,
     ...countedPages,
     ...producerPages,
     ...recipePages,

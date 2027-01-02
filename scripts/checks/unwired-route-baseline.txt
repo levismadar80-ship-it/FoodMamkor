@@ -43,6 +43,7 @@ PUT	/producers/me/products/{_}/group	scanner-miss	frontend/components/ProductOrg
 PUT	/producers/me/product-groups/assign	scanner-miss	frontend/components/ProductOrganizer.jsx
 POST	/producers/me/product-groups/suggest	scanner-miss	frontend/components/ProductGroupSuggest.jsx
 GET	/organizers	scanner-miss	frontend/app/sitemap.js
+GET	/recipes/public	scanner-miss	frontend/app/sitemap.js
 #
 # --- outside callers
 # The golden E2E (staging smoke) asks each admin queue directly.

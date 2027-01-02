@@ -67,7 +67,7 @@ export default async function MapPage({ params }) {
   const [t, producers, chipGate] = await Promise.all([
     getTranslations({ locale }),
     fetchProducersForSSR(),
-    fetchChipGate(3600),
+    fetchChipGate(),
   ]);
   const regionNames = Object.fromEntries(REGION_KEYS.map((key) => [key, t(`region_pages.regions.${key}`)]));
 

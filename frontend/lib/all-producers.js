@@ -12,6 +12,8 @@
 import "server-only";
 import { CATALOG_PAGE_MAX } from "@/lib/catalog-complete";
 import { API_URL } from "@/lib/env";
+import { cache } from "react";
+import { PRODUCER_CACHE } from "@/lib/producer-cache";
 import { serverFetch } from "@/lib/server-fetch";
 
 // MEH-2787 — the listing endpoint caps `limit` at 100
@@ -81,3 +83,19 @@ export async function fetchAllProducers({ signal, cache, whole = false } = {}) {
   return whole ? null : all;
 }
 
+
+/**
+ * The whole catalog, or null when any of it was not read: unknown is never
+ * empty. MEH-4467: THE read for anything that counts or gates over every
+ * business. All its callers share one stored answer, dropped when a business
+ * is saved; a list request of their own would wait in line at the server.
+ * @type {() => Promise<any[] | null>}
+ */
+export const readWholeCatalog = cache(async function readWholeCatalog() {
+  try {
+    return await fetchAllProducers({ cache: PRODUCER_CACHE, whole: true });
+  } catch {
+    // serverFetch reported the failed read; null tells the caller it is unknown
+    return null;
+  }
+});
