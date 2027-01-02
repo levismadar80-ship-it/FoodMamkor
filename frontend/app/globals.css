@@ -1774,6 +1774,9 @@ body:has([aria-modal="true"]:not(
      nothing at all for the first 300 ms. The pulse comes last and has no
      backwards fill, so the reveal decides the opacity until it starts. */
   .skeleton-box {
+    /* Widths are in rem: with the phone's text at 200% a w-40 line is 320px,
+       wider than the card it waits in. A block's own max-w-* still wins. */
+    max-width: 100%;
     background-color: rgb(var(--ink-fg-muted) / 0.15);
     animation:
       skeleton-reveal 0.2s ease-out 0.3s both,

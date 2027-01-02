@@ -176,34 +176,34 @@ export default function AccountSheet({ open, onClose, user, logout }) {
         // free at the top. No `dir` here: the page's own direction holds.
         className="vv-pin enter-popover origin-bottom fixed inset-x-4 bottom-[calc(var(--bottom-nav-clearance,calc(3.5rem+env(safe-area-inset-bottom,0px)))+8px)] z-account-sheet max-h-[calc(100dvh-var(--bottom-nav-clearance,calc(3.5rem+env(safe-area-inset-bottom,0px)))-24px)] overflow-y-auto rounded-xl bg-surface-card border border-border p-[22px] shadow-xl"
       >
-        {/* Head: avatar, name, state, and the X of every window. */}
-        <WindowHead
-          className="pb-4 border-b border-border"
-          onClose={onClose}
-          closeLabel={t("nav.menu_close")}
-          closeTestId="account-sheet-close"
-          title={
-            <span className="flex items-center gap-3">
-              <span className="w-10 h-10 shrink-0 rounded-full overflow-hidden inline-flex items-center justify-center bg-green-50 border border-border text-primary">
-                {isIn ? (
-                  // MEH-3069: the shared circle; the ring around it is this sheet's own
-                  // (40px box with a 1px border → a 38px circle inside).
-                  <Avatar src={user.avatar_url} name={user.name} size={38} tone="none" />
-                ) : (
-                  <User size={20} weight="regular" aria-hidden="true" />
-                )}
-              </span>
-              <span className="min-w-0">
+        {/* Head: avatar, name, state, and the X of every window. The name alone is
+            the title, so the X stands on its line and the state is not read as a heading. */}
+        <div className="flex items-center gap-3 pb-4 border-b border-border">
+          <span className="w-10 h-10 shrink-0 rounded-full overflow-hidden inline-flex items-center justify-center bg-green-50 border border-border text-primary">
+            {isIn ? (
+              // MEH-3069: the shared circle; the ring around it is this sheet's own
+              // (40px box with a 1px border → a 38px circle inside).
+              <Avatar src={user.avatar_url} name={user.name} size={38} tone="none" />
+            ) : (
+              <User size={20} weight="regular" aria-hidden="true" />
+            )}
+          </span>
+          <div className="min-w-0 flex-1">
+            <WindowHead
+              onClose={onClose}
+              closeLabel={t("nav.menu_close")}
+              closeTestId="account-sheet-close"
+              title={
                 <span className="block font-headline-md font-bold text-lg text-text">
                   {isIn ? user.name : t("account.sheet.guest_name")}
                 </span>
-                <span className="block font-body-lg font-normal text-xs text-fg-muted mt-0.5">
-                  {isIn ? t("account.sheet.connected") : t("account.sheet.guest_sub")}
-                </span>
-              </span>
-            </span>
-          }
-        />
+              }
+            />
+            <p className="text-xs text-fg-muted mt-0.5">
+              {isIn ? t("account.sheet.connected") : t("account.sheet.guest_sub")}
+            </p>
+          </div>
+        </div>
 
         {/* Secondary rows */}
         <ul className="list-none m-0 pt-1">
