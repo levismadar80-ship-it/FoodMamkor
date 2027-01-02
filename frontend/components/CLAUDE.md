@@ -42,9 +42,9 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Sticky side column | `ui/side-card.js` | — |
 | Box of a discovery card (business, group buy, offer); not on /map | `ui/cardSurface.js` | — |
 | Window; on a phone `mobileSheet` | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
-| Look of a box that opens over the page | `ui/floating-panel.js` | `FloatingPanelGuard` |
+| A box that opens over the page | `ui/floating-panel.js` | `FloatingPanelGuard` |
 | Phone frame alone, 5 windows | `ui/phone-sheet.jsx` | `DialogContractGuard` |
-| Row that opens a screen, its list | `ui/MenuRow.jsx` | `MenuRowGuard` |
+| Row that opens a screen | `ui/MenuRow.jsx` | `MenuRowGuard` |
 | Small square tile | `ui/tile-look.js` | — |
 | Top of a window (title, X); `centered` for a short one | `ui/WindowHead.jsx` | `HandPlacedClose` |
 | Send row of a form Dialog: sticky, static on a low screen or over half the panel | `ui/DialogFooter.jsx` | — |
