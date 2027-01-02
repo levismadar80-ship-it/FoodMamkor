@@ -124,7 +124,7 @@ class TestRegistrationTownOnly:
         producer = db.query(Producer).filter(Producer.id == consumer.producer_id).one()
         assert MISSING_LOCATION not in submission_missing_items(producer)
 
-    def test_geocoded_coordinates_stay_exact_and_untouched(self, client, db):
+    def test_geocoded_coordinates_are_kept_and_shown_as_an_area(self, client, db):
         _seed_cities(db, TLV)
         consumer = make_user(db, email="exact@example.com", role="consumer")
         resp = client.post(
@@ -137,7 +137,8 @@ class TestRegistrationTownOnly:
         assert resp.status_code == 200, resp.json()
         db.refresh(consumer)
         (loc,) = _locations_of(db, consumer.producer_id)
-        assert loc.location_precision == "exact"
+        # The address may be a home: nobody was asked whether to publish it.
+        assert loc.location_precision == "approximate"
         assert (loc.lat, loc.lng) == (32.0700, 34.7900)
 
     def test_unknown_town_still_creates_no_row(self, client, db):
@@ -203,7 +204,7 @@ class TestOwnerLocationsTownOnly:
         assert resp.status_code == 201, resp.json()
         body = resp.json()
         assert (body["lat"], body["lng"]) == (32.80, 34.99)
-        assert body["location_precision"] == "exact"
+        assert body["location_precision"] == "approximate"
 
     def test_update_that_clears_coordinates_falls_back_to_the_town(self, client, db):
         _seed_cities(db, HAIFA, TLV)
@@ -233,7 +234,7 @@ class TestOwnerLocationsTownOnly:
         assert resp.status_code == 201, resp.json()
         body = resp.json()
         assert body["lat"] is None and body["lng"] is None
-        assert body["location_precision"] == "exact"
+        assert body["location_precision"] == "approximate"
 
 
 # ── MEH-2944: GET /cities/center, where the owner's map opens ───────────────

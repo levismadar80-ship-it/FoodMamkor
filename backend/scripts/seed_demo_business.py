@@ -962,7 +962,7 @@ def _golden_new_business(db, spec: dict, category):
     # so it gets no business category (seed_organizer_demo.py, the same).
     if spec["kind"] == "producer":
         db.add(ProducerCategory(producer_id=producer.id, category_id=category.id))
-    create_primary_branch_location(db, producer)
+    create_primary_branch_location(db, producer, exact=True)
     db.flush()
     return producer
 
