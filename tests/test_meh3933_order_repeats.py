@@ -632,3 +632,33 @@ def test_the_order_of_a_stopped_repeat_counts_as_an_open_order(client, db, flag_
     with pytest.raises(create_service.HTTPException) as refused:
         create_service._check_phone_standing(db, PHONE_STORED, _Clock.now)
     assert refused.value.detail == create_service.TOO_MANY_OPEN_DETAIL
+
+
+def test_a_skipped_week_names_the_day_and_a_stop_names_none(client, db, flag_on, sent):
+    """The day in the email is the business's own order, one week on."""
+    shop = Shop(db)
+    _order(client, shop, sent)
+    listed = client.get("/producers/me/product-orders", headers=shop.headers)
+    slot = listed.json()["orders"][0]["slot_start"].replace("Z", "+00:00")
+    first = datetime.fromisoformat(slot)
+    first = (first if first.tzinfo else first.replace(tzinfo=UTC)).astimezone(ISRAEL_TZ)
+    db.query(ProducerOrderSettings).update({"enabled": False})
+    db.commit()
+    for _ in range(rep.SKIP_LIMIT):
+        [repeat] = _repeats(db, shop)
+        _to_due(repeat)
+        rep.run_due(db, now=_Clock.now)
+    weeks = [first + timedelta(weeks=n) for n in range(1, rep.SKIP_LIMIT)]
+    for kind in ("order_repeat_skipped_business", "order_repeat_skipped_buyer"):
+        said = [f"{mail.subject}\n{mail.body}" for mail in _mails(db, kind)]
+        assert len(said) == len(weeks), kind
+        for day in weeks:
+            [text] = [t for t in said if f"{day:%d.%m.%Y}" in t]
+            assert set(re.findall(r"\d\d\.\d\d\.\d{4}", text)) == {f"{day:%d.%m.%Y}"}
+            assert f"{day:%H:%M}" in text and "₪" not in text, kind
+    for kind in ("order_repeat_stopped_business", "order_repeat_stopped_buyer"):
+        [mail] = _mails(db, kind)
+        text = f"{mail.subject}\n{mail.body}"
+        assert not re.search(r"\d\d\.\d\d\.\d{4}|\d:\d\d|₪", text), kind
+    [stopped] = _mails(db, "order_repeat_stopped_business")
+    assert f"{rep.SKIP_LIMIT} שבועות ברצף" in stopped.body

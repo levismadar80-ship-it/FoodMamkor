@@ -15,8 +15,8 @@ email	billing_bill billing_bill_reminder billing_last_month billing_month billin
 email	weekly_summary	gap: המספרים בסיכום השבועי לא מושווים ללוח הבקרה
 email	cart_reminder	tests/test_meh4069_cart_reminder.py::test_the_reminder_names_what_the_order_page_still_sells_and_no_price
 email	back_in_stock	tests/test_meh4000_restock_requests.py::test_a_product_back_during_a_sale_is_named_with_no_price
-email	order_copy order_mark_reminder	gap: ההעתק לצוות והבקשה לסמן הזמנה לא מושווים להזמנה
-email	order_repeat_skipped_business order_repeat_skipped_buyer order_repeat_stopped_business order_repeat_stopped_buyer	gap: היום במייל על הזמנה קבועה לא מושווה להזמנה
+email	order_copy order_mark_reminder	tests/test_every_order_message.py::test_the_copy_and_the_ask_to_mark_say_the_order
+email	order_repeat_skipped_business order_repeat_skipped_buyer order_repeat_stopped_business order_repeat_stopped_buyer	tests/test_meh3933_order_repeats.py::test_a_skipped_week_names_the_day_and_a_stop_names_none
 email	holiday_hours	gap: שעות החג במייל לא מושוות לעמוד
 email	slot_freed	gap: השעה שהתפנתה במייל לא מושווית לטופס ההזמנה
 email	admin_app_connected admin_business_ready admin_business_resubmitted admin_claim_link_request admin_digest admin_new_business admin_ops_alert admin_report admin_sensitive_edit admin_shop_connected admin_shop_request admin_stale_pages contact_message whatsapp_template_alert	no: מייל אלייך על מה שקרה, בלי מחיר, שעה או מלאי
