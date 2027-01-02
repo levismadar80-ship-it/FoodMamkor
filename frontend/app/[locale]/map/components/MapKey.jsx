@@ -3,6 +3,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { optionalChunk } from "@/lib/optional-chunk";
 import { useTranslations } from "next-intl";
 import { Question, X } from "@phosphor-icons/react";
 
@@ -39,7 +40,7 @@ const CONTROL_OFF = "text-primary max-md:text-fg-muted";
 const CONTROL_ON = "!bg-primary text-white";
 
 // The samples come when the key opens, in a slot that already has their height.
-const MapKeySample = dynamic(() => import("./MapKeySample"), { ssr: false });
+const MapKeySample = dynamic(optionalChunk(() => import("./MapKeySample"), "MapKeySample"), { ssr: false });
 
 const MARKS = ["photo", "verified", "cluster", "same_business", "pickup", "approximate", "dimmed", "my_location"];
 

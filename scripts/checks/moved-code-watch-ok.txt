@@ -31,3 +31,4 @@ scripts/checks/pr-evidence-guard.sh frontend/lib/server-lists.js only the names 
 scripts/checks/pr-evidence-guard.sh backend/app/services/prepay_copy.py the named file is a sample in a self-test; the check matches every *prepay* path
 .claude/rules/notifications.md backend/app/services/product_order_parcel.py only how long after the hand-over the question is asked left; the file sends nothing
 scripts/checks/one-owner-per-job.json backend/app/services/product_order_parcel.py the owner is the KINDS table, and only how long after the hand-over the question is asked left
+scripts/checks/one-owner-per-job.json frontend/lib/map-marks.js the owner is named for L.divIcon and L.marker, and only the picture inside a mark left

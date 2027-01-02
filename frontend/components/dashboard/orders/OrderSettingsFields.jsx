@@ -16,7 +16,7 @@ import { useTranslations } from "next-intl";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
 import Heading from "@/components/ui/Heading";
-import Switch from "@/components/ui/Switch";
+import { SwitchRow } from "@/components/ui/Switch";
 import { Link } from "@/i18n/navigation";
 
 /**
@@ -25,26 +25,9 @@ import { Link } from "@/i18n/navigation";
  *   position means right now («כבוי: …» / «פעיל: …»), so a switch is never
  *   bare. warn — amber, for the one «off» that stops orders.
  */
-export function SwitchRow({ id, label, checked, onChange, state, warn = false }) {
-  return (
-    <div className="flex items-center justify-between gap-3 py-1">
-      <span className="flex flex-col">
-        <span id={id} className="text-sm font-medium text-text">{label}</span>
-        {state ? (
-          <span id={`${id}-state`} className={`text-xs ${warn ? "text-warning-700" : "text-fg-muted"}`} data-testid={`${id}-state`}>
-            {state}
-          </span>
-        ) : null}
-      </span>
-      <Switch
-        checked={checked}
-        aria-labelledby={id}
-        aria-describedby={state ? `${id}-state` : undefined}
-        onClick={() => onChange(!checked)}
-        data-testid={id}
-      />
-    </div>
-  );
+export function SettingSwitch({ id, label, checked, onChange, state, warn = false }) {
+  const now = state ? <span className={warn ? "text-warning-700" : undefined} data-testid={`${id}-state`}>{state}</span> : null;
+  return <SwitchRow id={id} label={label} sub={now} checked={checked} onClick={() => onChange(!checked)} className="py-1" testId={id} />;
 }
 
 /**
@@ -101,3 +84,4 @@ export function SlotCapField({ form, set }) {
     </Helped>
   );
 }
+

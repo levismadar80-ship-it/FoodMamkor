@@ -62,23 +62,14 @@
     {
       "id": "modal-overlay",
       "what": "a dimmed full-screen overlay for a dialog or sheet",
-      "owner": "frontend/components/ui/Dialog.jsx",
+      "owner": "frontend/components/ui/phone-sheet.jsx",
       "signal": "fixed inset-0[^\"`]*bg-(black|ink)/|bg-(black|ink)/\\d+[^\"`]*fixed inset-0",
       "known": [
-        {
-          "file": "frontend/components/FilterSheet.jsx"
-        },
         {
           "file": "frontend/components/HeaderSearchSheet.jsx"
         },
         {
           "file": "frontend/components/Lightbox.jsx"
-        },
-        {
-          "file": "frontend/components/public/ProductSheet.jsx"
-        },
-        {
-          "file": "frontend/components/ui/Popover.jsx"
         }
       ]
     },

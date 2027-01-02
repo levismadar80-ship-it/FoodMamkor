@@ -112,3 +112,9 @@ part	ui/AppleButton	look	2	unchecked
 part	ui/CountBadge	look	2	unchecked					
 part	ui/Dot	look	2	unchecked					
 part	ui/IconCircle	look	2	unchecked					
+part	ui/ArrowLink	look	2	unchecked					
+part	ui/ChatBubble	look	2	unchecked					
+part	ui/CheckGroup	look	2	unchecked					
+part	ui/CheckMark	look	2	unchecked					
+part	ui/HoursRange	look	2	unchecked					
+part	ui/LabelWithPlace	look	2	unchecked					

@@ -23,7 +23,7 @@ import ShowMore from "@/components/ui/ShowMore";
 import { sumDigits } from "@/lib/utils";
 import HoursChoice from "./HoursChoice";
 import { capAskedHere } from "./OrderApprovalChoice";
-import { Helped, PageDeliveryLink, SlotCapField, SwitchRow } from "./OrderSettingsFields";
+import { Helped, PageDeliveryLink, SlotCapField, SettingSwitch } from "./OrderSettingsFields";
 import { MARKET } from "@/lib/site-region";
 import { uiNames } from "@/components/ui/UiNames";
 
@@ -72,7 +72,7 @@ export default function OrderSettingsAdvanced({ form, set, hours, open, onToggle
           <HoursChoice id={`${uid}cutoff`} value={form.cancel_cutoff_hours} choices={hours}
             optionLabel={(h) => t("cutoff", { hours: h })} onChange={(h) => set("cancel_cutoff_hours", h)} testId="orders-cutoff" />
         </Helped>
-        <SwitchRow id="orders-shabbat" label={t("shabbat")} checked={form.shabbat_observant} onChange={(on) => set("shabbat_observant", on)}
+        <SettingSwitch id="orders-shabbat" label={t("shabbat")} checked={form.shabbat_observant} onChange={(on) => set("shabbat_observant", on)}
           state={t(form.shabbat_observant ? "state_shabbat_on" : "state_shabbat_off")} />
         <Helped id={`${uid}min`} field="min_order" label={t("min_order")}>
           <Input id={`${uid}min`} startAdornment={MARKET.currencySymbol} inputMode="decimal" value={form.minimum} onChange={(e) => set("minimum", e.target.value)} data-testid="orders-min-order" />

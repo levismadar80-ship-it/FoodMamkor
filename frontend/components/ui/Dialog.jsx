@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
 import useBackCloses from "@/lib/use-back-closes";
-import { PHONE_SHEET, SheetHandle } from "@/components/ui/phone-sheet";
+import { PHONE_SHEET, SCRIM, SheetHandle } from "@/components/ui/phone-sheet";
 import useDragToClose from "@/lib/use-drag-to-close";
 import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
 
@@ -104,8 +104,8 @@ export default function Dialog({
       role="presentation"
       className={[
         mobileSheet
-          ? "fixed inset-0 !m-0 flex items-end md:items-center justify-center bg-black/40 enter-scrim md:p-4"
-          : "fixed inset-0 !m-0 flex items-center justify-center bg-black/40 enter-scrim p-[min(1rem,5vw)]",
+          ? `${SCRIM} !m-0 flex items-end md:items-center justify-center md:p-4`
+          : `${SCRIM} !m-0 flex items-center justify-center p-[min(1rem,5vw)]`,
         interrupt ? "z-modal-interrupt" : "z-modal",
       ].join(" ")}
       style={keyboard?.overlay}

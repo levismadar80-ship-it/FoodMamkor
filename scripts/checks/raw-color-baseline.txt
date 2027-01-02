@@ -3,17 +3,7 @@
 # A raw colour not listed here fails the gate; a line here that matches
 # nothing fails too. Shrinking this file is the point; growing it needs a
 # reason in the PR body. Never edit by hand — regenerate.
-frontend/app/[locale]/admin/videos/page.js:bg-black
 frontend/app/[locale]/contact/ContactClient.jsx:arb:#25d366
-frontend/app/[locale]/map/components/MapKey.jsx:arb:#4f7a5f
-frontend/app/[locale]/map/components/MapKey.jsx:arb:#4f7a5f
-frontend/app/[locale]/map/components/MapKey.jsx:arb:#4f7a5f
-frontend/app/[locale]/map/components/MapKey.jsx:arb:#8aa37b
-frontend/app/[locale]/map/components/MapKey.jsx:arb:#8aa37b
-frontend/app/[locale]/map/components/MapKey.jsx:arb:#8aa37b
-frontend/app/[locale]/map/components/MapKey.jsx:arb:#c9b48a
-frontend/app/[locale]/map/components/MapKey.jsx:arb:#c9b48a
-frontend/app/[locale]/map/components/MapKey.jsx:arb:#c9b48a
 frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx:from-black
 frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx:via-black
 frontend/app/global-error.js:hex:#1f2a24
@@ -45,30 +35,20 @@ frontend/app/globals.css:hex:#e9e3d6
 frontend/app/globals.css:hex:#fff
 frontend/app/globals.css:hex:#fff
 frontend/app/globals.css:hex:#ffffff
-frontend/components/CardPhotoSwipe.jsx:bg-white
 frontend/components/Footer.jsx:border-white
 frontend/components/Footer.jsx:divide-white
-frontend/components/Lightbox.jsx:bg-white
 frontend/components/Lightbox.jsx:ring-white
 frontend/components/Lightbox.jsx:ring-white
 frontend/components/MapBottomSheet.jsx:hex:#d4c5a9
-frontend/components/MapComponent.jsx:hex:#fff
-frontend/components/MapComponent.jsx:hex:#fff
-frontend/components/MapComponent.jsx:hex:#fff
-frontend/components/MapComponent.jsx:hex:#fff
-frontend/components/MapComponent.jsx:hex:#fff
-frontend/components/MapComponent.jsx:hex:#fff
 frontend/components/NavAppGlyphs.jsx:hex:#33ccff
 frontend/components/NavAppGlyphs.jsx:hex:#34a853
 frontend/components/NavAppGlyphs.jsx:hex:#4285f4
 frontend/components/NavAppGlyphs.jsx:hex:#ea4335
 frontend/components/NavAppGlyphs.jsx:hex:#fbbc04
 frontend/components/NavAppGlyphs.jsx:hex:#fff
-frontend/components/ReviewCardCanvas.jsx:arb:#1f4a3a
 frontend/components/ReviewCardCanvas.jsx:hex:#1f4a3a
 frontend/components/ReviewCardCanvas.jsx:hex:#e0b266
 frontend/components/ReviewCardCanvas.jsx:hex:#ffffff
-frontend/components/StoryCardCanvas.jsx:arb:#1f4a3a
 frontend/components/StoryCardCanvas.jsx:hex:#1f4a3a
 frontend/components/StoryCardCanvas.jsx:hex:#1f4a3a
 frontend/components/StoryCardCanvas.jsx:hex:#1f4a3a

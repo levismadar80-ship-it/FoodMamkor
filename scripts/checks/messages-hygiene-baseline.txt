@@ -538,6 +538,7 @@ duplicate	4	כותרת
 duplicate	4	כניסה חופשית
 duplicate	4	כשרות
 duplicate	4	כתבו לנו
+duplicate	4	לא חובה
 duplicate	4	לכל הנתונים
 duplicate	4	ללא גלוטן
 duplicate	4	ללא לקטוז
@@ -568,7 +569,6 @@ duplicate	5	גראס פד
 duplicate	5	חזרה לכלים
 duplicate	5	טופס הזמנות
 duplicate	5	לא הצלחנו לטעון את הרשימה.
-duplicate	5	לא חובה
 duplicate	5	ללא סוכר מוסף
 duplicate	5	משלוח חינם
 duplicate	5	נדחה

@@ -141,9 +141,9 @@ export function businessMarkHtml(
     ? `<div style="
         position:absolute;bottom:-2px;right:-2px;z-index:1;
         width:12px;height:12px;border-radius:50%;
-        background:${COLOR.primary};border:1.5px solid #fff;
+        background:${COLOR.primary};border:1.5px solid ${COLOR.surface};
         display:flex;align-items:center;justify-content:center;
-        font-size:7px;color:#fff;font-weight:700;line-height:1;
+        font-size:7px;color:${COLOR.surface};font-weight:700;line-height:1;
         pointer-events:none;
       ">✓</div>`
     : "";
@@ -247,7 +247,7 @@ export function pickupMarkHtml(
 // glance. No photo — a cluster is a group of places, not the business identity
 // portrait, and the glyph fallback is already the no-photo language (MEH-936).
 // Inline hex is the same divIcon raw-HTML exception documented above
-// createCategoryMarker; #2e6853 = primary, #fff = surface. The count dot's
+// createCategoryMarker; #2e6853 = primary, white = surface. The count dot's
 // physical `right`/`top` are raw CSS inside a Leaflet divIcon (not Tailwind
 // logical props) — same exception as createCategoryMarker's verified badge.
 /** @param {any} producer @param {number} markerCount */
@@ -265,10 +265,10 @@ export function sameBusinessMarkHtml(producer, markerCount) {
       <div style="
         position:absolute;top:-4px;right:-4px;
         min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;
-        border-radius:9px;background:${COLOR.primary};border:2px solid #fff;
+        border-radius:9px;background:${COLOR.primary};border:2px solid ${COLOR.surface};
         display:flex;align-items:center;justify-content:center;
         font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;
-        line-height:1;color:#fff;pointer-events:none;
+        line-height:1;color:${COLOR.surface};pointer-events:none;
       ">${markerCount}</div>
     </div>`;
 }
@@ -276,9 +276,9 @@ export function sameBusinessMarkHtml(producer, markerCount) {
 /** A group of businesses. @param {number} count */
 export const countMarkHtml = (count) => `
     <div style="
-      background:${COLOR.primary};color:#fff;border-radius:50%;
+      background:${COLOR.primary};color:${COLOR.surface};border-radius:50%;
       width:${COUNT_MARK_PX}px;height:${COUNT_MARK_PX}px;display:flex;align-items:center;
       justify-content:center;font-family:'DM Sans',sans-serif;
-      font-size:15px;font-weight:600;border:3px solid #fff;
+      font-size:15px;font-weight:600;border:3px solid ${COLOR.surface};
       box-shadow:${PIN_SHADOW};
     ">${count}</div>`;

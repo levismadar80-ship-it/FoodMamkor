@@ -17,7 +17,7 @@ admin.business_experiences.intro	22
 admin.kashrut.approve_modal.supervisor_hint	17
 admin.kashrut.reminders.subtitle	15
 admin.kashrut.revoke_modal.body	15
-admin.kashrut.stamps.subtitle	17
+admin.kashrut.stamps.subtitle	15
 admin.kashrut.subtitle	16
 admin.outreach.wa_templates.signup_body	48
 admin.passkeys.codes_body	18
@@ -158,7 +158,6 @@ google_profile.unavailable	19
 group_buys.dashboard.empty_description	29
 group_buys.dashboard.form.bulk_help	30
 group_buys.dashboard.form.bulk_payment_note	15
-group_buys.dashboard.safety.allergens_help	16
 group_buys.dashboard.settings.caps_hint	15
 group_buys.delivery.waitlist.whatsapp_hint	15
 group_buys.list.status_hint_funded	22
@@ -190,7 +189,7 @@ page_fill.intro	19
 phone_verify.description	21
 producer.detail.header.gluten_facility.shared	18
 producer.detail.order_sheet.cart_reminder_hint	19
-producer.detail.order_sheet.privacy_line	17
+producer.detail.order_sheet.privacy_line	16
 producer.detail.order_sheet.refund_line	18
 producer.posts.closed_hint	19
 producers.product_results.cart_full	17
@@ -214,7 +213,7 @@ season_page.owners_text	16
 settings.locations.form.kind_helper	19
 settings.locations.form.pickup_cutoff_hint	17
 settings.locations.form.pickup_days_hint	15
-settings.locations.form.pickup_note_hint	20
+settings.locations.form.pickup_note_hint	16
 settings.locations.intro	18
 settings.products.delete_confirm.body	15
 settings.products.describe.hint	19

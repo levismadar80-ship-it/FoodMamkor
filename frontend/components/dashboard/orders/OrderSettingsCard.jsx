@@ -47,7 +47,7 @@ import HoursChoice from "./HoursChoice";
 import OrderSettingsAdvanced from "./OrderSettingsAdvanced";
 import OrderApprovalChoice, { applyApproval, approvalKey, capAskedHere } from "./OrderApprovalChoice";
 import SettingRow from "./SettingRow";
-import { Helped, PageDeliveryLink, SettingsGroup, SwitchRow } from "./OrderSettingsFields";
+import { Helped, PageDeliveryLink, SettingsGroup, SettingSwitch } from "./OrderSettingsFields";
 import SHARED from "@/lib/server-constants.json";
 import { PRICING_PATH, currentPriceList } from "@/lib/pricing";
 import { uiNames } from "@/components/ui/UiNames";
@@ -241,7 +241,7 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
           ? t.rich("commission_launch", { noticeDays: currentPriceList().noticeDays, link: costLink(PRICING_PATH) })
           : t.rich("commission", { link: costLink(`${BUSINESS_TERMS_PATH}#pricing`) })}
       </p>
-      <SwitchRow id="orders-enabled" label={t("enabled")} checked={form.enabled} onChange={(on) => set("enabled", on)}
+      <SettingSwitch id="orders-enabled" label={t("enabled")} checked={form.enabled} onChange={(on) => set("enabled", on)}
         state={t(form.enabled ? "state_enabled_on" : "state_enabled_off")} warn={!form.enabled} />
       <BusinessIdField value={form.businessId} onChange={(value) => { set("businessId", value); setState((old) => ({ ...old, idError: undefined })); }} error={state.idError} inputRef={idField} />
       <SellerAddressField value={form.sellerAddress} onChange={(value) => set("sellerAddress", value)} />
@@ -253,7 +253,7 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
         </Helped>
         {/* MEH-4389: a custom request, answered with a price. In view: a business
             that takes event orders looks for it here, not under «מתקדמות». */}
-        <SwitchRow id="orders-custom" label={t("custom_requests")} checked={Boolean(form.custom_requests)}
+        <SettingSwitch id="orders-custom" label={t("custom_requests")} checked={Boolean(form.custom_requests)}
           onChange={(on) => set("custom_requests", on)}
           state={t(form.custom_requests ? "state_custom_on" : "state_custom_off")} />
         {form.custom_requests ? (

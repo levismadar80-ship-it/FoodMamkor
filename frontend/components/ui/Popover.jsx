@@ -18,7 +18,7 @@ import { keepTabInside } from "@/lib/tab-stops";
 import useBackCloses from "@/lib/use-back-closes";
 import useDragToClose from "@/lib/use-drag-to-close";
 import { FLOATING_PANEL } from "@/components/ui/floating-panel";
-import { PHONE_SHEET, SheetHandle } from "@/components/ui/phone-sheet";
+import { PHONE_SHEET, SCRIM, SheetHandle } from "@/components/ui/phone-sheet";
 import { useDismiss } from "@/lib/use-dismiss";
 
 /**
@@ -419,7 +419,7 @@ export default function Popover({
         // used to leave focus on a node that is gone.
         triggerRef.current?.focus();
       }}
-      className="fixed inset-0 z-popover-sheet-scrim bg-black/40 enter-scrim select-none [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent]"
+      className={`${SCRIM} z-popover-sheet-scrim select-none [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent]`}
     />
   );
 

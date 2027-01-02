@@ -8,7 +8,7 @@ js:CancelDialog 2
 js:ConfirmClient 2
 js:EmptyState 2
 js:EventsPage 2
-js:Field 5
+js:Field 4
 js:HoursText 2
 js:MapPage 2
 js:Preview 2
