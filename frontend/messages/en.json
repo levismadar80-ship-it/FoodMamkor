@@ -8660,6 +8660,11 @@
           "share": "Go to sharing and QR"
         },
         "titles": {
+          "v1_5_57": {
+            "i0": "Mark what is already prepared",
+            "i1": "Products from an Excel file",
+            "i2": "A reminder to mark an order"
+          },
           "v1_5_56": {
             "i0": "Change several prices at once",
             "i1": "A ready Instagram story",
@@ -8692,6 +8697,11 @@
           }
         },
         "releases": {
+          "v1_5_57": {
+            "i0": "On the orders page, in the \"What to prepare\" list, mark each product you have prepared. If a new order comes in later, you see how much was added.",
+            "i1": "When you add products, you can upload an Excel file or connect a Google Sheet instead of typing. With a sheet, you can choose to have prices and stock updated once a day.",
+            "i2": "Handed over an order and did not mark it? The next day you get a reminder email. Once it is marked, the customer can get a request for a review."
+          },
           "v1_5_56": {
             "i0": "Under the product list, press \"Change the price of several products\", mark products, and raise or lower all their prices, by a percent or by an amount. Before saving you see the new price of each product.",
             "i1": "On the sharing page, under \"Ready posts\", pick a design for a story with your business's photo and name, and share it straight from your phone.",
