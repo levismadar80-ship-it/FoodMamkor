@@ -148,6 +148,7 @@ POST /auth/owner-invite/accept	-	no: signing in, signing up or proving who she i
 POST /auth/owner-invite/accept-existing	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
 POST /auth/owner-invite/email-code	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
 POST /auth/owner-invite/email-code-existing	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/owner-invite/open	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
 POST /auth/owner-passkey/login/options	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
 POST /auth/owner-passkey/login/verify	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
 POST /auth/owner-passkey/register/options	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth

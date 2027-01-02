@@ -15,9 +15,9 @@ duplicate	11	פייסבוק
 duplicate	12	הכול
 duplicate	12	וואטסאפ
 duplicate	12	משלוח
+duplicate	13	הקישור הזה כבר לא פעיל
 duplicate	13	חזרה לדף הבית
 duplicate	14	אינסטגרם
-duplicate	14	הקישור הזה כבר לא פעיל
 duplicate	14	חזרה
 duplicate	14	מייל
 duplicate	16	טלפון

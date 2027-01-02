@@ -42,7 +42,7 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({ user: authUser, loading: false, refreshUser: vi.fn(async () => {}), logout: () => { authUser = null; } }),
 }));
-vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
+vi.mock("@/lib/api", async () => (await import("./helpers/owner-link-api")).ownerLinkApi());
 vi.mock("@/components/PasswordInput", () => ({
   default: ({ value, onChange }) => <input data-testid="pw" value={value} onChange={onChange} />,
 }));
@@ -66,7 +66,7 @@ beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
   window.sessionStorage.setItem("mehamakor.ownerInviteToken", TOKEN);
-  api.get.mockResolvedValue({ data: INVITE });
+  api.open.mockResolvedValue({ data: INVITE });
   api.post.mockResolvedValue({ data: { access_token: "owner-session", token_type: "bearer" } });
 });
 

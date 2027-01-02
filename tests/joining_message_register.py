@@ -164,8 +164,9 @@ class Played:
 LINK_BY_HAND = No("the admin gets the link on the screen and sends it herself")
 OWN_EDIT = No("the one who acts sees the result on her own screen")
 PRODUCTS = No("an admin edit of the products of a page she is building")
+# MEH-4821: through the /c/ link of a draft the same routes send the draft's two.
 _ACCEPTED = Says(
-    ("admin_digest", "producer_approved"),
+    ("admin_digest", "producer_approved", "welcome", "producer_welcome_v3"),
     gap=Gap(
         "owner",
         "a page held for a missing photo sends her nothing, and nothing when the "
@@ -208,6 +209,7 @@ ROUTES: dict[str, Says | Played | No | Gap] = {
     "DELETE /admin/producers/{producer_id}/owner-invite": No(
         "the link stops working, and its page says so"
     ),
+    "POST /auth/owner-invite/open": No("reads only"),
     "POST /auth/owner-invite/email-code": Says(("owner_invite_code",)),
     "POST /auth/owner-invite/email-code-existing": Says(("owner_invite_code",)),
     "POST /auth/owner-invite/accept": _ACCEPTED,

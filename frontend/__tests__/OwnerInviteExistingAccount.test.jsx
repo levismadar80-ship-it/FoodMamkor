@@ -38,9 +38,7 @@ vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({ user: authUser, loading: authLoading, refreshUser, logout }),
 }));
 
-vi.mock("@/lib/api", () => ({
-  default: { get: vi.fn(), post: vi.fn() },
-}));
+vi.mock("@/lib/api", async () => (await import("./helpers/owner-link-api")).ownerLinkApi());
 
 vi.mock("@/components/PasswordInput", () => ({
   default: ({ value, onChange }) => <input data-testid="pw" value={value} onChange={onChange} />,
@@ -72,7 +70,7 @@ beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
   window.sessionStorage.setItem("mehamakor.ownerInviteToken", TOKEN);
-  api.get.mockResolvedValue({ data: INVITE });
+  api.open.mockResolvedValue({ data: INVITE });
   api.post.mockImplementation((url) =>
     url === "/auth/owner-invite/accept-existing"
       ? Promise.resolve({ data: { access_token: "owner-session", token_type: "bearer" } })
@@ -110,6 +108,69 @@ describe("owner invite — signed in", () => {
     );
   });
 
+  it("an unverified address gets the verification mail's own button, not a dead end (MEH-4821)", async () => {
+    authUser = CONSUMER;
+    api.post.mockRejectedValue({ response: { status: 403, data: { detail: { code: "email_unverified" } } } });
+    wrap(<OwnerInviteClient />);
+    fireEvent.click(await screen.findByTestId("owner-invite-existing-send-code"));
+    const notice = await screen.findByTestId("unverified-email-notice");
+    expect(notice).toHaveTextContent(he.claim.verify_gate);
+    expect(notice).toHaveTextContent(he.auth.verify.resend);
+    expect(screen.queryByTestId("owner-invite-existing-error")).toBeNull();
+  });
+
+  it("a reload keeps the code she was sent, for this account only (MEH-4821)", async () => {
+    authUser = CONSUMER;
+    const first = wrap(<OwnerInviteClient />);
+    fireEvent.click(await screen.findByTestId("owner-invite-existing-send-code"));
+    await screen.findByTestId("owner-invite-existing-code-sent");
+    first.unmount();
+    const second = wrap(<OwnerInviteClient />);
+    expect(await screen.findByTestId("owner-invite-existing-code-sent")).toBeInTheDocument();
+    second.unmount();
+    authUser = { ...CONSUMER, id: "u2", email: "other@example.com" };
+    wrap(<OwnerInviteClient />);
+    await screen.findByTestId("owner-invite-existing-send-code");
+    expect(screen.queryByTestId("owner-invite-existing-code-sent")).toBeNull();
+  });
+
+  it("signing in after the new-account form said «sent» does not repeat it: nothing was sent (MEH-4821)", async () => {
+    const { unmount } = wrap(<OwnerInviteClient />);
+    fireEvent.change(await screen.findByTestId("owner-invite-email"), { target: { value: CONSUMER.email } });
+    fireEvent.click(screen.getByTestId("owner-invite-send-code"));
+    await screen.findByTestId("owner-invite-code-sent");
+    unmount();
+    authUser = CONSUMER;
+    wrap(<OwnerInviteClient />);
+    await screen.findByTestId("owner-invite-existing-send-code");
+    expect(screen.queryByTestId("owner-invite-existing-code-sent")).toBeNull();
+  });
+
+  it("signing out after a code was sent opens a clean new-account form (MEH-4821)", async () => {
+    authUser = CONSUMER;
+    const { unmount } = wrap(<OwnerInviteClient />);
+    fireEvent.click(await screen.findByTestId("owner-invite-existing-send-code"));
+    await screen.findByTestId("owner-invite-existing-code-sent");
+    unmount();
+    authUser = null;
+    wrap(<OwnerInviteClient />);
+    expect(await screen.findByTestId("owner-invite-email")).toHaveValue("");
+    expect(screen.queryByTestId("owner-invite-code-sent")).toBeNull();
+  });
+
+  it("the consent for posts is sent when she ticks it (MEH-4821)", async () => {
+    authUser = CONSUMER;
+    wrap(<OwnerInviteClient />);
+    fireEvent.click(await screen.findByTestId("owner-invite-existing-social-consent"));
+    await acceptAsSignedIn();
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        "/auth/owner-invite/accept-existing",
+        expect.objectContaining({ social_consent: true }),
+      ),
+    );
+  });
+
   it("accepts, stores the new session before refreshing, and opens the dashboard", async () => {
     authUser = CONSUMER;
     window.localStorage.setItem("token", "old-consumer-session");
@@ -121,6 +182,7 @@ describe("owner invite — signed in", () => {
       code: "123456",
       terms_accepted: true,
       declaration_accepted: true,
+      social_consent: false,
     });
     expect(tokenSeenByRefresh).toBe("owner-session");
     expect(refreshUser).toHaveBeenCalledWith({ roleChanged: true });
@@ -172,7 +234,7 @@ describe("owner invite — signed in, more cases", () => {
 
   it("sends the grower line when the page needs it", async () => {
     authUser = CONSUMER;
-    api.get.mockResolvedValue({ data: { ...INVITE, requires_farmer_declaration: true } });
+    api.open.mockResolvedValue({ data: { ...INVITE, requires_farmer_declaration: true } });
     wrap(<OwnerInviteClient />);
     fireEvent.click(await screen.findByTestId("owner-invite-farmer"));
     await acceptAsSignedIn();

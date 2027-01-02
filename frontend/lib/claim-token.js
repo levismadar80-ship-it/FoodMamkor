@@ -12,6 +12,7 @@
  * Touches:  window.sessionStorage only.
  * Does NOT: validate the token — the server does (POST /producer-claim/preview).
  * Related:  app/[locale]/claim/ClaimClient.jsx ·
+ *           app/[locale]/claim/OwnerLinkClient.jsx ·
  *           app/[locale]/owner-invite/OwnerInviteClient.jsx ·
  *           sentry.*.config.js · components/SpeedInsightsRedacted.jsx ·
  *           backend producer_claim.py · backend producer_owner_invite.py.
@@ -172,11 +173,11 @@ export function readOwnerInviteToken() {
 export function clearOwnerInviteToken() {
   try {
     window.sessionStorage.removeItem(OWNER_INVITE_STORAGE_KEY);
-    // The sent-code note belongs to the link; it goes when the link does.
-    window.sessionStorage.removeItem(OWNER_INVITE_CODE_SENT_KEY);
   } catch {
     // Storage unavailable: nothing was stored.
   }
+  // The sent-code note belongs to the link; it goes when the link does.
+  clearOwnerInviteCodeSent();
 }
 
 // MEH-3526 — the same three operations for the order-staff invite token, on
@@ -218,6 +219,9 @@ export function clearStaffInviteToken() {
 // hers, and `link` is only the tail of the token, enough to tell one invite
 // from another. The server still decides whether the code is right.
 // DO NOT store the code itself here — it is the proof, and it stays in her inbox.
+// `form` says which form asked, and only that form reads the note (MEH-4821):
+// the new-account form is told «sent» also for an address that already has an
+// account, where nothing was sent, so the signed-in form must not believe it.
 const OWNER_INVITE_CODE_SENT_KEY = "mehamakor.ownerInviteCodeSent";
 const LINK_TAIL = 8;
 // The server's code lives 10 minutes (producer_owner_invite.py). The note is
@@ -225,22 +229,32 @@ const LINK_TAIL = 8;
 // the server has already retired — she is asked to send a fresh one instead.
 const CODE_NOTE_MAX_AGE_MS = 9 * 60 * 1000;
 
-export function stashOwnerInviteCodeSent(token, email) {
+export function stashOwnerInviteCodeSent(token, email, form = "new-account") {
   try {
     window.sessionStorage.setItem(
       OWNER_INVITE_CODE_SENT_KEY,
-      JSON.stringify({ link: String(token).slice(-LINK_TAIL), email, sentAt: Date.now() }),
+      JSON.stringify({ link: String(token).slice(-LINK_TAIL), email, form, sentAt: Date.now() }),
     );
   } catch {
     // Storage unavailable: a reload will ask her to send a code again.
   }
 }
 
-export function readOwnerInviteCodeSent(token) {
+/** The claim link (/c/, /claim) uses the note too, without the invite's key. */
+export function clearOwnerInviteCodeSent() {
+  try {
+    window.sessionStorage.removeItem(OWNER_INVITE_CODE_SENT_KEY);
+  } catch {
+    // Storage unavailable: nothing was stored.
+  }
+}
+
+export function readOwnerInviteCodeSent(token, form = "new-account") {
   try {
     // eslint-disable-next-line no-restricted-syntax -- hand-off state between two steps of one flow (login, claim, pending action); read when the step runs, never painted at load
     const stored = JSON.parse(window.sessionStorage.getItem(OWNER_INVITE_CODE_SENT_KEY));
     if (!stored || typeof stored.email !== "string" || !stored.email) return null;
+    if (stored.form !== form) return null;
     const age = Date.now() - stored.sentAt;
     // `!(age >= 0 && …)` so a missing or garbled timestamp reads as expired.
     if (!(age >= 0 && age < CODE_NOTE_MAX_AGE_MS)) return null;

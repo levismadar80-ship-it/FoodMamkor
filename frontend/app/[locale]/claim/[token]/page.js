@@ -1,5 +1,5 @@
 // @ts-check
-import ClaimClient from "../ClaimClient";
+import OwnerLinkClient from "../OwnerLinkClient";
 import { claimMetadata } from "../claim-metadata";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
@@ -19,5 +19,5 @@ export async function generateMetadata({ params }) {
 
 export default async function ClaimTokenPage({ params }) {
   const { token } = await params;
-  return <ClaimClient tokenFromPath={token} />;
+  return <OwnerLinkClient tokenFromPath={token} />;
 }

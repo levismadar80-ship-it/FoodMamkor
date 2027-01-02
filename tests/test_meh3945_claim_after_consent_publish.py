@@ -11,6 +11,7 @@ import pytest
 
 from conftest import SUBMIT_READY_IMAGE, auth_header, make_producer, make_user
 from app.models import Producer, User
+from app.routers.producer_owner_invite import _mint
 
 CLAIM = "/producer-claim"
 PREVIEW = "/producer-claim/preview"
@@ -22,15 +23,15 @@ def sends(monkeypatch):
     """Record the claim's background sends instead of running them."""
     calls = []
     for name in (
-        "notify_producer_registered",
-        "score_producer",
-        "notify_admin_draft_claimed",
-        "send_welcome_email",
-        "send_email",
+        "services.draft_claimed_sends.notify_producer_registered",
+        "services.draft_claimed_sends.score_producer",
+        "services.draft_claimed_sends.notify_admin_draft_claimed",
+        "services.draft_claimed_sends.send_welcome_email",
+        "routers.producer_claim.send_email",
     ):
         monkeypatch.setattr(
-            f"app.routers.producer_claim.{name}",
-            lambda *a, _n=name, **k: calls.append((_n, a)),
+            f"app.{name}",
+            lambda *a, _n=name.rsplit(".", 1)[1], **k: calls.append((_n, a)),
         )
     return calls
 
@@ -90,13 +91,11 @@ def test_claim_spends_an_outstanding_owner_invite(client, db):
     # The page now has one owner; a second hand-over link for it must die.
     admin, p, code = _draft_with_link(client, db)
     _publish(client, admin, p)
-    r = client.post(
-        f"/admin/producers/{p.id}/owner-invite",
-        json={"name": "בעלת העסק", "email": None, **CONSENT},
-        headers=auth_header(admin),
-    )
-    assert r.status_code == 200, r.text
-    invite = r.json()["invite_url"].rsplit("/owner-invite/", 1)[1]
+    # Minted by the site itself (access_request): an invite the admin creates
+    # ends the /c/ link, so the two never meet that way (MEH-4821).
+    db.refresh(p)
+    invite, _ = _mint(p, None)
+    db.commit()
     assert client.get(f"/auth/owner-invite/{invite}").status_code == 200
     owner = make_user(db, email="owner3945b@example.com")
     assert (

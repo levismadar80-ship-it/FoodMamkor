@@ -37,9 +37,7 @@ vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({ user: null, loading: false, refreshUser }),
 }));
 
-vi.mock("@/lib/api", () => ({
-  default: { get: vi.fn(), post: vi.fn() },
-}));
+vi.mock("@/lib/api", async () => (await import("./helpers/owner-link-api")).ownerLinkApi());
 
 // The live strength checklist is not the subject here; a plain field keeps
 // the debounced /auth/check-password call out of the test.
@@ -83,7 +81,7 @@ beforeEach(() => {
   tokenSeenByRefresh = undefined;
   window.localStorage.clear();
   window.sessionStorage.clear();
-  api.get.mockResolvedValue({ data: INVITE });
+  api.open.mockResolvedValue({ data: INVITE });
   api.post.mockImplementation((url) =>
     url === "/auth/owner-invite/accept"
       ? Promise.resolve({ data: { access_token: "new-owner-token", token_type: "bearer" } })
@@ -119,7 +117,7 @@ describe("owner invite — a successful accept signs the owner in", () => {
   });
 });
 
-// MEH-3025 — she presses «שליחת קוד אימות», switches to her mail app, and the
+// MEH-3025 — she presses «להמשיך עם מייל», switches to her mail app, and the
 // phone reloads the page when she comes back. The code in her inbox is still
 // valid on the server; the page has to remember it asked for one, or the
 // submit button stays disabled with nothing saying why.
@@ -129,7 +127,7 @@ describe("owner invite — a reload after the code was sent keeps the code usabl
   async function sendCodeThenReload() {
     window.sessionStorage.setItem("mehamakor.ownerInviteToken", TOKEN);
     // The link carries no address (the usual case: we reached her on WhatsApp).
-    api.get.mockResolvedValue({ data: { ...INVITE, email: null } });
+    api.open.mockResolvedValue({ data: { ...INVITE, email: null } });
     const first = wrap(<OwnerInviteClient />);
     fireEvent.change(await screen.findByTestId("owner-invite-email"), { target: { value: ADDRESS } });
     fireEvent.click(screen.getByTestId("owner-invite-send-code"));
@@ -192,7 +190,7 @@ describe("owner invite — a reload after the code was sent keeps the code usabl
   it("drops the note when the link turns out to be dead", async () => {
     await sendCodeThenReload();
     expect(window.sessionStorage.getItem(NOTE_KEY)).not.toBeNull();
-    api.get.mockRejectedValue({ response: { status: 404 } });
+    api.open.mockRejectedValue({ response: { status: 404 } });
     document.body.innerHTML = "";
     wrap(<OwnerInviteClient />);
     await waitFor(() => expect(window.sessionStorage.getItem("mehamakor.ownerInviteToken")).toBeNull());
@@ -231,7 +229,7 @@ describe("owner invite — the grower declaration is sent on its own", () => {
     api.post.mock.calls.find(([url]) => url === "/auth/owner-invite/accept")?.[1];
 
   it("a grower business sends farmer_declaration_accepted: true", async () => {
-    api.get.mockResolvedValue({ data: { ...INVITE, requires_farmer_declaration: true } });
+    api.open.mockResolvedValue({ data: { ...INVITE, requires_farmer_declaration: true } });
     window.sessionStorage.setItem("mehamakor.ownerInviteToken", TOKEN);
     wrap(<OwnerInviteClient />);
     fireEvent.click(await screen.findByTestId("owner-invite-send-code"));

@@ -194,9 +194,9 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
     "backend/app/routers/organizers.py": (1, "adds not_test_producer()"),
     "backend/app/routers/producer_claim.py": (
         4,
-        "MEH-3945: whether a /c/ link may hand over a consent-published page, "
-        "and which mail the claim sends; MEH-3947: the preview's is_live line "
-        "and the admin's new-link notice; not a public read",
+        "MEH-3945: which mail the claim sends; MEH-3947: the preview's is_live "
+        "line and the admin's new-link notice; MEH-4821: whether that notice is "
+        "due for an ownerless page its business agreed to; not a public read",
     ),
     "backend/app/routers/producer_name_requests.py": (
         2,
@@ -204,10 +204,11 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "page; MEH-1872: a page not approved yet waits for the admin with its "
         "new name; neither is a public read",
     ),
-    "backend/app/routers/producer_owner_invite.py": (
-        1,
-        "MEH-3947: the owner-invite preview's is_live line, shown only to the "
-        "holder of the invite token; not a public read",
+    "backend/app/services/owner_link.py": (
+        2,
+        "MEH-3945: whether a /c/ link may hand over a consent-published page; "
+        "MEH-3947: the is_live line of the preview shown only to the holder of "
+        "an owner link; not a public read",
     ),
     "backend/app/services/saved_visible.py": (1, "saved events; adds not_test_producer()"),
     "backend/app/services/mcp_owner_profile.py": (

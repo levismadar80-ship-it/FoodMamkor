@@ -92,22 +92,22 @@ def _quiet_side_effects(monkeypatch):
     suite is hermetic AND the claim's side effects are observable."""
     calls = []
     monkeypatch.setattr(
-        "app.routers.producer_claim.notify_producer_registered",
+        "app.services.draft_claimed_sends.notify_producer_registered",
         lambda name, phone, test_cause=False: calls.append(("whatsapp", name, phone)),
     )
     monkeypatch.setattr(
-        "app.routers.producer_claim.score_producer",
+        "app.services.draft_claimed_sends.score_producer",
         lambda pid: calls.append(("risk", pid)),
     )
     # MEH-3410: the admin's «הטיוטה נקלטה» alert.
     monkeypatch.setattr(
-        "app.routers.producer_claim.notify_admin_draft_claimed",
+        "app.services.draft_claimed_sends.notify_admin_draft_claimed",
         lambda name, owner, email, city, test_cause=False: calls.append(
             ("admin_claimed", name, owner, email, city, test_cause)
         ),
     )
     monkeypatch.setattr(
-        "app.routers.producer_claim.send_welcome_email",
+        "app.services.draft_claimed_sends.send_welcome_email",
         lambda email, name, role, test_cause=False: calls.append(
             ("email", email, role)
         ),

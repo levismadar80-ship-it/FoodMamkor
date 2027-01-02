@@ -340,6 +340,7 @@ class TestPublicLookup:
             # Already approved, so accepting changes who controls the page,
             # not whether anyone can see it. The button copy follows this.
             "will_publish": False,
+            "state": "live",  # MEH-4821
             # The same public fields the claim page carries, built from
             # the invite rather than from /producers/* so a HIDDEN business
             # does not become reachable before its owner accepts.
