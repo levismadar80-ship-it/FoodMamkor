@@ -152,7 +152,7 @@ const sibling = (over = {}) => ({
 });
 
 describe("MEH-2144 — collapsed by default on a new location", () => {
-  it("the three deciding fields are visible and the four details are behind a toggle", async () => {
+  it("the deciding fields are visible and the details are behind a toggle", async () => {
     await openAddForm();
 
     // Visible tier — present AND not inside the disclosure.
@@ -162,10 +162,10 @@ describe("MEH-2144 — collapsed by default on a new location", () => {
     expect(details().contains(screen.getByTestId("location-kind"))).toBe(false);
     expect(details().contains(cityInput())).toBe(false);
 
-    // The four detail fields live INSIDE it, and it starts shut.
+    // The detail fields live INSIDE it, and it starts shut.
     expect(isOpen()).toBe(false);
     expect(details().contains(screen.getByTestId("location-label"))).toBe(true);
-    expect(details().contains(screen.getByTestId("location-precision"))).toBe(true);
+    expect(details().contains(screen.getByTestId("location-precision"))).toBe(false);
   });
 
   it("the toggle opens it", async () => {
@@ -225,16 +225,11 @@ describe("MEH-2144 — editing never hides a value already set", () => {
     expect(isOpen()).toBe(true);
   });
 
-  it("opens seeded when precision is non-default", async () => {
-    await openEditForm(sibling({ label: "", location_precision: "approximate" }));
-    expect(isOpen()).toBe(true);
-  });
-
-  it("stays SHUT when the row carries none of the four", async () => {
+  it("stays SHUT when the row carries none of them", async () => {
     // The discriminating case for the seed condition: an edit form is not
     // unconditionally open, or the first three assertions would be vacuous.
     await openEditForm(
-      sibling({ label: "", phone: "", opening_hours: "", location_precision: "exact" }),
+      sibling({ label: "", phone: "", opening_hours: "", location_precision: "approximate" }),
     );
     expect(isOpen()).toBe(false);
   });

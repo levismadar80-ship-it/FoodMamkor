@@ -307,7 +307,7 @@ test.describe("locations editor — dragging the pin", () => {
     expect(body.lng! - 35.0817).toBeLessThan(0.01);
     expect(32.9278 - body.lat!).toBeGreaterThan(0.0005);
     expect(32.9278 - body.lat!).toBeLessThan(0.01);
-    expect(body.location_precision).toBe("exact");
+    expect(body.location_precision).toBe("approximate");
   });
 
   test("while the lookup is still running, leaving the address field takes its «…» away", async ({ page }) => {

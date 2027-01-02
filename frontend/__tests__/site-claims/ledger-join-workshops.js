@@ -117,12 +117,13 @@ export const JOIN_WORKSHOPS_CLAIMS = {
     noClaim: "a question",
   },
   "join_types.workshops.q2_a": {
-    sha: "9123e443ce0d",
+    sha: "be327247cd1e",
     claims: [
       { says: "the workshop page keeps to the city", check: "pytest:tests/test_meh4361_home_address_email.py::test_public_experience_page_keeps_the_city_only" },
       { says: "a sign-up gets the address the host entered by email", check: "pytest:tests/test_meh2763_registrations.py::TestExperienceSignup::test_registered_visitor_gets_the_home_address" },
-      { says: "the business pin on the map is exact", check: "pytest:tests/test_meh4423_approximate_point_coords.py::test_an_exact_point_keeps_its_coordinates" },
-      { says: "unless an approximate point is chosen", check: "pytest:tests/test_meh4423_approximate_point_coords.py::test_an_approximate_point_is_coarsened_on_the_public_page" },
+      { says: "a new pin on the map is an area", check: "pytest:tests/test_meh2480_city_centroid.py::TestRegistrationTownOnly::test_geocoded_coordinates_are_kept_and_shown_as_an_area" },
+      { says: "an area is not the exact place", check: "pytest:tests/test_meh4423_approximate_point_coords.py::test_an_approximate_point_is_coarsened_on_the_public_page" },
+      { says: "unless an exact point was chosen", check: "pytest:tests/test_meh4423_approximate_point_coords.py::test_an_exact_point_keeps_its_coordinates" },
     ],
   },
   "join_types.workshops.q2_q": {

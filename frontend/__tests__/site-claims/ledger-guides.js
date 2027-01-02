@@ -962,9 +962,9 @@ export const GUIDE_CLAIMS = {
   "rescue_guide.setup_title": { sha: "4592dd322141", noClaim: "a heading" },
   "rescue_guide.setup_option": { sha: "d798add0afc1", noClaim: "a question that heads the optional step" },
   "rescue_guide.setup_1_body": {
-    sha: "9981703bde95",
+    sha: "d61186e8a666",
     claims: [
-      { says: "the button and the field carry the names the step quotes", check: () => [he.rescue.dashboard.needs_address_cta, he.settings.products.form.more_details_cta, `${he.settings.locations.form.precision_label}: ${he.settings.locations.form.precision_exact}`].every((label) => he.rescue_guide.setup_1_body.includes(`"${label}"`)) },
+      { says: "the button and the field carry the names the step quotes", check: () => [he.rescue.dashboard.needs_address_cta, `${he.settings.locations.form.precision_label}: ${he.settings.locations.form.precision_exact}`].every((label) => he.rescue_guide.setup_1_body.includes(`"${label}"`)) },
       { says: "a shop with no exact address is told so, with the link", check: "vitest:__tests__/RescueSchedule.test.jsx::no points: says an exact address is needed, with the link" },
     ],
   },

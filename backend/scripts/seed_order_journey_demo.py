@@ -110,7 +110,7 @@ def _business(db, *, hidden: bool = False) -> Producer:
     db.add(producer)
     db.flush()
     db.add(ProducerCategory(producer_id=producer.id, category_id=category.id))
-    create_primary_branch_location(db, producer)
+    create_primary_branch_location(db, producer, exact=True)
     for spec in PRODUCTS:
         db.add(Product(producer_id=producer.id, is_orderable=True, **spec))
     db.add(
