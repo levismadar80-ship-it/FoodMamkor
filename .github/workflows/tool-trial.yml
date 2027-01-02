@@ -1,0 +1,45 @@
+name: Tool trial (branch only)
+
+# MEH-4821, Sapir 02/01/2027: one run of Stryker from a branch that is never
+# merged. No secret, no environment, read-only token, GitHub's own machine.
+on:
+  push:
+    branches: [feature/meh-4821-tool-trials]
+
+permissions:
+  contents: read
+
+jobs:
+  stryker:
+    name: Stryker ${{ matrix.module }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      # Few at a time: the release's own checks need the machines more.
+      max-parallel: 4
+      matrix:
+        module: [product-price, product-variants, order-cart, availability, delivery-coverage, order-delivery-terms, order-late, order-day, product-orders, order-repeat, store-open-status, extra-hours, handover-options, money]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm install --no-save --ignore-scripts --legacy-peer-deps @stryker-mutator/core@10.3.0 @stryker-mutator/vitest-runner@10.3.0
+      - run: node stryker-tests.mjs "$MODULE"
+        env:
+          MODULE: ${{ matrix.module }}
+      - run: npx --no-install stryker run
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: stryker-${{ matrix.module }}
+          path: frontend/reports/mutation.json
+          retention-days: 7
+          if-no-files-found: ignore
