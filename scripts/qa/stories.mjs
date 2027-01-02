@@ -38,11 +38,11 @@ const LONG = "התאמה־אישית־ארוכה־במיוחד של הזמנה �
 
 /** Runs in the page: what is wider than the screen, or cut inside its own box. */
 function cut() {
-  const wide = document.documentElement.scrollWidth - innerWidth;
+  const wide = document.documentElement.scrollWidth - document.documentElement.clientWidth;
   /** @type {string[]} */
   const out = [];
   if (wide > 1) {
-    const past = [...document.querySelectorAll("#storybook-root *, [role=dialog] *")].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.left < -1 || r.right > innerWidth + 1); });
+    const past = [...document.querySelectorAll("#storybook-root *, [role=dialog] *")].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.left < -1 || r.right > document.documentElement.clientWidth + 1); });
     out.push(`${wide}px wider than the screen: ${past.at(-1)?.closest("[data-state]")?.getAttribute("data-state") ?? ""} ${past.at(-1)?.outerHTML.slice(0, 160)}`);
   }
   // Each word, against every box above it that hides what runs past its edge. Measured by the letters:
