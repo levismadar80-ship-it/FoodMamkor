@@ -23,9 +23,7 @@
  * points inline-forward in both directions.
  */
 
-import { CaretRight } from "@phosphor-icons/react";
-import { Link } from "@/i18n/navigation";
-import Pressable from "@/components/ui/Pressable";
+import MenuRow from "@/components/ui/MenuRow";
 
 /**
  * @param {{ title: string, marker?: import("react").ReactNode, statusLine?: string,
@@ -47,50 +45,38 @@ export default function EditHubCard({
   href,
   testId,
 }) {
-  const className = "w-full min-h-touch flex items-center justify-between gap-3 px-4 py-3.5 text-start hover:bg-primary/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary transition-colors";
-  const content = (
-    <>
-      <span className="min-w-0">
-        <span className="block text-base font-bold text-text">
-          {title}
-          {marker}
+  const shown = previews.length > 0 && (
+    <span className="flex items-center gap-2 mt-2 overflow-hidden" data-testid="hub-card-previews">
+      {/* MEH-2605: the FIRST preview keeps its width and the rest give
+          way. With every slot min-w-0 the thumbnail row (fixed-size items)
+          shrank below its content and its "+N" chip painted over the
+          category chips beside it at 375px. The later slots clip, so a
+          long chip truncates to "…" instead of being covered.
+          Contract: slot 0 must be a short, fixed-shape preview — the
+          caller's HUB_PREVIEW_KEYS allowlist (edit/page.js) guarantees it. */}
+      {previews.map((node, i) => (
+        <span key={i} className={i === 0 ? "max-w-full shrink-0" : "min-w-0 overflow-hidden"}>
+          {node}
         </span>
-        {statusLine && (
-          <span className="block mt-0.5 text-xs font-normal text-fg-muted truncate">
-            {statusLine}
-          </span>
-        )}
-        {previews.length > 0 && (
-          <span className="flex items-center gap-2 mt-2 overflow-hidden" data-testid="hub-card-previews">
-            {/* MEH-2605: the FIRST preview keeps its width and the rest give
-                way. With every slot min-w-0 the thumbnail row (fixed-size items)
-                shrank below its content and its "+N" chip painted over the
-                category chips beside it at 375px. The later slots clip, so a
-                long chip truncates to "…" instead of being covered.
-                Contract: slot 0 must be a short, fixed-shape preview — the
-                caller's HUB_PREVIEW_KEYS allowlist (edit/page.js) guarantees it. */}
-            {previews.map((node, i) => (
-              <span key={i} className={i === 0 ? "max-w-full shrink-0" : "min-w-0 overflow-hidden"}>
-                {node}
-              </span>
-            ))}
-          </span>
-        )}
-      </span>
-      <CaretRight
-        size={18}
-        aria-hidden="true"
-        className="shrink-0 text-fg-muted rtl:rotate-180"
-      />
-    </>
+      ))}
+    </span>
   );
-  return href ? (
-    <Link href={href} data-testid={testId} className={className}>
-      {content}
-    </Link>
-  ) : (
-    <Pressable type="button" onClick={onClick} data-testid={testId} className={className}>
-      {content}
-    </Pressable>
+  return (
+    <MenuRow
+      place="card"
+      href={href}
+      onClick={href ? undefined : onClick}
+      caret
+      data-testid={testId}
+      sub={(statusLine || shown) && (
+        <>
+          {statusLine && <span className="block truncate">{statusLine}</span>}
+          {shown}
+        </>
+      )}
+    >
+      {title}
+      {marker}
+    </MenuRow>
   );
 }

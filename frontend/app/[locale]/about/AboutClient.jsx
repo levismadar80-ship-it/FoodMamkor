@@ -24,6 +24,7 @@ import { Link as LocaleLink } from "@/i18n/navigation";
 import Image from "next/image";
 import { useState } from "react";
 import { ArrowLeft, Check, Minus } from "@phosphor-icons/react";
+import MenuRow from "@/components/ui/MenuRow";
 import DiscoverNearbyLink from "@/components/about/DiscoverNearbyLink";
 import { useTranslations } from "next-intl";
 import { optimizeCloudinary } from "@/lib/cloudinary";
@@ -108,14 +109,7 @@ function ExitLink({ href, testId, children, spacing = "mt-8" }) {
 function CloseLink({ href, testId, children }) {
   return (
     <li>
-      <LocaleLink
-        href={href}
-        data-testid={testId}
-        className="flex items-center justify-between gap-3 min-h-touch py-3 font-body-md font-semibold text-text hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-      >
-        {children}
-        <ArrowLeft size={18} aria-hidden="true" className="shrink-0 text-text-muted ltr:rotate-180" />
-      </LocaleLink>
+      <MenuRow href={href} data-testid={testId}>{children}</MenuRow>
     </li>
   );
 }
