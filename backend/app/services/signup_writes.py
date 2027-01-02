@@ -206,7 +206,9 @@ def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
     if full and not changes:
         waitlist.refuse_if_waitlist_full(db, column, item_id, *scope)
     item: dict[str, Any] = {column.key: item_id, **on}
-    if full and waitlist.missed_offer(existing):
+    if full and waitlist.missed_offer(existing) and same_phone(existing, data):
+        # An address alone moves nobody in the line (MEH-4821): another phone
+        # goes on to the branch below, which mails whoever owns the address.
         # MEH-4467: she was offered a place, missed it and joins again. An offer
         # is made once, so without this her row waited for an email that never
         # came. She is next in line from now, behind whoever is waiting.

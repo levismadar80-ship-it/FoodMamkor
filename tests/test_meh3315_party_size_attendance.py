@@ -536,6 +536,38 @@ def test_a_full_waitlist_still_lets_who_waits_change_her_number(
     assert known.status_code == 409
 
 
+def test_another_phone_does_not_touch_who_was_offered_a_place(client, db, told):
+    from app.models.email_outbox import EmailOutbox
+    from app.utils.clock import utc_now
+
+    ev = _event(db, _owner(db), max_participants=1)
+    _post(client, ev, "a@example.com", 1)
+    _post(client, ev, "w@example.com", 2, waitlist=True)
+    _row(db, "w@example.com").waitlist_offered_at = utc_now()
+    db.commit()
+
+    def stored():
+        db.expire_all()
+        row = _row(db, "w@example.com")
+        return (
+            row.name,
+            row.phone,
+            row.party_size,
+            row.note,
+            row.created_at,
+            row.waitlist_offered_at,
+        )
+
+    before = stored()
+    other = {"waitlist": True, "phone": "0539998877", "name": "מישהי אחרת"}
+    known = _post(client, ev, "w@example.com", 5, **other)
+    new = _post(client, ev, "n@example.com", 5, **other)
+    assert (known.status_code, known.json()) == (new.status_code, new.json())
+    assert stored() == before
+    mails = db.query(EmailOutbox).filter_by(kind="registration_repeat").all()
+    assert [x.to_email for x in mails] == ["w@example.com"]
+
+
 def test_who_missed_an_offer_hears_of_her_new_number(client, db, told):
     from app.utils.clock import utc_now
 
