@@ -279,7 +279,8 @@ describe("geocoding (MEH-1936)", () => {
           lat: 32.5731,
           lng: 34.9512,
           address: "דרך שרה",
-          location_precision: "exact",
+          // The address may be a home: picking it does not publish the point.
+          location_precision: "approximate",
         }),
       ),
     );
@@ -379,33 +380,29 @@ describe("states the review found (MEH-1936)", () => {
   });
 });
 
-// Precision follows how the row was entered — until the owner says otherwise.
-// Each case needs a form whose select has never been touched, so they live in
-// their own `it`s rather than sharing one render.
-describe("precision derivation (MEH-1936)", () => {
-  it("city with no address derives approximate", async () => {
+// An address may be a home. A point is an area until the owner says «מדויק»
+// herself, in a choice that is in view.
+describe("a new point is an area until she chooses exact", () => {
+  it("the choice is in view, and no way of giving the place turns it to exact", async () => {
     await openAddForm();
+    expect(screen.getByTestId("location-details").contains(precisionButtons())).toBe(false);
     fireEvent.change(cityInput(), { target: { value: "זכרון יעקב" } });
+    expect(precision()).toBe("approximate");
+    fireEvent.click(screen.getByTestId("address-pick"));
     expect(precision()).toBe("approximate");
   });
 
-  it("a picked address derives exact even after a city-only downgrade", async () => {
+  it("her choice is what is saved, before or after the address", async () => {
     await openAddForm();
-    fireEvent.change(cityInput(), { target: { value: "זכרון יעקב" } });
-    expect(precision()).toBe("approximate");
-
+    pickPrecision("exact");
     fireEvent.click(screen.getByTestId("address-pick"));
-    expect(precision()).toBe("exact");
-  });
-
-  it("never overrules a precision the owner set herself", async () => {
-    await openAddForm();
-    // Owner deliberately chooses approximate…
-    pickPrecision("approximate");
-    // …then picks a street address, which WOULD derive "exact".
-    fireEvent.click(screen.getByTestId("address-pick"));
-
-    expect(precision()).toBe("approximate");
+    fireEvent.click(screen.getByTestId("location-save"));
+    await waitFor(() =>
+      expect(apiMock.post).toHaveBeenCalledWith(
+        LOCATIONS_URL,
+        expect.objectContaining({ lat: 32.5731, location_precision: "exact" }),
+      ),
+    );
   });
 
   it("opening an existing row does not rewrite its saved precision", async () => {
@@ -666,14 +663,17 @@ describe("primary-location errors render from code (MEH-1943)", () => {
   });
 });
 
-// MEH-2931: the place hint is said once, under the address, and the copy no
+// MEH-2931: the place hint is said once, under the choice it describes, and the copy no
 // longer promises a navigation link the business page does not have.
 describe("place hint, said once (MEH-2931)", () => {
-  it("renders under the address and not under the city", async () => {
+  it("follows the choice, and is not under the city", async () => {
     await openAddForm();
-    const hint = "settings.locations.form.place_hint_exact";
+    const hint = "settings.locations.form.place_hint_approximate";
     expect(screen.getAllByText(hint)).toHaveLength(1);
-    expect(screen.getByTestId("location-address-field").textContent).toContain(hint);
+    pickPrecision("exact");
+    expect(screen.queryByText(hint)).toBeNull();
+    expect(screen.getAllByText("settings.locations.form.place_hint_exact")).toHaveLength(1);
+    pickPrecision("approximate");
     expect(screen.getByTestId("location-city-field").textContent).not.toContain(hint);
   });
 
@@ -682,7 +682,6 @@ describe("place hint, said once (MEH-2931)", () => {
     for (const k of ["place_hint_exact", "place_hint_approximate", "address_unresolved", "address_unresolved_map", "coords_summary"]) {
       expect(he[k]).not.toMatch(/ניווט|קואורדינטות/);
     }
-    expect(he.more_summary).toContain("דיוק");
   });
 });
 
@@ -950,7 +949,7 @@ describe("LocationsEditor — dragging the pin", () => {
     // the map she dragged on, not a new one
     expect(screen.getByTestId("mini-map")).toHaveAttribute("data-mounted-at", "32.57,34.95");
 
-    expect(await save()).toMatchObject({ lat: 32.123457, lng: 34.765432, location_precision: "exact" });
+    expect(await save()).toMatchObject({ lat: 32.123457, lng: 34.765432, location_precision: "approximate" });
   });
 
   it("without a drag nothing is written: the server stores the town's centre as approximate", async () => {
