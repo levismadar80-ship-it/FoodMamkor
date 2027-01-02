@@ -19,6 +19,7 @@ import ReviewInviteCard, { clearDraftStars, peekDraftStars } from "@/components/
 import { readFirstReviewsPage } from "@/lib/reviews-page";
 import { captureReviewInvite, peekReviewInvite } from "@/lib/review-invite";
 import { useStoredValue } from "@/lib/use-client-store";
+import { withSeen } from "@/lib/use-seen";
 import { useAuth } from "@/lib/auth-context";
 import { INERT_PRESENT } from "@/lib/inert-attr";
 import ReviewReportMenu from "@/components/ReviewReportMenu";
@@ -207,6 +208,8 @@ export function ReviewReply({ review, isOwner, onSaved }) {
   const locale = useLocale();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(review.reply || "");
+  // The answer the box was opened with: a colleague may save another meanwhile.
+  const [opened, setOpened] = useState(review.reply ?? null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -217,7 +220,7 @@ export function ReviewReply({ review, isOwner, onSaved }) {
     setError("");
     setSaving(true);
     try {
-      const r = await api.put(`/reviews/${review.id}/reply`, { reply: draft.trim() });
+      const r = await api.put(`/reviews/${review.id}/reply`, withSeen({ reply: draft.trim() }, { reply: opened }));
       onSaved(r.data);
       setJustSaved(true);
       setEditing(false);
@@ -299,8 +302,8 @@ export function ReviewReply({ review, isOwner, onSaved }) {
       {isOwner && (
         <Pressable
           type="button"
-          onClick={() => { setDraft(reply || ""); setEditing(true); }}
-          className="mt-2 min-h-touch inline-flex items-center text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+          onClick={() => { setDraft(reply || ""); setOpened(reply ?? null); setEditing(true); }}
+          className="mt-2 min-h-touch inline-flex items-center text-sm text-primary text-link"
         >
           {reply ? t("reply_edit") : t("reply_add")}
         </Pressable>
@@ -772,7 +775,7 @@ export default function ReviewsSection({
               title={t("owner_empty_title")}
               description={t("owner_empty_description")}
               ctaLabel={t("owner_empty_cta")}
-              ctaHref="/producer/dashboard/insights"
+              ctaHref="/producer/dashboard/reviews"
             />
           </>
         ) : (
@@ -929,7 +932,7 @@ export default function ReviewsSection({
               <label htmlFor="review-body" className="block text-sm text-text mb-1">
                 {t("body_label")}
               </label>
-              <Textarea inline size="sm"
+              <Textarea counter={false} inline size="sm"
                 id="review-body"
                 value={body}
                 onChange={(e) => setBody(e.target.value)}

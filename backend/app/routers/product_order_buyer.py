@@ -25,9 +25,6 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3933
 import logging
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from sqlalchemy.orm import Session
-
 from app import pricing  # MEH-3180
 from app.api_errors import api_error_detail
 from app.auth import get_current_user, get_current_user_optional
@@ -35,11 +32,6 @@ from app.database import get_db
 from app.models.models import Producer, User
 from app.models.product_orders import ProductOrder
 from app.rate_limit import limiter
-from app.routers.producer_me_review import _otp_test_code_for, _send_whatsapp_otp
-from app.services.product_order_guards import (
-    order_settings,
-    require_product_orders_enabled,
-)
 from app.schemas.product_order_buy import (
     BuyerOrderOut,
     BuyerOrdersOut,
@@ -55,25 +47,30 @@ from app.schemas.product_order_buy import (
 )
 from app.schemas.product_order_custom import CustomRequestIn
 from app.services import product_order_actions as actions
-from app.services import product_order_phone as phone_codes
 from app.services import product_order_device as order_device  # MEH-3684
+from app.services import product_order_phone as phone_codes
 from app.services import whatsapp
 from app.services.buyer_language import SiteLocale, known_language  # MEH-4467
 from app.services.human_check import require_human  # MEH-4467
 from app.services.one_time_secret import token_hash
+from app.services.phone_code_send import _otp_test_code_for, _send_whatsapp_otp
 from app.services.product_order_buyer_answer import record_answer  # MEH-3180
-from app.services.product_order_thanks import send_thanks  # MEH-4867
-from app.services.product_order_create import create_order, guest_device_proves
-from app.services.product_order_custom import create_custom_request  # MEH-4390
-from app.services.product_order_quote import quote_order
-from app.services.product_order_repeat import stop_repeat  # MEH-3933
 from app.services.product_order_buyer_scope import (
     listed_clause,
     own_orders_clause,
     visible_after_close,
 )
+from app.services.product_order_create import create_order, guest_device_proves
+from app.services.product_order_custom import create_custom_request  # MEH-4390
+from app.services.product_order_guards import (
+    order_settings,
+    require_product_orders_enabled,
+)
 from app.services.product_order_menu import is_test_run, not_taking_detail, takes_orders
+from app.services.product_order_quote import quote_order
+from app.services.product_order_repeat import stop_repeat  # MEH-3933
 from app.services.product_order_state import Actor
+from app.services.product_order_thanks import send_thanks  # MEH-4867
 from app.services.product_order_views import (
     BUYER_VIEW_AFTER_CLOSE,
     BUYER_VIEW_LOADS,
@@ -82,6 +79,8 @@ from app.services.product_order_views import (
     buyer_views,
 )
 from app.utils.clock import utc_now
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from sqlalchemy.orm import Session
 
 log = logging.getLogger(__name__)
 
@@ -138,19 +137,25 @@ def send_order_phone_code(
         )
     code = phone_codes.issue_code(db, phone, fixed_code=test_code)
     if test_code is None:
-        _send_whatsapp_otp(
-            f"+{phone}",
-            code,
-            # MEH-2952: takes_orders() refuses a test business to everyone but
-            # an admin, whose own code does go out; the flag is passed so the
-            # send layer holds this site too.
-            test_cause=bool(
-                producer is not None
-                and producer.is_test
-                and not is_test_run(producer, user)
-            ),
-            language=known_language(locale),
+        # MEH-2952: takes_orders() refuses a test business to everyone but
+        # an admin, whose own code does go out; the flag is passed so the
+        # send layer holds this site too.
+        test_cause = bool(
+            producer is not None
+            and producer.is_test
+            and not is_test_run(producer, user)
         )
+        try:
+            _send_whatsapp_otp(
+                f"+{phone}",
+                code,
+                test_cause=test_cause,
+                language=known_language(locale),
+            )
+        except HTTPException:
+            # As issue_claim_code: an outage must not use up her codes.
+            phone_codes.forget_code(db, phone, code)
+            raise
     else:
         log.warning(
             "product orders: OTP test mode, fixed code issued, WhatsApp "

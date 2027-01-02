@@ -104,7 +104,7 @@ describe("attaching photos", () => {
     fireEvent.click(add);
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/producers/me/products", {
       name: "עוגת שוקולד", description: "עוגה עגולה", price_min: 45, price_max: null, price_unit: "unit", image_url: IMG(1),
-    }));
+    }, expect.anything()));
     expect((await screen.findByTestId("owner-assistant-saved")).textContent).toBe(he.owner_assistant.done.products);
   });
 

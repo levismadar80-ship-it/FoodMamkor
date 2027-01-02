@@ -29,7 +29,7 @@ import { formatAgorot } from "@/lib/money";
 import { addDays } from "@/lib/order-date";
 import { salePriceAfter, wholeIn } from "@/lib/discount-margin";
 import { agorotFromInput } from "@/lib/product-orders";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { useDiscountRequest } from "@/lib/use-discount-request";
 import useIsraelToday from "@/lib/use-israel-today";
 import { MARKET } from "@/lib/site-region";

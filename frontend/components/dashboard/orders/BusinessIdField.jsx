@@ -37,7 +37,6 @@ export default function BusinessIdField({ value, onChange, error = null, inputRe
         placeholder="123456782"
         inputMode="numeric"
         autoComplete="off"
-        dir="ltr"
         maxLength={BUSINESS_ID_INPUT_MAX}
         value={value}
         onChange={(e) => onChange(e.target.value)}

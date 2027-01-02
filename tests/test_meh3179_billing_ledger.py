@@ -217,7 +217,7 @@ class TestRegistrations:
         def boom():
             raise RuntimeError("clock down")
 
-        monkeypatch.setattr(billing_ledger, "_now", boom)
+        monkeypatch.setattr(billing_ledger, "utc_now", boom)
         monkeypatch.setattr(
             billing_ledger, "capture_background_exception", lambda *a, **kw: None
         )

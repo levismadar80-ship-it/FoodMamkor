@@ -13,6 +13,7 @@
  *           page links to); app/[locale]/producers/region/[region]/page.js.
  * History:  MEH-4406 (creation, 2026-12-07).
  */
+import { fetchRatingSortEnabled } from "@/lib/rating-sort-source";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -103,11 +104,12 @@ export default async function CategoryLandingPage({ params }) {
   const { category, categories, items, total } = resolved;
 
   // MEH-4467: the three translators and the sibling totals do not depend on each other.
-  const [t, tCell, tRoot, siblings] = await Promise.all([
+  const [t, tCell, tRoot, siblings, ratingEnabled] = await Promise.all([
     getTranslations({ locale, namespace: "category_pages" }),
     getTranslations({ locale, namespace: "region_pages" }),
     getTranslations({ locale }),
     categoryPageSiblings(category, categories),
+    fetchRatingSortEnabled(),
   ]);
   const name = categoryLabel(tRoot, category);
   const heading = t("h1", { category: name });
@@ -147,6 +149,9 @@ export default async function CategoryLandingPage({ params }) {
 
   return (
     <LandingListingPage
+      title={name}
+      cityButton={{ categoryId: category.id, filterQuery: `category=${category.id}` }}
+      ratingEnabled={ratingEnabled}
       referrer="category-landing"
       statedCategory={category.id}
       mapHref={`/map?category=${category.id}`}

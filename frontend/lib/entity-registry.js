@@ -32,6 +32,10 @@ export const PARTS = {
   owner: ["@/components/OwnerRow"],
   cover: ["@/components/EntityCover"],
   contact: ["@/lib/contact-method"],
+  // MEH-4821: the one head (title, kind, business) and the card that holds the price.
+  // How they are drawn is measured by e2e/_entity-card-check.mjs.
+  head: ["@/components/business/EntityHead"],
+  ticket: ["@/components/business/EntityTicket"],
 };
 
 export const ENTITIES = [
@@ -44,6 +48,8 @@ export const ENTITIES = [
     uses: ["share", "save", "contact"],
     missing: {},
     na: {
+      ticket: "a business has no one price",
+      head: "the business page is the source of this shape (ProducerHeader), not a user of it",
       owner: "the business is the owner",
       cover: "own header with the photo gallery (ProducerHeader)",
     },
@@ -52,10 +58,10 @@ export const ENTITIES = [
     key: "organizer",
     routes: ["app/[locale]/organizers/[slug]"],
     files: ["app/[locale]/organizers/[slug]"],
-    uses: ["contact", "share"],
+    uses: ["contact", "share", "cover", "head"],
     missing: {},
     na: {
-      cover: "a profile masthead by design (photo + round initial, MEH-2547), not a copy of the item cover",
+      ticket: "an organizer has no price",
       owner: "the organizer is the owner",
       save: "saved items have no organizer type (backend SavedItem)",
     },
@@ -64,48 +70,48 @@ export const ENTITIES = [
     key: "event",
     routes: ["app/[locale]/events/[id]"],
     files: ["app/[locale]/events/[id]"],
-    uses: ["share", "save", "cover"],
+    uses: ["share", "save", "cover", "head", "ticket"],
     missing: {},
     na: {
-      // MEH-2989 (#4361): the bottom OwnerRow card repeated the byline, so it was removed on purpose.
-      owner: "the byline under the title (event-byline) is the only owner link — MEH-2989",
-      contact: "contact goes through the organizer/business page the byline links to",
+      owner: "inside the head (EntityHead draws OwnerRow)",
+      contact: "contact goes through the organizer/business page its row links to",
     },
   },
   {
     key: "experience",
     routes: ["app/[locale]/experiences/[id]"],
     files: ["app/[locale]/experiences/[id]"],
-    uses: ["share", "save", "cover", "contact"],
+    uses: ["share", "save", "cover", "contact", "head", "ticket"],
     missing: {},
     na: {
-      // MEH-2989 (#4361): same decision as the event page.
-      owner: "the byline under the title (experience-byline) is the only owner link — MEH-2989",
+      owner: "inside the head (EntityHead draws OwnerRow)",
     },
   },
   {
     key: "group_buy",
     routes: ["app/[locale]/group-buys/[id]"],
-    files: ["app/[locale]/group-buys/[id]"],
-    uses: ["owner"],
+    files: ["app/[locale]/group-buys/[id]", "components/group-buy/GroupBuyPhoneTicket.jsx"],
+    uses: ["cover", "head", "ticket"],
     missing: {
       share: "own share button (MEH-2827); it runs the shared sequence in lib/share-link.js (MEH-2996) but is not the ShareButton component",
       save: "no save heart — MEH-2993 scan",
     },
     na: {
-      cover: "header is the business photo with the deal on it, not an entity photo",
-      contact: "joining is the action; contact is via the business OwnerRow",
+      owner: "inside the head (EntityHead draws OwnerRow)",
+      contact: "joining is the action; contact is via the business row",
     },
   },
   {
     key: "recipe",
     routes: ["app/[locale]/[slug]/recipes/[recipe_id]"],
     files: ["app/[locale]/[slug]/recipes/[recipe_id]", "components/public/RecipeDetail.jsx"],
-    uses: ["share", "save", "owner"],
+    uses: ["share", "save", "head"],
     missing: {},
     na: {
+      ticket: "a recipe has no price",
+      owner: "inside the head (EntityHead draws OwnerRow)",
       cover: "the recipe photo is the content, laid out by RecipeDetail",
-      contact: "contact is on the business page the OwnerRow opens",
+      contact: "contact is on the business page the business row opens",
     },
   },
   {
@@ -113,11 +119,12 @@ export const ENTITIES = [
     // MEH-3586: the bag's own page.
     routes: ["app/[locale]/rescue/[offerId]"],
     files: ["app/[locale]/rescue/[offerId]"],
-    uses: ["share", "owner", "cover"],
+    uses: ["share", "cover", "head", "ticket"],
     missing: {},
     na: {
+      owner: "inside the head (EntityHead draws OwnerRow)",
       save: "a bag lasts one day; saving the business is on its page",
-      contact: "reserving is the action; contact is on the business page the OwnerRow opens",
+      contact: "reserving is the action; contact is on the business page the business row opens",
     },
   },
 ];

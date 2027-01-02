@@ -16,6 +16,9 @@ class SheetConnectionCreate(BaseModel):
     url: str = Field(min_length=1, max_length=2000)
     # The owner ticked «Mehamakor may read this sheet» (ADR-044 §5).
     consent: bool
+    # MEH-4821: she has just imported this sheet, so its products that are
+    # already in the shop follow it from now on.
+    adopt: bool = False
 
 
 class CatalogConnectionOut(BaseModel):

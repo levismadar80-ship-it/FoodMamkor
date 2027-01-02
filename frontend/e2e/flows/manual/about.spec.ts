@@ -115,7 +115,7 @@ const EVERYONE_TITLES_HE = Object.keys(PROCESS_HE.everyone)
   .sort()
   .map((k) => (PROCESS_HE.everyone as Record<string, string>)[k]);
 
-type CatB = { label: string; doc?: string; declare?: string; note?: string };
+type CatB = { label: string };
 const CAT_A_HE = PROCESS_HE.matrix.catA as Record<string, string>;
 const CAT_B_HE = PROCESS_HE.matrix.catB as Record<string, CatB>;
 
@@ -474,7 +474,7 @@ test.describe("manual › /about/process (MEH-534)", () => {
     await expect(groupA).toContainText(PROCESS_HE.matrix.groupA_title);
     // Said once for all of them (Sapir 29/12), not on every row.
     await expect(groupA.getByText(PROCESS_HE.tier.verified, { exact: true })).toHaveCount(1);
-    await expect(groupA.getByText(PROCESS_HE.tier.declared, { exact: true })).toHaveCount(0);
+    await expect(groupA.getByText("מוצהר", { exact: true })).toHaveCount(0);
     await expect(groupA.getByText(PROCESS_HE.matrix.groupA_doc, { exact: true })).toHaveCount(1);
     const rows = groupA.getByTestId("process-matrix-row");
     const expectedLabels = Object.values(CAT_A_HE);
@@ -488,51 +488,25 @@ test.describe("manual › /about/process (MEH-534)", () => {
     );
   });
 
-  // MT:MEH-534:7 — matrix group B: each category «מוצהר או מאומת» except נרות וארומה = «מוצהר» only + the no-path note; ירקות/פירות carry the "מוצהר: הצהרה…" sub-line.
-  //   Count is DERIVED (7 today — the checklist's "8" predates MEH-927 removing the herbal row).
-  test("matrix group B: declared on every row, the 'or verified' path everywhere but candles, the declare sub-line on produce", async ({
-    page,
-  }) => {
+  // MT:MEH-534:7 — matrix group B (screen review 1/1/2027): the verified tag and its
+  //   sentence once above the list, then every category once with the document it takes.
+  test("matrix group B: the tag once above the list, every category once with its document", async ({ page }) => {
     await gotoProcess(page);
     const groupB = scope(page).getByTestId("process-matrix-b");
     await groupB.scrollIntoViewIfNeeded();
     await expect(groupB).toContainText(PROCESS_HE.matrix.groupB_title);
+    await expect(groupB.getByText(PROCESS_HE.tier.verified, { exact: true })).toHaveCount(1);
+    await expect(groupB.getByText(PROCESS_HE.matrix.groupB_doc, { exact: true })).toHaveCount(1);
+    const labels = Object.values(CAT_B_HE).map((entry) => entry.label);
     const rows = groupB.getByTestId("process-matrix-row");
-    const entries = Object.values(CAT_B_HE);
-    await expect(rows).toHaveCount(entries.length);
-    const byLabel = new Map(entries.map((e) => [e.label, e]));
-    const seen: string[] = [];
-    let declaredOnly = 0;
-    let declareLines = 0;
-    for (let i = 0; i < entries.length; i += 1) {
-      const row = rows.nth(i);
-      const label = ((await row.locator("div").first().textContent()) ?? "").trim();
-      seen.push(label);
-      const entry = byLabel.get(label);
-      expect(entry, `row label "${label}" must be a group-B category`).toBeDefined();
-      await expect(row.getByText(PROCESS_HE.tier.declared, { exact: true })).toHaveCount(1);
-      if (entry!.note) {
-        // declared-only (candles): no verified path, the "no route to a badge" note instead.
-        declaredOnly += 1;
-        await expect(row.getByText(PROCESS_HE.tier.verified, { exact: true })).toHaveCount(0);
-        await expect(row.getByText(PROCESS_HE.matrix.path_or, { exact: true })).toHaveCount(0);
-        await expect(row).toContainText(entry!.note);
-      } else {
-        await expect(row.getByText(PROCESS_HE.tier.verified, { exact: true })).toHaveCount(1);
-        await expect(row.getByText(PROCESS_HE.matrix.path_or, { exact: true })).toHaveCount(1);
-        await expect(row).toContainText(entry!.doc!);
-        if (entry!.declare) {
-          declareLines += 1;
-          await expect(row).toContainText(entry!.declare);
-        }
-      }
+    await expect(rows).toHaveCount(labels.length);
+    for (const label of labels) {
+      await expect(rows.filter({ hasText: label }), label).toHaveCount(1);
     }
-    expect([...seen].sort()).toEqual([...entries.map((e) => e.label)].sort());
-    // The two shapes the checklist names must both have been exercised (derived from the copy).
-    expect(declaredOnly).toBe(entries.filter((e) => e.note).length);
-    expect(declaredOnly).toBeGreaterThan(0);
-    expect(declareLines).toBe(entries.filter((e) => e.declare).length);
-    expect(declareLines).toBeGreaterThan(0);
+    // Every row names a document of docB, or says that there is none to check.
+    const documents: string[] = Object.values(PROCESS_HE.matrix.docB);
+    for (const line of await rows.locator("p").allTextContents()) expect(documents).toContain(line);
+    await expect(groupB.getByText(PROCESS_HE.matrix.docB.none, { exact: true })).toHaveCount(1);
   });
 
   // MT:MEH-534:8 — closing: Sapir's quote, eyebrow «מהמקור», credit «— ספיר».
@@ -561,7 +535,7 @@ test.describe("manual › /about/process (MEH-534)", () => {
     await expect(cta.getByRole("heading", { level: 2 })).toHaveText(PROCESS_HE.cta.h2);
     const link = cta.getByRole("link");
     await expect(link).toHaveCount(1);
-    await expect(link).toHaveText(PROCESS_HE.cta.submit);
+    await expect(link).toHaveText(he.join.cta);
     await expect(link).toHaveAttribute("href", /\/register\/producer(?:[/?#]|$)/);
     await expect(cta).toContainText(PROCESS_HE.cta.intro);
   });
@@ -667,7 +641,7 @@ test.describe("manual › /about/why-local (MEH-1289)", () => {
     await gotoWhyLocal(page);
     const cta = scope(page).getByTestId("why-local-cta");
     await cta.scrollIntoViewIfNeeded();
-    await expect(cta).toHaveText(WHY_HE.cta);
+    await expect(cta).toHaveText(he.common.discover_nearby);
     await expect(cta).toHaveAttribute("href", /^\/map(?:[/?#]|$)/);
   });
 
@@ -732,7 +706,7 @@ test.describe("manual › /about/why-local (MEH-1289)", () => {
     const text = (await article.textContent()) ?? "";
     expect(text, "no Hebrew may leak into the English article").not.toMatch(/[\u0590-\u05FF]/);
     const cta = scope(page).getByTestId("why-local-cta");
-    await expect(cta).toHaveText(WHY_EN.cta);
+    await expect(cta).toHaveText(en.common.discover_nearby);
     await expect(cta).toHaveAttribute("href", /^\/en\/map(?:[/?#]|$)/);
   });
 });

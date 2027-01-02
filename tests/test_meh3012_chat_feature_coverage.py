@@ -5,6 +5,8 @@ import re
 from pathlib import Path
 
 from app.routers import chat
+from app.services import chat_shared
+from app.services.chat_site_knowledge import answers_section, faq_section
 from app.services import chat_feature_coverage as cov
 
 REGISTRY = Path(__file__).resolve().parents[1] / "frontend/lib/business-features.js"
@@ -60,6 +62,13 @@ def test_every_reason_is_written():
 
 
 def test_covered_anchors_are_in_the_chat_knowledge():
-    knowledge = chat.SYSTEM_PROMPT + "\n" + chat.RESCUE_KNOWLEDGE_TEMPLATE
+    knowledge = "\n".join(
+        (
+            chat_shared.SYSTEM_PROMPT,
+            answers_section(),
+            faq_section(lambda _flag: True),
+            chat_shared.RESCUE_KNOWLEDGE_TEMPLATE,
+        )
+    )
     absent = {t: a for t, a in cov.COVERED.items() if a not in knowledge}
     assert not absent, f"COVERED anchors not found in the chat's knowledge: {absent}"

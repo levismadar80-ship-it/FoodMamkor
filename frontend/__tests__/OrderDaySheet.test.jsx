@@ -168,10 +168,11 @@ describe("DaySheetClient", () => {
     expect(within(pickups).queryByTestId("order-day-estimate")).toBeNull();
     const deliveries = screen.getByTestId("order-day-deliveries");
     expect(within(deliveries).getByTestId("order-day-address")).toHaveTextContent("הנביאים 3");
-    expect(within(deliveries).getByTestId("order-day-nav").querySelector("a").getAttribute("href")).toContain("waze.com/ul?q=");
+    fireEvent.click(within(deliveries).getByTestId("order-day-nav"));
+    expect(screen.getByTestId("order-day-nav-links").querySelector("a").getAttribute("href")).toContain("waze.com/ul?q=");
     expect(within(deliveries).getByTestId("order-day-call")).toHaveAttribute("href", "tel:+972501234567");
     // Two days have orders: she can switch.
-    expect(screen.getAllByTestId("order-day-chip")).toHaveLength(2);
+    expect(within(screen.getByTestId("order-day-chips")).getAllByRole("radio")).toHaveLength(2);
   });
 
   it("a parcel shows its day and no hours, as on the order card (MEH-4293)", async () => {
@@ -194,7 +195,7 @@ describe("DaySheetClient", () => {
     await screen.findByTestId("order-day-sheet");
     expect(screen.queryByRole("heading", { level: 3 })).toBeNull();
     expect(screen.queryByTestId("order-day-deliveries")).toBeNull();
-    expect(screen.queryByTestId("order-day-chip")).toBeNull();
+    expect(screen.queryByTestId("order-day-chips")).toBeNull();
     expect(screen.getAllByTestId("order-day-row")).toHaveLength(2);
   });
 
@@ -222,7 +223,7 @@ describe("DaySheetClient", () => {
   it("a day chip switches the day in place", async () => {
     accepted.mockResolvedValue([order(), order({ slot_start: "2026-12-06T07:00:00Z" })]);
     show();
-    const chips = await screen.findAllByTestId("order-day-chip");
+    const chips = within(await screen.findByTestId("order-day-chips")).getAllByRole("radio");
     fireEvent.click(chips[1]);
     expect(replace).toHaveBeenCalledWith("/producer/dashboard/orders/day?d=2026-12-06", { scroll: false });
   });

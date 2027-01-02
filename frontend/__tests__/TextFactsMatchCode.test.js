@@ -24,6 +24,7 @@ const WEEKS = {
 };
 const EVERY = { he: { 7: /פעם בשבוע/ }, en: { 7: /one a week|once a week/i } };
 const days = (n) => ({ he: new RegExp(`(^|\\D)${n} (יום|הימים)`), en: new RegExp(`(^|\\D)${n} days`, "i") });
+const hours = (n) => ({ he: new RegExp(`(^|\\D)${n} שעות`), en: new RegExp(`(^|\\D)${n} hours`, "i") });
 // The bare number, as each language writes it (10,000), and not inside a longer one.
 const num = (n) => {
   const written = `(?:${n}|${numberFormat("en-US").format(n)})`;
@@ -51,6 +52,7 @@ const ROWS = [
   ["new_rescue_alert_every_days", words(EVERY, server.new_rescue_alert_every_days), ["rescue_guide.customer_after"]],
   ["order_no_show_limit", words(TWICE, server.order_no_show_limit), ["dashboard.producer.orders.actions.no_show_lead"]],
   ["order_no_show_window_days", days(server.order_no_show_window_days), ["dashboard.producer.orders.actions.no_show_lead"]],
+  ["order_day_before_min_notice_hours", hours(server.order_day_before_min_notice_hours), ["guides.delivery_days.body.s18.i2"]],
   ["order_daily_limit_max", num(server.order_daily_limit_max), ["dashboard.producer.orders.products.limit_invalid"]],
   ["product_price_max", num(server.product_price_max), ["product_variants.price_invalid", "settings.products.errors.price_too_high"]],
   ["product_price_min", num(server.product_price_min), ["product_variants.price_invalid", "settings.products.errors.price_min_too_low"]],

@@ -30,7 +30,7 @@ export default function RescueRoutinePoints({ rows, origin, ticked, onTicked, pl
       <div className="flex min-h-touch items-center justify-between gap-3">
         <p id={id} className="text-sm text-text font-medium">{t("points_label")}</p>
         {ticked.length < rows.length && (
-          <Button variant="text" size="sm" onClick={() => onTicked(rows.map(pointId))} data-testid="rescue-schedule-points-all" className="underline">{t("points_all")}</Button>
+          <Button variant="text" size="sm" onClick={() => onTicked(rows.map(pointId))} data-testid="rescue-schedule-points-all" className="text-link">{t("points_all")}</Button>
         )}
       </div>
       <ul>

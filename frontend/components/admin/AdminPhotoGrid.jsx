@@ -74,7 +74,7 @@ export default function AdminPhotoGrid({ images, onChange, onRemove }) {
             <Pressable
               type="button"
               onClick={() => onChange(promoteToMain(images, url))}
-              className="text-xs text-action-primary underline underline-offset-2 min-h-touch text-start focus-ring rounded-sm"
+              className="text-xs text-action-primary text-link min-h-touch text-start focus-ring rounded-sm"
             >
               {t("producers.form.photos.make_main")}
             </Pressable>

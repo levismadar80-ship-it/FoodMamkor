@@ -62,7 +62,7 @@ describe("ProductsSection — «שכפול»", () => {
     fireEvent.click(screen.getByRole("button", { name: P.add_submit_cta }));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     const [, body, config] = api.post.mock.calls[0];
-    expect(config).toEqual({ params: { copy_of: "p1" } });
+    expect(config).toMatchObject({ params: { copy_of: "p1" } });
     expect(body).toMatchObject({
       name: "עוגת שוקולד", price_min: 120, allergens: ["milk"], is_vegetarian: true,
       // The first product's stamp and its season that ended stay behind.
@@ -100,7 +100,7 @@ describe("ProductsSection — «שכפול»", () => {
     expect(nameField().value).toBe("פיתות");
     fireEvent.click(screen.getByRole("button", { name: P.add_submit_cta }));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
-    expect(api.post.mock.calls[0][2]).toBeUndefined();
+    expect(api.post.mock.calls[0][2]).not.toHaveProperty("params");
   });
 
   it("a photo that lands after «שכפול» goes to the first draft, not to the copy", async () => {

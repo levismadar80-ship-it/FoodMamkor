@@ -25,6 +25,7 @@ from app.diet_tags import DIET_TAGS
 from app.market import MARKET
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services.availability_validation import opening_soon  # MEH-4571
+from app.services.store_condition import visits_by_arrangement
 from app.utils.money import AGOROT_PER_SHEKEL
 from app.utils.weekdays import DAYS_IN_WEEK, days_of
 from app.utils.clock import israel_iso
@@ -176,6 +177,8 @@ def detail_extra(detail: Any, clip: Any) -> dict[str, Any]:
         "order_hours": detail.order_window,
         "order_days_ahead": detail.order_lead_days,  # MEH-4145
         "special_hours": detail.special_hours,
+        # MEH-4821: as on the page and in the chat; the opening hours are not walk-in.
+        "visits_by_arrangement": visits_by_arrangement(detail),
         # MEH-4563: a service with hours of its own (a 24/7 self-service fridge).
         "more_hours": detail.extra_hours,
         "payment": detail.payment_info,
@@ -242,6 +245,7 @@ def product_extra(p: Any) -> dict[str, Any]:
         "sold_until": israel_iso(p.available_until),
         "min_order_qty": p.min_order_qty,
         "order_qty_step": p.order_qty_step,
+        "sold_out": p.sold_out,
         "variants": [_size_out(v, on_sale.get(v.id)) for v in p.variants],
         "made_by": {"name": p.source_producer.name, "slug": p.source_producer.slug}
         if p.source_producer
@@ -251,7 +255,7 @@ def product_extra(p: Any) -> dict[str, Any]:
         "sale": {
             "price_ils": p.sale.price_agorot / AGOROT_PER_SHEKEL,
             "instead_of_ils": p.sale.regular_agorot / AGOROT_PER_SHEKEL,
-            "ends_at": p.sale.ends_at.isoformat(),
+            "ends_at": israel_iso(p.sale.ends_at),
             "percent": getattr(p.sale, "percent", None),
         }
         if getattr(p, "sale", None)
@@ -360,6 +364,7 @@ BUSINESS_FIELDS_SHOWN: frozenset[str] = frozenset(
         "order_lead_days",
         "special_hours",
         "extra_hours",
+        "by_arrangement",
         "payment_info",
         "locations",
         "partner_stores",
@@ -438,7 +443,6 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "product_groups": "Menu sections; each product is listed on its own.",
     "order_cancel_cutoff_hours": "In get_order_menu, as cancel_cutoff_hours.",
     "custom_questions": "Questions asked at order time; the site order form shows them.",
-    "by_arrangement": "A card label; order_hours and get_order_menu say when it takes orders.",
     # MEH-4271: screenshots the business chose; the site does not verify them.
     "testimonial_images": "Unverified praise screenshots, not reviews; rating answers quality.",
     # MEH-4572: the «הכי מוזמנים» row, shown only while it takes site orders.
@@ -471,6 +475,7 @@ PRODUCT_FIELDS_SHOWN: frozenset[str] = frozenset(
         "available_until",
         "min_order_qty",
         "order_qty_step",
+        "sold_out",
         "lead_days",
         "variants",
         "source_producer",

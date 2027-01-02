@@ -107,6 +107,9 @@ export const TOP_UPDATES = 3;
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.57 (2/1), PR 8770: i0 prep marks on "what to prepare", i1 products from
+  // an Excel file and the daily sheet read, i2 the email about an unmarked order.
+  { version: "1.5.57", key: "v1_5_57", date: "2027-01-02", items: 3, areas: ["orders", "products", "orders"] },
   // 1.5.56 (1/1): i0 one price change for several products (PR 8640), i1 the
   // story designs (PR 8398), i2 cart_reminder, the line of
   // docs/release/whats-new-pending.md (PR 8720), moved here.

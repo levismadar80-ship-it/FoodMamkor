@@ -28,6 +28,7 @@ import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { Package, Plus, Star, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { CREATE_UNCLEAR, createOnce } from "@/lib/create-once";
 import useImageUpload from "@/lib/image-upload";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
@@ -41,8 +42,8 @@ import ProductPhotosPanel from "@/components/dashboard/ProductPhotosPanel";
 import ProductDietPanel from "@/components/dashboard/ProductDietPanel"; // MEH-4237
 import ProductMoreFields, { detailPayload } from "@/components/dashboard/ProductMoreFields"; // MEH-4007
 import { stampPayload } from "@/components/dashboard/PackagingStampField"; // MEH-4254
-import { costErrors, costPayload } from "@/components/dashboard/ProductCostFields"; // MEH-3962
-import { seasonBackwards, seasonOver, seasonPayload } from "@/components/dashboard/ProductSeasonField";
+import { costErrors, costPayload } from "@/lib/product-cost"; // MEH-3962
+import { seasonBackwards, seasonOver, seasonPayload } from "@/lib/product-season";
 import { EMPTY_PRODUCT, productCopyValues, productFormValues } from "@/lib/product-form";
 import ProductCopyNote from "@/components/dashboard/ProductCopyNote";
 import { formatEventDate } from "@/lib/format-date";
@@ -81,6 +82,7 @@ import { clearFieldError } from "@/lib/field-setter";
 import OptionalMark from "@/components/ui/OptionalMark";
 import SHARED from "@/lib/server-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
+import PhotoField from "@/components/PhotoField";
 import { uiNames } from "@/components/ui/UiNames";
 
 
@@ -124,8 +126,9 @@ function focusFirstInvalidProductField(errors, idPrefix) {
 // 422 AI REJECTED). A Pydantic 422 carries a list, which yields null here.
 function serverSentence(err) {
   const status = err?.response?.status;
-  if (status !== 409 && status !== 422) return null;
-  return detailToMessage(err.response.data?.detail);
+  const detail = err?.response?.data?.detail;
+  if (status !== 409 && status !== 422 && detail?.code !== CREATE_UNCLEAR) return null;
+  return detailToMessage(detail);
 }
 
 // MEH-1116: `embedded` drops the card chrome + heading (the edit-tab accordion
@@ -434,7 +437,8 @@ export default function ProductsSection({
       };
       const deleting = undoDelete.flush(); // the server counts the row until then
       if (deleting) await deleting;
-      const r = await api.post("/producers/me/products", body, ...copy.request);
+      const [copyOptions] = copy.request; // «שכפול»: the product this one starts from
+      const r = await createOnce("product", { ...body, ...copyOptions?.params }, (once) => api.post("/producers/me/products", body, { ...once, ...copyOptions }));
       setProducts((p) => [...(p || []), r.data]);
       setJustAddedId(r.data.id);
       closeAdd(EMPTY_PRODUCT);
@@ -713,7 +717,7 @@ export default function ProductsSection({
             `_has_offering`), and every «מוצר ראשון או סדנה» row lands here. */}
         {!hasWorkshops && (
           <p className="text-center -mt-6 mb-4">
-            <Link href="/producer/dashboard/experiences/new" className="min-h-touch inline-flex items-center text-sm text-primary underline underline-offset-2 hover:text-primary-dark focus-ring rounded">
+            <Link href="/producer/dashboard/experiences/new" className="min-h-touch inline-flex items-center text-sm text-primary text-link hover:text-primary-dark focus-ring rounded">
               {t("empty.workshop_link")}
             </Link>
           </p>
@@ -1175,55 +1179,16 @@ function PriceField({ id, label, optionalSuffix, value, onChange, placeholder, r
   );
 }
 
-// Click-to-upload zone with thumbnail preview + replace/remove affordance.
-// REUSES: app/[locale]/producer/dashboard/events/new/page.js:251-288 (dashed
-// click-to-upload label + thumbnail/remove). Upload handler stays in the parent.
+// The product's photo. Upload handler stays in the parent.
 function UploadZone({ imageUrl, uploading, onUpload, onRemove, tForm }) {
-  // MEH-1976: must precede the `if (imageUrl)` return — hooks cannot be
-  // conditional. Holds the src that failed to load, so a new imageUrl clears
+  // MEH-1976: holds the src that failed to load, so a new imageUrl clears
   // it during render with no effect.
   const [failedSrc, setFailedSrc] = useState(null);
-  if (imageUrl && failedSrc !== imageUrl) {
-    return (
-      <div className="flex items-center gap-3">
-        <div className="relative w-16 h-16 rounded-sm overflow-hidden shrink-0 border border-border">
-          <Image src={optimizeCloudinary(imageUrl, { aspectRatio: "1:1", width: 320 })} alt={tForm("image_alt")} fill className="object-cover" sizes="64px" onError={() => setFailedSrc(imageUrl)} />
-        </div>
-        {/* MEH-2033: sr-only (NOT hidden) keeps the input in the tab order —
-            display:none removes it and the wrapping label is not natively
-            focusable (WCAG 2.1.1). Ring on focus-within is the keyboard
-            affordance; this label has no border, so the ring alone carries it. */}
-        <label className="cursor-pointer text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current rounded focus-within:ring-2 focus-within:ring-primary">
-          {uploading ? tForm("image_uploading") : tForm("image_replace")}
-          <input
-            type="file"
-            accept="image/*"
-            data-testid="product-image-input"
-            className="sr-only"
-            onChange={onUpload}
-            disabled={uploading}
-          />
-        </label>
-        <Pressable type="button" onClick={onRemove} className="min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-sm text-error underline decoration-[1.5px] underline-offset-[5px] decoration-error/35 hover:decoration-current">
-          {tForm("image_remove")}
-        </Pressable>
-      </div>
-    );
-  }
-  // MEH-2033: sr-only + focus-within — same keyboard-reachability fix as
-  // EventForm (MEH-2031) / ExperienceForm (MEH-2012), word for word.
   return (
-    <label className="flex flex-col items-center justify-center gap-1 text-center text-sm text-fg-muted border border-dashed border-border rounded-sm px-4 py-6 cursor-pointer hover:bg-green-50 transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary">
-      <Package size={20} className="text-fg-muted" aria-hidden="true" />
-      <span>{uploading ? tForm("image_uploading") : tForm("image_upload_cta")}</span>
-      <input
-        type="file"
-        accept="image/*"
-        data-testid="product-image-input"
-        className="sr-only"
-        onChange={onUpload}
-        disabled={uploading}
-      />
-    </label>
+    <PhotoField
+      url={failedSrc === imageUrl ? null : imageUrl} alt={tForm("image_alt")} shape="tile" onImageError={() => setFailedSrc(imageUrl)}
+      words={{ add: tForm("image_upload_cta"), replace: tForm("image_replace"), busy: tForm("image_uploading"), remove: tForm("image_remove") }}
+      onPick={onUpload} onRemove={onRemove} busy={uploading} data-testid="product-image-input"
+    />
   );
 }

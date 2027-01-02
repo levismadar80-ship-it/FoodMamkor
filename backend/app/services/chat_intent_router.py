@@ -20,6 +20,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
+from app.market import MARKET
 from app.config import ai_fast_request_kwargs
 from app.services import chat_public_tools
 from app.utils.clock import israel_today
@@ -76,7 +77,7 @@ def log_cache_usage(label: str, response: Any) -> None:
 
 
 ROUTER_PROMPT = (
-    "You route questions for the chat of mehamakor.co.il, a Hebrew directory "
+    f"You route questions for the chat of {MARKET.site_domain}, a Hebrew directory "
     "of local food businesses. Call ONE tool when the question needs CURRENT "
     "site data: which businesses, events, workshops, group buys or recipes "
     "there are now, or how many. For anything else call no tool and answer "

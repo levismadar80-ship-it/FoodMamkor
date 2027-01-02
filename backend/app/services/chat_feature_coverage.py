@@ -33,7 +33,7 @@ COVERED: dict[str, str] = {
     "primary_cta": "איך יוצרים קשר עם בית עסק?",
     "discovery": "איך מוצאים בתי עסק קרובים",
     "social_signup": "Google/Apple",
-    "group_buys": "**מה זה קבוצת רכישה?**",
+    "group_buys": "מה זו קבוצת רכישה?",
     # Only while the pilot is on (routers/chat.py _rescue_knowledge).
     "rescue_bags": "**מה זה סל הפתעה?**",
     # MEH-3012: copy approved word for word by Sapir 12/11 («מאשרת הכל»).

@@ -167,7 +167,7 @@ export default function ProducerStrip({
                         alt={p.name}
                         fill
                         sizes={look.sizes}
-                        className="object-cover group-hover:scale-105 transition duration-300"
+                        className="object-cover group-hover:scale-105 transition duration-base ease-quart"
                         onError={() => setFailedImgs((prev) => ({ ...prev, [p.id]: imgSrc }))}
                       />
                     ) : (

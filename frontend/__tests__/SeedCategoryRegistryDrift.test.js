@@ -37,7 +37,7 @@ const SEED_PATH = path.join(HERE, "..", "..", "backend", "seed_data.py");
 // count assertion this file used to lack — `length > 0` passes on a regex that
 // found 1 of 18.
 const SLUG_TABLE_PATH = path.join(
-  HERE, "..", "..", "backend", "app", "services", "category_slug.py",
+  HERE, "..", "..", "backend", "app", "utils", "hebrew_slug.py",
 );
 
 /**
@@ -62,7 +62,7 @@ function seedCategoryNames() {
 }
 
 /**
- * MEH-2163: the category names of `NAME_TO_SLUG` in category_slug.py, read as
+ * MEH-2163: the category names of `NAME_TO_SLUG` in hebrew_slug.py, read as
  * TEXT for the same reason as the seed above (never import/execute Python).
  * Scoped to the `NAME_TO_SLUG = { … }` block so `_HEBREW_TO_LATIN` below it —
  * same `"x": "y",` shape, 27 rows — cannot leak in.
@@ -132,7 +132,7 @@ describe("MEH-2163 category-glyph registry: total lookup + backend coverage", ()
     expect(
       seedNames.length,
       `seed_data.py CATEGORIES parsed ${seedNames.length} rows but ` +
-        `category_slug.py NAME_TO_SLUG parsed ${slugNames.length} — one of the ` +
+        `hebrew_slug.py NAME_TO_SLUG parsed ${slugNames.length} — one of the ` +
         `two parsers is truncating, or the taxonomy genuinely drifted apart.`,
     ).toBe(slugNames.length);
 
@@ -150,7 +150,7 @@ describe("MEH-2163 category-glyph registry: total lookup + backend coverage", ()
       fellBack.length
         ? `Backend categories with no glyph of their own (they render the ` +
           `fallback): ${fellBack.join(", ")} — add a row to CATEGORY_GLYPHS in ` +
-          `frontend/components/CategoryIcons.jsx.`
+          `frontend/components/icons/CategoryIcons.jsx.`
         : undefined,
     ).toEqual([]);
   });

@@ -35,13 +35,28 @@ const ALLOWED = {
     "components/SearchOffers.jsx",
     "components/rescue/BagRow.jsx",
     "lib/chip-icons.js",
+    "lib/owner-choice-lists.js",
   ],
   // MEH-4467 (Sapir 30/12/2026): one shape for each. HeartStraight,
-  // EnvelopeSimple, PencilSimple and Coins are the ones the site uses; the
+  // EnvelopeSimple and PencilSimple are the ones the site uses; the
   // admin's own screens keep theirs.
   Heart: ["app/[locale]/admin/analytics/page.js", "app/[locale]/admin/users/page.js"],
   Envelope: [],
   Pencil: [],
+  // A chat bubble reads as the site's assistant or a talk with a person, never
+  // as a button to WhatsApp, which is WhatsappLogo (1/1/2027: it stood on
+  // «שאלה» of an event and on the WhatsApp alerts switch). What each file
+  // means by it is beside its name.
+  ChatCircle: [],
+  ChatCircleText: [
+    "components/BusinessChatAfterAnswer.jsx", // a business reached by phone, mail or a site
+    "components/join/JoinBenefits.jsx", // customers talk to you, in any channel
+    "components/join/JoinFeatures.jsx", // the same
+    "components/join/PresenceResult.jsx", // replies to reviews
+    "components/producer/RequestReviewCard.jsx", // a review
+  ],
+  ChatText: ["components/SupportContactSheet.jsx"], // our contact form
+  ChatsCircle: ["app/[locale]/admin/AdminLayoutClient.jsx", "components/producer/AiVisibilityCard.jsx"], // answers of AI chats
   CurrencyCircleDollar: ["app/[locale]/admin/experiences/page.js"],
 };
 
@@ -51,25 +66,26 @@ const ALLOWED = {
 // there and its name here.
 const KNOWN = new Set(`
   Armchair ArrowCounterClockwise ArrowDown ArrowLeft ArrowRight ArrowSquareOut ArrowUp
-  ArrowUpLeft ArrowsClockwise ArrowsOut Bank Barn Basket Bell BellRinging BellSlash
+  ArrowUpLeft ArrowsClockwise ArrowsDownUp ArrowsOut Bank Barn Basket Bell BellRinging BellSlash
   BookOpenText BowlFood Bread Cake CalendarBlank CalendarCheck CalendarPlus CalendarStar
   Camera CaretDown CaretLeft CaretRight CaretUp Carrot Certificate ChartLine ChartLineUp
-  ChatCircle ChatCircleSlash ChatCircleText ChatText ChatsCircle Check CheckCircle Cheese
-  ChefHat Circle ClipboardText Clock ClockCounterClockwise CoffeeBean Coins Compass Confetti
+  ChatCircleSlash ChatCircleText ChatText ChatsCircle Check CheckCircle Cheese
+  ChefHat Circle ClipboardText Clock ClockCounterClockwise CoffeeBean Compass Confetti
   CookingPot Copy Cow CreditCard Crosshair Cube CurrencyCircleDollar Cursor DeviceMobile
   DotsSixVertical DotsThree DotsThreeVertical DownloadSimple DropSlash Egg EnvelopeSimple
   Export Eye EyeSlash FacebookLogo Faders FileArrowUp Fingerprint FishSimple Flame FlowerLotus
   ForkKnife Gauge Gear GearSix Gift Globe GraduationCap GrainsSlash HandHeart HandSoap Handbag
   Heart HeartStraight HourglassSimple House IdentificationCard Image ImageBroken ImageSquare
-  Images Info InstagramLogo Jar Leaf Lifebuoy Lightbulb LinkBreak LinkSimple List ListChecks
+  Images Info InstagramLogo Jar Leaf Lifebuoy Lightbulb LinkBreak List ListChecks
   Lock LockSimple MagnifyingGlass MapPin MapPinLine MapTrifold Medal Megaphone Minus Money
-  Note NotePencil Package PaperPlaneTilt Path Pause PauseCircle PencilSimple Pepper
+  NavigationArrow Note NotePencil Package PaperPlaneTilt Path Pause PauseCircle PencilSimple Pepper
   PersonSimpleWalk Phone PhoneCall Plant Play PlugsConnected Plus Printer Prohibit Question
   Quotes Receipt Robot Rows Seal SealCheck ShareNetwork ShieldCheck ShoppingBagOpen
   ShoppingCartSimple SignIn SignOut Sparkle SquaresFour Stamp Star StarHalf StarOfDavid
   Storefront Table Tag Target TextAa Ticket TiktokLogo Timer Trash Tree Truck User UserCircle
-  UserPlus Users UsersThree VideoCamera Wallet Warning WarningCircle WhatsappLogo Wheelchair
+  UserPlus Users UsersFour UsersThree VideoCamera Wallet Warning WarningCircle WhatsappLogo Wheelchair
   WifiSlash Wine Wrench X XCircle YoutubeLogo
+  Baby BagSimple Buildings Car Cookie Dog Fish Flask GlobeX Grains Shrimp Sun Toilet Umbrella
 `.trim().split(/\s+/));
 
 const PHOSPHOR = /import\s*\{([^}]*)\}\s*from\s*["']@phosphor-icons\/react(?:\/ssr)?["']/g;

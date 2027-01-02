@@ -24,7 +24,7 @@ from datetime import timedelta
 import pytest
 from _billing_life import Life, new_life
 from _billing_steps import MARCH, STATES
-from _sequences_common import play_sequences, reached
+from _sequences_common import RUNS, play_part, reached
 from app.models.billing import BillableEvent, BusinessBilling
 from app.models.billing_accounts import BillingAdjustment, BillingStatement
 from app.models.billing_payments import BillingAccountEntry, BillingPaymentRequest
@@ -35,6 +35,7 @@ from app.services.billing_objection import ObjectionRefused, answer_objection
 from app.services.billing_payments import PaymentRefused
 from app.services.hebrew_calendar import is_rest_day
 from app.utils.clock import ISRAEL_TZ
+from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.stateful import (
     RuleBasedStateMachine,
@@ -114,7 +115,7 @@ def machine_for(db, monkeypatch, client, states):
                     agorot = round(float(subject.split()[-2].replace(",", "")) * 100)
                     self.told[month.id] = (day, agorot)
                     return
-            raise AssertionError(f'no month for "{subject}"')
+            raise AssertionError(f"no month for \"{subject}\"")
 
         def _debt(self, kind, agorot, day, email_id):
             if kind == BILL:
@@ -410,12 +411,18 @@ def test_every_state_is_played():
     assert set().union(*(states for states, _ in PLAYS.values())) == set(STATES)
 
 
+# Two parts, so neither nears the 60 s CI gives one test (38 s on 31/12). These
+# two seeds get to everything PLAYS asks for, in all three plays.
+@pytest.mark.parametrize("part", (4, 5))
 @pytest.mark.parametrize("play", PLAYS)
-def test_any_sequence_keeps_every_promise(client, db, monkeypatch, play):
+def test_any_sequence_keeps_every_promise(client, db, monkeypatch, play, part):
     states, must_reach = PLAYS[play]
     reached.clear()
-    machine = machine_for(db, monkeypatch, client, states)
-    play_sequences(machine, max_examples=30, stateful_step_count=12)
+    play_part(
+        machine_for(db, monkeypatch, client, states),
+        part,
+        settings(RUNS, max_examples=30, stateful_step_count=12),
+    )
     print("REACHED", sorted(reached.items()))
     missing = must_reach - set(reached)
     assert not missing, f"no sequence reached: {sorted(missing)}"

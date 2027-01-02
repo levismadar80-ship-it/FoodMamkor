@@ -134,7 +134,7 @@ export const FEATURE_CLAIMS = {
     claims: [
       { says: "new products, events, recipes and group buys each have an alert", check: () => {
         // Source text on purpose: the alert types are a Python table vitest cannot run.
-        const src = readFileSync(path.join(REPO, "backend/app/routers/alerts.py"), "utf8");
+        const src = readFileSync(path.join(REPO, "backend/app/services/alert_sends.py"), "utf8");
         return ["new_product", "new_event", "new_recipe", "new_group_buy"].every((t) => src.includes(`"${t}": "notify_${t}"`));
       } },
       { says: "the alert reaches only those who switched it on", check: "pytest:tests/test_alerts.py::TestFireAlerts::test_only_optedin_rows_for_alert_type_receive" },
@@ -300,7 +300,7 @@ export const FEATURE_CLAIMS = {
     sha: "eb75ff1a8044",
     claims: [
       { says: "short updates reach the public page", check: "pytest:tests/test_meh4569_producer_posts.py::test_public_payload_carries_live_posts_newest_first" },
-      { says: "and are drawn there", check: "vitest:__tests__/ProducerPosts.test.jsx::one update: the heading, the text, no «עוד»" },
+      { says: "and are drawn there", check: "vitest:__tests__/ProducerPosts.test.jsx::one update, closed: a row with the heading, the date and the update's first line" },
     ],
   },
   "business_features.items.views.label": {
@@ -475,10 +475,33 @@ export const FEATURE_CLAIMS = {
       { says: "a business publishes a bag for today", check: "pytest:tests/test_rescue.py::TestPublish::test_approved_business_publishes_todays_bag" },
     ],
   },
-  "business_features.items.reviews_contacted.tile_title": {
-    sha: "e18baeab8522",
+  "business_features.groups.trust.card_line": {
+    sha: "bde30aff1a3d",
     claims: [
-      { says: "a review needs a contact click (or the business's review link) from that account", check: "pytest:tests/test_reviews.py::test_post_review_requires_some_contact_click" },
+      { says: "the badge drops when the licence is no longer valid", check: "pytest:tests/test_meh2520_verification_honesty.py::test_lapsed_licence_drops_the_verified_badge" },
+      { says: "a review needs a contact click, an order, a sign-up or the business's link", check: "pytest:tests/test_reviews.py::test_post_review_requires_some_contact_click" },
+      { says: "the owner can reply", check: "pytest:tests/test_reviews.py::test_owner_can_reply" },
+    ],
+  },
+  "business_features.items.reviews_contacted.label": {
+    sha: "a04c69b11026",
+    claims: [
+      { says: "a review needs a contact click, an order, a sign-up or the business's link", check: "pytest:tests/test_reviews.py::test_post_review_requires_some_contact_click" },
+      { says: "someone who received an order placed on the site can", check: "pytest:tests/test_meh4127_review_ordered_here.py::test_one_review_by_a_buyer_who_received_an_order" },
+      { says: "someone who signed up for an event or workshop that took place can", check: "pytest:tests/test_meh4467_review_after_signup.py::test_a_past_signup_opens_the_review" },
+      { says: "someone with the business's review link can", check: "pytest:tests/test_reviews.py::TestMeh1428ReviewInviteLink::test_valid_token_passes_gate_and_stores_invite_link_source" },
+      { says: "these four are the only ways", check: "pytest:tests/test_meh4821_true_texts.py::test_the_ways_to_prove_contact_are_the_ones_the_texts_name" },
+      { says: "the owner can reply", check: "pytest:tests/test_reviews.py::test_owner_can_reply" },
+    ],
+  },
+  "business_features.items.reviews_contacted.tile_title": {
+    sha: "f50fa9bffc9e",
+    claims: [
+      { says: "a review needs a contact click, an order, a sign-up or the business's link", check: "pytest:tests/test_reviews.py::test_post_review_requires_some_contact_click" },
+      { says: "someone who received an order placed on the site can", check: "pytest:tests/test_meh4127_review_ordered_here.py::test_one_review_by_a_buyer_who_received_an_order" },
+      { says: "someone who signed up for an event or workshop that took place can", check: "pytest:tests/test_meh4467_review_after_signup.py::test_a_past_signup_opens_the_review" },
+      { says: "someone with the business's review link can", check: "pytest:tests/test_reviews.py::TestMeh1428ReviewInviteLink::test_valid_token_passes_gate_and_stores_invite_link_source" },
+      { says: "these four are the only ways", check: "pytest:tests/test_meh4821_true_texts.py::test_the_ways_to_prove_contact_are_the_ones_the_texts_name" },
     ],
   },
   "business_features.items.reviews_contacted.tile_line": {

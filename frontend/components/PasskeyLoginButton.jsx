@@ -20,7 +20,7 @@
 import { useState } from "react";
 import { Fingerprint } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import ButtonSpinner from "@/components/ButtonSpinner";
+import ButtonSpinner from "@/components/ui/ButtonSpinner";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 import { useAuth } from "@/lib/auth-context";

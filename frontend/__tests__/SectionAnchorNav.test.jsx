@@ -32,6 +32,7 @@ vi.mock("@phosphor-icons/react", () => ({
   UsersThree: () => null,
   CalendarBlank: () => null,
   CookingPot: () => null,
+  NavigationArrow: () => null,
   Leaf: () => <span />,
   // MEH-2654: ProducerSections now loads lib/chip-icons (diet glyphs on rows).
   SealCheck: () => <span />,

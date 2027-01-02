@@ -15,7 +15,8 @@
  *           components/producer/WhatsNewUpdates.jsx (months).
  * History:  survey 23/12/2026 topic 8 (creation: the second screen with the
  *           same row, MEH-3612, rule of two); Refs MEH-2827 (the shorter
- *           /about and /mcp pages: looks `card` and `inline`); MEH-4467 (`strip`).
+ *           /about and /mcp pages: looks `card` and `inline`); MEH-4467 (`strip`);
+ *           MEH-4821 (`box`, `icon`, `onToggle`; hand-written rows folded in).
  */
 import { CaretDown } from "@phosphor-icons/react/ssr";
 import { uiNames } from "@/components/ui/UiNames";
@@ -25,6 +26,12 @@ const LOOK = {
   list: {
     box: "border-t border-border",
     summary: "justify-between gap-3 py-3 text-text focus-ring",
+    body: "",
+  },
+  /** The same link-like line over fields or switches: no reading width, no text size of its own. */
+  fields: {
+    box: "text-sm",
+    summary: "w-fit gap-1.5 text-primary rounded-lg focus-ring",
     body: "",
   },
   /** A box of its own. */
@@ -39,6 +46,12 @@ const LOOK = {
     summary: "w-fit gap-1.5 text-primary rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
     body: "read-lines pt-1 text-base leading-relaxed text-text/90",
   },
+  /** A box whose opened part brings its own spacing (a form step, a list, a product's details). */
+  box: {
+    box: "rounded-lg border border-border",
+    summary: "justify-between gap-3 px-4 py-3 text-text rounded-lg focus-ring",
+    body: "",
+  },
   /** One small centred line across the page (PolicyNotice). */
   strip: {
     box: "text-sm text-center",
@@ -50,19 +63,25 @@ const LOOK = {
 /**
  * `className` places the row in its list (which borders it drops).
  * `defaultOpen` is the first state only; the tap decides from there.
+ * `icon` stands before the name; `onToggle` hears each open and close (a list
+ * that loads on the first open).
+ * The caret turns by its own <details>, not by a `group` above it: a row inside
+ * an open row keeps its caret down until it opens (MEH-4821).
  *
- * @param {{ label: import("react").ReactNode, sub?: import("react").ReactNode, children: import("react").ReactNode, look?: "list" | "card" | "inline" | "strip", testId?: string, className?: string, defaultOpen?: boolean }} props
+ * @param {{ label: import("react").ReactNode, sub?: import("react").ReactNode, children: import("react").ReactNode, look?: "list" | "card" | "inline" | "fields" | "box" | "strip", tint?: boolean, testId?: string, className?: string, defaultOpen?: boolean, icon?: import("react").ReactNode, onToggle?: import("react").ReactEventHandler<HTMLDetailsElement>, summaryTestId?: string, id?: string }} props
  */
-export default function DisclosureRow({ label, sub, children, look = "list", testId, className = "", defaultOpen = false }) {
+export default function DisclosureRow({ label, sub, children, look = "list", tint = false, testId, className = "", defaultOpen = false, icon = null, onToggle, summaryTestId, id }) {
   const cls = LOOK[look];
+  const ground = look === "box" ? (tint ? "bg-background-alt" : "bg-surface") : "";
   return (
-    <details open={defaultOpen} data-testid={testId} className={`group ${cls.box} ${className}`}>
-      <summary className={`flex items-center min-h-touch cursor-pointer list-none [&::-webkit-details-marker]:hidden font-semibold ${cls.summary}`}>
-        <span className="min-w-0">
+    <details open={defaultOpen} id={id} data-testid={testId} className={`group ${cls.box} ${ground} ${className}`} onToggle={onToggle}>
+      <summary data-testid={summaryTestId} className={`flex items-center min-h-touch cursor-pointer list-none [&::-webkit-details-marker]:hidden font-semibold ${cls.summary}`}>
+        {icon}
+        <span className="min-w-0 flex-1">
           <span className="block">{label}</span>
           {sub ? <span className="block text-sm font-normal text-fg-muted">{uiNames(sub)}</span> : null}
         </span>
-        <CaretDown aria-hidden="true" size={18} weight="bold" className="shrink-0 transition-transform group-open:rotate-180 text-primary" />
+        <CaretDown aria-hidden="true" size={18} weight="bold" className="shrink-0 transition-transform motion-reduce:transition-none [details[open]>summary>&]:rotate-180 text-primary" />
       </summary>
       {cls.body ? <div className={cls.body}>{children}</div> : children}
     </details>

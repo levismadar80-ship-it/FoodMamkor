@@ -378,7 +378,7 @@ describe("«מה להכין» from the server", () => {
     const box = screen.getByTestId("orders-prep");
     expect(box.hasAttribute("open")).toBe(true);
     expect(within(box).getByRole("heading", { name: "מה להכין" })).toBeTruthy();
-    expect(screen.queryByTestId("orders-prep-day")).toBeNull();
+    expect(screen.queryByTestId("orders-prep-days")).toBeNull();
     const lines = screen.getAllByTestId("orders-prep-line");
     expect(lines).toHaveLength(2);
     expect(lines[0].textContent).toContain("14 × \u2068חלה\u2069");
@@ -393,13 +393,13 @@ describe("«מה להכין» from the server", () => {
       { day: FRI, lines: [prepLine({ confirmed: 1, waiting: 1 })] },
       { day: SAT, lines: [prepLine({ name: "עוגה", confirmed: 5 })] },
     ]);
-    const chips = screen.getAllByTestId("orders-prep-day");
+    const chips = within(screen.getByTestId("orders-prep-days")).getAllByRole("radio");
     expect(chips).toHaveLength(2);
-    expect(chips[0].getAttribute("aria-pressed")).toBe("true");
+    expect(chips[0].getAttribute("aria-checked")).toBe("true");
     expect(screen.getByTestId("orders-prep-line").textContent).toContain("2 × \u2068חלה\u2069");
     expect(screen.getByTestId("orders-prep-line").textContent).toContain("אחד מחכה לאישור");
     fireEvent.click(chips[1]);
-    expect(screen.getAllByTestId("orders-prep-day")[1].getAttribute("aria-pressed")).toBe("true");
+    expect(within(screen.getByTestId("orders-prep-days")).getAllByRole("radio")[1].getAttribute("aria-checked")).toBe("true");
     expect(screen.getByTestId("orders-prep-line").textContent).toContain("5 × \u2068עוגה\u2069");
   });
 

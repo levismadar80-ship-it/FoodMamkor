@@ -30,11 +30,11 @@ vi.mock("next-intl", () => {
     "admin.content.categories.name_placeholder": "שם קטגוריה",
     "admin.content.categories.add": "+ הוסף",
     "admin.content.categories.empty": "אין נתונים להצגה",
-    "admin.content.categories.save": "שמרו",
+    "admin.content.categories.save": "שמירה",
     "admin.users.actions.delete": "מחיקה",
     "admin.content.categories.confirm_delete": "מחיקת '{name}' — {count} בתי עסק משויכים",
     "admin.content.categories.producer_count": "{count} בתי עסק",
-    "admin.content.categories.deleting": "מוחקים…",
+    "admin.content.categories.deleting": "במחיקה…",
     "admin.common.cancel": "ביטול",
   };
   const resolve = (fullKey, values) => {

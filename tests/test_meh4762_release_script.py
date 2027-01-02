@@ -194,3 +194,36 @@ def test_ready_needs_an_order_on_real_phones_since_the_last_release(runs, says):
 def test_the_phone_round_has_the_name_the_script_looks_for():
     flow = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "iphone-real-device.yml"
     assert f"inputs.what == 'order' && '{release.PHONES}'" in flow.read_text(encoding="utf-8")
+
+
+def test_prepare_uses_main_when_release_tags_lag(monkeypatch):
+    def shell(*args):
+        if args[:2] == ("git", "ls-remote"):
+            return "abcdef\trefs/tags/v1.5.52\nabc123\trefs/tags/v1.5.56-rc1"
+        assert args == ("git", "show", "origin/main:frontend/lib/whats-new.js")
+        return '  { version: "1.5.55", items: 2 },\n  { version: "1.5.53", items: 1 },'
+
+    monkeypatch.setattr(release, "sh", shell)
+    assert release.bump(release.last_version(), minor=False) == "v1.5.56"
+
+
+def test_prepare_never_reuses_a_newer_remote_tag(monkeypatch):
+    def shell(*args):
+        if args[:2] == ("git", "ls-remote"):
+            return "abc\trefs/tags/v1.5.9\ndef\trefs/tags/v1.5.10"
+        return '  { version: "1.5.8" },'
+
+    monkeypatch.setattr(release, "sh", shell)
+    assert release.last_version() == "v1.5.10"
+
+
+def test_whats_new_must_be_the_current_entry(monkeypatch):
+    monkeypatch.setattr(release, "sh", lambda *args: '  { version: "1.5.55" },\n  { version: "1.5.53" },')
+    assert not release.whats_new_has("v1.5.53")
+    assert release.whats_new_has("v1.5.55")
+
+
+def test_unknown_main_version_stops_preparation(monkeypatch):
+    monkeypatch.setattr(release, "sh", lambda *args: "")
+    with pytest.raises(SystemExit, match="origin/main"):
+        release.last_version()

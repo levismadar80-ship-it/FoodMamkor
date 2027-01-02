@@ -25,6 +25,7 @@ import { useCityLabel } from "@/lib/place-names-context";
 import { Link as LocaleLink } from "@/i18n/navigation";
 
 import api from "@/lib/api";
+import { createOnce } from "@/lib/create-once";
 import { israelToday } from "@/lib/israel-date";
 import { addDays } from "@/lib/order-date";
 import { israelWallClockToIso } from "@/lib/dates";
@@ -37,7 +38,7 @@ import { agorotFromInput } from "@/lib/product-orders";
 import { rescueDay } from "@/lib/rescue-day";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { showToast } from "@/lib/toast";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { useSeen } from "@/lib/use-seen";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import RescueLeftoverCard from "@/components/dashboard/RescueLeftoverCard";
@@ -376,7 +377,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
       // What the buyers will read is saved first, so no bag goes out with the
       // old list.
       if (contentsChanged && !isItem) await putContents();
-      await api.post("/rescue/offers", {
+      const body = {
         producer_location_id: location.id,
         date, // Israel calendar day, not UTC (MEH-2678)
         qty_total: Number(form.qty_total),
@@ -388,7 +389,8 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
         // or below it is not sent at all.
         ...(!isItem && worthAsked > priceAgorot ? { value_min_agorot: worthAsked } : {}),
         ...itemPayload(item),
-      });
+      };
+      await createOnce("rescue_offer", body, (once) => api.post("/rescue/offers", body, once));
       setItem(EMPTY_ITEM);
       await load();
       setFormOpen(false);

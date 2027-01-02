@@ -378,7 +378,7 @@ test.describe("dashboard shell — access control", () => {
     // The whole point of MEH-1599: no navigation happened.
     expect(new URL(page.url()).pathname).toMatch(/\/producer\/dashboard$/);
     await expect(denied).toContainText("אין גישה ללוח הבקרה");
-    await expect(denied.getByRole("link", { name: "רשמו בית עסק" })).toBeVisible();
+    await expect(denied.getByRole("link", { name: "פותחים חנות" })).toBeVisible();
     await expect(denied.getByRole("link", { name: "חזרה לדף הבית" })).toBeVisible();
     // Exactly one denied state — the layout returns before children mount, so
     // the child pages' own duplicate role guards cannot also render one.
@@ -736,18 +736,14 @@ test.describe("dashboard shell — tools tab", () => {
   // one tool, so it is a plain link to group buys. MEH-3641 added «הפרופיל
   // שלכם בגוגל» to the content group; MEH-3723 moved it to «עריכה», after «קשר».
   // MEH-3749: the «שיתוף» tile (its own page) joins the content group.
-  // MEH-3785: the «הטבה» tile (its own page) joins «להציע ללקוחות».
+  // MEH-3785: the «הטבה» tile (its own page) joins «מבצעים והטבות».
   test("closed, the grid links six tools; opening «אירועים» adds events and experiences, and the two removed cards stay gone", async ({
     page,
   }) => {
     await stubSession(page);
     const grid = await openTools(page);
 
-    // 29/11/2026 (Refs MEH-3429): the request-review card carries a link to
-    // the public reviews guide. It is reading, not a tool, so the tool count
-    // leaves it out and asserts it on its own.
-    const tools = grid.locator('a:not([data-testid="request-review-guide-link"])');
-    await expect(grid.getByTestId("request-review-guide-link")).toHaveCount(1);
+    const tools = grid.locator("a");
     await expect(tools).toHaveCount(6);
     await grid.getByTestId("tool-group-events").getByRole("button").click();
     await expect(tools).toHaveCount(8);

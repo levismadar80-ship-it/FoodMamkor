@@ -44,6 +44,7 @@ from app.services.product_order_guards import order_settings
 from app.services.product_order_menu import seller_address, seller_id_number
 from app.services.whatsapp_templates import flatten_wa_param
 from app.utils.clock import israel_today, utc_now
+from app.constants import GROUP_BUY_LIVE_STATUSES
 
 
 class SellerDetails(TypedDict):
@@ -137,7 +138,7 @@ def needs_seller_number(db: Session, producer_id: Any, host_user_id: Any) -> boo
         ),
         db.query(GroupBuy.id).filter(
             GroupBuy.producer_id == producer_id,
-            GroupBuy.status.in_(("open", "funded")),
+            GroupBuy.status.in_(GROUP_BUY_LIVE_STATUSES),
             GroupBuy.deadline > utc_now(),
         ),
         db.query(RescueOffer.id)

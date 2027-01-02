@@ -20,6 +20,7 @@ import { ArrowSquareOut } from "@phosphor-icons/react";
 
 import { buttonLook } from "@/components/ui/Button";
 import { linkHost } from "@/lib/payment-info";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 /** @param {{ link: string | null, timing?: string | null, code?: string | null, testId?: string, align?: "center" | "start" }} props */
 export default function PrepayButton({ link, timing = "advance", code = null, testId = "prepay", align = "center" }) {
@@ -43,6 +44,7 @@ export default function PrepayButton({ link, timing = "advance", code = null, te
       <a
         href={link}
         target="_blank"
+        aria-describedby={NEW_WINDOW_ID}
         // noopener + noreferrer: the business's page gets no handle on ours
         // and no referrer; nofollow: a paid link is not a recommendation.
         rel="noopener noreferrer nofollow"

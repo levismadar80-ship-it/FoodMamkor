@@ -5,6 +5,7 @@ import { Leaf } from "@phosphor-icons/react";
 
 import BusinessListHeading from "@/components/BusinessListHeading";
 import MapProducerCard from "@/components/MapProducerCard";
+import { pickedFrameStyle } from "@/lib/picked-frame";
 import { ArrangementHeading } from "@/components/WhenFilter";
 import { useSlowLoading } from "@/lib/slow-loading";
 import { startsArrangement } from "@/lib/date-match";
@@ -122,10 +123,13 @@ export default function MapCardList({
           // The hover ring skips the active card for the same reason: a tap on a
           // phone leaves the card hovered, and it was framed twice.
           className={`${hoveredProducerId === p.id && activeProducerId !== p.id ? "ring-2 ring-primary rounded-lg" : ""} ${pickedPanel && activeProducerId === p.id ? "relative rounded-md bg-background shadow-lg" : ""} transition`}
+          // One frame around the picked card and its panel, as on the phone.
+          style={pickedPanel && activeProducerId === p.id ? pickedFrameStyle(p) : undefined}
         >
           <MapProducerCard
             producer={p}
             active={activeProducerId === p.id}
+            framed={!pickedPanel}
             onClick={onCardClick}
           />
           {/* The bag today (MEH-3824) is inside the panel; the phone's list
@@ -146,7 +150,7 @@ export default function MapCardList({
               type="button"
               onClick={onResetAll}
               data-testid="map-card-list-reset"
-              className="tap-area text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+              className="tap-area text-sm text-primary font-medium text-link"
             >
               {t("producers.title.all")}
             </Pressable>

@@ -336,14 +336,14 @@ test.describe("products card — diet chips", () => {
     const writes: Rec[] = [];
     await stubEdit(page, [product({ id: 1, name: "חלה", is_vegan: true })], writes);
     await openProducts(page);
-    await rowOf(page, "חלה").getByRole("button", { name: "ערכו חלה" }).click();
+    await rowOf(page, "חלה").getByRole("button", { name: "עריכת חלה" }).click();
     const form = body(page).locator("form");
     const vegan = form.getByRole("button", { name: "טבעוני" });
     await expect(form.getByRole("group", { name: "סימוני תזונה" }).getByRole("button")).toHaveCount(5);
     await expect(vegan).toHaveAttribute("aria-pressed", "true");
     await vegan.click();
     await expect(vegan).toHaveAttribute("aria-pressed", "false");
-    await form.getByRole("button", { name: "שמרו שינויים" }).click();
+    await form.getByRole("button", { name: "שמירת השינויים" }).click();
     await expect(page.getByText("המוצר עודכן")).toBeVisible();
     expect(writes.map((w) => w.method)).toEqual(["PUT"]);
     expect(writes[0].body).toMatchObject({ is_vegan: false });
@@ -355,11 +355,11 @@ test.describe("products card — diet chips", () => {
 test.describe("products card — edit flow", () => {
   const two = () => [product({ id: 1, name: "חלה", price_min: 18, price_max: 24, description: "חלה קלועה" }), product({ id: 2, name: "לחם שיפון", price_min: 32 })];
 
-  // MT:MEH-295:40 — «ערכו» swaps the row for the inline form, prefilled.
-  test("«ערכו» replaces the row with a prefilled inline form headed «עריכת מוצר»", async ({ page }) => {
+  // MT:MEH-295:40 — «עריכת» swaps the row for the inline form, prefilled.
+  test("«עריכת» replaces the row with a prefilled inline form headed «עריכת מוצר»", async ({ page }) => {
     await stubEdit(page, two());
     await openProducts(page);
-    await rowOf(page, "חלה").getByRole("button", { name: "ערכו חלה" }).click();
+    await rowOf(page, "חלה").getByRole("button", { name: "עריכת חלה" }).click();
     const form = body(page).locator("form");
     await expect(form.getByText("עריכת מוצר")).toBeVisible();
     await expect(form.getByLabel("שם המוצר")).toHaveValue("חלה");
@@ -376,10 +376,10 @@ test.describe("products card — edit flow", () => {
     const writes: Rec[] = [];
     await stubEdit(page, two(), writes);
     await openProducts(page);
-    await rowOf(page, "חלה").getByRole("button", { name: "ערכו חלה" }).click();
+    await rowOf(page, "חלה").getByRole("button", { name: "עריכת חלה" }).click();
     const form = body(page).locator("form");
     await form.getByLabel("שם המוצר").fill("חלה קלועה לשבת");
-    await form.getByRole("button", { name: "שמרו שינויים" }).click();
+    await form.getByRole("button", { name: "שמירת השינויים" }).click();
     await expect(rowOf(page, "חלה קלועה לשבת")).toBeVisible();
     await expect(body(page).locator("form")).toHaveCount(0);
     expect(writes.map((w) => [w.method, w.url])).toEqual([["PUT", "/producers/me/products/1"]]);
@@ -390,7 +390,7 @@ test.describe("products card — edit flow", () => {
   test("editing a legacy product shows the legacy-price note and an empty min field", async ({ page }) => {
     await stubEdit(page, [product({ id: 3, name: "ריבה ישנה", price_min: null, price_range: "₪45/ק״ג" })]);
     await openProducts(page);
-    await rowOf(page, "ריבה ישנה").getByRole("button", { name: "ערכו ריבה ישנה" }).click();
+    await rowOf(page, "ריבה ישנה").getByRole("button", { name: "עריכת ריבה ישנה" }).click();
     const form = body(page).locator("form");
     await expect(form.getByText("המחיר הקיים: ₪45/ק״ג. כדי לעדכן אותו, כתבו מחיר במספרים.")).toBeVisible();
     await expect(form.getByLabel(/^מחיר מ-/)).toHaveValue("");
@@ -405,11 +405,11 @@ test.describe("products card — edit flow", () => {
       const writes: Rec[] = [];
       await stubEdit(page, two(), writes);
       await openProducts(page);
-      await rowOf(page, "חלה").getByRole("button", { name: "ערכו חלה" }).click();
+      await rowOf(page, "חלה").getByRole("button", { name: "עריכת חלה" }).click();
       const form = body(page).locator("form");
       await form.getByLabel(/^מחיר מ-/).fill(c.min);
       await form.getByLabel(/^מחיר עד/).fill(c.max);
-      await form.getByRole("button", { name: "שמרו שינויים" }).click();
+      await form.getByRole("button", { name: "שמירת השינויים" }).click();
       await expect(form.getByText(c.msg)).toBeVisible();
       const put = await expect.poll(() => writes.length, { timeout: 1_500 }).toBeGreaterThan(0).then(() => true).catch(() => false);
       expect(put, "a client-side validation failure must not PUT").toBe(false);
@@ -421,10 +421,10 @@ test.describe("products card — edit flow", () => {
     const writes: Rec[] = [];
     await stubEdit(page, two(), writes);
     await openProducts(page);
-    await rowOf(page, "חלה").getByRole("button", { name: "ערכו חלה" }).click();
+    await rowOf(page, "חלה").getByRole("button", { name: "עריכת חלה" }).click();
     const form = body(page).locator("form");
     await form.getByLabel("שם המוצר").fill("שם שלא יישמר");
-    await form.getByRole("button", { name: "בטלו" }).click();
+    await form.getByRole("button", { name: "ביטול", exact: true }).filter({ hasText: "ביטול" }).click();
     await expect(body(page).locator("form")).toHaveCount(0);
     await expect(rowOf(page, "חלה")).toBeVisible();
     await expect(rowOf(page, "שם שלא יישמר")).toHaveCount(0);
@@ -435,10 +435,10 @@ test.describe("products card — edit flow", () => {
   test("opening a second row's editor returns the first to display mode", async ({ page }) => {
     await stubEdit(page, two());
     await openProducts(page);
-    await rowOf(page, "חלה").getByRole("button", { name: "ערכו חלה" }).click();
+    await rowOf(page, "חלה").getByRole("button", { name: "עריכת חלה" }).click();
     await expect(body(page).locator("form")).toHaveCount(1);
     await expect(rowOf(page, "חלה")).toHaveCount(0);
-    await rowOf(page, "לחם שיפון").getByRole("button", { name: "ערכו לחם שיפון" }).click();
+    await rowOf(page, "לחם שיפון").getByRole("button", { name: "עריכת לחם שיפון" }).click();
     await expect(body(page).locator("form")).toHaveCount(1);
     await expect(body(page).locator("form").getByLabel("שם המוצר")).toHaveValue("לחם שיפון");
     await expect(rowOf(page, "חלה")).toBeVisible();
@@ -455,7 +455,7 @@ test.describe("products card — edit flow", () => {
     const dialog = page.getByRole("dialog", { name: 'למחוק את "לחם שיפון"?' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText("אחרי המחיקה יהיו לכם כמה שניות לבטל אותה. אחר כך אי אפשר להחזיר את המוצר.")).toBeVisible();
-    await dialog.getByRole("button", { name: "ביטול" }).click();
+    await dialog.getByRole("button", { name: "חזרה" }).click();
     await expect(dialog).toHaveCount(0);
     await expect(rowOf(page, "לחם שיפון")).toBeVisible();
     expect(writes, "cancel must not DELETE").toHaveLength(0);
@@ -526,7 +526,7 @@ test.describe("products card — edit flow", () => {
       await trigger.click();
       await items.filter({ hasText: "מחיקה" }).click();
       const dialog = page.getByRole("dialog", { name: `למחוק את "${name}"?` });
-      await dialog.getByRole("button", { name: "ביטול" }).click();
+      await dialog.getByRole("button", { name: "חזרה" }).click();
       await expect(dialog).toHaveCount(0);
       await expect(notice, "the notice is still there to answer").toBeVisible();
       expect(writes).toHaveLength(0);

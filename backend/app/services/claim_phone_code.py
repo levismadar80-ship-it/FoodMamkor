@@ -19,14 +19,13 @@ History:  MEH-4370 (creation; the dashboard's send and confirm bodies moved
 from datetime import timedelta
 
 import structlog
-from fastapi import HTTPException
-from sqlalchemy.orm import Session
-
 from app.api_errors import api_error_detail
 from app.models import Producer
 from app.models.models import PhoneOtpToken
 from app.services import one_time_secret
 from app.utils.clock import utc_now
+from fastapi import HTTPException
+from sqlalchemy.orm import Session
 
 logger = structlog.get_logger(__name__)
 
@@ -68,26 +67,20 @@ def codes_sent_today(db: Session, producer: Producer) -> int:
 # REUSES: backend/app/routers/producer_me_review.py:146 send_phone_otp — the
 # same token row, the same test-number bypass, the same template send.
 def issue_claim_code(db: Session, producer: Producer, *, test_cause: bool) -> bool:
-    """Expire the producer's unused codes, store a new one (its HMAC only) and
-    send it to the producer's phone. Commits. A failed send where WhatsApp
+    """Store a new code (its HMAC only), send it to the producer's phone and
+    expire the unused ones before it. Commits. A failed send where WhatsApp
     is configured raises 503 (from _send_whatsapp_otp) and its row is
-    removed, so an outage does not use up the day's codes.
+    removed, so an outage does not use up the day's codes and the code that
+    did arrive still works.
     Returns True when a fixed TEST code was issued and nothing was sent; the
     caller logs that its own way. Also the dashboard's send (MEH-4370 moved
     it here so the two flows share one body, clone-ratchet)."""
     # Imported here: the router imports this module (a cycle at import time).
-    from app.routers.producer_me_review import (
-        _otp_test_code_for,
-        _send_whatsapp_otp,
-    )
+    from app.services.phone_code_send import _otp_test_code_for, _send_whatsapp_otp
 
     phone = str(producer.phone)
     test_code = _otp_test_code_for(phone)
     code = one_time_secret.new_otp_code(test_code)
-    db.query(PhoneOtpToken).filter(
-        PhoneOtpToken.producer_id == producer.id,
-        PhoneOtpToken.used.is_(False),
-    ).update({"used": True})
     token = PhoneOtpToken(
         producer_id=producer.id,
         phone=phone,
@@ -103,6 +96,13 @@ def issue_claim_code(db: Session, producer: Producer, *, test_cause: bool) -> bo
             db.delete(token)
             db.commit()
             raise
+    # Only once the new one went out.
+    db.query(PhoneOtpToken).filter(
+        PhoneOtpToken.producer_id == producer.id,
+        PhoneOtpToken.used.is_(False),
+        PhoneOtpToken.created_at < token.created_at,
+    ).update({"used": True})
+    db.commit()
     return test_code is not None
 
 
@@ -115,7 +115,7 @@ def spend_claim_code(db: Session, producer: Producer, code: str) -> bool:
     and is committed, so the cap holds across requests. Also the dashboard's
     confirm (producer_me_review.confirm_phone_otp, whose comment explains the
     lock and the conditional claim)."""
-    from app.routers.producer_me_review import OTP_MAX_ATTEMPTS
+    from app.services.phone_code_send import OTP_MAX_ATTEMPTS
 
     token = (
         db.query(PhoneOtpToken)

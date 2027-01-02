@@ -72,6 +72,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `meh_4467_held_post_alerts` | `run_held_post_alerts` | cron `0,30 8-11 * * *` (`ISRAEL_TZ`) | תמיד | held-post-alerts-morning | backend/app/services/producer_posts.py · register_held_post_alerts | Send the alerts of updates posted at night, on Shabbat or a holiday. |
 | `meh_4467_order_check` | `run_order_check` | cron `40 * * * *` (`ORDER_CHECK_TZ`) | `is_production() and product_orders_enabled()` (app.services.outbound_guard.is_production, app.services.product_order_guards.product_orders_enabled) | order-check-hourly | backend/app/services/product_order_practice.py · register_order_check | Add the job on the live site while on-site ordering is on. |
 | `meh_4467_staff_invite_expiry_daily` | `run_staff_invite_expiry_job` | cron `30 9 * * *` (`STAFF_INVITE_EXPIRY_TZ`) | תמיד | staff-invite-expiry-daily | backend/app/services/staff_invite_expiry.py · register_staff_invite_expiry | MEH-4467: tell the owner that an invite to her staff lapsed unanswered. |
+| `meh_4821_sheet_daily` | `run_sheet_daily_job` | cron `50 9 * * *` (`SHEET_DAILY_TZ`) | תמיד | sheet-daily | backend/app/services/catalog_daily.py · register_sheet_daily | MEH-4821: read every connected Google Sheet once a day. |
 | `meh_509_pr2b_after_hours_watchdog` | `_run_watchdog_job` | כל 5 minutes | `settings.watchdog_enabled` (app.config.settings) | auto-reply-watchdog | backend/app/startup.py · register_scheduler_jobs | MEH-509 PR2b: 5-min after-hours watchdog tick. |
 | `meh_539_onboarding_followups_daily` | `_run_followup_job` | cron `0 10 * * *` (UTC) | תמיד | onboarding-followups-daily | backend/app/startup.py · register_scheduler_jobs | MEH-539: daily APScheduler tick. |
 
@@ -89,7 +90,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `post-deploy-checks.yml` | Post-deploy checks | `17 3 * * 0` | — |
 | `pr-reconcile.yml` | PR reconcile (Linear) | `0 6 * * 0` | Sunday 06:00 UTC |
 | `product-shots.yml` | Product pictures | `23 0 * * *` | — |
-| `recurring-checks.yml` | Recurring checks | `40 4 * * 1` | weekly maintenance + traffic report reminder + checks tracker + pictures of our screens, Monday 06:40 Israel (winter) |
+| `recurring-checks.yml` | Recurring checks | `40 4 * * 1` | weekly maintenance + traffic report reminder + checks tracker + slow tests + pictures of our screens, Monday 06:40 Israel (winter) |
 | `recurring-checks.yml` | Recurring checks | `23 6 1 * *` | monthly: MCP version + reminder issue |
 | `recurring-checks.yml` | Recurring checks | `23 7 2 1,4,7,10 *` | quarterly reminder issue |
 | `recurring-checks.yml` | Recurring checks | `13 8 * * 0` | AI golden set on staging, Sunday 10:13 Israel (winter) |

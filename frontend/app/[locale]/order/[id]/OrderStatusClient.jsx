@@ -31,12 +31,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { notFound } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { ArrowCounterClockwise, Star } from "@phosphor-icons/react";
 
+import MyOrdersButton from "@/components/MyOrdersButton";
 import AddToCalendarButton from "@/components/ui/AddToCalendarButton";
 import Card from "@/components/ui/Card";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import { buttonLook } from "@/components/ui/button-look";
 import PrepayButton from "@/components/ui/PrepayButton"; // MEH-4199
 import RefundNote from "@/components/ui/RefundNote";
 import Dialog from "@/components/ui/Dialog";
@@ -60,6 +63,7 @@ import { isolate } from "@/lib/bidi";  // MEH-3978
 import { takeOrderSent } from "@/lib/order-sent-mark";
 import { playSaveBloom } from "@/lib/save-bloom";
 import useOrderLive from "@/lib/use-order-live";
+import { useNow } from "@/lib/use-israel-today";
 import { useOptionalAuth } from "@/lib/auth-context";  // MEH-4111
 
 // MEH-4066: the business photo beside the headline, drawn at 56px (w-14) as in the «ההזמנות שלי» row.
@@ -81,7 +85,7 @@ import OrderProgress from "./OrderProgress";  // MEH-4119
 import OrderPickupDay from "./OrderPickupDay";  // MEH-4773
 import OrderSharePickup from "./OrderSharePickup";  // MEH-4467
 import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
-import OrderClosedNote from "./OrderClosedNote";  // MEH-4467
+import OrderClosedNote, { closedBodyKey } from "./OrderClosedNote";  // MEH-4467
 import OrderAnswer from "./OrderAnswer";  // MEH-3180
 import OrderRemovedItems from "./OrderRemovedItems";
 import OrderThanks from "./OrderThanks";  // MEH-4867
@@ -95,6 +99,7 @@ import Notice from "@/components/ui/Notice";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { uiNames } from "@/components/ui/UiNames";
 import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
+import { ORDER_ACCEPTED_STATUSES, ORDER_TAKEN_STATUSES } from "@/lib/server-lists";
 
 /** @param {{ start: string, end: string, kind: string, address?: string | null, where?: string | null, open?: boolean }} props
  *   open: a day order whose hour is not agreed yet (MEH-4012) — the day only.
@@ -196,7 +201,7 @@ function CancelUntil({ order, show }) {
   if (!show || !order.cancel_until) return null;
   return (
     <p className="text-sm text-fg-muted" data-testid="order-cancel-until">
-      {t(order.status === "confirmed" ? "cancel_until" : order.status === "change_proposed" ? "cancel_until_after_accept" : "cancel_until_after_confirm", { cutoff: `${dayLabel(order.cancel_until, locale)},\u00a0\u200f${hhmm(order.cancel_until)}` })}
+      {t(order.status === "confirmed" ? "cancel_until" : "cancel_until_after_confirm", { cutoff: `${dayLabel(order.cancel_until, locale)},\u00a0\u200f${hhmm(order.cancel_until)}` })}
     </p>
   );
 }
@@ -205,14 +210,17 @@ function CancelUntil({ order, show }) {
  * Sapir 29/12: the cancel is a quiet underlined line, last in its card and
  * under its own rule, so a thumb going for the button above does not land on
  * it. Its deadline stays right above it.
- * @param {{ order: any, showUntil: boolean, busy?: boolean, onCancel: () => void }} props
+ * @param {{ order: any, showUntil: boolean, busy?: boolean, onCancel: () => void, onChange?: (() => void) | null, label?: string }} props
  */
-function CancelRow({ order, showUntil, busy = false, onCancel }) {
+function CancelRow({ order, showUntil, busy = false, onCancel, onChange = null, label = "cancel" }) {
   const t = useTranslations("order_status");
   return (
     <div className="border-t border-border pt-3" data-testid="order-cancel-row">
       <CancelUntil order={order} show={showUntil} />
-      <Button variant="text" size="sm" className="-my-2 -ms-3 underline underline-offset-4" onClick={onCancel} disabled={busy} data-testid="order-cancel">{t("cancel")}</Button>
+      <div className="-my-2 -mx-3 flex flex-wrap justify-between">
+        {onChange && <Button variant="text" size="sm" className="text-link" onClick={onChange} busy={busy} data-testid="order-change">{t("change")}</Button>}
+        <Button variant="text" size="sm" className="text-link" onClick={onCancel} busy={busy} data-testid="order-cancel">{t(label)}</Button>
+      </div>
     </div>
   );
 }
@@ -278,7 +286,7 @@ function Proposal({ order, busy, onAccept, onCancel }) {
       <ActionRow className="pt-1">
         <Button onClick={onAccept} loading={busy} data-testid="order-accept">{t("accept")}</Button>
       </ActionRow>
-      <CancelRow order={order} showUntil={order.can_cancel} busy={busy} onCancel={onCancel} />
+      <CancelRow order={order} showUntil={false} busy={busy} onCancel={onCancel} label="cancel_not_fit" />
     </Card>
   );
 }
@@ -297,9 +305,38 @@ function OrderAgain({ order, primary }) {
     router.push(/** @type {string} */ (producerPath({ id: order.producer_id })));
   };
   return (
-    <Button variant={primary ? "primary" : "outlined"} onClick={go} data-testid="order-again">
+    <Button variant={primary ? "primary" : "outlined"} onClick={go} leadingIcon={<ArrowCounterClockwise size={18} aria-hidden="true" />} data-testid="order-again">
       {t("button")}
     </Button>
+  );
+}
+
+/**
+ * What she can do next, right under the status: say thank you, review, order
+ * again, or find another business. While she can still send a thank-you, the
+ * review and the second order stand beside it.
+ * @param {{ order: any, review: React.ReactNode, busy: boolean, error: string | null, onThank: () => Promise<boolean> }} props
+ */
+function OrderNext({ order, review, busy, error, onThank }) {
+  const t = useTranslations("order_status");
+  const again = canOrderAgain(order);
+  const besideThanks = Boolean(review && order.can_thank);
+  const ownReview = order.can_thank ? null : review;
+  const ownAgain = again && !besideThanks;
+  // Not a proposal the buyer left unanswered: there the business did reply.
+  const unanswered = order.status === "declined" || (order.status === "expired" && !order.lapsed_proposal);
+  return (
+    <>
+      <OrderThanks order={order} busy={busy} error={error} review={review} again={besideThanks && again ? <OrderAgain order={order} primary={false} /> : null} onThank={onThank} />
+      {(unanswered || ownReview || ownAgain) && (
+        <ActionRow data-testid="order-next">
+          {ownReview}
+          {ownAgain && <OrderAgain order={order} primary={!review} />}
+          {/* MEH-4821 (Sapir 31/12): the same business first, another one second. */}
+          {unanswered && <Link href="/producers" className={buttonLook(again ? "outlined" : "primary", "md")} data-testid="order-others">{t("other_businesses")}</Link>}
+        </ActionRow>
+      )}
+    </>
   );
 }
 
@@ -322,7 +359,7 @@ function ChangeDialog({ order, onlyStop, onConfirm, onClose, busy, error }) {
         {!onlyStop && order.repeat === "active" && <OrderChangeScope scope={scope} disabled={busy} onPick={setScope} />}
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <ActionRow>
-          <Button onClick={() => onConfirm(scope)} loading={busy} data-testid="order-change-confirm">{onlyStop ? tErr("retry") : t("change_go")}</Button>
+          <Button variant={onlyStop ? "primary" : "danger"} onClick={() => onConfirm(scope)} loading={busy} data-testid="order-change-confirm">{onlyStop ? tErr("retry") : t("change_go")}</Button>
           <Button variant="outlined" onClick={onClose} disabled={busy} data-autofocus>{t("back")}</Button>
         </ActionRow>
       </div>
@@ -359,10 +396,10 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
   const tSeller = useTranslations("directory.seller");
   const locale = useLocale();
   const router = useRouter();
-  const view = statusView(order);
+  const view = statusView(order, useNow());
   const canReview = order.status === "handed" && Boolean(order.review_url);
   const reviewButton = canReview ? (
-    <Button onClick={() => window.location.assign(order.review_url)} data-testid="order-write-review">
+    <Button onClick={() => window.location.assign(order.review_url)} leadingIcon={<Star size={18} aria-hidden="true" />} data-testid="order-write-review">
       {t("write_review")}
     </Button>
   ) : null;
@@ -470,6 +507,8 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
       </div>
       {/* MEH-4859: who got the request, while it waits. */}
       <OrderSentTo status={order.status} business={business} />
+      {/* MEH-4467: her number asked us to stop, so this page is where the answer shows. */}
+      {order.whatsapp_off && <p className="text-text" data-testid="order-whatsapp-off">{t("whatsapp_off")}</p>}
       <OrderClosedNote order={order} />
       {/* MEH-4119: where the order is, in four steps. */}
       <OrderProgress status={order.status} fulfilment={order.fulfilment} seen={order.seen_by_business === true} dotRef={dotRef} />
@@ -487,18 +526,12 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
           MEH-4467: right under the status, not below the business and the seller.
           MEH-4867: beside the thank-you while she can still send one. */}
       {order.punch_card && <PunchCard name={order.producer_name} card={order.punch_card} />}
-      <OrderThanks order={order} busy={Boolean(state.busy)} error={state.atThanks ? (state.error ?? null) : null} review={reviewButton} onThank={() => run(thankBusiness, { atThanks: true })} />
-      {((reviewButton && !order.can_thank) || canOrderAgain(order)) && (
-        <ActionRow data-testid="order-next">
-          {!order.can_thank && reviewButton}
-          {canOrderAgain(order) && <OrderAgain order={order} primary={!canReview} />}
-        </ActionRow>
-      )}
+      <OrderNext order={order} review={reviewButton} busy={Boolean(state.busy)} error={state.atThanks ? (state.error ?? null) : null} onThank={() => run(thankBusiness, { atThanks: true })} />
       {order.gift_recipient_name && <p className="text-text" data-testid="order-gift-for">{t("gift.for", { name: isolate(order.gift_recipient_name) })}</p>}
       {view.requested && order.slot_start && order.slot_end && (
         <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.requested} where={view.requestedWhere} open={handoverOf(order).open} />
       )}
-      {view.proposal && <p className="text-fg-muted" data-testid="order-proposal-pending">{uiNames(t("proposal_pending"))}</p>}
+      {view.proposal && <p className="text-fg-muted" data-testid="order-proposal-pending">{uiNames(deadline ? t("proposal_until", { deadline }) : t("proposal_pending"))}</p>}
       {view.waiting && deadline && <p className="text-fg-muted">{t("waiting", { deadline })}</p>}
       <LateNote order={order} />
       {/* Sapir 29/12/2026: the page is cards of one width, by what she came for:
@@ -506,7 +539,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
       {(view.when || (view.code && order.fulfilment !== "shipping")) && (
         <Card className="space-y-3" data-testid="order-handover">
           {/* First: the time under it is the one she said she can't make. */}
-          {order.cant_come && order.fulfilment === "pickup" && ["confirmed", "ready"].includes(order.status) && (
+          {order.cant_come && order.fulfilment === "pickup" && ORDER_ACCEPTED_STATUSES.includes(order.status) && (
             <p className="font-semibold text-text" data-testid="order-cant-come">{t("cant_come")}</p>
           )}
           {view.when && (
@@ -580,13 +613,8 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
         {/* MEH-4467: her name, the end of her phone and her note, while it is open. */}
         <OrderMyDetails order={order} />
         {/* Sapir 29/12: changing and cancelling sit with the order itself. */}
-        {!view.proposal && canChangeOrder(order) && (
-          <ActionRow className="[&>:only-child]:justify-self-start" data-testid="order-actions">
-            <Button variant="outlined" onClick={() => setState({ changing: true })} data-testid="order-change">{t("change")}</Button>
-          </ActionRow>
-        )}
         {!view.proposal && view.cancel === "cancel" && (
-          <CancelRow order={order} showUntil onCancel={() => setState({ asking: true })} />
+          <CancelRow order={order} showUntil onCancel={() => setState({ asking: true })} onChange={canChangeOrder(order) ? () => setState({ changing: true }) : null} />
         )}
         {view.cancel === "too_late" && <p className="text-sm text-fg-muted">{t("too_late")}</p>}
       </Card>
@@ -602,7 +630,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
         />
         {/* MEH-4467: how to cancel after receiving, in writing (Consumer Protection Law s.14ג(ב)).
             Once the business took the order; the confirmation email says the same words. */}
-        {["confirmed", "ready", "handed"].includes(order.status) && (
+        {ORDER_TAKEN_STATUSES.includes(order.status) && (
           <p className="text-sm text-fg-muted" data-testid="order-return-terms">{t("return_terms")}</p>
         )}
         {/* MEH-4008: the seller's details again after the order — the link in the WhatsApp confirmation opens this page. */}
@@ -712,8 +740,9 @@ export default function OrderStatusClient({ orderId }) {
   useOrderLive(ready ? order : null, () => ref.current, (fresh) => {
     if (fresh.status !== order.status) {
       const said = t(statusView(fresh).headline);
-      // MEH-4467: these two headlines no longer carry the whole message.
-      setNews(["expired", "no_show"].includes(fresh.status) && !fresh.lapsed_proposal ? `${said}. ${t(`${fresh.status}_body`)}` : said);
+      // MEH-4467: these headlines do not carry the whole message.
+      const body = closedBodyKey(fresh);
+      setNews(body ? `${said.replace(/\.$/, "")}. ${t(body)}` : said);
     }
     setOrder(fresh);
   });
@@ -731,9 +760,10 @@ export default function OrderStatusClient({ orderId }) {
         <PageTitle kind="tool">{t("title")}</PageTitle>
         <p className="leading-relaxed text-text">
           {uiNames(t.rich("link_inactive", {
-            orders: (chunks) => <Link href="/my-orders" className="text-primary underline underline-offset-4">{chunks}</Link>,
+            orders: (chunks) => chunks, // the button under the text is the way there
           }))}
         </p>
+        <MyOrdersButton />
       </div>
     );
   return (

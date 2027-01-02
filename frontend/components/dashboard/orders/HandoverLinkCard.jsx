@@ -27,7 +27,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import { showErrorToast } from "@/lib/errors";
 import { createHandoverLink, deleteHandoverLink, loadHandoverLink } from "@/lib/order-handover";
 import { dayLabel, hhmm } from "@/lib/product-orders";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { getWhatsAppHref } from "@/lib/utils";
 import { uiNames } from "@/components/ui/UiNames";
 

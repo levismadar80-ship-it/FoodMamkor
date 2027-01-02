@@ -65,9 +65,9 @@ async function typeBusinesses(entry) {
   return (await typeBusinessesOrNull(entry)) ?? [];
 }
 
-const LINK_CLASS = "inline-flex min-h-touch items-center gap-1 font-semibold text-primary underline underline-offset-4 focus-ring rounded-md";
+const LINK_CLASS = "inline-flex min-h-touch items-center gap-1 font-semibold text-primary text-link focus-ring rounded-md";
 // The arrow already says it is a link, so no line under it.
-const ARROW_LINK_CLASS = LINK_CLASS.replace("underline underline-offset-4", "no-underline hover:underline focus-visible:underline underline-offset-4");
+const ARROW_LINK_CLASS = LINK_CLASS.replace("text-link", "no-underline hover:underline focus-visible:underline");
 const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 
 /** What stands beside the title: the screen that shows this type's shop. */

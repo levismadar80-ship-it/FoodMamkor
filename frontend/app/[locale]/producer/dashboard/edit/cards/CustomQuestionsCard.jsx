@@ -22,7 +22,7 @@ import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
 import { ViewOnPageLink } from "../cards";
 import { resolveProducerQuestions } from "@/lib/resolved-questions";
-import CardSaveButton from "./CardSaveButton";
+import CardSaveButton from "@/components/dashboard/edit/cards/CardSaveButton";
 import SHARED from "@/lib/server-constants.json";
 import { useSeen } from "@/lib/use-seen";
 import { detailToMessage } from "@/lib/errors";

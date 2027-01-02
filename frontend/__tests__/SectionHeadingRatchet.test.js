@@ -35,7 +35,6 @@ const SIZE = /^(?:[a-z0-9-]+:)*!?(?:text-(?:2xs|xs|sm|base|lg|xl|[2-9]xl|headlin
 // file → hand-sized <h2> still allowed (none of them a section heading; 13/11).
 const ALLOWED = {
   "components/ClosingCtaBand.jsx": 1, // closing band
-  "components/LocationModal.jsx": 1, // dialog title
   "components/ProfileCompletenessCard.jsx": 1, // owner card title
 };
 

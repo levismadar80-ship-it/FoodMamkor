@@ -18,7 +18,7 @@ import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import Input from "@/components/ui/Input";
-import CardSaveButton from "./CardSaveButton";
+import CardSaveButton from "@/components/dashboard/edit/cards/CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-form-constants.json";
 import { useSeen } from "@/lib/use-seen";

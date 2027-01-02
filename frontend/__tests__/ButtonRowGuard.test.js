@@ -41,7 +41,6 @@ const OWN_LAYOUT = {
   "app/[locale]/admin/approvals/ItemScreen.jsx": "four answers stuck at the bottom, two on a line, so the item stays in sight on a phone (Sapir approved the picture, 30/12)",
   "app/[locale]/admin/outreach/page.jsx": TOOLS,
   "app/[locale]/dev/components/page.jsx": ["the component gallery", 2],
-  "app/[locale]/admin/settings/PasskeySettings.jsx": "a form's one button; the way back shows under a message, after the key was added",
   "components/admin/AdminBusinessEventsPanel.jsx": TOOLS,
   "components/admin/AdminBusinessExperiencesPanel.jsx": TOOLS,
   "components/admin/AdminVerifiedPanel.jsx": MIXED,
@@ -52,18 +51,14 @@ const OWN_LAYOUT = {
   "components/dashboard/RescuePublishForm.jsx": "both take the form's full width",
   "components/dashboard/staff/StaffCard.jsx": TOOLS,
   "components/group-buy/GroupBuyPickupList.jsx": TOOLS,
-  "components/LocationModal.jsx": "the sheet itself: its X and its button are not a row",
   "components/producer/HolidayHoursRow.jsx": MIXED,
   "components/ProductOrganizer.jsx": MIXED,
-  "components/public/CustomRequestSheet.jsx": FOOTER,
-  "components/public/OrderSheet.jsx": FOOTER,
   "components/SubmitCancelRow.jsx": "the long owner forms end side by side on a phone too (#7526)",
   "components/ui/DateField.jsx": "the date picker's own footer",
 };
 /** Rows whose order or colour is different on purpose: `file «label»`. */
 const ON_PURPOSE = {
   "app/[locale]/favorites/FavoritesShare.jsx \"להשאיר את השיתוף\"": "\"להשאיר\" stands where \"הפסקת השיתוף\" just was, so a double tap does not stop the link",
-  "app/[locale]/order/[id]/OrderStatusClient.jsx \"לבטל ולתקן\"": "the order opens again to be fixed",
   "components/ui/DateField.jsx \"סגירה\"": "the picker is a small panel: clearing the field deletes nothing that was saved",
 };
 
@@ -322,6 +317,6 @@ describe("buttons in a row", () => {
   it("reads each component's own t", () => {
     const [a, b] = buttonRows(`function A(){ const t = useTranslations("ask_first"); return <ActionRow><Button>{t("recipe.confirm")}</Button><Button/></ActionRow>; }
       function B(){ const t = useTranslations("settings.products.delete_confirm"); return <ActionRow><Button/><Button>{t("cancel")}</Button></ActionRow>; }`);
-    expect([a.buttons[0].labels, b.buttons[1].labels]).toEqual([["מחיקת המתכון"], ["ביטול"]]);
+    expect([a.buttons[0].labels, b.buttons[1].labels]).toEqual([["מחיקת המתכון"], ["חזרה"]]);
   });
 });

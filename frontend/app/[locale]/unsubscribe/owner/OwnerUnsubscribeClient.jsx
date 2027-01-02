@@ -13,7 +13,7 @@ import EmailLinkUnsubscribe from "@/components/EmailLinkUnsubscribe";
 // The categories a business can stop (backend services/owner_email_prefs.py
 // KINDS). `kind` in the address only picks the heading; what is stopped is
 // read from the signed token on the server.
-const KINDS = new Set(["tips", "info_reminders", "customer_activity"]);
+const KINDS = new Set(["tips", "info_reminders", "customer_activity", "order_reminders"]);
 // The weekly summary's own landing already words these; reused, not copied.
 const SHARED = new Set(["loading", "error_title", "cta_home"]);
 

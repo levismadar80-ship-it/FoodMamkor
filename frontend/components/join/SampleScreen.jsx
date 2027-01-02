@@ -13,11 +13,10 @@ import Image from "next/image";
 import PRODUCT_SHOTS from "@/lib/product-shots.json";
 import { uiNames } from "@/components/ui/UiNames";
 
-/** The top of a demo shop's own page, and one shop's product list. */
+/** The top of a demo shop's own page. */
 export const SHOP_SCREENS = {
   bakery: PRODUCT_SHOTS["shop-bakery-front"],
   spices: PRODUCT_SHOTS["shop-spices-front"],
-  spicesProducts: PRODUCT_SHOTS["shop-spices-products"],
 };
 
 /** «עסק לדוגמה», on the 20px the figure keeps free above its frame, so it hides nothing inside. @param {{ text: string }} props */

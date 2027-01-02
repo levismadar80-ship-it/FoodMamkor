@@ -109,7 +109,6 @@ export function LicenseCard({ profile, onSave, reportDirty = () => {} }) {
       <p className="text-xs text-fg-muted mb-3">{uiNames(t("where"))}</p>
       <Input
         type="text"
-        dir="ltr"
         inputMode="numeric"
         maxLength={SHARED.field_max.ProducerUpdate.producer_license_number}
         label={t("field_label")}

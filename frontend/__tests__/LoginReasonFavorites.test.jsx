@@ -36,6 +36,16 @@ vi.mock("next/link", () => ({
   ),
 }));
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowsClockwise: () => null,
+  CalendarPlus: () => null,
+  Check: () => null,
+  Copy: () => null,
+  DownloadSimple: () => null,
+  PencilSimple: () => null,
+  Plus: () => null,
+  Printer: () => null,
+  ShareNetwork: () => null,
+  Trash: () => null,
   CaretDown: () => <span />,
   ArrowRight: () => null,
   EnvelopeSimple: () => null,
@@ -45,7 +55,7 @@ vi.mock("@phosphor-icons/react", () => ({
 }));
 vi.mock("@/components/GoogleAuthButton", () => ({ default: () => null }));
 vi.mock("@/components/AppleAuthButton", () => ({ default: () => null }));
-vi.mock("@/components/ButtonSpinner", () => ({ default: () => null }));
+vi.mock("@/components/ui/ButtonSpinner", () => ({ default: () => null }));
 
 
 const reason = () => screen.queryByTestId("login-reason");

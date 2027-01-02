@@ -162,6 +162,27 @@ describe("McpGuide", () => {
     expect(writeText).toHaveBeenCalledWith(url("manage"));
   });
 
+  // Sapir 1/1/2027: the address went missing when Claude's button began to fill it in.
+  it("an assistant with a prefilled link: its button carries the address, and the address still shows under it, once", () => {
+    const link = (goal) => `https://claude.example/?add=${goal}`;
+    const assistants = [
+      { ...PROPS.assistants[0], prefill: { search: link("search"), order: link("order"), manage: link("manage") }, fallback: "copy it yourself" },
+      ...PROPS.assistants.slice(1),
+    ];
+    render(<McpGuide {...PROPS} assistants={assistants} />);
+    expect(screen.getByTestId("mcp-open-claude")).toHaveAttribute("href", link("search"));
+    expect(screen.getByTestId("mcp-fallback")).toHaveTextContent(`copy it yourself${url("search")}`);
+    expect(shownUrl()).toEqual(["search"]);
+    expect(shown(PROPS.labels.copy)).toBe(false);
+    fireEvent.click(screen.getByTestId("mcp-tab-manage"));
+    expect(screen.getByTestId("mcp-open-claude")).toHaveAttribute("href", link("manage"));
+    expect(shownUrl()).toEqual(["manage"]);
+    fireEvent.click(screen.getByText("ChatGPT"));
+    expect(screen.queryByTestId("mcp-fallback")).toBeNull();
+    expect(shown(PROPS.labels.copy)).toBe(true);
+    expect(shownUrl()).toEqual(["manage"]);
+  });
+
   it("«אחר» is a choice for search only; leaving search goes back to the first assistant", () => {
     render(<McpGuide {...PROPS} />);
     fireEvent.click(screen.getByRole("radio", { name: "אחר" }));

@@ -11,7 +11,7 @@
  *           («מגדל», «מגדל העמק»), costs nothing.
  * Does NOT: change the form: the form spreads the answer into its fields.
  * Related:  components/EventPlaceField.jsx, components/ExperienceForm.jsx,
- *           app/[locale]/producer/dashboard/edit/LocationsEditor.jsx;
+ *           components/dashboard/edit/LocationsEditor.jsx;
  *           lib/city-key.js (two names of one town are one town).
  * History:  MEH-4467 (an event or workshop kept the old town's pin).
  */

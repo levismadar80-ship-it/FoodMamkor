@@ -183,6 +183,15 @@ describe("ListingHubTabs — which tabs exist (MEH-3125: two groups)", () => {
     expect(noBox()).toBe(true);
   });
 
+  // Group buys (no toolbar) lost the line of its open tab under the sticky chips, 2/1/2027.
+  it("on a phone the row stands above the sticky row under it, with a toolbar or without", () => {
+    gates.experiences = true;
+    const { rerender } = render(<ListingHubTabs active="events" />);
+    expect(screen.getByRole("tablist").className).toMatch(/max-md:relative max-md:z-40/);
+    rerender(<ListingHubTabs active="events" toolbar={<i>view</i>} />);
+    expect(screen.getByRole("tablist").className).toMatch(/max-md:relative max-md:z-40/);
+  });
+
   it("a page action keeps the row even when the server says the sibling is empty", () => {
     render(<ListingHubTabs active="groupBuys" serverSupply={{ rescue: 0 }} action={<a href="/x">פעולה</a>} />);
     expect(screen.getByRole("tablist")).toBeTruthy();

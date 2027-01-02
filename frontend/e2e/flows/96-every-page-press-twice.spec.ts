@@ -78,7 +78,8 @@ const BREAD = "לחם מחמצת";
 // Words a page's buttons must hold; a page with no row asks for nothing more than NO_BUTTONS does.
 const DAY_SHEET = "/producer/dashboard/orders/day";
 const GOOGLE_PROFILE = "/producer/dashboard/google-profile";
-const MUST_PRESS: Record<string, string> = { "/cart": BREAD, [DAY_SHEET]: "order-day-print", [GOOGLE_PROFILE]: "google-profile-pick" };
+const VIDEO_QUEUE = "/admin/videos";
+const MUST_PRESS: Record<string, string> = { "/cart": BREAD, [DAY_SHEET]: "order-day-print", [GOOGLE_PROFILE]: "google-profile-pick", [VIDEO_QUEUE]: "video-approve" };
 
 /**
  * /cart and /favorites are empty for the test visitor, and then show links
@@ -92,6 +93,9 @@ const MUST_PRESS: Record<string, string> = { "/cart": BREAD, [DAY_SHEET]: "order
  * The Google profile page asks Google itself: Google refuses staging's calls
  * (400), and each press was a 503 in Sentry (31/12/2026). So it is answered
  * with a tool that works and one profile found.
+ * No new video waits for approval since 30/12/2026, so the queue on staging is
+ * empty once its last one is answered (2/1/2027: nothing was pressed): it is
+ * answered with one waiting video.
  */
 async function fillPage(page: Page, route: string): Promise<Record<string, string>> {
   if (route === DAY_SHEET) {
@@ -106,6 +110,10 @@ async function fillPage(page: Page, route: string): Promise<Record<string, strin
       "/api/producers/me/google-profile": JSON.stringify({ available: true, google_place_id: null }),
       "/api/producers/me/google-profile/candidates": JSON.stringify({ candidates: [{ place_id: "ChIJ-press-twice", display_name: BREAD, formatted_address: "הרצל 1, חיפה" }] }),
     };
+  }
+  if (route === VIDEO_QUEUE) {
+    const pending = { provider: "instagram", id: "press-twice", url: "https://www.instagram.com/reel/press-twice/", plays_in_page: false };
+    return { "/api/admin/videos/pending": JSON.stringify([{ producer_id: "a1b2c3d4-0000-4000-8000-0000000000d1", producer_name: BREAD, pending, pending_at: new Date().toISOString(), live: null }]) };
   }
   if (route !== "/cart" && route !== "/favorites") return {};
   const rows = stableCatalog((await (await page.request.get("/api/producers?limit=20")).json()) as Array<{ id: string }>).slice(0, 2);

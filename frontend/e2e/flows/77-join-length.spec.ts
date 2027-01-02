@@ -32,7 +32,7 @@ test.use({ viewport: VIEWPORT, hasTouch: true, isMobile: true });
 // `end` is the last thing on the page above the footer.
 const PAGES = [
   { path: "/join", end: "join-closing" },
-  { path: "/join/tools", end: "join-tools-back" },
+  { path: "/join/tools", end: "join-compare" },
   { path: "/join/pricing", end: "pricing-closing" },
 ] as const;
 

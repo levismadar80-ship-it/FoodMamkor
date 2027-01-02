@@ -63,10 +63,10 @@ export default function ShippingSettings({ form, set, shared, page }) {
           ) : null}
           {shared ? null : (
             <>
-              <Input id={`${uid}fee`} label={t("shipping_fee")} startAdornment={MARKET.currencySymbol} inputMode="decimal" dir="ltr" required
+              <Input id={`${uid}fee`} label={t("shipping_fee")} startAdornment={MARKET.currencySymbol} inputMode="decimal" required
                 name="shipping_fee" autoComplete="off" placeholder="30"
                 value={form.shippingFee} onChange={(e) => set({ shippingFee: e.target.value })} data-testid="orders-shipping-fee" />
-              <Input id={`${uid}free`} label={t("shipping_free_above")} startAdornment={MARKET.currencySymbol} inputMode="decimal" dir="ltr"
+              <Input id={`${uid}free`} label={t("shipping_free_above")} startAdornment={MARKET.currencySymbol} inputMode="decimal"
                 name="shipping_free_above" autoComplete="off" placeholder="250"
                 value={form.shippingFreeAbove} onChange={(e) => set({ shippingFreeAbove: e.target.value })} data-testid="orders-shipping-free" />
             </>

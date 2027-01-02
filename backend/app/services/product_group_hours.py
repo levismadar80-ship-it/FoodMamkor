@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
 from app.models.models import Product, Producer
+from app.services.kashrut_claim_words import public_item_name
 from app.utils.clock import ISRAEL_TZ
 from app.models.utc_datetime import as_utc
 
@@ -93,5 +94,8 @@ def refuse_outside_hours(
         if not takes(hours, start):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail=outside_detail(str(name), hours or {}),
+                detail=outside_detail(
+                    public_item_name(producer, name) or "",  # MEH-2572
+                    hours or {},
+                ),
             )

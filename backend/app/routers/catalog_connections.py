@@ -6,7 +6,8 @@ Purpose:   The owner's catalog sources under /producers/me/catalog-connections
 Touches:   catalog_connections; products and catalog_sync_runs through
            services/catalog_ingest.ingest_snapshot.
 Does NOT:  Fetch or parse (services/catalog_sources.py), apply items
-           (services/catalog_ingest.py), or run on a schedule (a later card).
+           (services/catalog_ingest.py), or run on a schedule
+           (services/catalog_daily.py).
 Related:   tests/test_catalog_sheet_door.py · docs/features/catalog-sync.md.
 """
 
@@ -45,12 +46,13 @@ from app.services.catalog_sources import (
     MAX_SOURCE_BYTES,
     ParsedSource,
     SourceError,
-    fetch_sheet_csv,
     parse_csv,
     parse_sheet_url,
+    read_sheet,
 )
 from app.utils.clock import utc_now
 from app.utils.db_worker import run_db_worker_anyio
+from app.services.catalog_source_errors import CATALOG_TOO_BIG, source_error
 
 router = APIRouter(
     prefix="/producers/me", tags=["producer-management"], form_limits=FORM_LIMITS
@@ -84,75 +86,21 @@ CATALOG_RUN_BUSY = api_error_detail(
     "המוצרים מתעדכנים עכשיו. אפשר לנסות שוב בעוד דקה.",
 )
 
-CATALOG_BAD_URL = api_error_detail(
-    "catalog_bad_url",
-    'זה לא קישור לגיליון בגוגל שיטס. את הקישור מעתיקים מהכפתור "שיתוף" בגיליון.',
-)
 
-CATALOG_NOT_PUBLIC = api_error_detail(
-    "catalog_not_public",
-    'אין לנו גישה לגיליון. בכפתור "שיתוף" בגיליון בוחרים "כל מי שיש לו את הקישור", ואז מנסים שוב.',
-)
-
-CATALOG_UNREACHABLE = api_error_detail(
-    "catalog_unreachable",
-    "לא הצלחנו לקרוא את הגיליון כרגע. אפשר לנסות שוב בעוד כמה דקות.",
-)
-
-CATALOG_TOO_BIG = api_error_detail(
-    "catalog_too_big",
-    "הקובץ גדול מדי. אפשר להעלות קובץ של עד 5MB.",
-)
-
-CATALOG_BAD_FILE = api_error_detail(
-    "catalog_bad_file",
-    'לא הצלחנו לקרוא את הקובץ. באקסל בוחרים "שמירה בשם" ואז "CSV UTF-8", ומעלים שוב.',
-)
-
-CATALOG_NO_NAME_COLUMN = api_error_detail(
-    "catalog_no_name_column",
-    'לא מצאנו עמודה של שם המוצר. כתבו בשורה הראשונה "שם", ואם רוצים גם "מחיר", "יחידה", "במלאי", "תיאור" ו"מק״ט".',
-)
-
-CATALOG_SHEET_TOO_BIG = api_error_detail(
-    "catalog_sheet_too_big",
-    "הגיליון גדול מדי. כדאי להשאיר בלשונית רק את רשימת המוצרים.",
-)
 CATALOG_NO_ITEMS = api_error_detail(
     "catalog_no_items",
     "לא מצאנו מוצרים. מתחת לשורת הכותרות צריכה להיות שורה לכל מוצר.",
 )
-_SOURCE_DETAIL = {
-    "bad_url": CATALOG_BAD_URL,
-    "not_public": CATALOG_NOT_PUBLIC,
-    "unreachable": CATALOG_UNREACHABLE,
-    "too_big": CATALOG_TOO_BIG,
-    "bad_file": CATALOG_BAD_FILE,
-    "no_name_column": CATALOG_NO_NAME_COLUMN,
-}
 
 
 CSV_SOURCE_KEY = "upload"
-
-
-# A sheet is not a file the owner saved: its size and format errors say so.
-_SHEET_DETAIL = {
-    **_SOURCE_DETAIL,
-    "too_big": CATALOG_SHEET_TOO_BIG,
-    "bad_file": CATALOG_UNREACHABLE,
-}
-
-
-def _source_error(exc: SourceError, *, sheet: bool) -> HTTPException:
-    table = _SHEET_DETAIL if sheet else _SOURCE_DETAIL
-    return HTTPException(status_code=400, detail=table[exc.code])
 
 
 def _read_sheet(db: Session, url: str) -> ParsedSource:
     """Fetch and parse a sheet with no transaction open: the fetch can take
     seconds and must not hold a database connection (ADR-044 §6)."""
     db.rollback()
-    return parse_csv(fetch_sheet_csv(parse_sheet_url(url)))
+    return read_sheet(url)
 
 
 def _own_connection(db: Session, user: User, connection_id: UUID) -> CatalogConnection:
@@ -221,12 +169,13 @@ def _connect(
     return conn
 
 
-def _ingest(
+def _ingest(  # noqa: PLR0913 — MEH-4821: adopt is one more input of the run
     db: Session,
     conn: CatalogConnection,
     parsed: ParsedSource,
     now: datetime,
     confirm_shrink: bool,
+    adopt: bool = False,
 ) -> CatalogRunOut:
     items: list[SourceItem] = parsed.items
     try:
@@ -236,6 +185,7 @@ def _ingest(
             items,
             now,
             allow_shrink=confirm_shrink,
+            adopt=adopt,
             # MEH-4467: None = too many unread rows to list; none is «gone».
             unread=None if parsed.unread_overflow else parsed.unread_ids,
         )
@@ -294,11 +244,11 @@ def connect_sheet(
         ref = parse_sheet_url(body.url)
         parsed = _read_sheet(db, body.url)
     except SourceError as exc:
-        raise _source_error(exc, sheet=True)
+        raise source_error(exc, sheet=True)
     _require_items(parsed)
     now = utc_now()
     conn = _connect(db, user, ("sheet", body.url.strip(), ref.source_key), now)
-    out = _ingest(db, conn, parsed, now, confirm_shrink=False)
+    out = _ingest(db, conn, parsed, now, confirm_shrink=False, adopt=body.adopt)
     return _then_publish(background_tasks, out)
 
 
@@ -334,7 +284,7 @@ def _ingest_csv(
     try:
         parsed = parse_csv(raw)
     except SourceError as exc:
-        raise _source_error(exc, sheet=False)
+        raise source_error(exc, sheet=False)
     _require_items(parsed)
     now = utc_now()
     conn = _connect(db, user, ("csv", name, CSV_SOURCE_KEY), now)
@@ -366,7 +316,7 @@ def run_catalog_connection(  # noqa: PLR0913 — FastAPI-injected parameters
     except SourceError as exc:
         conn = _own_connection(db, user, connection_id)
         record_failure(db, conn, f"{exc.code}: {exc}", utc_now())
-        raise _source_error(exc, sheet=True)
+        raise source_error(exc, sheet=True)
     now = utc_now()
     conn = _own_connection(db, user, connection_id)
     if conn.status == "revoked":  # disconnected while the sheet was read

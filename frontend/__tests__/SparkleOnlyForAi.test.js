@@ -30,6 +30,7 @@ const AI_FILES = {
   "components/owner-assistant/OwnerAssistant.jsx": "the owner's AI assistant",
   "components/owner-assistant/OwnerAssistantPanel.jsx": "the owner's AI assistant",
   "components/owner-assistant/OwnerAssistantNudge.jsx": "the owner's AI assistant",
+  "components/CustomerQuestions.jsx": "the button that opens the owner's AI assistant to word an answer",
   "components/producer/AiAppearancesCard.jsx": "counts how often AI assistants showed the business",
   "app/[locale]/producer/[id]/components/BusinessQuickFind.jsx": "\"ask\" opens the business page's AI chat",
   "app/[locale]/producer/[id]/components/BusinessChatPrompt.jsx": "the business page's AI chat",

@@ -132,7 +132,7 @@ const mark = (type: "covered-by-stub" | "superseded" | "not-applicable", descrip
 
 // messages/he.json → auth.register.consumer.*  (locked copy — see header)
 const HEADING = "הרשמה למהמקור";
-const EMAIL_INVALID = "המייל לא תקין";
+const EMAIL_INVALID = "כתבו כתובת מייל מלאה. למשל: name@example.com";
 const INBOX_TITLE = "בדקו את תיבת המייל שלכם";
 
 // lib/validators.js:25 — mirrored, not imported (the "@/" alias does not

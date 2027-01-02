@@ -68,14 +68,18 @@ describe("BadgesExplainer (MEH-2701)", () => {
     const keys = Object.keys(BADGE_CONFIG);
     expect(keys.length).toBeGreaterThan(0);
     for (const key of keys) {
-      const items = screen.getAllByTestId(`badges-item-${key}`);
+      // The four season badges share one row: each name, one sentence.
+      const season = key.startsWith("in_season_");
+      const item = season ? "badges-item-in_season" : `badges-item-${key}`;
+      const items = screen.getAllByTestId(item);
       expect(items).toHaveLength(1);
       const group = screen.getByTestId(`badges-group-${BADGE_CONFIG[key].evidence}`);
-      expect(within(group).getByTestId(`badges-item-${key}`)).toBe(items[0]);
-      expect(items[0].textContent).toContain(heBadgeCopy(BADGE_CONFIG[key]).label);
+      expect(within(group).getByTestId(item)).toBe(items[0]);
+      // A badge alone in its group is named by the group's heading, once.
+      expect(group.textContent).toContain(heBadgeCopy(BADGE_CONFIG[key]).label);
       // MEH-3667: «מאומת» and «בחירת העורכות» show the full /about text
       // instead of the one-line tooltip (AboutTrustCards.test.jsx pins it).
-      const body = LONG_TEXT[key] ?? heBadgeCopy(BADGE_CONFIG[key]).tooltip;
+      const body = season ? he.about_badges.season_body : LONG_TEXT[key] ?? heBadgeCopy(BADGE_CONFIG[key]).tooltip;
       expect(items[0].textContent).toContain(shown(body));
     }
   });

@@ -39,7 +39,7 @@ vi.mock("next-intl", () => ({
       "report.form_heading": "דווח על עסק",
       "report.reason_placeholder": "מה הבעיה? כמה מילים מספיקות…",
       "report.submit": "שלח דיווח",
-      "modals.report_info.close": "סגרו",
+      "modals.report_info.close": "סגירה",
       "report.error_generic": "לא הצלחנו לשלוח את הדיווח. נסו שוב.",
       "report.success_title": "תודה על הדיווח",
       "report.success_message": "נבדוק את הדיווח תוך 3 ימי עסקים.",
@@ -154,7 +154,7 @@ describe("ReportButton focus return + dialog semantics (MEH-158)", () => {
     expect(trigger).toHaveFocus();
 
     fireEvent.click(trigger);
-    const cancel = await screen.findByText("סגרו");
+    const cancel = await screen.findByTestId("business-report-close");
     await act(async () => { fireEvent.click(cancel); });
 
     expect(trigger).toHaveFocus();

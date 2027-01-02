@@ -28,7 +28,10 @@ from fastapi import BackgroundTasks, HTTPException, status
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
-from app.constants import PICKUP_CODE_DIGITS  # MEH-4443
+from app.constants import (
+    GROUP_BUY_REACHED_STATUSES,
+    PICKUP_CODE_DIGITS,
+)
 from app.models.models import GroupBuy, GroupBuyCommit, User
 from app.services import billing_ledger
 from app.services.booking_still_true import cause_ref
@@ -51,7 +54,7 @@ from app.api_errors import api_error_detail
 # REUSES: backend/app/services/rescue_writes.py:72 — secrets, 4 digits.
 CODE_ATTEMPTS = 8
 # A group that reached its goal is the only one with anything to pick up.
-MARKABLE_STATUSES = ("funded", "fulfilled")
+MARKABLE_STATUSES = GROUP_BUY_REACHED_STATUSES
 # MEH-3735 review: a mark is a fresh memory of the counter, not an audit of
 # last spring. Past this many days after the pickup ends, nothing is marked.
 MARK_WINDOW_DAYS = 14

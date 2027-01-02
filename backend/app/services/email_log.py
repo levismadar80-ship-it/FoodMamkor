@@ -143,6 +143,7 @@ EMAIL_KINDS: dict[str, bool] = {
     "order_new_order": True,
     "order_copy": False,
     "order_business_reminder": False,
+    "order_mark_reminder": False,  # untrue once the order is marked
     "order_buyer_cancelled": True,
     "order_buyer_cant_come": False,
     "order_change_accepted": True,
@@ -215,6 +216,7 @@ EMAIL_KINDS: dict[str, bool] = {
     "registration_reminder": False,
     "registration_review_request": False,
     "workshop_below_minimum": False,
+    "registration_repeat": False,
     "owner_new_interest": True,
     "interest_date_opened": False,
     # delivery waitlist, suggestions, newsletter

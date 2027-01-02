@@ -31,10 +31,11 @@ vi.mock("next-intl", () => ({ useLocale: () => "he", useTranslations: () => (key
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, logout: vi.fn() }), useOptionalAuth: () => ({ user: null }) }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: vi.fn(() => new Promise(() => {})) } }));
 vi.mock("@/lib/errors", () => ({ detailToMessage: (e) => String(e) }));
-vi.mock("@/components/ButtonSpinner", () => ({ default: () => null }));
-vi.mock("@phosphor-icons/react", () => {
+vi.mock("@/components/ui/ButtonSpinner", () => ({ default: () => null }));
+vi.mock("@phosphor-icons/react", async (importOriginal) => {
   const icon = () => null;
   return {
+  ...(await importOriginal()),
     ArrowLeft: icon, Check: icon, HeartStraight: icon,
     MagnifyingGlass: icon, MapPin: icon, Faders: icon, SealCheck: icon, Globe: icon,
     InstagramLogo: icon, FacebookLogo: icon, TiktokLogo: icon, YoutubeLogo: icon, ArrowRight: icon, CaretDown: icon,

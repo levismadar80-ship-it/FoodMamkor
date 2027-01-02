@@ -90,7 +90,7 @@ export default function OpeningDateField({ openingDate = null, onSaved }) {
       <Pressable
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-4 block min-h-touch text-sm text-primary underline underline-offset-2"
+        className="mt-4 block min-h-touch text-sm text-primary text-link"
       >
         {t("opening_date_reveal")}
       </Pressable>

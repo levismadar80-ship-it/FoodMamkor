@@ -13,7 +13,7 @@
  * NextIntlClientProvider + he.json, api mocked).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -116,10 +116,11 @@ describe("ProductsSection — submit validation (MEH-1809)", () => {
     });
     fireEvent.click(screen.getByText(P.add_submit_cta));
 
-    expect(api.post).toHaveBeenCalledWith(
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith(
       "/producers/me/products",
       expect.objectContaining({ name: "לחם מחמצת", price_min: 20 }),
-    );
+      expect.anything(),
+    ));
   });
 });
 
@@ -134,10 +135,11 @@ describe("ProductsSection — no fixed price (MEH-2924)", () => {
     fireEvent.click(screen.getByText(P.add_submit_cta));
 
     expect(screen.queryByText(shownText(E.price_required))).not.toBeInTheDocument();
-    expect(api.post).toHaveBeenCalledWith(
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith(
       "/producers/me/products",
       expect.objectContaining({ name: "תפוזי עונה", price_min: null, price_max: null }),
-    );
+      expect.anything(),
+    ));
   });
 
   it("the form says what an empty price does", async () => {

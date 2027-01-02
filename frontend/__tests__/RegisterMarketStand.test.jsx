@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import RegisterProducerClient from "@/app/[locale]/register/producer/RegisterProducerClient";
-import { AXIS_FIELD } from "@/app/[locale]/register/producer/registerProducerShared";
+import { AXIS_FIELD } from "@/lib/register-producer-shared";
 import api from "@/lib/api";
 import SHARED from "@/lib/server-constants.json";
 import he from "../messages/he.json";
@@ -139,7 +139,9 @@ vi.mock("@/components/CitiesAutocomplete", () => ({
 }));
 
 const K = "auth.register.producer";
-const ph = (key) => screen.getByPlaceholderText(`${K}.fields.${key}`);
+// The email and the phone have no example inside them (MEH-4821).
+const BY_ID = { email: "register-account-email", phone: "register-details-phone" };
+const ph = (key) => (BY_ID[key] ? screen.getByTestId(BY_ID[key]) : screen.getByPlaceholderText(`${K}.fields.${key}`));
 const nextBtn = () => screen.getByText(`${K}.actions.next`);
 
 beforeEach(() => {

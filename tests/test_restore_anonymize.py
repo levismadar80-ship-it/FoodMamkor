@@ -65,6 +65,8 @@ EXEMPT: dict[str, str] = {
     "holiday_campaigns.body": "MEH-4210 campaign copy an admin wrote for every subscriber, no personal data",
     "producer_locations.label": "public pickup point label",
     "products.name": "public product name",
+    "alert_log.push_fallback": "the business's own news as the browser shows it, no personal data (MEH-4467)",
+    "marketing_whatsapp_days.phone_hash": "keyed hash, unreadable without the server's secret; kept 2 days (MEH-4467)",
     "agent_usage_daily.name": "AI client family or MCP tool name from a fixed list, no personal data (MEH-2109)",
     "product_order_items.name": "product name snapshot",
     "product_order_items.variant_name": "product variant name snapshot (MEH-3617)",

@@ -21,6 +21,7 @@ from datetime import timedelta
 
 import pytest
 from fastapi import BackgroundTasks
+from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.stateful import (
     RuleBasedStateMachine,
@@ -39,17 +40,18 @@ from app.models.product_orders import (
 from app.models.product_order_payments import ProductOrderPayment
 from app.services.product_daily_stock import israel_day
 from app.services.product_order_late import LATE_NOTE
-from app.services.product_order_payments import to_pay_agorot
+from app.services.product_order_paid import to_pay_agorot
 from app.services.product_order_state import TRANSITIONS
 from app.services.product_order_sweeper import expire_due
 from app.services.user_deletion import delete_user_and_data
 from app.utils.clock import ISRAEL_TZ, utc_now
 from tests._sequences_common import (  # noqa: F401
-    play_sequences,
+    RUNS,
     buyers,
     charged,
     example,
     mails,
+    play,
     reached,
 )
 from tests._test_meh3263_order_route__common import (  # noqa: F401
@@ -413,7 +415,7 @@ def machine_for(start, client, db, sent, mails):
                     kind = owed_by(event)
                     assert kind is None or (order.id, kind) in written, (
                         f"{event.from_status} to {event.to_status} by "
-                        f'{event.actor}: no "{kind}" message'
+                        f"{event.actor}: no \"{kind}\" message"
                     )
 
         @invariant()
@@ -459,6 +461,6 @@ def machine_for(start, client, db, sent, mails):
 def test_any_sequence_keeps_every_promise(start, client, db, flag_on, sent, mails):
     reached.clear()
     machine = machine_for(start, client, db, sent, mails)
-    play_sequences(machine, max_examples=8)
+    play(machine, settings(RUNS, max_examples=8))
     missing = STARTS[start] - set(reached)
     assert not missing, f"no sequence reached: {sorted(missing)}"

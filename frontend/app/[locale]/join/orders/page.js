@@ -6,7 +6,6 @@ import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
 import JoinLink from "@/components/join/JoinLink"; // MEH-4467
 import FaqRow, { FaqList } from "@/components/FaqRow";
-import BackLink from "@/components/ui/BackLink";
 import { GUIDE_CARD as CARD, GUIDE_LINK as LINK, Shot as GuideShot, Step } from "@/components/join/ToolGuide";
 import SampleScreen from "@/components/join/SampleScreen";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -20,6 +19,7 @@ import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import SHARED from "@/lib/server-constants.json";
 import PageTitle from "@/components/ui/PageTitle";
+import ContactUsLink from "@/components/ContactUsLink";
 import { uiNames } from "@/components/ui/UiNames";
 
 /**
@@ -260,7 +260,7 @@ export default async function OrdersGuidePage({ params }) {
           <ol className="flex flex-col gap-4">
             <Step n={1} title={t("setup_1")}>
               <OrdersShot id="setup_1" alt={t("setup_1_alt")} />
-              <p className="text-sm leading-relaxed text-text/85">{uiNames(t.rich("setup_1_body", { link: linkTo("/contact", "orders-guide-contact-inline") }))}</p>
+              <p className="text-sm leading-relaxed text-text/85">{uiNames(t.rich("setup_1_body", { link: (/** @type {import("react").ReactNode} */ words) => <ContactUsLink data-testid="orders-guide-contact-inline">{words}</ContactUsLink> }))}</p>
             </Step>
             <Step n={2} title={t("setup_2")}>
               <OrdersShot id="setup_2" alt={t("setup_2_alt")} />
@@ -319,12 +319,8 @@ export default async function OrdersGuidePage({ params }) {
 
         <div className="mb-10 flex flex-col items-center gap-3">
           <Link href={DASHBOARD_ORDERS} className={JOIN_CTA} data-testid="orders-guide-cta-bottom">{t("cta")}</Link>
-          <p className="text-text/85">{t.rich("contact_line", { link: linkTo("/contact", "orders-guide-contact") })}</p>
+          <p className="text-text/85">{t.rich("contact_line", { link: (/** @type {import("react").ReactNode} */ words) => <ContactUsLink data-testid="orders-guide-contact">{words}</ContactUsLink> })}</p>
         </div>
-
-        <p className="text-center">
-          <BackLink href="/join" label={t("back_link")} data-testid="orders-guide-back" />
-        </p>
       </div>
     </div>
   );

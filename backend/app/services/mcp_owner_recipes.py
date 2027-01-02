@@ -24,8 +24,8 @@ from uuid import UUID
 from sqlalchemy.orm import Session, joinedload
 
 from app.models import ProducerRecipe
-from app.routers.producer_recipes import create_recipe_for, delete_recipe_for
-from app.routers.producer_recipes import update_recipe_for
+from app.services.recipe_writes import create_recipe_for, delete_recipe_for
+from app.services.recipe_writes import update_recipe_for
 from app.schemas.recipes_outreach import RECIPE_MAX_SERVINGS
 from app.schemas.schemas import ProducerRecipeCreate, ProducerRecipeUpdate
 from app.services.mcp_directory import ToolInputError, site_url

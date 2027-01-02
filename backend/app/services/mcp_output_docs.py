@@ -19,6 +19,7 @@ from typing import Any
 
 from app.market import MARKET  # MEH-4444
 from app.services.mcp_paging import NEXT_CURSOR_DOC, NEXT_OFFSET_DOC
+from app.utils.weekdays import DAY_KEYS
 
 
 # MEH-2109 (14/12): the category words come from the site's list, so a renamed
@@ -183,6 +184,7 @@ _PRODUCT: Docs = {
     "products[].sold_until": "Last pickup day it is sold (YYYY-MM-DD, Israel); null: no end date.",
     "products[].min_order_qty": "Fewest units one order may take, sizes together; null: no minimum.",
     "products[].order_qty_step": "Ordered in multiples of this; null: any number.",
+    "products[].sold_out": "True: out of stock now. Known only for a business that takes orders on the site; else false.",
     "products[].variants": "Sizes or flavours.",
     "products[].variants[].name": "The size or flavour.",
     "products[].variants[].price_ils": "Its price in shekels; null when not set.",
@@ -257,7 +259,7 @@ _BUYER_ORDER_FIELDS: Docs = {
         "True when the price depends on weight; the business sets the final price."
     ),
     "items[].note": "Her note on this item.",
-    "total": f"The total, as text with a {_CUR} sign: the final one once set, else the estimate.",
+    "total": f"What she pays in all, the delivery fee included, as text with a {_CUR} sign: the final one once set, else the estimate.",
     "total_agorot": f"The same total as a number, in agorot (1 {_CUR} = 100).",
     "delivery_fee": f'The delivery fee, as text with a {_CUR} sign; null or "0 {_CUR}" for a pickup.',
     "delivery_fee_agorot": "The same, in agorot.",
@@ -285,7 +287,7 @@ _BUYER_ORDER_FIELDS: Docs = {
     "proposal": "The change the business offers; null unless change_proposed.",
     "proposal.slot_start": "The new time it offers, start (ISO 8601 with a UTC offset; say it in Israel time).",
     "proposal.slot_end": "The new time it offers, end (ISO 8601 with a UTC offset; say it in Israel time).",
-    "proposal.total": f"The new total it offers, as text with a {_CUR} sign.",
+    "proposal.total": f"The new total it offers, the delivery fee included, as text with a {_CUR} sign.",
     "proposal.total_agorot": "The same, in agorot.",
     "proposal.note": "Why, in the business's words.",
     "orders_url": "Her orders page on Mehamakor.",
@@ -321,7 +323,7 @@ _OWNER_ORDER_FIELDS: Docs = {
         " similar) or ask (speak to them first); null: take it off the order."
     ),
     "gift_message": "The greeting the customer wrote for the gift; null when none, hidden like customer_name.",
-    "total": f"Total, as text with a {_CUR} sign: final once set, else the estimate.",
+    "total": f"What the customer pays in all, the delivery fee included, as text with a {_CUR} sign: final once set, else the estimate.",
     "total_agorot": f"The same total as a number, in agorot (1 {_CUR} = 100).",
     "is_custom": 'True for a custom request ("בקשה אישית"): no lines, the customer\'s text is in the note, priced by your proposal.',
     "paid": "True once you marked it paid in the dashboard.",
@@ -344,9 +346,9 @@ _OWNER_ORDER_FIELDS: Docs = {
         '(qty 3 = 300 g), so say the weight, never "3 ×".'
     ),
     "items[].note": "The customer's note on this item.",
-    "estimated_total": f"The total at ordering time, as text with a {_CUR} sign.",
+    "estimated_total": f"The products at ordering time, before delivery, as text with a {_CUR} sign.",
     "estimated_total_agorot": "The same, in agorot.",
-    "final_total": f"The total you set, as text with a {_CUR} sign; null until set.",
+    "final_total": f"The products total you set, before delivery, as text with a {_CUR} sign; null until set.",
     "final_total_agorot": "The same, in agorot; null until set.",
     "delivery_fee": f'Delivery fee, as text with a {_CUR} sign; null or "0 {_CUR}" for a pickup or a free delivery.',
     "delivery_fee_agorot": "The same, in agorot.",
@@ -361,7 +363,7 @@ _OWNER_ORDER_FIELDS: Docs = {
     "proposal": "The change you offered; null unless change_proposed.",
     "proposal.slot_start": "Offered time, start (ISO 8601 with a UTC offset; say it in Israel time).",
     "proposal.slot_end": "Offered time, end (ISO 8601 with a UTC offset; say it in Israel time).",
-    "proposal.total": f"Offered total, as text with a {_CUR} sign.",
+    "proposal.total": f"Offered total, the delivery fee included, as text with a {_CUR} sign.",
     "proposal.total_agorot": "The same, in agorot.",
     "proposal.note": "Your reason.",
     "punch_card": "This customer's punch card (list_orders and get_order); null when there is none.",
@@ -479,6 +481,10 @@ OUTPUT_DOCS: dict[str, Docs] = {
             "Date overrides (YYYY-MM-DD): ranges of {open, close}, [] = closed "
             "that day, and an optional Hebrew note. null: none."
         ),
+        "visits_by_arrangement": (
+            "True: a visit is arranged with the business first; opening_hours "
+            "are not walk-in hours."
+        ),
         "more_hours": (
             "Services with hours of their own beside the opening hours, e.g. a "
             "self-service fridge or a restaurant's kitchen: kind, always_open "
@@ -499,15 +505,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         ),
         **{
             f"more_hours[].hours.{d}{tail}": text
-            for d in (
-                "sunday",
-                "monday",
-                "tuesday",
-                "wednesday",
-                "thursday",
-                "friday",
-                "saturday",
-            )
+            for d in DAY_KEYS
             for tail, text in (
                 ("", f"{d.capitalize()}'s time ranges."),
                 ("[].open", "Opens, HH:MM 24h, Israel time."),
@@ -550,6 +548,21 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "contact.instagram": "Its Instagram.",
         **_PRODUCT,
         "products_total": "How many products it has in all.",
+    },
+    "get_site_info": {
+        "topic": "The topic asked for.",
+        "url": "The page on this topic. Give it to the user.",
+        "questions": "Questions and the site's own answers.",
+        "questions[].question": "The question.",
+        "questions[].answer": "The answer, word for word.",
+        "questions[].url": "The page the answer sends to, when there is one.",
+        "prices": "What a business pays, one rule a line, from today's price list.",
+        "guides": "The guides for business owners.",
+        "guides[].key": "For the guide argument.",
+        "guides[].title": "The guide's name.",
+        "guides[].url": "Its page.",
+        "title": "The name of the guide asked for.",
+        "text": "The guide's full text.",
     },
     "list_categories": {
         "categories": "Every category.",
@@ -907,7 +920,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
     "confirm_order": _owner_write(
         {
             "will_apply": "Exactly what confirm=true will do.",
-            "will_apply.final_total_agorot": "The final total you set, in agorot.",
+            "will_apply.final_total_agorot": "The final products total you set, before delivery, in agorot.",
             "will_apply.handover_from": "The agreed hour, HH:MM Israel time; omitted for an hour order.",
             "will_apply.handover_to": "Requested end, HH:MM. When omitted, tell the owner the effective end below.",
             "will_apply.effective_handover_start": "Validated ISO start with Israel offset, for a day order.",
@@ -924,7 +937,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         {
             "will_apply": "Exactly what confirm=true will do.",
             "will_apply.slot_start": "The new time you offer.",
-            "will_apply.total_agorot": "The new total you offer, in agorot.",
+            "will_apply.total_agorot": "The new products total you offer, before delivery, in agorot.",
             "will_apply.note": "Your reason.",
             "will_apply.handover_from": "The agreed hour on the offered day, HH:MM Israel time; omitted for an hour order.",
             "will_apply.handover_to": "Requested end, HH:MM. When omitted, tell the owner the effective end below.",
@@ -968,7 +981,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
             "will_apply.add_free_lines[].name": "What it is.",
             "will_apply.add_free_lines[].qty": "How many.",
             "will_apply.add_free_lines[].unit_price_agorot": "Price of one, in agorot.",
-            "will_apply.final_total_agorot": "The new final total you set, in agorot.",
+            "will_apply.final_total_agorot": "The new final products total you set, before delivery, in agorot.",
             "order_after": "On a preview: the order as it would become. Show her its lines and total.",
             **_under("order_after.", _OWNER_ORDER_FIELDS),
         }

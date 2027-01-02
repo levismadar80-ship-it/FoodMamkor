@@ -183,7 +183,7 @@ def test_413_carries_cors_request_id_and_security_headers():
 
 
 def test_upload_path_keeps_its_hebrew_wording():
-    from app.routers.upload import MAX_FILE_SIZE
+    from app.services.image_upload import MAX_FILE_SIZE
 
     headers = [
         (b"content-type", b"multipart/form-data; boundary=x"),
@@ -212,7 +212,7 @@ def test_sits_outside_the_bulkhead_and_inside_cors():
 
 def test_upload_cap_stays_below_the_body_cap():
     """The 5 MB file cap needs multipart overhead to fit under the body cap."""
-    from app.routers.upload import MAX_FILE_SIZE
+    from app.services.image_upload import MAX_FILE_SIZE
 
     assert MAX_FILE_SIZE + 512 * 1024 <= MAX_BODY_BYTES
 

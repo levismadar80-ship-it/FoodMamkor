@@ -92,8 +92,7 @@ export default async function StoryPage({ params }) {
   // becomes 200 (see the same note in app/[locale]/layout.js).
   if (!story) notFound();
   const t = await getTranslations({ locale, namespace: story.namespace });
-  // Same words as the surprise-bag page's link to its business — one key.
-  const tLink = await getTranslations({ locale, namespace: "rescue.offer_page" });
+  const tLink = await getTranslations({ locale, namespace: "common" });
   const { producer, missing } = await getStoryProducer(story.producerSlug);
   const producerName = producer?.name ?? t("producer_name");
 
@@ -132,7 +131,7 @@ export default async function StoryPage({ params }) {
               href={`/${story.producerSlug}`}
               className="inline-flex items-center min-h-touch font-semibold text-primary hover:underline"
             >
-              {tLink("business_link", { name: producerName })}
+              {tLink("owner_page", { name: producerName })}
             </Link>
           )}
         </footer>

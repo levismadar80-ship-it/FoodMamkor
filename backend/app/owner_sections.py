@@ -156,7 +156,17 @@ EDIT_ANCHORS: Final[tuple[tuple[str, str], ...]] = (
     ("owner-story", "מאחורי העסק"),
     ("questions", "שאלות נפוצות"),
     ("faq", "שאלות ותשובות שלכם"),  # a section inside «שאלות נפוצות»
+    ("business-name", "שם העסק"),
+    ("pricing", "מחיר התחלתי"),
+    ("certificates", "תעודות אורגני ושמן זית"),
+    ("supervisors", "מי משגיח"),
 )
+# The other cards, each with the reason it has no line above (MEH-4821).
+NOT_LINKED: Final[dict[str, str]] = {
+    "order-window": 'a section inside "שעות"',
+    "special-hours": 'a section inside "שעות"',
+    "organizer-city": "shown only to an organizer, who is not a business",
+}
 
 PATHS: Final = frozenset(path for _, path, _, _ in SECTIONS)
 KEY_BY_PATH: Final = {path: key for key, path, _, _ in SECTIONS}

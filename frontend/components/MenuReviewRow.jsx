@@ -17,16 +17,17 @@
  *           page already has, a photo and suggested allergens per row).
  */
 
+import { RowAction } from "@/components/ui/ActionButton";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import SHARED from "@/lib/server-constants.json";
 import { useTranslations } from "next-intl";
-import { Trash } from "@phosphor-icons/react";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import { PRICE_UNITS } from "@/lib/product-price";
 import { formatPrice } from "@/lib/utils";
-import IconButton from "@/components/ui/IconButton";
 import ToggleChips from "@/components/ui/ToggleChips";
+import { useChoices } from "@/lib/choice-lists";
+import { DIET } from "@/lib/owner-choice-lists";
 import MenuRowMatch, { defaultAction } from "@/components/MenuRowMatch";
 import MenuRowPhoto from "@/components/MenuRowPhoto";
 import MenuRowAllergens from "@/components/MenuRowAllergens";
@@ -64,6 +65,7 @@ export function rowProblem(row) {
  *   variants?: { name: string, price: number | null }[],
  *   dietOffered?: string[], diet?: string[], allergens?: string[],
  *   image_url?: string, uploading?: boolean, action?: import("./MenuRowMatch").RowAction,
+ *   in_stock?: boolean,
  *   existing?: import("./MenuRowMatch").ExistingProduct | null }} MenuDraftRow
  */
 
@@ -108,13 +110,14 @@ function MenuRowDiet({ row, onToggle }) {
   const t = useTranslations("settings.products.form");
   const tMenu = useTranslations("settings.products.menu_import");
   const offered = row.dietOffered ?? [];
+  const diets = useChoices(DIET, offered);
   if (offered.length === 0) return null;
   const id = `${row.key}-diet`;
   return (
     <div data-testid="menu-row-diet">
       <p id={id} className="text-xs font-medium text-fg-muted mb-1">{tMenu("diet_found")}</p>
-      <ToggleChips labelledBy={id} testIdPrefix={`menu-diet-${row.key}`} value={row.diet ?? []}
-        options={offered.map((d) => ({ value: d, label: t(`diet_${d}`) }))} onToggle={onToggle} />
+      <ToggleChips tiles labelledBy={id} testIdPrefix={`menu-diet-${row.key}`} value={row.diet ?? []}
+        options={diets} onToggle={onToggle} />
       <p className="text-xs text-fg-muted mt-1">{t("diet_helper")}</p>
     </div>
   );
@@ -158,10 +161,7 @@ function MenuRowSizes({ sizes, onRemove }) {
         {sizes.map((s, i) => (
           <li key={`${i}-${s.name}`} className="inline-flex items-center gap-1 rounded-full border border-border ps-3 text-sm">
             <span>{s.name}{s.price != null && <span className="text-fg-muted"> · {formatPrice(s.price)}</span>}</span>
-            <IconButton type="button" onClick={() => onRemove(i)} label={t("remove", { name: s.name })}
-              className="min-h-touch min-w-touch inline-flex items-center justify-center text-fg-muted hover:text-error">
-              <Trash size={14} aria-hidden="true" />
-            </IconButton>
+            <RowAction action="delete" onClick={() => onRemove(i)} label={t("remove", { name: s.name })} />
           </li>
         ))}
       </ul>
@@ -217,14 +217,7 @@ function MenuRowText({ row, set, onRemove }) {
           <Input size="sm" label={label("name_label", "name")} value={row.name}
             onChange={(e) => set({ name: e.target.value })} {...serverTextLimit(SHARED.product_name_max)} required />
         </div>
-        <IconButton
-          type="button"
-          onClick={onRemove}
-          label={t("card.delete_aria_template", { name: row.name })}
-          className="min-h-touch min-w-touch inline-flex items-center justify-center text-fg-muted hover:text-error shrink-0"
-        >
-          <Trash size={18} aria-hidden="true" />
-        </IconButton>
+        <RowAction action="delete" onClick={onRemove} label={t("card.delete_aria_template", { name: row.name })} />
       </div>
       <Input size="sm" label={label("description_label", "description")} value={row.description}
         onChange={(e) => set({ description: e.target.value })} {...serverTextLimit(SHARED.description_max)} />
@@ -272,6 +265,9 @@ export default function MenuReviewRow({ row, onChange, onRemove }) {
           <MenuRowPrice row={row} set={set} />
           <MenuRowPhoto name={row.name} url={row.image_url ?? ""} uploading={!!row.uploading} onChange={set} />
         </>
+      )}
+      {action === "add" && row.in_stock === false && ( // guard-ok: the file's own column
+        <p className="text-xs text-fg-muted" data-testid="menu-row-sold-out">{t("menu_import.sold_out_row")}</p>
       )}
       {action === "add" && <MenuRowNewOnly row={row} set={set} />}
       {problem && (

@@ -128,7 +128,7 @@ function ResetPasswordForm() {
         typeof detail === "object" &&
         Array.isArray(detail.failures)
       ) {
-        // MEH-306: backend ships {failures: ["too_short"|"too_common"|"same_as_current"]}.
+        // MEH-306: backend ships {failures: [PolicyFailure, ...]} (services/password_policy.py).
         // same_as_current can only fire here (server-only check via current_hash) —
         // PasswordInput's checklist shows a "נבדק בשרת" pending tile pre-submit.
         setError(firstFailureMessage(detail.failures, tValidation));
@@ -198,7 +198,7 @@ function ResetPasswordForm() {
             {isLinkError && (
               <Link
                 href="/forgot-password"
-                className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs mt-1 block"
+                className="tap-area text-primary text-link text-sm mt-1 block"
               >
                 {t("auth.passwordRecovery.reset.request_new_link")}
               </Link>

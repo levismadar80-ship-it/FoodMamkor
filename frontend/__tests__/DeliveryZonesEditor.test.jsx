@@ -15,7 +15,7 @@ import DeliveryZonesEditor, {
   pickCities,
   zonesFromProfile,
   zonesForSave,
-} from "@/app/[locale]/producer/dashboard/edit/cards/DeliveryZonesEditor";
+} from "@/components/dashboard/edit/cards/DeliveryZonesEditor";
 import { shownText } from "./helpers/shown-text";
 
 vi.mock("@/i18n/navigation", () => ({

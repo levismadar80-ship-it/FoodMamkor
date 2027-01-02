@@ -29,6 +29,7 @@ def business(cats=("bread",), products=None, **kw):
         products=[product()] if products is None else products,
         kashrut_requests=[], kashrut_verified_at=None, payment_info=None,
         offers_delivery=False, delivery_fee=None, free_delivery_above=None, delivery_zones=None, delivery_areas=[],
+        by_arrangement=False, has_physical_location=True,
         vegan_scope="unknown", vegetarian_scope="unknown",
     )
     base.update(kw)

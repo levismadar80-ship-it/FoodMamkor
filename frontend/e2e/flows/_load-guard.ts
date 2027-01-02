@@ -35,6 +35,7 @@
  * - Hydration mismatches are never allowlisted (HYDRATION below).
  */
 import type { Page, Request, TestInfo } from "@playwright/test";
+import { recordResizeLoops, resizeLoopLines, type ResizeLoop } from "./_resize-loop";
 
 export type LoadGuardMode = "on" | "errors" | "off";
 
@@ -193,6 +194,8 @@ export type LoadGuardState = {
    *  X-Request-ID (and x-railway-request-id through Railway's edge). Printed
    *  next to a failure, never a failure by itself. */
   apiErrors?: { method: string; path: string; status: number; madeBy: string }[];
+  /** MEH-4821: which elements a «ResizeObserver loop» error left out. */
+  resizeLoops?: ResizeLoop[];
   /** MEH-3879 follow-up: every chunk request the page made, and the status it
    *  got (null = none yet). Read only to word a ChunkLoadError that is not
    *  excused, so the red says what happened to that request (13/12: one on
@@ -212,7 +215,7 @@ export type LoadGuardState = {
 
 /** Install the probes on a page. Call before the first navigation. */
 export async function installLoadGuard(page: Page): Promise<LoadGuardState> {
-  const state: LoadGuardState = { errors: [], shifts: [], ready: [], failedRequests: [], pending: [], apiErrors: [], chunkRequests: [], leavingErrors: [] };
+  const state: LoadGuardState = { errors: [], shifts: [], ready: [], failedRequests: [], pending: [], apiErrors: [], chunkRequests: [], leavingErrors: [], resizeLoops: [] };
   // True from the main frame's navigation request until the new document
   // commits (or the navigation fails and the old page stays).
   let leaving = false;
@@ -290,6 +293,7 @@ export async function installLoadGuard(page: Page): Promise<LoadGuardState> {
   page.on("console", (m) => {
     if (m.type() === "error") recordError(`console.error: ${m.text()}`);
   });
+  await recordResizeLoops(page, (loop) => state.resizeLoops?.push(loop));
   await page.exposeBinding("__loadGuardShift", (_src, s: Shift) => {
     state.shifts.push(s);
   });
@@ -500,7 +504,7 @@ export async function enforceLoadGuard(
   if (failures.length === 0) return;
   await testInfo.attach("load-guard.json", {
     body: JSON.stringify(
-      { failures, errors: state.errors, failedRequests: state.failedRequests, chunkRequests: state.chunkRequests, apiErrors: state.apiErrors, shifts: state.shifts },
+      { failures, errors: state.errors, failedRequests: state.failedRequests, chunkRequests: state.chunkRequests, apiErrors: state.apiErrors, resizeLoops: state.resizeLoops, shifts: state.shifts },
       null,
       2,
     ),
@@ -511,13 +515,14 @@ export async function enforceLoadGuard(
   // sandbox (artifact downloads are blocked), and a hydration error is often
   // the cause of the headline (MEH-4710: spec 17's lost search).
   if (testInfo.status !== "passed") {
-    console.log(`Load guard (MEH-3809), test already failed — ${failures.length} problem(s):\n- ${failures.join("\n- ")}`);
+    console.log(`Load guard (MEH-3809), test already failed — ${failures.length} problem(s):\n- ${failures.join("\n- ")}${resizeLoopLines(state.resizeLoops)}`);
     return;
   }
   throw new Error(
     `Load guard (MEH-3809) — ${failures.length} problem(s) while this test's pages loaded:\n- ` +
       failures.join("\n- ") +
       (state.apiErrors ?? []).map((a) => `\n  · ${a.method} ${a.path} → ${a.status}, answered by ${a.madeBy}`).join("") +
+      resizeLoopLines(state.resizeLoops) +
       "\nA real bug gets a card and a fix. Noise that is not an app error goes into CONSOLE_ALLOW in e2e/flows/_load-guard.ts with a reason and a card. KNOWN_CLS only shrinks.",
   );
 }

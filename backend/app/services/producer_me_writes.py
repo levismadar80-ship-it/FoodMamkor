@@ -105,7 +105,8 @@ def fire_new_city_alerts(
     # MEH-1360: targeted — only users whose User.city is among new_cities
     # receive it; fire_alerts fills "{cities}" per recipient with only THEIR
     # matched cities (a user in כרמיאל no longer hears about אילת).
-    from app.routers.alerts import AlertContent, fire_alerts
+    from app.services.alert_sends import fire_alerts
+    from app.schemas.schemas import AlertContent
 
     background_tasks.add_task(
         fire_alerts,

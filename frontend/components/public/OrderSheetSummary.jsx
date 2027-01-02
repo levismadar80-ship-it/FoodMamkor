@@ -20,6 +20,7 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import MinOrderProgress from "@/components/public/MinOrderProgress"; // MEH-4857
+import OrderTotalRows from "@/components/public/OrderTotalRows";
 import { formatAgorot } from "@/lib/money";
 import { pickedTotalAgorot } from "@/lib/order-cart";
 import { orderByDeadline } from "@/lib/order-sheet";
@@ -99,21 +100,7 @@ export function OrderTotals({ quote, delivery, manual = false }) {
         </dd>
       </div>
       </>}
-      {saving > 0 && (
-        <div className="flex justify-between gap-3 text-fg-muted">
-          <dt>{t("deal_saving_label")}</dt>
-          <dd data-testid="order-total-deal-saving">
-            {t.rich("deal_saving_amount", {
-              amount: shekelsText(saving),
-              num: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
-            })}
-          </dd>
-        </div>
-      )}
-      <div className="flex justify-between gap-3 font-medium text-text">
-        <dt>{t("total_label")}</dt>
-        <dd data-testid="order-sheet-total">{t(upTo ? "amount_estimate" : "amount", { amount: shekelsText(quote.total_agorot) })}</dd>
-      </div>
+      <OrderTotalRows total={quote.total_agorot} saving={saving} estimate={upTo} totalTestId="order-sheet-total" savingTestId="order-total-deal-saving" />
     </dl>
     {delivery && !manual && quote.free_above_agorot ? (
       <MinOrderProgress

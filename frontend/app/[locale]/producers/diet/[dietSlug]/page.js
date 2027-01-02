@@ -13,10 +13,17 @@
  *           MEH-1934 (unblocks the two `backed: false` slugs).
  * History:  MEH-1935 (creation, 2026-08-07).
  */
+import { fetchRatingSortEnabled } from "@/lib/rating-sort-source";
+import LandingSort from "@/components/landing/LandingSort";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import BusinessListHeading from "@/components/BusinessListHeading";
+import BusinessCardGrid from "@/components/BusinessCardGrid";
+import BusinessListBar from "@/components/BusinessListBar";
+import LandingCityButton from "@/components/landing/LandingCityButton";
+import LandingFilterRow from "@/components/landing/LandingFilterRow";
+import { cardImagePriority } from "@/lib/card-image-priority";
 import ProducerCard from "@/components/ProducerCard";
 import Breadcrumb from "@/components/Breadcrumb";
 import { API_URL } from "@/lib/env";
@@ -41,18 +48,17 @@ import { LISTING_PAGE_SIZE } from "@/lib/listing-page-size";
 import { uiNames } from "@/components/ui/UiNames";
 
 /**
- * MEH-4459: the page's text names the categories most common among the
+ * MEH-4459: the meta description names the categories most common among the
  * businesses it lists (the same rows the grid shows), not a hand-written
  * example list that drifts from the catalog. `_types` falls back to the plain
  * key when no listed business has a named category.
  * @param {((key: string, values?: Record<string, string>) => string) & { has?: (key: string) => boolean }} t
  * @param {{ attribute: string }} entry
- * @param {"meta_description" | "intro"} field
  * @param {Array<{categories?: Array<{slug?: string}>}>} items
  * @param {string} locale
  */
-function dietText(t, entry, field, items, locale) {
-  const key = `pages.${entry.attribute}.${field}`;
+function dietDescription(t, entry, items, locale) {
+  const key = `pages.${entry.attribute}.meta_description`;
   // A page whose copy has no `_types` variant (no-added-sugar keeps its
   // approved editorial intro, MEH-2527) reads the plain key.
   const hasTypes = typeof t.has === "function" && t.has(`${key}_types`);
@@ -197,7 +203,7 @@ export async function generateMetadata({ params }) {
   const label = dietPageLabel(entry, tRoot);
   const path = dietPagePath(entry.slug);
   const title = t("meta_title", { label });
-  const description = dietText(t, entry, "meta_description", resolved.items, locale);
+  const description = dietDescription(t, entry, resolved.items, locale);
   // MEH-4406: the metadata shape is shared with the category and region pages.
   return landingMetadata({ title, description, path, locale });
 }
@@ -218,15 +224,17 @@ export default async function DietLandingPage({ params }) {
   // (`producers.discovery.showing_count`), and the link text reuses the map
   // pane's `show_all` — zero new strings, so rule 22 is satisfied by reuse.
   // Ruling: MEH-1944 description, 02/09 + 03/09 (option a, no new copy).
-  const [tProducers, tMap, tRoot, siblings] = await Promise.all([
+  const [tProducers, tMap, tRoot, siblings, ratingEnabled] = await Promise.all([
     getTranslations({ locale, namespace: "producers" }),
     getTranslations({ locale, namespace: "map" }),
     getTranslations({ locale }),
     fetchServableSiblings(entry.slug), // MEH-4467: needs only the slug
+    fetchRatingSortEnabled(),
   ]);
   const label = dietPageLabel(entry, tRoot);
   const path = dietPagePath(entry.slug);
-  const intro = dietText(t, entry, "intro", items, locale);
+  // The markup says what the page shows.
+  const intro = t(`pages.${entry.attribute}.intro`);
   // t.raw: the FAQ is an ARRAY of {question, answer} in messages/*.json.
   // MEH-1935: coerce non-arrays, matching the hardening in lib/seo.js. `??` is
   // NOT enough — next-intl returns the KEY PATH (a string) for a missing
@@ -274,34 +282,27 @@ export default async function DietLandingPage({ params }) {
         ]}
       />
 
-      <PageTitle kind="page">{label}</PageTitle>
-      <p className="mt-3 max-w-read text-base leading-relaxed text-fg-muted">
-        {intro}
-      </p>
-
-      {siblings.length > 0 && (
-        <nav aria-label={t("siblings_aria")} className="mt-6">
-          <ul className="flex flex-wrap gap-2">
-            {siblings.map((s) => (
-              <li key={s.slug}>
-                <Link
-                  href={dietPagePath(s.slug)}
-                  className="inline-flex items-center min-h-touch md:min-h-8 rounded-full border border-border bg-surface px-4 py-2 text-sm text-fg transition-colors hover:border-primary hover:text-primary"
-                >
-                  {dietPageLabel(s, tRoot)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
+      <LandingCityButton filterQuery={`${entry.filterParam}=1`} />
+      <LandingFilterRow
+        label={t("siblings_aria")}
+        testId="diet-chips"
+        current={{ label, href: "/producers", removeLabel: tRoot("map.filter.aria.remove", { label }) }}
+        links={siblings.map((s) => ({ key: s.slug, href: dietPagePath(s.slug), label: dietPageLabel(s, tRoot) }))}
+      />
+      <BusinessListBar mapHref={`/map?${entry.filterParam}=true`} noFloatingMap className="mt-3"
+        sort={items.length > 1 && <LandingSort filterQuery={`${entry.filterParam}=1`} ratingEnabled={ratingEnabled} />}>
+        <PageTitle kind="count" data-testid="diet-count-line">
+          {t("count_line", { count: total, products: t(`pages.${entry.attribute}.products`) })}
+        </PageTitle>
+      </BusinessListBar>
+      <p className="mt-1 max-w-read text-sm text-fg-muted">{intro}</p>
 
       <BusinessListHeading />
-      <div className="mt-8 grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
-        {items.map((p) => (
-          <ProducerCard key={p.id} producer={p} referrer="diet-landing" statedBadges={[entry.attribute]} />
+      <BusinessCardGrid className="mt-3 md:mt-8">
+        {items.map((p, i) => (
+          <ProducerCard key={p.id} producer={p} referrer="diet-landing" statedBadges={[entry.attribute]} imagePriority={cardImagePriority(i)} />
         ))}
-      </div>
+      </BusinessCardGrid>
 
       {/*
         MEH-1944 §3 — truncation disclosure. Rendered ONLY when the header says
@@ -319,7 +320,7 @@ export default async function DietLandingPage({ params }) {
           {" · "}
           <Link
             href={`/producers?${entry.filterParam}=true`}
-            className="text-primary underline"
+            className="text-primary text-link"
             data-testid="diet-truncation-link"
           >
             {tMap("pane.show_all")}

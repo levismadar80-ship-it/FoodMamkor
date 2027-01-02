@@ -18,12 +18,11 @@
  * History:  MEH-4871 (creation, 26/12/2026; an email was dropped for it)
  */
 
+import ActionButton from "@/components/ui/ActionButton";
 import { useState } from "react";
-import { CalendarPlus } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { getPathname } from "@/i18n/navigation";
-import Button from "@/components/ui/Button";
 import DisclosureRow from "@/components/ui/DisclosureRow";
 import PillChoice from "@/components/ui/PillChoice";
 import { trackEvent } from "@/lib/analytics";
@@ -95,9 +94,9 @@ export default function OrderShabbatReminder({ order }) {
             <p data-testid="shabbat-reminder-first">
               {t("first", { date: dayLabel(`${dateFrom(now)}T12:00:00Z`, locale), time: REMINDER_TIME })}
             </p>
-            <Button variant="outlined" leadingIcon={<CalendarPlus size={18} aria-hidden="true" />} onClick={add} data-testid="shabbat-reminder-add">
+            <ActionButton action="calendar" size="md" onClick={add} data-testid="shabbat-reminder-add">
               {t("add")}
-            </Button>
+            </ActionButton>
           </div>
         )}
         <p role="status" className="text-sm text-text empty:hidden" data-testid="shabbat-reminder-saved">{saved ? t("saved") : ""}</p>

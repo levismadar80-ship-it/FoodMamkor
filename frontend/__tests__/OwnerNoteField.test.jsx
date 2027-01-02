@@ -118,7 +118,7 @@ describe("OwnerNoteField on the order card", () => {
     fireEvent.change(screen.getByLabelText(T.order_label), { target: { value: `  ${NOTE}  ` } });
     fireEvent.click(screen.getByTestId("owner-note-save"));
     await waitFor(() => expect(screen.queryByTestId("owner-note-open")).toBeNull());
-    expect(api.put).toHaveBeenCalledWith(`/producers/me/product-orders/${ID}/owner-note`, { note: NOTE });
+    expect(api.put).toHaveBeenCalledWith(`/producers/me/product-orders/${ID}/owner-note`, { note: NOTE, seen: { note: null } });
     expect(onChanged).toHaveBeenCalledWith(expect.objectContaining({ owner_note: NOTE }));
     expect(showToast.success).toHaveBeenCalledWith(T.saved);
   });
@@ -129,7 +129,26 @@ describe("OwnerNoteField on the order card", () => {
     fireEvent.click(screen.getByTestId("owner-note-edit"));
     fireEvent.change(screen.getByLabelText(T.order_label), { target: { value: "   " } });
     fireEvent.click(screen.getByTestId("owner-note-save"));
-    await waitFor(() => expect(api.put).toHaveBeenCalledWith(`/producers/me/product-orders/${ID}/owner-note`, { note: null }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith(`/producers/me/product-orders/${ID}/owner-note`, { note: null, seen: { note: NOTE } }));
+  });
+
+  it("a colleague's note that arrives while she writes: the save still says what she opened", async () => {
+    api.put.mockRejectedValueOnce({ response: { status: 409, data: { detail: { code: "edit_conflict", message: "x" } } } });
+    const ui = (note) => (
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <OrderCard order={order({ owner_note: note })} onChanged={() => {}} />
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(ui(null));
+    fireEvent.click(screen.getByTestId("owner-note-add"));
+    fireEvent.change(screen.getByLabelText(T.order_label), { target: { value: "לארוז בנפרד" } });
+    rerender(ui(NOTE)); // the board refreshed under the open box
+    fireEvent.click(screen.getByTestId("owner-note-save"));
+    await waitFor(() =>
+      expect(api.put).toHaveBeenCalledWith(`/producers/me/product-orders/${ID}/owner-note`, { note: "לארוז בנפרד", seen: { note: null } }),
+    );
+    // Refused: what she wrote is still there.
+    expect(screen.getByLabelText(T.order_label).value).toBe("לארוז בנפרד");
   });
 
   it("cancel restores the saved note and sends nothing", () => {
@@ -190,6 +209,7 @@ describe("OwnerNoteField on a customer row", () => {
     expect(api.put).toHaveBeenCalledWith("/producers/me/product-orders/customers/note", {
       phone: "972500000002",
       note: NOTE,
+      seen: { note: null },
     });
   });
 });

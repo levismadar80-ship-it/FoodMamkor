@@ -35,7 +35,6 @@ HTTP_METHODS = {"get", "post", "put", "patch", "delete", "head", "options"}
 NEG_WINDOW = 8
 FOLLOWUP_WINDOW = 12
 HELPER_HOPS = 6  # audit site → handler: helper calls followed inside one module
-DRIFT_TOLERANCE = 25  # lines; see ModuleMap.routes_for
 GAP = "GAP"
 
 # ── Internal routes: explicit, with reasons. Not actor actions, so they get no

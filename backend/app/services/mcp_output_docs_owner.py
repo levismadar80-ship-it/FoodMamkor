@@ -26,20 +26,20 @@ from app.services.mcp_output_docs import (
     _under,
 )
 from app.services.mcp_paging import NEXT_OFFSET_DOC
+from app.utils.weekdays import DAY_KEYS
 
 # Read here and not imported: mcp_output_docs is still loading when this runs.
 _CUR = MARKET.currency_symbol
 
 # Owner page tools (services/mcp_owner_page.py, 08/12/2026).
-_DAYS = ("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
 _RANGE: Docs = {"open": "Opens, HH:MM 24h, Israel time.", "close": "Closes, HH:MM 24h."}
 _ORDER_WINDOW: Docs = {
     "order_window": (
         "When she takes orders, per weekday. A day missing = no orders that "
         "day; null = not stated."
     ),
-    **{f"order_window.{d}": f"{d.capitalize()}'s time ranges." for d in _DAYS},
-    **{f"order_window.{d}[].{k}": text for d in _DAYS for k, text in _RANGE.items()},
+    **{f"order_window.{d}": f"{d.capitalize()}'s time ranges." for d in DAY_KEYS},
+    **{f"order_window.{d}[].{k}": text for d in DAY_KEYS for k, text in _RANGE.items()},
 }
 _PRODUCT_FIELDS: Docs = {
     "id": "The product's id, for update_product.",

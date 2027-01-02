@@ -22,9 +22,9 @@ from app.models.billing import BillableEvent
 from app.models.models import RescueOffer, RescueOrder, User
 from app.services import event_writes as events_router
 from app.services import experience_writes as experiences_router
-from app.routers import registrations as registrations_router
 from app.services import billing_ledger
 from app.services import booking_cancellations as cancellations
+from app.services import signup_writes
 
 from tests.conftest import auth_header, make_user
 from tests.test_meh2943_rescue_idor import _reserve
@@ -237,7 +237,7 @@ class TestASignUpCannotSlipBehindTheOwnersAction:
         _producer, _owner, item = self._item(db, "experiences")
         item_id = item.id
         seen.spy(
-            registrations_router,
+            signup_writes,
             "visible_experiences_query",
             "experiences",
             lambda _a, _k: item_id,

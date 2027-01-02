@@ -1,5 +1,5 @@
 /**
- * One question before an action that cannot be taken back (lib/use-ask-first.jsx).
+ * One question before an action that cannot be taken back (components/ui/use-ask-first.jsx).
  * The states: closed, open, running, done, failed. Copy comes from he.json.
  */
 import { useState } from "react";
@@ -10,7 +10,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import Button from "@/components/ui/Button";
 import { getToasts } from "@/lib/toast";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 
 function Row({ run, danger, cancels }) {
   const { ask, question } = useAskFirst();

@@ -22,19 +22,24 @@
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { CaretDown, CaretUp } from "@phosphor-icons/react";
-import { chipIcon } from "@/lib/chip-icons";
-import { ALLERGEN_CODES, toggleDeclared, toggleNoAllergens } from "@/lib/allergens";
+import { allergenOptions } from "@/lib/allergen-icons";
+import { ALLERGENS, useChoices } from "@/lib/choice-lists";
+import { DIET } from "@/lib/owner-choice-lists";
+import { toggleDeclared, toggleNoAllergens } from "@/lib/allergens";
 import ProductPriceUnitField from "@/components/ProductPriceUnitField";
 import ProductWeekdaysField, { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField";
-import ProductSeasonField, { seasonBackwards } from "@/components/dashboard/ProductSeasonField";
+import ProductSeasonField from "@/components/dashboard/ProductSeasonField";
+import { seasonBackwards } from "@/lib/product-season";
 import Input from "@/components/ui/Input";
 import ShowMore from "@/components/ui/ShowMore";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
+import ToggleChips from "@/components/ui/ToggleChips";
 import AlcoholField from "@/components/dashboard/AlcoholField"; // MEH-3218
 import { alcoholPayload } from "@/lib/alcohol-name";
 import PackagingStampField, { hasStamp } from "@/components/dashboard/PackagingStampField"; // MEH-4254
-import ProductCostFields, { costFieldId, hasCost, hasCostError, unitCostAgorot } from "@/components/dashboard/ProductCostFields"; // MEH-3962
+import ProductCostFields, { costFieldId } from "@/components/dashboard/ProductCostFields"; // MEH-3962
+import { hasCost, hasCostError, unitCostAgorot } from "@/lib/product-cost";
 import { variantCostId } from "@/components/dashboard/ProductVariantsField";
 import ProductDiscountField, { hasDiscount, isPriceEdited } from "@/components/dashboard/ProductDiscountField";
 import SHARED from "@/lib/server-constants.json";
@@ -145,12 +150,14 @@ function DietGroup({ idPrefix, form, set, tForm }) {
   return (
     <div>
       <p id={headingId} className="text-xs text-fg-muted mb-2">{tForm("diet_heading")}</p>
-      <div role="group" aria-labelledby={headingId} className="flex flex-wrap gap-2">
-        {DIET_FLAGS.map((flag) => {
-          const key = flag.slice(3);
-          return <DietChip key={flag} iconKey={key} label={tForm(`diet_${key}`)} pressed={!!form[flag]} onToggle={() => set({ [flag]: !form[flag] })} />;
-        })}
-      </div>
+      <ToggleChips
+        tiles
+        labelledBy={headingId}
+        testIdPrefix="product-diet"
+        value={DIET_FLAGS.filter((flag) => form[flag])}
+        onToggle={(flag) => set({ [flag]: !form[flag] })}
+        options={useChoices(DIET).map((o) => ({ ...o, value: `is_${o.value}` }))}
+      />
       {/* MEH-1439: what marking a diet flag does — surfaces the business in the matching public filter. */}
       <p className="text-xs text-fg-muted mt-2">{tForm("diet_helper")}</p>
       {/* MEH-2047: …and what each tag MEANS. Per-form id — see DietDefinitions. */}
@@ -219,7 +226,7 @@ function DietDefinitions({ id, tForm }) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={id}
-        className="inline-flex items-center gap-1 rounded-md text-xs text-fg-muted underline underline-offset-2 focus-ring"
+        className="inline-flex items-center gap-1 rounded-md text-xs text-fg-muted text-link focus-ring"
       >
         {tForm("diet_definitions_cta")}
         {open ? <CaretUp size={14} aria-hidden="true" /> : <CaretDown size={14} aria-hidden="true" />}
@@ -271,7 +278,6 @@ function IngredientsAllergensFields({ idPrefix, ingredients, allergens, mayConta
         helper={tForm("allergens_helper")}
         selected={allergens}
         onToggle={(code) => onToggle("allergens", code)}
-        tForm={tForm}
       />
       <AllergenChipGroup
         headingId={`${idPrefix}-may-contain-heading`}
@@ -280,10 +286,16 @@ function IngredientsAllergensFields({ idPrefix, ingredients, allergens, mayConta
         helper={tForm("may_contain_helper")}
         selected={mayContain}
         onToggle={(code) => onToggle("may_contain", code)}
-        tForm={tForm}
       />
       <div data-testid="product-no-allergens">
-        <DietChip label={tForm("no_allergens_label")} pressed={noAllergens} onToggle={onNone} />
+        <ToggleChips
+          tiles
+          labelledBy={`${idPrefix}-allergens-heading`}
+          testIdPrefix="product-allergens"
+          value={noAllergens ? ["none"] : []}
+          onToggle={onNone}
+          options={allergenOptions(["none"], () => tForm("no_allergens_label"))}
+        />
       </div>
     </>
   );
@@ -356,50 +368,22 @@ function StorageField({ idPrefix, value, onChange, tForm }) {
   );
 }
 
-/** @param {{ headingId: string, testId: string, heading: string, helper: string, selected: string[], onToggle: (code: string) => void, tForm: (k: string) => string }} props */
-function AllergenChipGroup({ headingId, testId, heading, helper, selected, onToggle, tForm }) {
+/** @param {{ headingId: string, testId: string, heading: string, helper: string, selected: string[], onToggle: (code: string) => void }} props */
+function AllergenChipGroup({ headingId, testId, heading, helper, selected, onToggle }) {
   return (
     <div>
       <p id={headingId} className="text-xs text-fg-muted mb-2">{heading}</p>
-      <div role="group" aria-labelledby={headingId} data-testid={testId} className="flex flex-wrap gap-2">
-        {ALLERGEN_CODES.map((code) => (
-          <DietChip
-            key={code}
-            label={tForm(`allergen_${code}`)}
-            pressed={selected.includes(code)}
-            onToggle={() => onToggle(code)}
-          />
-        ))}
+      <div data-testid={testId}>
+        <ToggleChips
+          tiles
+          labelledBy={headingId}
+          testIdPrefix={testId}
+          value={selected}
+          onToggle={onToggle}
+          options={useChoices(ALLERGENS)}
+        />
       </div>
       <p className="text-xs text-fg-muted mt-2">{uiNames(helper)}</p>
     </div>
-  );
-}
-
-// Diet flag as a toggleable chip (≥44px tap target, aria-pressed, focus ring).
-// REUSES: components/CategorySelector.jsx:163-200 selected idiom
-// (border-primary bg-green-50 vs border-border hover:border-primary) — ADR-019
-// states via the primary/cream family, no new state token.
-/** @param {{ label: import("react").ReactNode, pressed: boolean, onToggle: () => void, iconKey?: string }} props */
-function DietChip({ label, pressed, onToggle, iconKey }) {
-  // MEH-1472: leading Phosphor glyph from the canonical chip-icon map. null for
-  // keys without an icon (e.g. vegetarian) → the chip stays text-only, matching
-  // FilterSheet. Wrapped aria-hidden so the label remains the accessible name.
-  const icon = iconKey ? chipIcon(iconKey) : null;
-  return (
-    <Pressable
-      type="button"
-      onClick={onToggle}
-      aria-pressed={pressed}
-      className={[
-        "inline-flex items-center gap-1.5 min-h-touch rounded-full border px-4 py-2 text-sm text-start transition focus-ring",
-        pressed
-          ? "border-primary bg-green-50 text-text"
-          : "border-border bg-surface text-text hover:border-primary",
-      ].join(" ")}
-    >
-      {icon && <span aria-hidden="true">{icon}</span>}
-      {label}
-    </Pressable>
   );
 }

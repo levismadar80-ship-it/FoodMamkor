@@ -34,10 +34,6 @@ from concurrent.futures import Future, ThreadPoolExecutor, wait
 from types import SimpleNamespace
 from typing import Any, Callable
 
-from fastapi import HTTPException
-from limits import parse as parse_limit
-from sqlalchemy.orm import Session
-
 from app.config import settings
 from app.constants import EVENT_CATEGORY_KEYS
 from app.database import SessionLocal
@@ -45,21 +41,21 @@ from app.limits import MAX_GALLERY_IMAGES
 from app.models import DeliveryArea, Event, Product
 from app.models.share_links import ShareLink
 from app.rate_limit import limiter
+from app.schemas.catalog import ProductCreate, ProductUpdate
+from app.schemas.events import EventCreate, EventUpdate
+from app.schemas.producer import ProducerAdminUpdate
+from app.schemas.schemas import _image_url_validator
+from app.services.admin_producer_writes import admin_update_producer_row
+from app.services.admin_products import add_admin_product, remove_admin_product
+from app.services.date_rules import past_date_problem
+from app.services.draft_preview import DRAFT_PREVIEW_TTL_DAYS
 from app.services.event_writes import (
     _producer_phone,
     create_event_for,
     delete_event_row,
     update_event_row,
 )
-from app.routers.producer_claim import add_admin_product, remove_admin_product
-from app.routers.upload import store_in_own_folder
-from app.schemas.catalog import ProductCreate, ProductUpdate
-from app.schemas.events import EventCreate, EventUpdate
-from app.schemas.producer import ProducerAdminUpdate
-from app.schemas.schemas import _image_url_validator
-from app.services.admin_producer_writes import admin_update_producer_row
-from app.services.date_rules import past_date_problem
-from app.services.draft_preview import DRAFT_PREVIEW_TTL_DAYS
+from app.services.image_upload import store_in_own_folder
 from app.services.mcp_admin_writes import (
     _CONFIRM_PROPS,
     _UUID,
@@ -103,6 +99,9 @@ from app.services.page_contradictions import product_warning
 from app.services.registrations import method_problem
 from app.services.share_links import mint_share_code
 from app.utils.clock import israel_iso, utc_now
+from fastapi import HTTPException
+from limits import parse as parse_limit
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
 

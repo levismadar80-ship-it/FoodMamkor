@@ -40,7 +40,7 @@ from app.services import google_profile as gp
 
 # REUSES: routers/producer_me.py:240 — the approved-only gate and the
 # fail-open background ping, so this path cannot drift from the profile PUT.
-from app.routers.producer_me import _fire_sensitive_edit
+from app.services.producer_owner_update import _fire_sensitive_edit
 
 router = APIRouter(prefix="/producers/me/google-profile", tags=["producer-management"])
 

@@ -60,7 +60,7 @@ vi.mock("@phosphor-icons/react", () => ({
   EnvelopeSimple: () => null,
   Leaf: () => null,
 }));
-vi.mock("@/components/ButtonSpinner", () => ({ default: () => null }));
+vi.mock("@/components/ui/ButtonSpinner", () => ({ default: () => null }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn().mockResolvedValue({}) } }));
 vi.mock("@/lib/password-messages", () => ({
   firstFailureMessage: (failures) => `policy:${failures[0]}`,

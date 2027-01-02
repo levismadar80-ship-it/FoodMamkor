@@ -45,8 +45,8 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import declared_attr, relationship
 
-from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime, check_in
 from app.database import Base
+from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime, check_in
 from app.utils.clock import utc_now
 
 # The vocabularies live here once. The DB CHECKs in revision d5a7c3e9f1b4
@@ -92,7 +92,13 @@ PRODUCT_ORDER_STATUSES = (
     "no_show",
 )
 # MEH-4467: nothing was sold: refused, cancelled, lapsed or not collected.
-NOT_A_SALE = ("declined", "cancelled", "expired", "no_show")
+# MEH-4821: every status is in exactly one of these: waiting, accepted, called
+# off, "handed" or "no_show" (tests/test_meh4821_status_groups.py). Every other
+# group is built from them, so a new status is placed once.
+PRODUCT_ORDER_WAITING_STATUSES = ("pending", "change_proposed")
+PRODUCT_ORDER_ACCEPTED_STATUSES = ("confirmed", "ready")
+PRODUCT_ORDER_CALLED_OFF_STATUSES = ("declined", "cancelled", "expired")
+NOT_A_SALE = (*PRODUCT_ORDER_CALLED_OFF_STATUSES, "no_show")
 # MEH-4293 stage 0: a weekly window hands over by pickup or local delivery;
 # an order may also be «משלוח לכל הארץ» (shipping), which has no window of its
 # own (services/product_order_shipping.py makes its dispatch days). Weekly
@@ -140,8 +146,18 @@ PRODUCT_LEAD_DAYS_MAX = 30
 PRODUCT_ORDER_MAX_WINDOWS = 28
 # MEH-3263: an order someone is still waiting on. The partial unique index on
 # pickup codes (revision f7c1a5e9b3d2) covers the last two.
-PRODUCT_ORDER_OPEN_STATUSES = ("pending", "change_proposed", "confirmed", "ready")
-PRODUCT_ORDER_CODE_STATUSES = ("confirmed", "ready")
+PRODUCT_ORDER_OPEN_STATUSES = (
+    *PRODUCT_ORDER_WAITING_STATUSES,
+    *PRODUCT_ORDER_ACCEPTED_STATUSES,
+)
+# The other half: nothing more will happen to the order (MEH-4821).
+PRODUCT_ORDER_CLOSED_STATUSES = ("handed", *NOT_A_SALE)
+# The business said yes and the order was not called off. The order page's
+# return terms and the site's Shabbat reminder follow it (MEH-4821).
+PRODUCT_ORDER_TAKEN_STATUSES = (*PRODUCT_ORDER_ACCEPTED_STATUSES, "handed")
+# Taken, or taken and never collected: money can still be marked on it.
+PRODUCT_ORDER_AGREED_STATUSES = (*PRODUCT_ORDER_TAKEN_STATUSES, "no_show")
+PRODUCT_ORDER_CODE_STATUSES = PRODUCT_ORDER_ACCEPTED_STATUSES
 PRODUCT_ORDER_MAX_LINES = 30
 # MEH-3296: the messages an order sends, and how each one ends.
 PRODUCT_ORDER_NOTICE_KINDS = (

@@ -40,6 +40,8 @@ vi.mock("@/components/ImageWithFallback", () => ({
   default: ({ src, alt }) => <img src={src} alt={alt} />,
 }));
 vi.mock("@/i18n/navigation", () => ({
+  // The business row prefetches on intent (BusinessLink → useRouter).
+  useRouter: () => ({ prefetch: () => {} }),
   Link: ({ children, href, ...rest }) => (
     <a href={href} {...rest}>
       {children}
@@ -273,31 +275,22 @@ describe("MEH-2461 organizer page", () => {
     expect(screen.getByTestId("event-row-image")).toHaveAttribute("data-kind", "category");
   });
 
-  it("MEH-2547: masthead — the first photo as a cover, the initial in a round avatar", async () => {
+  it("masthead: the first photo as the same cover every detail page has, named for the organizer", async () => {
     respond(200, { ...ORG, images: ["https://res.cloudinary.com/x/image/upload/org.jpg"] });
     await renderPage();
-    expect(screen.getByTestId("organizer-cover").getAttribute("src")).toContain("org.jpg");
-    // Decorative next to the h1 — a repeated name would be read twice.
-    expect(screen.getByTestId("organizer-cover").getAttribute("alt")).toBe("");
-    // MEH-4605: the cover carries its size (16:9 at the delivered 1100).
-    expect(screen.getByTestId("organizer-cover").getAttribute("width")).toBe("1100");
-    expect(screen.getByTestId("organizer-cover").getAttribute("height")).toBe("619");
+    const cover = screen.getByTestId("organizer-cover");
+    expect(cover.style.backgroundImage).toContain("org.jpg");
+    expect(cover.getAttribute("aria-label")).toBe("שוק גלם");
     expect(screen.queryByTestId("organizer-plain-top")).toBeNull();
-    expect(screen.getByTestId("organizer-avatar").textContent).toBe("ש");
+    expect(screen.getByTestId("organizer-head")).toContainElement(screen.getByRole("heading", { level: 1 }));
   });
 
-  it("no photo → no cover and no band, the avatar in a plain row", async () => {
+  it("no photo → no cover and no band, the page opens on its title", async () => {
     respond(200, ORG);
     await renderPage();
     expect(screen.queryByTestId("organizer-cover")).toBeNull();
-    expect(screen.getByTestId("organizer-plain-top")).toContainElement(screen.getByTestId("organizer-avatar"));
-    expect(screen.getByTestId("organizer-avatar").textContent).toBe("ש");
-  });
-
-  it("MEH-2547: a blank name → no empty avatar circle", async () => {
-    respond(200, { ...ORG, name: "  " });
-    await renderPage();
-    expect(screen.queryByTestId("organizer-avatar")).toBeNull();
+    expect(screen.getByTestId("organizer-plain-top")).toBeTruthy();
+    expect(screen.getByTestId("organizer-head")).toBeTruthy();
   });
 
   it("MEH-3340: a percent-encoded Hebrew slug (as Next hands it over) loads the page, not a 404", async () => {
@@ -429,7 +422,7 @@ describe("MEH-2461 organizer page", () => {
       expect(share.getAttribute("aria-label")).toBe("share.modal_title_organizer");
       expect(screen.getByTestId("organizer-plain-top").contains(share)).toBe(true);
       // at the inline-END of the row (top-left in RTL); jsdom has no layout.
-      expect(share.parentElement.className).toMatch(/(^| )ms-auto( |$)/);
+      expect(share.parentElement.className).toMatch(/(^| )justify-end( |$)/);
     });
 
     it("with a cover photo → the same circle, inside the cover block", async () => {
@@ -499,7 +492,7 @@ describe("MEH-2461 organizer page", () => {
       const pill = screen.getByTestId("gallery-view-all");
       expect(pill.textContent).toContain("view_all");
       expect(pill.getAttribute("aria-haspopup")).toBe("dialog");
-      expect(screen.getByTestId("organizer-cover").parentElement.contains(pill)).toBe(true);
+      expect(screen.getByTestId("organizer-cover").closest("header").contains(pill)).toBe(true);
       expect(screen.queryByRole("dialog")).toBeNull();
     });
     it("2 photos (the boundary): the pill appears, and the Lightbox reaches photo 2", async () => {

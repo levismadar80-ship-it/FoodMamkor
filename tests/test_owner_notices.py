@@ -310,7 +310,7 @@ def test_an_approved_stamp_quotes_the_line_only_when_customers_see_it(
         headers=admin,
     )
     assert r.status_code == 200, r.text
-    line = "\"על האריזה: בהשגחת בד״ץ בית יוסף\" מופיעה עכשיו במוצר"
+    line = "\"כשרות: בד״ץ בית יוסף\" מופיעה עכשיו במוצר"
     assert (line in mails[0]["body"]) is not draft
 
 

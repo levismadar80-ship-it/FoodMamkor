@@ -75,7 +75,7 @@ export default function OrderSettingsAdvanced({ form, set, hours, open, onToggle
         <SwitchRow id="orders-shabbat" label={t("shabbat")} checked={form.shabbat_observant} onChange={(on) => set("shabbat_observant", on)}
           state={t(form.shabbat_observant ? "state_shabbat_on" : "state_shabbat_off")} />
         <Helped id={`${uid}min`} field="min_order" label={t("min_order")}>
-          <Input id={`${uid}min`} startAdornment={MARKET.currencySymbol} inputMode="decimal" dir="ltr" value={form.minimum} onChange={(e) => set("minimum", e.target.value)} data-testid="orders-min-order" />
+          <Input id={`${uid}min`} startAdornment={MARKET.currencySymbol} inputMode="decimal" value={form.minimum} onChange={(e) => set("minimum", e.target.value)} data-testid="orders-min-order" />
           {form.minimum !== "" && minimums.length > 0 ? (
             <p className="mt-1 text-sm text-text" data-testid="orders-min-both">
               {minimums.length === 1 ? t("min_order_both", { page: sumDigits(minimums[0]) }) : t("min_order_both_areas")} <PageDeliveryLink />

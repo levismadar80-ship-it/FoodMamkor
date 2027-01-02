@@ -32,12 +32,20 @@ const pageWith = ({ inside = "", style = "", close = "box.hidden=true", after = 
 
 const ENTRY: WindowEntry = { file: "control", role: "guest", at: "/", open: ["פתיחה"], is: "#box" };
 
+/** The top of a window as ui/WindowHead draws it. */
+const head = (x = "", title = "") => `<div data-window-head style="display:flex;align-items:center;position:relative"><h2 style="flex:1;margin:0;font-size:20px;${title}">להוסיף אירוע</h2><button aria-label="סגירה" onclick="box.hidden=true;opens.focus()" style="background:none;border:0;${x}"><svg width="20" height="20" aria-hidden="true"></svg></button></div><p style="margin:8px 0">רושמים את בית העסק.</p>`;
+
 const FAULTS: Record<string, [Parts, RegExp]> = {
   "a small button": [{ inside: '<button style="min-height:0;min-width:0;height:20px;width:20px;padding:0">x</button>' }, /Tap target/],
   "a button cut by the screen": [{ inside: '<button style="position:fixed;left:-30px;top:300px;width:90px">שמירה</button>' }, /cut by the screen: "שמירה"|offscreen/],
   "a button under something else": [{ inside: '<div style="position:relative"><button>שמירה</button><span style="position:absolute;inset:0;background:#fff"></span></div>' }, /covered: "שמירה"/],
   "text that does not fit when it is big": [{ inside: '<p style="white-space:nowrap;overflow:hidden">כל הפרטים של ההזמנה יימחקו ולא יהיה אפשר להחזיר</p>' }, /at 200%/],
   "a field with no name": [{ inside: '<input style="height:48px;width:200px">' }, /axe label/],
+  "an X above the title": [{ inside: head("position:absolute;top:0;left:0", "margin-top:40px") }, /X is not on the title's line/],
+  "a title away from its words": [{ inside: head("", "margin-inline-start:24px") }, /title does not start where/],
+  "a link at the side of a full-width button": [{ inside: `${head()}<button style="width:100%;background:#2e6853;color:#fff;border:0">רשמו בית עסק</button><div><a href="/login" style="display:inline-block;padding:14px 0">כבר רשומים?</a></div>` }, /link under a full-width button/],
+  "two fields of two sizes": [{ inside: `${head()}<label>מייל <input type="email" style="height:48px"></label><label>טלפון <input type="tel" style="height:60px"></label>` }, /fields of one window are not one size/],
+  "a link with a line of its own": [{ inside: `${head()}<p><a href="/login" style="display:inline-block;padding:14px 0;text-underline-offset:9px">התחברות</a></p>` }, /line under a link is not at the site's distance/],
   "a window that does not close": [{ close: "void 0", after: "void 0" }, /close/],
   "the focus lost after it closed": [{ after: "document.activeElement.blur()" }, /focus is nowhere/],
 };
@@ -54,6 +62,16 @@ test.describe("the check itself", () => {
 
   test("a good window is clean", async ({ page }) => {
     await page.setContent(pageWith({}));
+    expect(await wrongIn(new WindowOnPage(page, ENTRY))).toEqual([]);
+  });
+
+  test("a good top, with a link in the middle under its button, is clean", async ({ page }) => {
+    await page.setContent(pageWith({ inside: `${head()}<button style="width:100%;background:#2e6853;color:#fff;border:0">רשמו בית עסק</button><a href="/login" style="display:block;text-align:center;padding:14px 0">כבר רשומים?</a>` }));
+    expect(await wrongIn(new WindowOnPage(page, ENTRY))).toEqual([]);
+  });
+
+  test("two fields of one size and an ordinary link are clean", async ({ page }) => {
+    await page.setContent(pageWith({ inside: `${head()}<label>מייל <input type="email" style="height:48px"></label><label>טלפון <input type="tel" style="height:48px"></label><p><a href="/login" style="display:inline-block;padding:14px 0">התחברות</a></p>` }));
     expect(await wrongIn(new WindowOnPage(page, ENTRY))).toEqual([]);
   });
 

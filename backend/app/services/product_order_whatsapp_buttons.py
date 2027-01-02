@@ -16,6 +16,7 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from types import ModuleType
+from typing import Any
 from urllib.parse import quote
 
 from sqlalchemy.orm import Session
@@ -88,8 +89,8 @@ def _button_page(link: str) -> str:
     return link.removeprefix(f"{settings.frontend_url}/")
 
 
-def _items_line(order: ProductOrder) -> str:
-    return _no_links(wa_param(items_text(order)))
+def _items_line(order: ProductOrder, seller: Any = None) -> str:
+    return _no_links(wa_param(items_text(order, seller)))
 
 
 def _fill_buttons(
@@ -111,7 +112,14 @@ def _same_facts(template: type[bt.OrderButtonTemplate]) -> Maker:
 
 
 def _with_items(template: type[bt.OrderButtonTemplate]) -> Maker:
+    """To the business: the items as it wrote them."""
     return lambda ask: _fill_buttons(template, ask, items=_items_line(ask.order))
+
+
+def _with_items_for_buyer(template: type[bt.OrderButtonTemplate]) -> Maker:
+    return lambda ask: _fill_buttons(
+        template, ask, items=_items_line(ask.order, ask.producer)
+    )
 
 
 def _custom_received(ask: _Ask) -> bt.OrderButtonTemplate:
@@ -182,7 +190,7 @@ def _confirmed_buttons(ask: _Ask) -> bt.OrderButtonTemplate:
     else:
         ahead = pays_all_ahead(ask.producer, ask.order)
     of = bt.ProductOrderConfirmedPrepayV2 if ahead else bt.ProductOrderConfirmedV2
-    return _fill_buttons(of, ask, items=_items_line(ask.order))
+    return _fill_buttons(of, ask, items=_items_line(ask.order, ask.producer))
 
 
 def _ready_buttons(ask: _Ask) -> tuple[bt.OrderButtonTemplate, ...]:
@@ -277,10 +285,12 @@ def _closed_buttons(cls: type[bt.OrderButtonTemplate]) -> Maker:
 # The text with the link in it → the one with buttons. `type`, not
 # isinstance: a parcel's class is not its parent's text.
 _WITH_BUTTONS: dict[type[wt.WhatsAppTemplate], Maker] = {
-    wt.ProductOrderReceivedV1: _with_items(bt.ProductOrderReceivedV2),
+    wt.ProductOrderReceivedV1: _with_items_for_buyer(bt.ProductOrderReceivedV2),
     wt.ProductOrderCustomReceivedV1: _custom_received,
     wt.ProductOrderConfirmedV1: _confirmed_buttons,
-    wt.ProductOrderConfirmedParcelV1: _with_items(bt.ProductOrderConfirmedParcelV2),
+    wt.ProductOrderConfirmedParcelV1: _with_items_for_buyer(
+        bt.ProductOrderConfirmedParcelV2
+    ),
     wt.ProductOrderChangeV2: _same_facts(bt.ProductOrderChangeV3),
     wt.ProductOrderReadyV1: _ready_buttons,
     wt.ProductOrderTomorrowV2: _same_facts(bt.ProductOrderTomorrowV5),

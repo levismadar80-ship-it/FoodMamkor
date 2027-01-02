@@ -18,17 +18,17 @@ const count = (text, pattern) => (text.match(pattern) ?? []).length;
 /** How many windows one file draws. `[role="dialog"]` is a selector that looks for one, and draws none. */
 export function windowsIn(text) {
   const own = count(text, /(?<!\[)role="(?:alert)?dialog"/g);
-  const asks = /["']@\/lib\/use-ask-first["']/.test(text) ? count(text, /(?<![\w.])ask\(/g) : 0;
+  const asks = /["']@\/components\/ui\/use-ask-first["']/.test(text) ? count(text, /(?<![\w.])ask\(/g) : 0;
   return count(text, /<(?:Dialog|dialog)\b/g) + (own || count(text, /\bsheetOnMobile\b/g)) + asks;
 }
 
-/** Every source file that can draw a window. The shell itself (ui/) and the question's hook are what windows are made of. */
+/** Every source file that can draw a window. The shell and the question hook, both in ui/, are what windows are made of. */
 function sourcesOnDisk() {
   const files = ["app", "components", "lib"].flatMap((dir) =>
     fs.readdirSync(path.join(ROOT, dir), { recursive: true }).map((f) => `${dir}/${String(f).split(path.sep).join("/")}`));
   return Object.fromEntries(
     files
-      .filter((f) => /\.[jt]sx?$/.test(f) && !f.startsWith("components/ui/") && f !== "lib/use-ask-first.jsx" && !f.includes("/dev/"))
+      .filter((f) => /\.[jt]sx?$/.test(f) && !f.startsWith("components/ui/") && !f.includes("/dev/"))
       .map((f) => [f, codeOf(fs.readFileSync(path.join(ROOT, f), "utf8"))]),
   );
 }
@@ -45,7 +45,7 @@ export function windowCoverage(sources, entries) {
 describe("control: each fault is seen", () => {
   const sources = {
     "components/A.jsx": "<Dialog onClose={x}>",
-    "components/Ask.jsx": 'import useAskFirst from "@/lib/use-ask-first"; await ask({ a }); await ask({ b })',
+    "components/Ask.jsx": 'import useAskFirst from "@/components/ui/use-ask-first"; await ask({ a }); await ask({ b })',
     "components/Sheet.jsx": '<Popover sheetOnMobile><div role="dialog" /></Popover>',
     "lib/find.js": "document.querySelector('[role=\"dialog\"]'); ask(1)",
   };

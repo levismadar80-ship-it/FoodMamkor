@@ -27,7 +27,7 @@ vi.mock("@/i18n/navigation", () => ({
 
 const HOLIDAY = he.admin.settings.sections.holiday;
 const CHECKLIST_TITLE = he.admin.settings.checklist.title;
-const CARD_LOADING = he.admin.settings.checklist.loading;
+const CARD_LOADING = '[data-testid="checklist-settings-loading"]'; // its words are the page's own loading words (MEH-4821)
 const ITEMS = [{ id: "11111111-1111-1111-1111-111111111111", label: "פרטים בסיסיים", hint: null, active: true }];
 const PASSKEYS = { passkeys: [], has_password: true, recovery_codes_left: 0 };
 
@@ -48,7 +48,7 @@ beforeEach(() => {
   api.get.mockImplementation(answer);
   placeholderSeen = false;
   observer = new MutationObserver(() => {
-    if (document.body.textContent.includes(CARD_LOADING)) placeholderSeen = true;
+    if (document.querySelector(CARD_LOADING)) placeholderSeen = true;
   });
   observer.observe(document.body, { childList: true, subtree: true, characterData: true });
 });

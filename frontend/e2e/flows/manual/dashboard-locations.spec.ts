@@ -28,7 +28,7 @@ test.beforeEach(async ({ page }) => {
  *           server picks the successor; backend/tests own it), the admin dedup
  *           badge (MT:MEH-1421:12 — /admin), or geocoding (the address field is
  *           left empty; city alone is a valid location).
- * Related:  app/[locale]/producer/dashboard/edit/LocationsEditor.jsx ·
+ * Related:  components/dashboard/edit/LocationsEditor.jsx ·
  *           lib/errors.js sameCityLabelParams · lib/schemas.js
  *           LocationInputSchema · components/CitySearch.jsx
  * History:  MEH-1249 chunk 11f.
@@ -197,7 +197,7 @@ test.describe("locations editor — list, add, primary", () => {
     await stubEdit(page, { writes });
     await openLocations(page);
     await startAdding(page, "עכו");
-    await form(page).getByTestId("location-kind").selectOption("pickup");
+    await form(page).getByTestId("location-kind").getByRole("radio", { name: "נקודת איסוף" }).click();
     await openDetails(page);
     await labelInput(page).fill("הדוכן בשוק");
     await saveBtn(page).click();
@@ -413,7 +413,7 @@ test.describe("locations editor — the same-town label rule", () => {
     await stubEdit(page, { locations: [loc({ id: 1, is_primary: true, label: "החנות" }), loc({ id: 2, kind: "pickup", city: "עכו", label: "הדוכן" })], deleteFails: { status: 500, detail: null } });
     await openLocations(page);
     await rowsOf(page).nth(1).click();
-    await page.getByRole("menuitem", { name: "מחקו מיקום" }).click();
+    await page.getByRole("menuitem", { name: "מחיקת המיקום" }).click();
     await page.getByTestId("ask-first-confirm").click();
     await expect(page.getByText("לא הצלחנו למחוק את המיקום. נסו שוב.")).toBeVisible();
     await expect(formError(page)).toHaveCount(0);

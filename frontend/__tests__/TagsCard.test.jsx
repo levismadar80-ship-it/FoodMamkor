@@ -38,7 +38,7 @@ function renderCard(profile = {}) {
 function radio(name, label) {
   return screen
     .getAllByRole("radio", { name: label })
-    .find((el) => el.getAttribute("name") === name);
+    .find((el) => el.closest(`[data-testid="${name}"]`));
 }
 const box = () => screen.getByRole("checkbox", { name: G.label });
 const saveBtn = () => screen.getByRole("button", { name: CHROME.save_cta });

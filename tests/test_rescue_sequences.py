@@ -19,6 +19,7 @@ from datetime import timedelta
 
 import pytest
 from fastapi import BackgroundTasks
+from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.stateful import (
     RuleBasedStateMachine,
@@ -32,12 +33,13 @@ from app.models.rescue import RESCUE_MAX_QTY_PER_ORDER, RescueOffer, RescueOrder
 from app.services.user_deletion import delete_user_and_data
 from app.utils.clock import utc_now
 from tests._sequences_common import (  # noqa: F401
-    play_sequences,
+    RUNS,
     buyers,
     charged,
     example,
     mail_breaks,
     mails,
+    play,
     reached,
 )
 from tests.conftest import auth_header
@@ -303,5 +305,5 @@ def test_every_step_of_the_sequences_works(client, db, rescue_on, shop, mails):
 def test_any_sequence_keeps_every_promise(client, db, rescue_on, shop, mails, bags):
     reached.clear()
     machine = machine_for(client, db, shop, mails, bags)
-    play_sequences(machine, max_examples=20)
+    play(machine, settings(RUNS, max_examples=20))
     assert reached["rescue_reserved"], "no sequence reserved a bag"

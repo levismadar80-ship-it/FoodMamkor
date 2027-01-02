@@ -1,20 +1,11 @@
 // Products by price: the browser and the server compare by one list of cases
 // (tests/test_product_price_order.py reads the same file).
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { arrangeByPrice, comparePrice, offersPriceFilter, priceCeilings } from "@/lib/product-price-order";
+import { priceCases as cases, productOfCase as build } from "./helpers/shared-cases";
 
-const { cases } = JSON.parse(readFileSync(resolve(__dirname, "../../tests/fixtures/product_compare_price_cases.json"), "utf8"));
 const NOW = new Date("2026-12-30T12:00:00Z");
-const agorot = (shekels) => (shekels === null ? null : Math.round(shekels * 100));
-
-const build = ({ price_min, price_max = null, price_unit = null, sizes = [], sale }) => ({
-  price_min, price_max, price_unit,
-  variants: sizes.map((size, i) => ({ id: String(i), name: String(i), price_agorot: agorot(size.price), in_stock: size.in_stock })),
-  sale: sale === undefined ? null : { price_agorot: agorot(sale), regular_agorot: agorot(price_min), ends_at: "2027-01-02T00:00:00Z" },
-});
 const priced = (...prices) => prices.map((price_min, i) => ({ id: i, price_min }));
 const pricesOf = (rows) => rows.map((p) => p.price_min);
 

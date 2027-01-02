@@ -111,7 +111,7 @@ export default function GooglePlaceLink({ producerId, placeId, onLinked }) {
           <Pressable
             type="button"
             onClick={() => setReplacing(true)}
-            className="text-primary underline"
+            className="tap-area text-primary text-link"
           >
             {t("replace")}
           </Pressable>

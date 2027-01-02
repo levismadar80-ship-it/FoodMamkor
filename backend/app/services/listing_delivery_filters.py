@@ -56,7 +56,8 @@ def city_contains(column: Any, typed: str) -> ColumnElement[bool]:
 
 def _delivery_city_condition(city: str) -> ColumnElement[bool]:
     """A producer 'delivers to <city>' iff it has a delivery_areas row for
-    that city OR delivers nationwide and hasn't excluded it (MEH-1255).
+    that city OR delivers nationwide, and hasn't excluded it (MEH-1255).
+    An excluded town wins over a row, as in product_order_delivery.delivers_to.
 
     Shared by the single `delivery_city` filter and the `delivery_cities`
     region-fallback OR-list (MEH-1487) so the two matching paths never drift.
@@ -71,21 +72,18 @@ def _delivery_city_condition(city: str) -> ColumnElement[bool]:
     conjunct on BOTH delivery predicates.
     """
     area_match = Producer.delivery_areas.any(_city_matches(DeliveryArea.city, city))
-    nationwide_match = and_(
-        Producer.delivery_nationwide.is_(True),
-        # MEH-2602: any spelling of the city on the exclusion list counts.
-        ~Producer.delivery_excluded_cities.overlap(
-            cast(
-                sorted({city, canonical_city(city), *city_variants(city)}), ARRAY(Text)
-            )
-        ),
+    # MEH-2602: any spelling of the city on the exclusion list counts. Only a
+    # nationwide business has one (a CHECK keeps it empty for the rest).
+    not_excluded = ~Producer.delivery_excluded_cities.overlap(
+        cast(sorted({city, canonical_city(city), *city_variants(city)}), ARRAY(Text))
     )
     # `.is_(True)` and not a bare truthiness check: the column is NOT NULL today
     # (models.py:234) so the two agree, but `.is_(True)` keeps a future NULL
     # from silently matching rather than relying on that staying true.
     return and_(
         Producer.offers_delivery.is_(True),
-        or_(area_match, nationwide_match),
+        or_(area_match, Producer.delivery_nationwide.is_(True)),
+        not_excluded,
     )
 
 

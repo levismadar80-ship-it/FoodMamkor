@@ -37,7 +37,12 @@ from sqlalchemy.orm import Session
 
 from app.models import Experience, Producer
 from app.models.events import Registration
-from app.models.rescue import RESCUE_MAX_QTY_PER_ORDER, RescueOffer, RescueOrder
+from app.models.rescue import (
+    RESCUE_MAX_QTY_PER_ORDER,
+    RESCUE_ORDER_HELD_STATUSES,
+    RescueOffer,
+    RescueOrder,
+)
 from app.schemas.payment_link import reservation_timing
 from app.schemas.experiences import RegistrationCreate
 from app.schemas.rescue import RescueOrderCreate
@@ -46,6 +51,7 @@ from app.services.address_line import address_line
 from app.services import experience_sessions as sessions_svc
 from app.services import mcp_confirm_token as confirm_token
 from app.services import registration_waitlist as waitlist
+from app.services.kashrut_claim_words import public_item_name  # MEH-2572
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_orders import _hebrew
 from app.services.mcp_owner_orders import _WRITE, _known
@@ -351,7 +357,7 @@ def _booked(status: str, url: str, *, again: bool) -> dict[str, Any]:
 
 def tool_sign_up_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     # Call-time: the routers import the MCP servers' neighbours.
-    from app.routers.registrations import _event_for_signup, sign_up_for_event
+    from app.services.signup_writes import _event_for_signup, sign_up_for_event
     from app.services.registrations import registered_counts
 
     _known(
@@ -406,7 +412,7 @@ def tool_sign_up_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 
 
 def tool_sign_up_experience(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
-    from app.routers.registrations import (
+    from app.services.signup_writes import (
         _experience_for_signup,
         _experience_places,
         sign_up_for_experience,
@@ -530,7 +536,7 @@ def _held(db: Session, user_id: Any, offer_id: uuid.UUID) -> tuple[int, int]:
         .filter(RescueOrder.offer_id == offer_id, RescueOrder.user_id == user_id)
         .all()
     )
-    holding = sum(int(q) for q, status in rows if status in ("reserved", "handed"))
+    holding = sum(int(q) for q, status in rows if status in RESCUE_ORDER_HELD_STATUSES)
     return holding, len(rows)
 
 
@@ -607,7 +613,7 @@ def tool_reserve_rescue_bag(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
         "preview": True,
         "applied": False,
         "business": business.name,
-        "item": offer.item_name,
+        "item": public_item_name(business, offer.item_name),  # MEH-2572
         "qty": qty,
         "price_per_bag_ils": offer.price_agorot / 100,
         "total_ils": offer.price_agorot * qty / 100,
@@ -633,7 +639,7 @@ def tool_reserve_rescue_bag(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
 def _reserve(
     ctx: Any, offer_id: uuid.UUID, qty: int, before: tuple[int, int]
 ) -> dict[str, Any]:
-    from app.routers.rescue import _offer_for_update, mail_reservation
+    from app.services.rescue_offer_writes import _offer_for_update, mail_reservation
     from app.services.rescue_writes import reserve
 
     db: Session = ctx.db
@@ -666,7 +672,7 @@ def _reserved(ctx: Any, offer_id: uuid.UUID, *, again: bool) -> dict[str, Any]:
         .filter(
             RescueOrder.offer_id == offer_id,
             RescueOrder.user_id == ctx.session.user.id,
-            RescueOrder.status.in_(("reserved", "handed")),
+            RescueOrder.status.in_(RESCUE_ORDER_HELD_STATUSES),
         )
         .order_by(RescueOrder.created_at.desc())
         .first()

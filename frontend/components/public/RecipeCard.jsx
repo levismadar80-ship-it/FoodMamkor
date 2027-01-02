@@ -60,7 +60,7 @@ export default function RecipeCard({ slug, recipe, byline = null }) {
             alt={recipe.title}
             fill
             sizes="(max-width: 767px) 62vw, (max-width: 1023px) 40vw, 360px"
-            className="object-cover transition-transform duration-300 ease-quart group-hover:scale-[1.02]"
+            className="object-cover transition-transform duration-base ease-quart group-hover:scale-[1.02]"
             onError={() => setFailedSrc(imgSrc)}
           />
         ) : (

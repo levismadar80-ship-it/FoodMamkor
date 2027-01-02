@@ -12,6 +12,7 @@ import pytest
 from app.models import Producer, Product, ProducerLocation
 from app.models.product_orders import ProducerOrderWindow
 from app.services import approved_edit_moderation, holiday_hours
+from app.utils.weekdays import DAY_KEYS
 from _test_meh3263_order_route__common import Shop
 from test_meh2109_owner_mcp_product_setup import _do, setup  # noqa: F401
 from test_owner_mcp_orders import _error, _ok, flag_on  # noqa: F401
@@ -334,7 +335,7 @@ def pesach(s, monkeypatch):
     s.shop.producer.kind = "producer"
     s.shop.producer.special_hours = None
     s.shop.producer.order_window = {
-        day: [{"open": "09:00", "close": "17:00"}] for day in holiday_hours._DAY_KEYS
+        day: [{"open": "09:00", "close": "17:00"}] for day in DAY_KEYS
     }
     s.db.commit()
     return s

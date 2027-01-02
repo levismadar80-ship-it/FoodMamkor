@@ -25,6 +25,12 @@ export const BUSINESS_WORD_CLAIMS = {
       { says: "the strip reads the events, experiences, group buys and baskets lists", check: "vitest:__tests__/HomeWhatsOn.test.jsx::all four types in supply: three rows, in a fixed order whatever the dates" },
     ],
   },
+  "home.whats_on.lead_with_group_buys": {
+    sha: "f35c7b91a68a",
+    claims: [
+      { says: "the strip reads the events, experiences, group buys and baskets lists", check: "vitest:__tests__/HomeWhatsOn.test.jsx::all four types in supply: three rows, in a fixed order whatever the dates" },
+    ],
+  },
   "badges.new.tooltip": {
     sha: "286d3e483cef",
     claims: [

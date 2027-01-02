@@ -20,10 +20,10 @@ import ShareMessageActions from "@/components/ShareMessageActions";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
-import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PillChoice from "@/components/ui/PillChoice";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
+import WindowHead from "@/components/ui/WindowHead";
 import { detailToMessage } from "@/lib/errors";
 import { canMarkLate, firstHour, hoursText, isLater, lateChoices, lateWindow, markLate } from "@/lib/order-late";
 import { replyName } from "@/lib/order-reminder";
@@ -63,11 +63,12 @@ function LateDialog({ order: live, onClose, onDone }) {
   return (
     <Dialog mobileSheet labelledBy={titleId} size="sm" as="form" onSubmit={save} onClose={onClose} testId="order-late-dialog">
       <div className="space-y-4">
-        <Heading level={2} size={3} id={titleId}>{t("title")}</Heading>
+        <WindowHead id={titleId} title={t("title")} onClose={onClose} closeLabel={tCommon("aria.close")} closeTestId="order-late-close" autofocusClose />
         <PillChoice
           hideLabel
+          layout="tiles"
           label={t("title")}
-          options={[...choices.map((c) => ({ value: String(c.minutes), label: t(`in_${c.minutes}`) })), { value: OTHER, label: t("other") }]}
+          options={[...choices.map((c) => ({ value: String(c.minutes), label: t(`in_${c.minutes}`), sub: c.starts, ariaLabel: `${t(`in_${c.minutes}`)}, ${c.starts}` })), { value: OTHER, label: t("other"), wide: true }]}
           value={picked}
           onChange={(/** @type {string} */ value) => { setPicked(value); setError(null); }}
           testId="order-late-choices"
@@ -79,7 +80,6 @@ function LateDialog({ order: live, onClose, onDone }) {
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <ActionRow>
           <Button type="submit" loading={busy} disabled={!starts} data-testid="order-late-save">{t("save")}</Button>
-          <Button variant="outlined" type="button" onClick={onClose} data-autofocus>{tCommon("back")}</Button>
         </ActionRow>
       </div>
     </Dialog>

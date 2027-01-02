@@ -11,6 +11,7 @@ Does NOT: cover an order's messages (product_order_news.still_relevant), or
 Related:  email_outbox.py::_handle (the one caller) ·
           booking_still_true.py (sign-ups, bags, group buys, waiting lists) ·
           joining_still_true.py (a business's page) ·
+          order_mark_reminder.py (an order nobody marked) ·
           models/email_outbox.py `about` (what the email is about).
 History:  MEH-4467 (creation)
 """
@@ -24,7 +25,7 @@ from sqlalchemy.orm import Session
 
 from app.models.email_outbox import EmailOutbox
 from app.sentry import capture_background_exception
-from app.services import booking_still_true, joining_still_true
+from app.services import booking_still_true, joining_still_true, order_mark_reminder
 
 log = logging.getLogger(__name__)
 
@@ -32,7 +33,11 @@ Check = Callable[[Session, Any, datetime], bool]
 
 # kind → «still true?», asked on every attempt. A kind with no line here goes
 # out as it is; tests/test_email_still_true.py makes each one say why.
-CHECKS: dict[str, Check] = {**booking_still_true.CHECKS, **joining_still_true.CHECKS}
+CHECKS: dict[str, Check] = {
+    **booking_still_true.CHECKS,
+    **joining_still_true.CHECKS,
+    "order_mark_reminder": order_mark_reminder.still_unmarked,
+}
 
 
 # About her safety: never held back by a check that could not answer.

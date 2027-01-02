@@ -95,6 +95,7 @@ describe("EventForm in admin mode", () => {
       expect(api.post).toHaveBeenCalledWith(
         "/admin/producers/p1/events",
         expect.objectContaining({ title: "קטיף פטל", owner_consent: true }),
+        expect.anything(),
       ),
     );
   });
@@ -153,7 +154,7 @@ describe("EventForm in admin mode", () => {
     expect(screen.queryByTestId("event-owner-consent")).toBeNull();
     fillValid();
     fireEvent.click(screen.getByText(T.submit));
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/events", expect.not.objectContaining({ owner_consent: true })));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/events", expect.not.objectContaining({ owner_consent: true }), expect.anything()));
   });
 });
 
@@ -208,6 +209,7 @@ describe("AdminBusinessEventsPanel", () => {
       expect(api.post).toHaveBeenCalledWith(
         "/admin/producers/p1/events",
         expect.objectContaining({ title: "קטיף פטל", event_date: "2099-03-01", owner_consent: true }),
+        expect.anything(),
       ),
     );
     expect(api.put).not.toHaveBeenCalled();

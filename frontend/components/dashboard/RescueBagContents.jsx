@@ -61,7 +61,7 @@ export function PickupNotePointer() {
   return (
     <p className="text-sm text-fg-muted" data-testid="rescue-pickup-note-pointer">
       {t("pickup_note_pointer")}{" "}
-      <LocaleLink href="/producer/dashboard/edit#locations" className="text-primary underline">
+      <LocaleLink href="/producer/dashboard/edit#locations" className="text-primary text-link">
         {t("pickup_note_pointer_link")}
       </LocaleLink>
     </p>

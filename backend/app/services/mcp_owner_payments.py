@@ -46,8 +46,8 @@ from app.services.product_order_payments import (
     TOO_MANY_DETAIL,
     add_payment,
     payments_by_order,
-    to_pay_agorot,
 )
+from app.services.product_order_paid import to_pay_agorot
 from app.services.product_order_state import Actor
 from app.utils.clock import israel_today
 

@@ -23,6 +23,7 @@ import pytest
 
 from app.data.site_languages import LANGUAGES
 from app.routers import producer_me_review as review
+from app.services import phone_code_send
 from app.services import product_order_copy_en as english
 from app.services.whatsapp_template_bodies import (
     META_BODIES_BY_LANGUAGE,
@@ -137,7 +138,7 @@ def test_every_whatsapp_is_in_the_new_language(db, monkeypatch, greek, kind, way
 def test_the_phone_code_is_in_the_new_language(monkeypatch, greek):
     went = []
     monkeypatch.setattr(
-        review, "send_template", lambda _to, t, **_: went.append(t) or True
+        phone_code_send, "send_template", lambda _to, t, **_: went.append(t) or True
     )
-    review._send_whatsapp_otp("+972501234567", "123456", language="el")
+    phone_code_send._send_whatsapp_otp("+972501234567", "123456", language="el")
     assert [t.send_language for t in went] == ["el"]

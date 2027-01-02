@@ -62,6 +62,7 @@ from app.services.owner_products import (
     remove_synced_product,
     synced_from_live_source,
 )
+from app.services.kashrut_claim_words import public_product_name
 from app.services.packaging_stamp import (
     StampSnapshot,
     refresh_stamp_status,
@@ -118,7 +119,8 @@ def create_owner_product(
     # alert_type (see _ALERT_COL in routers/alerts.py). No Linear ticket was
     # ever assigned — the original marker was a literal, unresolvable MEH-XXX.
     producer_name = producer.name if producer else "בית העסק"
-    from app.routers.alerts import AlertContent, fire_alerts
+    from app.services.alert_sends import fire_alerts
+    from app.schemas.schemas import AlertContent
 
     background_tasks.add_task(
         fire_alerts,
@@ -127,7 +129,7 @@ def create_owner_product(
         "new_product",
         AlertContent(
             title=f"מוצר חדש מ{producer_name}",
-            body=product.name,
+            body=public_product_name(product),  # MEH-2572
             url=f"/producer/{user.producer_id}",
         ),
     )
@@ -218,12 +220,13 @@ def _tell_allergen_holders(
     emails = {str(e) for (e,) in bags.union(orders) if e}
     producer = db.get(Producer, product.producer_id)
     name = str(producer.name) if producer else ""
+    item = public_product_name(product)  # MEH-2572
     for email in sorted(emails):
         background_tasks.add_task(
             send_pickup_updated,
             email,
-            f'"{product.name}" מ{name}',
-            f'{name} עדכנו את רשימת האלרגנים של "{product.name}". כדאי לבדוק אותה.',
+            f'"{item}" מ{name}',
+            f'{name} עדכנו את רשימת האלרגנים של "{item}". כדאי לבדוק אותה.',
             ("להזמנות שלי", f"{settings.frontend_url}/my-orders"),
             test_cause=bool(producer and producer.is_test),
         )

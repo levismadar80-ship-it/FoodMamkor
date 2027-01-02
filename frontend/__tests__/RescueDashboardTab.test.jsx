@@ -27,7 +27,10 @@ function format(raw, values = {}) {
 }
 vi.mock("next-intl", () => ({
   useLocale: () => "he",
-  useTranslations: (ns) => (key, values) => format(lookup(ns ? `${ns}.${key}` : key), values),
+  useTranslations: (ns) => {
+    const path = (key) => (ns ? `${ns}.${key}` : key);
+    return Object.assign((key, values) => format(lookup(path(key)), values), { has: (key) => Boolean(lookup(path(key))) });
+  },
 }));
 
 const get = vi.fn();
@@ -860,12 +863,12 @@ describe("MEH-2730 each message sits next to what caused it", () => {
     await act(async () => release({ data: {} }));
   });
 
-  it("a 5xx shows the generic line, not the server's own text", async () => {
+  it("a 5xx says it is not clear whether the bag went up, not the server's own text", async () => {
     post.mockRejectedValue({ response: { status: 502, data: { detail: "Bad Gateway" } } });
     render(<RescueTab />);
     await pointsLoaded();
     fireEvent.click(screen.getByTestId("rescue-publish-today"));
-    expect((await screen.findByTestId("rescue-tab-notice")).textContent).toBe(lookup("error.mapper.server"));
+    expect((await screen.findByTestId("rescue-tab-notice")).textContent).toBe(lookup("error.mapper.create_unclear"));
   });
 
   // MEH-2745: 401 / 429 / no response get the site's own sentences
@@ -873,8 +876,8 @@ describe("MEH-2730 each message sits next to what caused it", () => {
   for (const [label, err, key] of [
     ["an expired session (401)", { response: { status: 401, data: { detail: "Not authenticated" } } }, "error.mapper.unauthorized"],
     ["too many attempts (429)", { response: { status: 429, data: { detail: "Rate limit exceeded: 5 per 1 minute" } } }, "error.api.rate_limited"],
-    ["no response at all (network)", { message: "Network Error" }, "error.mapper.network"],
-    ["a plain thrown Error (no response)", new Error("x"), "error.mapper.network"],
+    ["no response at all (network)", { message: "Network Error" }, "error.mapper.create_unclear"],
+    ["a plain thrown Error (no response)", new Error("x"), "error.mapper.create_unclear"],
   ]) {
     it(`${label} shows the site's sentence, not the raw text`, async () => {
       post.mockRejectedValue(err);

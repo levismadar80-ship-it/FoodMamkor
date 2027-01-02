@@ -33,8 +33,8 @@
 import { useState } from "react";
 import { OrganicHint, PriceVatHint } from "@/components/dashboard/ListingHints";
 import { useTranslations } from "next-intl";
-import { X } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { createOnce } from "@/lib/create-once";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import useImageUpload from "@/lib/image-upload";
 import { showToast } from "@/lib/toast";
@@ -58,8 +58,6 @@ import { useChanged } from "@/lib/use-changed";
 import { applyEventDraft, eventDraftKeys } from "@/lib/event-draft";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
-import Pressable from "@/components/ui/Pressable";
-import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { withSeen } from "@/lib/use-seen";
 import { scrollBehavior } from "@/lib/reduced-motion";
 import { fieldSetter } from "@/lib/field-setter";
@@ -68,6 +66,8 @@ import OptionalMark from "@/components/ui/OptionalMark";
 import SHARED from "@/lib/server-constants.json";
 import FORM_SHARED from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
+import PhotoField from "@/components/PhotoField";
+import { isWholeNumber } from "@/lib/number-shape";
 import { uiNames } from "@/components/ui/UiNames";
 
 const DEFAULTS = {
@@ -155,8 +155,6 @@ function isNativeValidUrl(value) {
   }
 }
 
-const isWholeNumber = (value) => Number.isInteger(Number(value));
-
 function validateEventForm(f, t, tReg) {
   /** @type {Record<string, string>} */
   const errors = {};
@@ -209,6 +207,7 @@ function validateEventForm(f, t, tReg) {
 // up front; a 403 still shows it (and re-mounts it focused) when the prop is stale.
 export default function EventForm({ mode = "create", initial = null, onSuccess, cancelHref = "/producer/dashboard", emailUnverified = false, adminProducerId = null, consentAtPublish = false, onCancel = undefined }) {
   const t = useTranslations("sweep_tail.event_new");
+  const tPhoto = useTranslations("settings.products.form"); // "image_replace", one key for every form
   const tReg = useTranslations("registration.form");
   const tCat = useTranslations("events.categories");
   const tForm = useTranslations("events.form"); // MEH-3751
@@ -312,10 +311,10 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
       const r = adminProducerId
         ? isEdit
           ? await api.put(`/admin/events/${initial.id}`, withSeen(adminBody, initial))
-          : await api.post(`/admin/producers/${adminProducerId}/events`, adminBody)
+          : await createOnce("event", { ...adminBody, producer_id: adminProducerId }, (once) => api.post(`/admin/producers/${adminProducerId}/events`, adminBody, once))
         : isEdit
           ? await api.put(`/events/${initial.id}`, withSeen(payload, initial))
-          : await api.post("/events", payload);
+          : await createOnce("event", payload, (once) => api.post("/events", payload, once));
       // MEH-3213: awaited, so the button stays disabled while the page decides
       // where to land (events/new may still be asking for the business status).
       // MEH-4082: a weekly repeat says how many events it made.
@@ -408,56 +407,12 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
                 {t("image_why")}
               </p>
             )}
-            {form.image_url ? (
-              <div className="flex items-center gap-3">
-                {/* raw img: upload preview. `form.image_url` is whatever POST /upload returned —
-                    a Cloudinary secure_url OR the local /placeholder-image.png fallback
-                    (upload.py:115). Mixed provenance, authenticated form chrome, 96px. */}
-                {/* MEH-2031: NOT alt="" (decorative). A successful upload has no
-                    live region, so this preview appearing IS the success state —
-                    with an empty alt a screen-reader user is told nothing at all
-                    and has to infer it from a remove button materialising nearby.
-                    The field label is reused rather than inventing copy, so there
-                    is no new key and the en twin already exists.
-                    REUSES: components/ExperienceForm.jsx:465-476 (MEH-2012). */}
-                {/* eslint-disable-next-line @next/next/no-img-element -- a form preview Cloudinary already sized; next/image would resize it a second time */}
-                <img
-                  src={optimizeCloudinary(form.image_url, { width: 320 })}
-                  alt={t("image_label")}
-                  className="w-24 h-24 object-cover rounded-sm border border-border"
-                />
-                <Pressable
-                  type="button"
-                  onClick={() => setForm((f) => ({ ...f, image_url: "" }))}
-                  className="inline-flex min-h-touch items-center gap-1 text-sm text-danger-600 hover:underline md:min-h-8"
-                >
-                  <X size={14} weight="bold" aria-hidden="true" />
-                  {t("image_remove")}
-                </Pressable>
-              </div>
-            ) : (
-              /* MEH-2031: `sr-only`, NOT `hidden`. `hidden` is display:none, which
-                 removes the input from the tab order — and the wrapping <label> is
-                 not natively focusable, so the whole upload control was unreachable
-                 by keyboard (WCAG 2.1.1, Level A). sr-only keeps the input focusable
-                 while invisible, and `focus-within` on the wrapper renders the ring
-                 the sighted keyboard user needs. Same idiom as AddressSearch.jsx:196
-                 and CitiesAutocomplete.jsx:206, and the form this file's widget was
-                 copied to. Four more `hidden` file inputs remain (ProductsSection
-                 :811/:829, RecipeForm:290, dashboard/edit/cards.jsx:382) — inventory
-                 on MEH-2031, deliberately out of this diff.
-                 REUSES: components/ExperienceForm.jsx:499-514 (MEH-2012). */
-              <label className="flex flex-col items-center justify-center text-center text-sm text-fg-muted border border-dashed border-border rounded-sm px-4 py-6 cursor-pointer hover:bg-green-50 transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary">
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="sr-only"
-                  disabled={uploading}
-                  onChange={handleImageUpload}
-                />
-                {uploading ? <span>{t("image_uploading")}</span> : <span>{t("image_upload_hint")}</span>}
-              </label>
-            )}
+            {/* alt is the field's name: the preview appearing is the success state (MEH-2031). */}
+            <PhotoField
+              url={form.image_url} alt={t("image_label")}
+              words={{ add: t("image_upload_hint"), replace: tPhoto("image_replace"), busy: t("image_uploading"), remove: t("image_remove") }}
+              onPick={handleImageUpload} onRemove={() => setForm((f) => ({ ...f, image_url: "" }))} busy={uploading}
+            />
           </div>
         </FormSection>
 

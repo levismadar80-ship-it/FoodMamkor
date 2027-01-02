@@ -21,10 +21,10 @@ import { showToast } from "@/lib/toast";
 import AiNotice from "@/components/AiNotice";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
-import CardSaveButton from "./CardSaveButton";
+import CardSaveButton from "@/components/dashboard/edit/cards/CardSaveButton";
 import TextOffers from "@/components/dashboard/TextOffers"; // MEH-2572
 import InlineMessage from "@/components/ui/InlineMessage";
-import { ViewOnPageLink } from "./ViewOnPageLink";
+import { ViewOnPageLink } from "@/components/dashboard/edit/cards/ViewOnPageLink";
 import IconButton from "@/components/ui/IconButton";
 import { DESC_MAX, TAGLINE_MAX } from "@/lib/business-text-limits";
 import { hasLongDash, replaceLongDashes } from "@/lib/long-dash";
@@ -311,7 +311,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {}, textO
           <label id={`${descId}-label`} htmlFor={descId} className="text-sm font-medium">{t("desc_label")}</label>
           <span className="text-xs text-fg-muted">{t("desc_where")}</span>
         </div>
-        <Textarea
+        <Textarea counter={false}
           tone="tinted"
           value={description}
           // MEH-4014: DO NOT slice here. maxLength stops new input past DESC_MAX,
@@ -319,7 +319,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {}, textO
           onChange={(e) => { setDescription(e.target.value); setSaved(false); }}
           id={descId}
           placeholder={t("desc_placeholder")}
-          className={`resize-none h-48 !duration-500 ${
+          className={`resize-none h-48 !duration-slow ${
             // The save flash outranks the tinted fill and border (MEH-4467).
             highlight ? "!border-primary !bg-primary/10 ring-2 ring-primary/20" : ""
           }`}

@@ -44,8 +44,9 @@ pg_isready -h localhost -q || { echo "Postgres did not come up"; exit 1; }
 #     $DATABASE_URL_PRODUCTION — this script never reads that variable)
 su postgres -c "dropdb --if-exists '${DB_NAME}'" 2>/dev/null \
   || dropdb -h localhost -U postgres --if-exists "${DB_NAME}"
-su postgres -c "createdb '${DB_NAME}'" 2>/dev/null \
-  || createdb -h localhost -U postgres "${DB_NAME}"
+# C.UTF-8: with plain «C» Postgres knows no Hebrew letter, and search finds no misspelt word.
+su postgres -c "createdb --template=template0 --locale=C.UTF-8 '${DB_NAME}'" 2>/dev/null \
+  || createdb -h localhost -U postgres --template=template0 --locale=C.UTF-8 "${DB_NAME}"
 
 # 3 — real migration chain (MEH-267: create_all hides missing revisions)
 (cd backend && .venv/bin/alembic upgrade head)

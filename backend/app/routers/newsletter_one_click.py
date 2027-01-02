@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail
 from app.database import get_db
 from app.rate_limit import limiter
-from app.routers.marketing import end_by_token
+from app.services.unsubscribe_links import end_by_token
 from app.services.holiday_campaigns import ONE_CLICK_PATH
 from app.services.email_link_token import token_page
 

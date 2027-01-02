@@ -70,7 +70,7 @@ SURFACES = {
     ids=["size and add-ons", "weighed"],
 )
 def test_every_surface_writes_the_whole_item(surface, data, parts):
-    order = ProductOrder(items=[_item(data)])
+    order = ProductOrder(items=[_item(data)], estimated_total_agorot=9000)
     text = SURFACES[surface](order)
     for part in parts:
         assert part in text, f"{surface} left out \"{part}\": {text}"

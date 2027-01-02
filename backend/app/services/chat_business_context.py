@@ -13,7 +13,7 @@ Does NOT: call the model or phrase anything (routers/chat.py does), run the
           The whitelist is the code below; a field not named here stays out.
 Related:  services/producer_detail.py producer_by_id_for_viewer (the same "is a public business"
           rule, services/producer_listing.is_business); frontend/lib/hours.js
-          parseHours (the grammar ported in _parse_hours).
+          parseHours (the grammar ported in store_hours.py).
 History:  MEH-3481 (creation); MEH-3489 (the business page the chat
           was opened from: by_id, find(page_producer_id)); MEH-3505 (all
           products, not the first 60); MEH-3510 (zones, next delivery, groups,
@@ -24,7 +24,7 @@ History:  MEH-3481 (creation); MEH-3489 (the business page the chat
 from __future__ import annotations
 
 import re
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -39,6 +39,7 @@ from app.data.cities import (
     ISRAEL_CITIES,
     canonical_city,
     town_key,
+    town_keys,
 )
 from app.models import Producer
 from app.schemas.catalog import ProductOut
@@ -47,12 +48,19 @@ from app.services.availability_validation import opening_soon  # MEH-4571
 from app.services.kashrut_claim_words import (
     faq_claims,
     kashrut_gated,
+    public_product_description,
+    public_product_name,
     public_text,
 )
 from app.services.mcp_business_out import price_span, sale_by_size
 from app.services.order_places import ORDER_POINT_KINDS, DeliveryHours  # MEH-4206
 from app.services.producer_listing import is_business
+from app.services.product_order_delivery import area_of
 from app.services.product_order_menu import closed_days
+from app.services.product_search import mark_sold_out
+from app.services.review_conflicts import shown_rating
+from app.services.store_condition import visits_by_arrangement
+from app.services.store_hours import next_opening, open_now
 from app.utils.clock import israel_now, israel_today
 from app.utils.weekdays import days_of  # MEH-3618
 
@@ -162,119 +170,19 @@ def find(
     return None
 
 
-# ---------- opening hours (port of frontend/lib/hours.js parseHours) ----------
-
-_DAYS_EN = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
-_RANGE = r"\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}"
-# English exactly as hours.js ENTRY_RE: two-digit HH:MM-HH:MM, no spaces.
-_EN_RANGE = r"\d{2}:\d{2}-\d{2}:\d{2}"
-_EN_ENTRY = re.compile(
-    rf"^([A-Za-z]+)(?:-([A-Za-z]+))?\s+({_EN_RANGE}(?:\s+{_EN_RANGE})*)$"
-)
-_HE_LETTERS = "אבגדהוש"
-_HE_DAY = rf"([{_HE_LETTERS}])['׳’]?"
-_HE_ENTRY = re.compile(
-    rf"^{_HE_DAY}(?:\s*[-–]\s*{_HE_DAY})?\s+({_RANGE}(?:\s+{_RANGE})*)$"
-)
-# A day or a span with no hours: «ג', ה'» before «ו' 07:00-13:00».
-_HE_DAYS_ONLY = re.compile(rf"^{_HE_DAY}(?:\s*[-–]\s*{_HE_DAY})?$")
-_RANGE_PARTS = re.compile(r"(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})")
-_HEBREW = re.compile(r"[א-ת]")
-Hours = dict[int, list[tuple[int, int]]]  # weekday (Sun=0) → [(open, close) minutes]
+# ---------- opening hours (read in store_hours.py) ----------
 
 
-def _ranges(text: str) -> list[tuple[int, int]] | None:
-    out = []
-    for oh, om, ch, cm in _RANGE_PARTS.findall(text):
-        o, c = int(oh) * 60 + int(om), int(ch) * 60 + int(cm)
-        if int(om) >= 60 or int(cm) >= 60 or c > 24 * 60 or c <= o:
-            return None  # an overnight or malformed range: not a fact we can state
-        out.append((o, c))
-    return out
-
-
-def _he_entry(entry: str) -> tuple[int, int, str] | None:
-    m = _HE_ENTRY.match(entry)
-    if not m:
-        return None
-    start = _HE_LETTERS.index(m.group(1))
-    end = _HE_LETTERS.index(m.group(2)) if m.group(2) else start
-    return start, end, m.group(3)
-
-
-def _en_entry(entry: str) -> tuple[int, int, str] | None:
-    m = _EN_ENTRY.match(entry)
-    if not m:
-        return None
-    first, last = m.group(1).lower(), (m.group(2) or m.group(1)).lower()
-    if first not in _DAYS_EN or last not in _DAYS_EN:
-        return None
-    return _DAYS_EN.index(first), _DAYS_EN.index(last), m.group(3)
-
-
-def _parse_hours(raw: str | None) -> Hours | None:
-    """One unreadable group («Fri 8:00-13:00», «Thu-Sun …») → we do not know. The
-    page says «closed today» only when it read the whole week (hours.js
-    readsWholeWeek), so a day left out here may not count as closed either."""
-    if not raw:
-        return None
-    read = _he_entry if _HEBREW.search(raw) else _en_entry
-    hours: Hours = {}
-    waiting: list[str] = []  # days written before the hours they share
-    for entry in (e.strip() for e in raw.split(",") if e.strip()):
-        if read is _he_entry and _HE_DAYS_ONLY.match(entry):
-            waiting.append(entry)
-            continue
-        own = read(entry)
-        ranges = _ranges(own[2]) if own else None
-        if own is None or ranges is None:
-            return None
-        group = [own, *(read(f"{days} {own[2]}") for days in waiting)]
-        for parsed in group:
-            if parsed is None or parsed[1] < parsed[0]:
-                return None
-            for day in range(parsed[0], parsed[1] + 1):
-                hours[day] = ranges
-        waiting = []
-    return None if waiting else hours or None
-
-
-def open_now(raw: str | None, now: datetime) -> bool | None:
-    """True / False when the hours are readable; None when they are not."""
-    hours = _parse_hours(raw)
-    if hours is None:
-        return None
-    weekday = (now.weekday() + 1) % 7  # Python Mon=0 → Sun=0
-    minute = now.hour * 60 + now.minute
-    return any(o <= minute < c for o, c in hours.get(weekday, []))
-
-
-_DAY_NAMES_HE = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"]
-
-
-def next_opening(raw: str | None, now: datetime) -> str | None:
-    """MEH-3504: the next opening from now, e.g. «ראשון 07:00» (or «היום 07:00»),
-    computed here so the model never works out the week itself. None when the
-    hours cannot be read, or when the business is open now."""
-    hours = _parse_hours(raw)
-    if hours is None:
-        return None
-    today = (now.weekday() + 1) % 7  # Python Mon=0 → Sun=0
-    minute = now.hour * 60 + now.minute
-    if any(o <= minute < c for o, c in hours.get(today, [])):
-        return None
-    for ahead in range(8):
-        day = (today + ahead) % 7
-        starts = [o for o, _ in hours.get(day, []) if ahead > 0 or o > minute]
-        if starts:
-            o = min(starts)
-            when = (
-                "היום" if ahead == 0 else ("מחר" if ahead == 1 else _DAY_NAMES_HE[day])
-            )
-            if ahead == 7:
-                when += " הבא"  # same weekday as today, a week on
-            return f"{when} {o // 60:02d}:{o % 60:02d}"
-    return None
+def shop_closed_dates(producer: Any) -> frozenset[date]:
+    """The dates marked closed («סגורים בחג»). One «שעות רגילות בחג» that takes
+    no orders is not among them: the shop keeps the hours of its week. Site
+    twin: closedDates in frontend/lib/extra-hours.js."""
+    special = producer.special_hours or {}  # guard-ok: only which dates are as usual
+    return frozenset(
+        day
+        for day in closed_days(producer).dates
+        if not special.get(day.isoformat(), {}).get("as_usual")
+    )
 
 
 # ---------- the asked city ----------
@@ -315,15 +223,14 @@ def _delivers_to(producer: Any, city: str) -> bool | None:
     # not a delivery (producer_listing's «משלוחים» filter reads it the same way).
     if not producer.offers_delivery:
         return False
-    key = town_key(city)
+    excluded = producer.delivery_excluded_cities or []
+    if area_of(producer.delivery_areas, city, excluded) is not None:
+        return True
     if producer.delivery_nationwide:
-        excluded = {town_key(c) for c in (producer.delivery_excluded_cities or [])}
-        return key not in excluded
+        return {town_key(c) for c in excluded}.isdisjoint(town_keys(city))
     # MEH-3972: «משלוחים» with no cities is «משלוחים בתיאום מראש» on the page.
     # No list means no answer for one city — None, never a «no».
-    if not producer.delivery_areas:
-        return None
-    return any(town_key(a.city) == key for a in producer.delivery_areas)
+    return False if producer.delivery_areas else None
 
 
 # ---------- the facts ----------
@@ -384,13 +291,13 @@ def _size_line(size: Any, on_sale: Any = None) -> dict[str, Any]:
     return out
 
 
+# The tags of DIET_TAGS, in the page's words (test_meh3481_chat_business_context).
 _TAGS = (
     ("is_gluten_free", "ללא גלוטן"),
     ("is_vegan", "טבעוני"),
     ("is_vegetarian", "צמחוני"),
     ("is_lactose_free", "ללא לקטוז"),
     ("is_no_added_sugar", "ללא תוספת סוכר"),
-    ("is_low_carb", "דל פחמימות"),
 )
 
 
@@ -403,7 +310,12 @@ def _product_details(p: ProductOut) -> dict[str, Any]:
         "sizes_or_flavours": [
             _size_line(v, sale_by_size(p).get(v.id)) for v in p.variants
         ],
-        "tags_on_page": [label for flag, label in _TAGS if getattr(p, flag)],
+        "tags_on_page": [
+            label
+            for flag, label in _TAGS
+            # A vegan product is vegetarian too (MEH-1438), box ticked or not.
+            if getattr(p, flag) or (flag == "is_vegetarian" and p.is_vegan)
+        ],
         # MEH-3618: «זמין בימי שישי» — only when the product is limited.
         "made_only_on_days": (
             [extras.DAYS_HE[d] for d in days_of(p.available_weekdays)]
@@ -430,10 +342,16 @@ def _product_details(p: ProductOut) -> dict[str, Any]:
     }
 
 
-def _product(row: Any, groups: dict[str, str] | None = None) -> dict[str, Any]:
+def _product(
+    row: Any, groups: dict[str, str] | None = None, on_menu: bool = False
+) -> dict[str, Any]:
     """Through ProductOut, the page's own schema, so a field the page does not
-    send can never reach the chat."""
+    send can never reach the chat. `on_menu`: the business takes site orders."""
     p = ProductOut.model_validate(row)
+    if on_menu:
+        mark_sold_out([p], [row])
+    p.name = public_product_name(row)  # MEH-2572
+    p.description = public_product_description(row)
     item: dict[str, Any] = {"name": p.name}
     price = _price(p)
     if price is not None:
@@ -443,6 +361,7 @@ def _product(row: Any, groups: dict[str, str] | None = None) -> dict[str, Any]:
     if groups and p.group_id in groups:
         item["group"] = groups[p.group_id]  # MEH-3510: the page's heading
     item.update({k: v for k, v in _product_details(p).items() if v})
+    item.update(extras.product_from_card(p))  # MEH-4821
     if p.no_allergens and not (p.allergens or p.may_contain):
         item["page_says_no_allergens"] = True
     return item
@@ -531,14 +450,13 @@ def _cutoff(day: Any, time: Any) -> str | None:
 def extra_open_now(producer: Any, state: str | None, now: datetime) -> list[str]:
     """MEH-4563: the kinds of «שעות נוספות» open at `now` (Israel time). The
     site's rule (frontend/lib/extra-hours.js extraOpenAt): vacation or pause,
-    or a date marked closed in special_hours, closes every service; other
+    a business not open yet, or a date marked closed, closes every service; other
     special hours are the business's, not the service's."""
     if state not in (None, "accepting_orders") or not isinstance(
         producer.extra_hours, list
     ):
         return []
-    today = (producer.special_hours or {}).get(now.date().isoformat())
-    if isinstance(today, dict) and today.get("ranges") == []:
+    if opening_soon(producer) or now.date() in shop_closed_dates(producer):
         return []
     clock, day = now.strftime("%H:%M"), now.strftime("%A").lower()
     return [
@@ -584,7 +502,7 @@ def _rating(producer: Any) -> dict[str, Any] | None:
     if not getattr(producer, "reviews_count", 0):
         return None
     return {
-        "average": round(producer.avg_rating or 0, 1),
+        "average": shown_rating(producer.avg_rating),
         "count": producer.reviews_count,
     }
 
@@ -611,6 +529,7 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
     delivery_hours: DeliveryHours | None = None,
     site_order_days: int | None = None,
     faqs: list[Any] | None = None,
+    also_on_page: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Public facts only — the whitelist. Keys a page does not show stay out.
 
@@ -624,7 +543,10 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
     no day of its own and for a page that states no days ahead.
 
     `faqs` (MEH-3506): the questions and answers the business wrote
-    (services/producer_faqs.faqs_of). Owner-written text: data, never a rule."""
+    (services/producer_faqs.faqs_of). Owner-written text: data, never a rule.
+
+    `also_on_page` (MEH-4821): what the MCP server says about the business and
+    this dict does not, kashrut first (chat_business_extras.from_card)."""
     now = now or israel_now()
     groups = extras.group_names(producer)
     hours = store_hours(producer)
@@ -633,7 +555,10 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
     opens_on = producer.opening_date if opening_soon(producer) else None
     # On vacation, paused or not open yet: closed, whatever the hours say.
     works_now = state in (None, "accepting_orders") and not opens_on
-    is_open = open_now(hours, now) if works_now else False
+    # MEH-4821: nor on a date marked closed («סגורים בחג»).
+    closed = shop_closed_dates(producer)
+    works_today = works_now and now.date() not in closed
+    is_open = open_now(hours, now) if works_today else False
     gated = kashrut_gated(producer)  # MEH-2572: the public page's rule
     data: dict[str, Any] = {
         "business": producer.name,
@@ -649,12 +574,12 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
         "opening_hours": hours,
         # MEH-2447: the owner said «בתיאום מראש» — visits are arranged first,
         # whatever the hours say.
-        "visits_by_arrangement": bool(
-            producer.by_arrangement and producer.has_physical_location
-        ),
+        "visits_by_arrangement": visits_by_arrangement(producer),
         "open_now": is_open,
         # MEH-3504: None while open, on vacation or paused (no promise to make).
-        "next_opening": next_opening(hours, now) if works_now and not is_open else None,
+        "next_opening": next_opening(hours, now, closed)
+        if works_now and not is_open
+        else None,
         # MEH-4571: the day a «נפתח בקרוב» business opens; null once open.
         "opens_on": opens_on.isoformat() if opens_on else None,
         "special_hours": producer.special_hours,
@@ -687,7 +612,10 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
             "gluten_free": producer.gluten_free_facility,
             "lactose_free": producer.lactose_free_facility,
         },
-        "products": [_product(p, groups) for p in producer.products][:MAX_PRODUCTS],
+        "products": [
+            _product(p, groups, takes_site_orders)
+            for p in producer.products[:MAX_PRODUCTS]
+        ],
         # MEH-3510: events, workshops and open group buys on the page.
         "activities": extras.activities(producer),
         # MEH-3510: what customers wrote, as the page shows it; no names.
@@ -699,6 +627,7 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
             if not (gated and faq_claims(q.question, q.answer))
         ]
         or None,
+        "also_on_page": also_on_page or None,
     }
     city = asked_city(question)
     if city:
@@ -739,6 +668,14 @@ PREAMBLE = (
     "questions_and_answers: שאלות שבית העסק כתב להן תשובה. אם אחת מהן עונה על "
     'מה ששאלו, עני לפיה וכתבי "בית העסק כתב ש…". אם נתון אחר בעמוד סותר את '
     "התשובה, הביאי את שניהם והציעי לוודא מול בית העסק. "
+    "על כשרות: also_on_page.kashrut_certificate הוא התשובה. yes = יש תעודה "
+    "בתוקף, והשמות ב-kosher_certificates. no = בית העסק כתב שאין לו תעודה. "
+    "unknown, או שהשדה חסר = לא כתוב בעמוד שיש תעודה, והציעי לשאול אותו. "
+    "supervision.bodies = מי משגיח לפי העמוד: אמרי אותם, ואם יש note הוסיפי "
+    "אותו תמיד. אל תגידי "
+    'שבית העסק כשר אם לא כתוב yes, גם אם כתוב "כשר" במקום אחר. kosher_stamp '
+    "של מוצר הוא החותמת על האריזה של המוצר הזה בלבד. "
+    "verification: verified = הצוות בדק את הרישוי, declared = בית העסק הצהיר. "
     "על אלרגנים ותזונה: אל תתני עצה רפואית ואל תבטיחי שמוצר בטוח. אמרי מה כתוב "
     'בעמוד ("כתוב בעמוד ש…") והוסיפי שכדאי לוודא מול בית העסק לפני הזמנה.'
 )

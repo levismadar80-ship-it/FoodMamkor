@@ -46,9 +46,16 @@ async function show(lines, onChanged = vi.fn()) {
   return onChanged;
 }
 
+/** «לסמן שאזל» sits in the row's ⋮. */
+const menu = async (at = 0) => within((await screen.findAllByTestId("sold-out-menu"))[at]).getByRole("button");
+async function ask() {
+  fireEvent.click(await menu());
+  fireEvent.click(await screen.findByTestId("sold-out-open"));
+}
+
 async function soldOut(answer) {
   api.post.mockResolvedValue({ data: answer });
-  fireEvent.click(screen.getByTestId("sold-out-open"));
+  await ask();
   fireEvent.click(screen.getByTestId("sold-out-yes"));
   await screen.findByTestId("sold-out-result");
 }
@@ -65,26 +72,25 @@ describe("«נגמר» in «מה להכין»", () => {
       line({ variant_id: "44444444-4444-4444-8444-444444444444", variant_name: "גדולה" }),
       line({ product_id: P2, name: "עוגה" }),
     ]);
-    const buttons = await screen.findAllByTestId("sold-out-open");
-    expect(buttons).toHaveLength(2);
-    expect(buttons[0].getAttribute("aria-label")).toBe("לסמן שנגמר: חלה");
+    expect(await screen.findAllByTestId("sold-out-menu")).toHaveLength(2);
+    expect(await menu()).toHaveAccessibleName("אפשרויות עבור: חלה");
   });
 
   it("asks first, and «ביטול» sends nothing", async () => {
     await show([line()]);
-    fireEvent.click(await screen.findByTestId("sold-out-open"));
-    const ask = screen.getByTestId("sold-out-ask");
-    expect(ask.textContent).toContain("להסיר את חלה מכל ההזמנות הפתוחות של");
-    expect(ask.textContent).toContain(shown("\"אזל כרגע\"")); // the owner is told the menu changes too
+    await ask();
+    const asked = screen.getByTestId("sold-out-ask");
+    expect(asked.textContent).toContain("להסיר את חלה מכל ההזמנות הפתוחות של");
+    expect(asked.textContent).toContain(shown("\"אזל כרגע\"")); // the owner is told the menu changes too
     expect(screen.getByTestId("sold-out-yes")).toHaveFocus();
     fireEvent.click(screen.getByTestId("sold-out-no"));
     expect(api.post).not.toHaveBeenCalled();
-    expect(screen.getByTestId("sold-out-open")).toHaveFocus();
+    expect(await menu()).toHaveFocus();
   });
 
   it("0 orders: says there is no one to tell", async () => {
     await show([line()]);
-    await screen.findByTestId("sold-out-open");
+    await menu();
     await soldOut({ changed: [], closed: [], skipped: 0, marked: true });
     expect(api.post).toHaveBeenCalledWith("/producers/me/product-orders/sold-out", { product_id: P1, day: FRI });
     const result = screen.getByTestId("sold-out-result");
@@ -95,7 +101,7 @@ describe("«נגמר» in «מה להכין»", () => {
 
   it("1 changed, waiting: one line, no WhatsApp yet; the board gets the order", async () => {
     const onChanged = await show([line()]);
-    await screen.findByTestId("sold-out-open");
+    await menu();
     const waiting = order("pending", "דנה לוי", 9000);
     await soldOut({ changed: [waiting], closed: [], skipped: 0, marked: false });
     const result = screen.getByTestId("sold-out-result");
@@ -107,7 +113,7 @@ describe("«נגמר» in «מה להכין»", () => {
 
   it("many: changed, closed and skipped are each said; confirmed ones get a WhatsApp text", async () => {
     const onChanged = await show([line()]);
-    await screen.findByTestId("sold-out-open");
+    await menu();
     const confirmed = [order("confirmed", "דנה לוי", 9000), order("ready", "רון כהן", 4500)];
     const closed = [order("declined", "מיה", 0), order("cancelled", "נועה", 0)];
     await soldOut({ changed: [...confirmed, order("pending", "אבי", 3000)], closed, skipped: 2, marked: true });
@@ -162,7 +168,7 @@ describe("«נגמר» in «מה להכין»", () => {
 
   it("closed: an order the business added itself is said apart, with no promise of a message", async () => {
     await show([line()]);
-    await screen.findByTestId("sold-out-open");
+    await menu();
     const own = { ...order("cancelled", "נועה", 0), source: "owner" };
     await soldOut({ changed: [], closed: [own], skipped: 0, marked: true });
     const text = screen.getByTestId("sold-out-result").textContent;
@@ -173,7 +179,7 @@ describe("«נגמר» in «מה להכין»", () => {
 
   it("closed: one from the site and one of her own get a line each", async () => {
     await show([line()]);
-    await screen.findByTestId("sold-out-open");
+    await menu();
     const site = { ...order("cancelled", "מיה", 0), source: "site" };
     const own = { ...order("declined", "נועה", 0), source: "owner" };
     await soldOut({ changed: [], closed: [site, own], skipped: 0, marked: true });
@@ -189,7 +195,7 @@ describe("«נגמר» in «מה להכין»", () => {
     [3, "3 לקוחות יקבלו על זה גם מייל מהאתר."],
   ])("emailed: %s", async (emailed, text) => {
     await show([line()]);
-    await screen.findByTestId("sold-out-open");
+    await menu();
     await soldOut({ changed: [order("confirmed", "דנה לוי", 9000)], closed: [], skipped: 0, emailed, marked: true });
     expect(screen.queryByTestId("sold-out-emailed")?.textContent ?? null).toBe(text);
     expect(screen.getAllByTestId("sold-out-tell")).toHaveLength(1);
@@ -197,7 +203,7 @@ describe("«נגמר» in «מה להכין»", () => {
 
   it("a failed call keeps the question open with the error", async () => {
     await show([line()]);
-    fireEvent.click(await screen.findByTestId("sold-out-open"));
+    await ask();
     api.post.mockRejectedValue(new Error("down"));
     fireEvent.click(screen.getByTestId("sold-out-yes"));
     await screen.findByText(he.dashboard.producer.orders.actions.failed);
@@ -207,20 +213,20 @@ describe("«נגמר» in «מה להכין»", () => {
 
   it("keeps the successful receipt and its follow-up when the prep refresh fails", async () => {
     const onChanged = await show([line()]);
-    await screen.findByTestId("sold-out-open");
+    await menu();
     const changed = order("confirmed", "לקוח דמה", 9000);
     api.get
       .mockRejectedValueOnce(new Error("prep refresh failed"))
       .mockResolvedValueOnce({ data: { days: [] } });
     api.post.mockResolvedValue({ data: { changed: [changed], closed: [], skipped: 0, marked: true } });
 
-    fireEvent.click(screen.getByTestId("sold-out-open"));
+    await ask();
     fireEvent.click(screen.getByTestId("sold-out-yes"));
     await screen.findByTestId("orders-prep-failed");
 
     expect(screen.getByTestId("sold-out-result")).toBeTruthy();
     expect(screen.getAllByTestId("sold-out-tell")).toHaveLength(1);
-    expect(screen.queryByTestId("sold-out-open")).toBeNull();
+    expect(screen.queryByTestId("sold-out-menu")).toBeNull();
     expect(onChanged).toHaveBeenCalledWith(changed);
 
     fireEvent.click(screen.getByTestId("orders-prep-retry"));
@@ -232,7 +238,7 @@ describe("«נגמר» in «מה להכין»", () => {
 
   it("the result stays when the re-read list no longer has the product", async () => {
     await show([line()]);
-    await screen.findByTestId("sold-out-open");
+    await menu();
     // After the move the orders change, the list is read again, and the day is empty.
     api.get.mockResolvedValue({ data: { days: [] } });
     await soldOut({ changed: [order("confirmed", "דנה לוי", 9000)], closed: [], skipped: 0, marked: true });

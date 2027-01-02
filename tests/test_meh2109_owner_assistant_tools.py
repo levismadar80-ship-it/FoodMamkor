@@ -15,6 +15,7 @@ import pytest
 
 from app.config import settings
 from app.routers import chat, chat_owner
+from app.services import chat_shared
 from app.schemas.owner_chat import OwnerChatRequest, OwnerConfirmRequest
 from app.services import mcp_customer_details, owner_assistant, owner_guides
 from app.services import owner_assistant_tools as tools
@@ -56,7 +57,7 @@ def _scripted(monkeypatch, rounds):
 
             return SimpleNamespace(messages=SimpleNamespace(create=create))
 
-    monkeypatch.setattr(chat, "_get_client", lambda: _Client())
+    monkeypatch.setattr(chat_shared, "_get_client", lambda: _Client())
     monkeypatch.setattr(chat, "_global_chat_allowed", lambda: True)
     return calls
 
@@ -687,7 +688,7 @@ def test_an_answer_that_says_no_guide_fits_is_not_asked_again(db, monkeypatch):
 def test_a_failed_question_for_the_tag_keeps_her_answer(db, monkeypatch):
     user, _ = _owner(db)
     _scripted(monkeypatch, [[_text("תשובה טובה")]])
-    client = chat._get_client()
+    client = chat_shared._get_client()
     first = client.messages.create
     tries = []
 
@@ -698,7 +699,7 @@ def test_a_failed_question_for_the_tag_keeps_her_answer(db, monkeypatch):
         return first(**kwargs)
 
     monkeypatch.setattr(client.messages, "create", staticmethod(create))
-    monkeypatch.setattr(chat, "_get_client", lambda: client)
+    monkeypatch.setattr(chat_shared, "_get_client", lambda: client)
     assert _ask(db, user, "שאלה").reply == "תשובה טובה"
     assert len(tries) == 2
 
@@ -706,7 +707,7 @@ def test_a_failed_question_for_the_tag_keeps_her_answer(db, monkeypatch):
 @pytest.mark.parametrize("on", [False, True])
 def test_a_tag_of_the_bags_guide_links_only_while_bags_are_on(db, monkeypatch, on):
     user, _ = _owner(db)
-    monkeypatch.setattr(chat, "_rescue_knowledge", lambda: "סלים" if on else None)
+    monkeypatch.setattr(chat_shared, "_rescue_knowledge", lambda: "סלים" if on else None)
     _scripted(monkeypatch, [[_text("תשובה.\n[מדריך: rescue]")]])
     reply = _ask(db, user, "איך מוכרים סלי הפתעה?").reply
     assert ("/join/rescue" in reply) is on
@@ -773,7 +774,7 @@ def test_the_offline_line_is_in_her_questions_language(
     user, _ = _owner(db)
     calls = _scripted(monkeypatch, [])
     if stop == "client":
-        monkeypatch.setattr(chat, "_get_client", lambda: None)
+        monkeypatch.setattr(chat_shared, "_get_client", lambda: None)
     else:
         monkeypatch.setattr(chat_owner.ai_budget, "allow", lambda _tier: False)
     reply = _ask(db, user, question, locale=locale).reply

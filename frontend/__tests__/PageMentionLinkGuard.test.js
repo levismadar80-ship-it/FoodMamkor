@@ -3,9 +3,10 @@
 // or the visitor is left to find the page alone (20/11, the chat answer that
 // named «מחירון» with no link). The page names come from the chat's page list
 // Limit: it catches «עמוד/דף «שם»» phrasings, not a bare «שם» without the word.
-// (messages chat.pages + lib/site-pages.js), so a new page is covered too.
+// (lib/site-pages.js), so a new page is covered too.
 import { describe, it, expect } from "vitest";
 import he from "../messages/he.json";
+import { SITE_PAGES, sitePageLabel } from "@/lib/site-pages";
 
 // Short names the copy uses for the same pages.
 const ALIASES = ["מחירון", "המחירון", "אירועים", "חוויות", "קבוצות רכישה", "המועדפים שלי", "אודות", "יצירת קשר", "הצטרפות", "המפה"];
@@ -24,8 +25,9 @@ function* strings(node, key = "") {
 }
 
 export function unlinkedPageMentions(messages) {
-  const names = new Set([...Object.values(messages.chat.pages), ...ALIASES]);
-  const re = /(?:עמוד|דף|לעמוד|בעמוד|בדף|לדף)\s+"([^"]+)"/g;
+  const label = (key) => sitePageLabel(key).split(".").reduce((o, k) => o?.[k], messages);
+  const names = new Set([...Object.values(SITE_PAGES).map(label), ...ALIASES]);
+  const re = /(?:עמוד|דף|לעמוד|בעמוד|בדף|לדף)\s+["]([^"]+)["]/g;
   const hits = [];
   for (const [key, value] of strings(messages)) {
     for (const m of value.matchAll(re)) {

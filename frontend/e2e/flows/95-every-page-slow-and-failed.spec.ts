@@ -95,6 +95,7 @@ const SILENT: Record<string, Array<[read: RegExp, why: string]>> = {
   ],
   "/group-buys/[id]": [[/^\/api\/(group-buys|producers)\/[^/]+$/, FROM_SERVER]],
   "/register/producer": [[/^\/api\/categories$/, "read for step 3, which says it with a retry (register-categories-failed)"]],
+  "/settings": [[/^\/api\/users\/me\/email-status$/, "a hint shown only when our mail bounces; a failed read shows nothing, never a blocker (EmailBouncedBanner.jsx)"]],
   "/register/organizer": [[/^\/api\/categories$/, "an organizer picks no category"]],
   "/order/[id]": [[/^\/api\/producers\/[^/]+$/, "the business's own link and contact button are left out; the order is on screen (OrderBusinessLinks)"]],
   "/producer/dashboard/edit": [[/^\/api\//, "each card reads for itself and says so when it is opened"]],
@@ -108,9 +109,10 @@ const SAYS_FAILED = /לא הצלחנו|לא הצליח|שגיאה ב|נכשל|ה
  * חשבון?»), not a sentence of a guide, and not «אין הטבה פעילה», a choice in
  * a form whose answer comes with the session read, nor «אין כאן עגלות» (the
  * cart is kept in the browser), nor «אין גלוטן במקום הייצור» (a tick box),
- * nor «אין שעות קבועות» and «אין יותר מקומות» (facts the server drew).
+ * nor «אין שעות קבועות» and «אין יותר מקומות» (facts the server drew), nor
+ * «אין מסמך שאפשר לבדוק», which on /about/process explains when a badge is not given.
  */
-const SAYS_NONE = /^(?=.{1,40}$)(?!.*\?)(?!אין הטבה פעילה|אין כאן עגלות|אין גלוטן|אין שעות קבועות|אין יותר מקומות)(.*עדיין )?(אין |.*לא מצאנו|.*לא נמצא)/;
+const SAYS_NONE = /^(?=.{1,40}$)(?!.*\?)(?!אין הטבה פעילה|אין כאן עגלות|אין גלוטן|אין שעות קבועות|אין יותר מקומות|אין מסמך שאפשר לבדוק)(.*עדיין )?(אין |.*לא מצאנו|.*לא נמצא)/;
 
 type Reads = { held: Route[]; seen: string[]; release: () => Promise<void> };
 

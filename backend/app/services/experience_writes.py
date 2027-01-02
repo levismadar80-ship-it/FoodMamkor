@@ -72,6 +72,11 @@ def _is_public(ex: Experience) -> bool:
     )
 
 
+# A workshop its host cancelled or the admin turned down is not the answer to a
+# repeated create (services/create_once.py).
+LIVE_WORKSHOP = (Experience.is_active, Experience.status != "rejected")
+
+
 def _enforce_workshop_cap(db: Session, host_id: Any) -> None:
     """MEH-3022: cap on upcoming (or recurring) experiences this host holds;
     rejected ones never reach the page and do not count."""
@@ -158,7 +163,7 @@ def submit_experience_for(  # noqa: PLR0913 — the save, its actor, its tasks, 
             status_code=400,
             detail={
                 "error": "experience_rejected",
-                "reason": verdict.get("reason") or "התוכן לא מתאים לפלטפורמה",
+                "reason": verdict.get("reason") or "התוכן לא מתאים למהמקור",
             },
         )
 

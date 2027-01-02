@@ -18,26 +18,26 @@
  *           unanswered, 26/12)
  */
 
+import { AddButton } from "@/components/ui/ActionButton";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Plus } from "@phosphor-icons/react";
+import { UsersThree } from "@phosphor-icons/react";
 
 import { PrivateName } from "@/components/PrivateScreen";
-import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
-import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import StatePill from "@/components/ui/StatePill";
 import { BACKUP_STEP, changeDestination, destinationStatus, loadDestinations, removeDestination, resendDestination, sendSampleOrder } from "@/lib/order-destinations";
 import ToolGuideLink from "@/components/join/ToolGuideLink";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { isolate } from "@/lib/bidi";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { localPhone } from "@/lib/product-orders";
 import { orderGroups, scopeBody, scopeValue } from "@/lib/order-scope";
 
 import OrderDestinationForm, { NextStep, destinationError } from "./OrderDestinationForm";
+import SettingRow from "./SettingRow";
 import OrderScopeSelect from "./OrderScopeSelect";
 import OrderSendWhenSelect from "./OrderSendWhenSelect";
 import { uiNames } from "@/components/ui/UiNames";
@@ -204,8 +204,12 @@ export default function OrderDestinationsCard({ active, groups = orderGroups({})
   };
 
   return (
-    <Card as="section" className="space-y-3" aria-labelledby="destinations-title" data-testid="destinations">
-      <Heading level={2} size={4} variant="sans" id="destinations-title">{t("title")}</Heading>
+    <SettingRow
+      icon={UsersThree}
+      title={t("title")}
+      state={rows && t("row_state", { n: rows.length })}
+      data-testid="destinations"
+    >
       <p className="text-sm text-fg-muted">{uiNames(t("intro"))}</p>
       <div>
         <ToolGuideLink href={`${ORDERS_GUIDE_PATH}#more`} label={t("guide_link")} testId="destinations-guide" className="md:min-h-8" />
@@ -228,10 +232,10 @@ export default function OrderDestinationsCard({ active, groups = orderGroups({})
       {adding ? (
         <OrderDestinationForm groups={groups} onAdded={onAdded} onCancel={() => setAdding(false)} />
       ) : (
-        <Button variant="outlined" size="sm" leadingIcon={<Plus size={16} aria-hidden="true" />} onClick={() => setAdding(true)} data-testid="destinations-open">
+        <AddButton onClick={() => setAdding(true)} data-testid="destinations-open">
           {t("open")}
-        </Button>
+        </AddButton>
       )}
-    </Card>
+    </SettingRow>
   );
 }

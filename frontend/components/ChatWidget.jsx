@@ -2,7 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Sparkle, X, PaperPlaneTilt } from "@phosphor-icons/react";
+import { X, PaperPlaneTilt } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import useBackCloses from "@/lib/use-back-closes";
 import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
@@ -15,11 +15,13 @@ import { SITE_PROMPT_IDS, siteChatPrompts, sitePromptKey } from "@/lib/site-chat
 import ChatMessageText from "@/components/ChatMessageText";
 import { CHAT_INPUT_MAX, useBusinessChatRequest } from "@/lib/business-chat";
 import BusinessChatAfterAnswer from "@/components/BusinessChatAfterAnswer";
+import SeedMark from "@/components/brand/SeedMark";
 import AssistantQuestions from "@/components/AssistantQuestions";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
 import { currentOpener } from "@/lib/opener";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Input from "@/components/ui/Input";
 
 /**
  * ChatWidget — the panel of the site's AI assistant.
@@ -291,21 +293,11 @@ export default function ChatWidget() {
       aria-label={business ? tBusiness("page_title", { name: business.name }) : t("panel_title")}
     >
       {/* Header */}
-      <div className="bg-primary text-white px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-2 min-w-0">
-          <Sparkle size={20} aria-hidden="true" className="flex-shrink-0" />
-          <span className="font-headline-md font-bold text-base leading-snug line-clamp-2">
-            {business ? tBusiness("page_title", { name: business.name }) : t("panel_title")}
-          </span>
-        </div>
-        <Pressable
-          type="button"
-          onClick={() => setOpen(false)}
-          className="tap-area p-2 rounded-full hover:bg-white/10 transition focus-visible:ring-2 focus-visible:ring-white/70"
-          aria-label={t("panel_close_label")}
-        >
-          <X size={18} weight="bold" />
-        </Pressable>
+      <div className="flex items-center gap-3 border-b border-border bg-surface px-4 pb-3 pt-4">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-background"><SeedMark size={32} /></span>
+        <p className="m-0 min-w-0 flex-1 line-clamp-2 text-lg font-bold leading-snug text-text">{business ? tBusiness("page_title", { name: business.name }) : t("panel_title")}</p>
+        <Pressable type="button" onClick={() => setOpen(false)} aria-label={t("panel_close_label")}
+          className="-me-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-text hover:bg-green-50"><X size={20} /></Pressable>
       </div>
 
       {/* Messages */}
@@ -316,8 +308,8 @@ export default function ChatWidget() {
       >
         {messages.map((m, i) => (
           <div key={i} className={`flex ${m.role === "user" ? "justify-start" : "justify-end"}`}>
-            <div className={`max-w-[85%] px-3 py-2 rounded-md text-sm leading-relaxed whitespace-pre-line ${
-              m.role === "user" ? "bg-primary text-white" : "bg-surface text-text border border-border"
+            <div className={`max-w-[85%] px-3.5 py-2.5 rounded-xl text-base leading-relaxed whitespace-pre-line ${
+              m.role === "user" ? "bg-primary text-white" : "bg-green-50 text-text"
             }`}>
               {m.role === "assistant" ? <ChatMessageText text={m.content} links={m.links} /> : m.content}
             </div>
@@ -372,16 +364,17 @@ export default function ChatWidget() {
       {/* The press, not the focus: opening the chat focuses the field by itself, before anyone means to write. */}
       <form onSubmit={handleSubmit} onPointerDown={() => startHumanCheck("chat")} onChange={() => startHumanCheck("chat")} className="border-t border-border bg-surface px-3 py-1.5 md:py-2 flex items-center gap-2">
         <label htmlFor="chat-input" className="sr-only">{t("input_label")}</label>
-        <input
-          ref={inputRef} id="chat-input" type="text"
-          value={input} onChange={(e) => setInput(e.target.value)}
-          placeholder={t("input_placeholder")} maxLength={CHAT_INPUT_MAX} disabled={sending}
-          className="flex-1 min-w-0 min-h-touch md:min-h-8 px-2 bg-transparent caret-primary outline-none focus-visible:ring-2 focus-visible:ring-primary rounded text-sm text-text placeholder:text-fg-muted disabled:opacity-50"
-          autoComplete="off"
-        />
+        <div className="min-w-0 flex-1">
+          <Input
+            ref={inputRef} id="chat-input" type="text" pill
+            value={input} onChange={(e) => setInput(e.target.value)}
+            placeholder={t("input_placeholder")} maxLength={CHAT_INPUT_MAX} disabled={sending}
+            autoComplete="off"
+          />
+        </div>
         <IconButton
           type="submit" busy={sending} disabled={!input.trim()}
-          className="bg-primary text-white p-2 rounded-full hover:bg-primary-dark transition disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          className="flex h-11 w-11 shrink-0 items-center justify-center bg-primary text-white rounded-full hover:bg-primary-dark transition disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           label={t("send_label")}
         >
           <PaperPlaneTilt size={16} weight="fill" style={{ transform: "scaleX(-1)" }} />

@@ -49,6 +49,13 @@ class TestBundledFallback:
         # The file spells «תל אביב - יפו»; the site's chips spell «תל אביב-יפו».
         _near(city_centroid(db, "תל אביב-יפו"), 32.085, 34.782)
 
+    def test_a_neighbourhood_of_the_pick_list_stands_in_its_own_place(self, db):
+        # The list offers them as towns; without a point a pickup there had no
+        # pin and a market stand there was refused (MEH-4467).
+        _near(city_centroid(db, "יפו"), 32.050, 34.752, tol=0.01)
+        _near(city_centroid(db, "פלורנטין"), 32.058, 34.770, tol=0.01)
+        _near(city_centroid(db, "הדר הכרמל"), 32.809, 34.999, tol=0.01)
+
     def test_row_without_coordinates_falls_through_to_the_file(self, db):
         # The production shape: the row exists, lat/lng are NULL.
         db.add(City(name_he="בנימינה-גבעת עדה", lat=None, lng=None))
@@ -105,7 +112,7 @@ class TestUnreadableFile:
 class TestBundledFileShape:
     def test_every_entry_is_inside_israel(self):
         cities = json.loads(DATA.read_text(encoding="utf-8"))["cities"]
-        assert len(cities) == 1251, (
+        assert len(cities) == 1258, (
             "the import's count — a truncated file must fail here"
         )
         assert "זכרון יעקב" in cities and "ירושלים" in cities

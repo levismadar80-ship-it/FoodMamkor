@@ -92,3 +92,17 @@ describe("order card: what the buyer answered to the reminder", () => {
     expect(visibleLines()).toEqual([]);
   });
 });
+
+// 27/12: WhatsApp failed for good, or the number asked us to stop, and there
+// was no email either: only a call from the business tells the buyer.
+describe("order card: our message did not reach the buyer", () => {
+  it.each(["confirmed", "declined", "cancelled"])("asks the business to call when the order is %s", (status) => {
+    show({ status, buyer_not_reached: true });
+    expect(screen.getByTestId("order-buyer-not-reached").textContent).toBe(he.dashboard.producer.orders.buyer_not_reached);
+  });
+
+  it("says nothing when the buyer was told", () => {
+    show({ buyer_not_reached: false });
+    expect(screen.queryByTestId("order-buyer-not-reached")).toBeNull();
+  });
+});

@@ -16,18 +16,19 @@ import { useTranslations, useLocale } from "next-intl";
 import { Plus, UsersThree } from "@phosphor-icons/react";
 import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import api from "@/lib/api";
+import { createOnce } from "@/lib/create-once";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
 import { formatPrice } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 import EmptyState from "@/components/ui/EmptyState";
+import { SkeletonList } from "@/components/Skeleton";
 import ListFirstLoad from "@/components/ui/ListFirstLoad";
 import Input from "@/components/ui/Input";
 import DateTimeField from "@/components/ui/DateTimeField";
 import CitySearch from "@/components/CitySearch";
 import InfoTooltip from "@/components/InfoTooltip";
-import WhatsThis from "@/components/WhatsThis";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 // MEH-999: shared back link — one owner for target + arrow direction.
 import ToolGuideLink from "@/components/join/ToolGuideLink";
@@ -41,6 +42,7 @@ import Button from "@/components/ui/Button";
 import { buttonLook } from "@/components/ui/button-look";
 import GroupBuyProductPicker from "@/components/GroupBuyProductPicker";
 import GroupBuyOutsideCounts, { OUTSIDE_HINT_ID } from "@/components/group-buy/GroupBuyOutsideCounts";
+import { isDeliveryOnlyGroup } from "@/lib/group-buy-pickup";
 import { groupBuyJoined } from "@/lib/group-buy-progress";
 import GroupBuyOwnerSettings from "@/components/group-buy/GroupBuyOwnerSettings"; // MEH-3592
 import GroupBuyPickupList from "@/components/group-buy/GroupBuyPickupList"; // MEH-3735
@@ -64,6 +66,9 @@ import { countLetters } from "@/lib/count-letters";
 import StatePill from "@/components/ui/StatePill";
 import SHARED from "@/lib/server-form-constants.json";
 import OptionalMark from "@/components/ui/OptionalMark";
+import { GROUP_BUY_LIVE_STATUSES, GROUP_BUY_REACHED_STATUSES } from "@/lib/server-lists";
+import ProgressBar from "@/components/ui/ProgressBar";
+import Textarea from "@/components/ui/Textarea";
 import { uiNames } from "@/components/ui/UiNames";
 
 const STATUS_TONE = {
@@ -181,7 +186,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
     }
     setSubmitting(true);
     try {
-      await api.post("/group-buys", {
+      const body = {
         ...rest,
         ...pickupWindow,
         // Blank means "not offered" — sent as null, never as "".
@@ -200,7 +205,8 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
         // MEH-3219 B13: the field says «לפי שעון ישראל» — read it in Israel,
         // not in the device's zone.
         deadline: israelWallClockToIso(form.deadline),
-      });
+      };
+      await createOnce("group_buy", body, (once) => api.post("/group-buys", body, once));
       forgetForm();
       forgetExtras();
       showToast.success(t("toast_created")); // MEH-1446
@@ -242,14 +248,14 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
         <div className="sm:col-span-2">
           {/* MEH-3191: the label was a bare sibling, so the textarea had no name. */}
           <label htmlFor="group-buy-description" className="block text-sm font-medium mb-1">{t("description_label")}</label>
-          <textarea
+          <Textarea
             id="group-buy-description"
             {...serverTextLimit(SHARED.field_max.GroupBuyCreate.description)}
             value={form.description}
             onChange={set("description")}
             placeholder={t("description_placeholder")}
             rows={2}
-            className="w-full border border-control rounded-sm px-3 py-2 text-start resize-none focus-ring"
+            className="resize-none"
             dir="rtl"
           />
           <OrganicHint texts={[form.title, form.product_name, form.description]} className="mt-1" />
@@ -291,8 +297,6 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           onChange={set("price_per_unit_regular")}
           required
           startAdornment={MARKET.currencySymbol}
-          className="text-end"
-          dir="ltr"
           helperText={t("price_regular_helper")}
         />
         <div>
@@ -305,8 +309,6 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
             onChange={set("price_per_unit_group")}
             required
             startAdornment={MARKET.currencySymbol}
-            className="text-end"
-            dir="ltr"
             // The rule (MEH-992) stops the send, so it is the field's own error.
             id="group-buy-price-group"
             helperText={priceInvalid ? undefined : t("price_helper")}
@@ -323,7 +325,6 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           onChange={set("min_participants")}
           placeholder={t("min_placeholder")}
           required
-          dir="ltr"
         />
         <Input
           label={<>{t("max_label")} <OptionalMark /> <InfoTooltip content={t("max_tooltip")} /></>}
@@ -332,7 +333,6 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           value={form.max_participants}
           onChange={set("max_participants")}
           placeholder={t("max_placeholder")}
-          dir="ltr"
           id="group-buy-max-participants"
           error={missing.of("group-buy-max-participants")}
         />
@@ -344,7 +344,6 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           value={form.max_units}
           onChange={set("max_units")}
           placeholder={t("max_units_placeholder")}
-          dir="ltr"
           id="group-buy-max-units"
           error={missing.of("group-buy-max-units")}
         />
@@ -398,7 +397,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
                 <label htmlFor={`gb-${kind}`} className="text-sm text-text">
                   {t(`${kind}_label`)}
                 </label>
-                <textarea
+                <Textarea
                   id={`gb-${kind}`}
                   ref={ref}
                   value={form[`${kind}_note`]}
@@ -408,14 +407,12 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
                   }}
                   placeholder={t(`${kind}_placeholder`)}
                   {...serverTextLimit(SHARED.field_max.GroupBuyCreate[`${kind}_note`])}
-                  aria-invalid={invalid || undefined}
+                  invalid={invalid}
                   aria-describedby={
                     invalid ? "gb-fulfillment-helper gb-fulfillment-error" : "gb-fulfillment-helper"
                   }
                   rows={2}
-                  className={`w-full border rounded-sm px-3 py-2 text-start resize-none focus-ring ${
-                    invalid ? "border-error" : "border-control"
-                  }`}
+                  className="resize-none"
                   dir="rtl"
                 />
               </div>
@@ -547,8 +544,6 @@ function GroupBuyActionDialog({ pending, busy, stale, error, onConfirm, onClose 
 export default function ProducerGroupBuysPage() {
   const t = useTranslations("group_buys.dashboard");
   // MEH-1115: point-of-decision explainer (top-level whats_this namespace).
-  const tWhat = useTranslations("whats_this");
-  const tJoin = useTranslations("join");
   const locale = useLocale();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
@@ -712,7 +707,6 @@ export default function ProducerGroupBuysPage() {
     const deadlinePassed = groupBuyDeadlinePassed(gb, now);
     const actions = ownerActions(gb, deadlinePassed);
     const joined = groupBuyJoined(gb); // MEH-4802: off-site people too
-    const pct = Math.min(100, Math.round((joined / gb.min_participants) * 100));
     const publicHref = `/group-buys/${gb.id}?preview=1`;
     const viewLink = (
       <Link
@@ -734,8 +728,8 @@ export default function ProducerGroupBuysPage() {
     ];
     const showSettings = isRunning(gb, now);
     const showPickups =
-      (gb.status === "funded" || gb.status === "fulfilled") &&
-      !(Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note);
+      GROUP_BUY_REACHED_STATUSES.includes(gb.status) &&
+      !isDeliveryOnlyGroup(gb);
     return (
       <div
         key={gb.id}
@@ -781,12 +775,7 @@ export default function ProducerGroupBuysPage() {
               <p className="text-xs text-fg-muted mb-1">
                 {t("progress_label", { commits: joined, min: gb.min_participants })}
               </p>
-              <div className="w-full bg-border rounded-full h-2 overflow-hidden">
-                <div
-                  className={`h-2 rounded-full ${gb.status === "funded" || gb.status === "fulfilled" ? "bg-primary" : "bg-primary/40"}`}
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
+              <ProgressBar share={joined / gb.min_participants} />
             </div>
           </>
         )}
@@ -871,17 +860,9 @@ export default function ProducerGroupBuysPage() {
           </Button>
         ) : null
       }
-      // MEH-1115: what a group buy is. Beside it, MEH-4316: how to open one,
-      // in plain words (/join/group-buys).
-      links={
-        <div className="w-full">
-          <WhatsThis
-            content={tWhat("group_buy")}
-            testId="whats-this-group-buy"
-            beside={<ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} label={tJoin("guide_links.group_buys")} testId="group-buys-guide-link" />}
-          />
-        </div>
-      }
+      // One help link, to the guide that says what a group buy is and how to
+      // open one (MEH-4821; it replaced «מה זה?» beside a second link).
+      links={<ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} testId="group-buys-guide-link" />}
     >
 
       {/* MEH-1165: why-locked hint (availability-card idiom,
@@ -915,7 +896,9 @@ export default function ProducerGroupBuysPage() {
       )}
 
       {items === null ? (
-        <ListFirstLoad failed={loadFailed} onRetry={retry} testId="manage-group-buys-error" label={t("loading")} />
+        <ListFirstLoad failed={loadFailed} onRetry={retry} testId="manage-group-buys-error">
+          <SkeletonList count={4} label={t("loading")} className="py-4" />
+        </ListFirstLoad>
       ) : items.length === 0 ? (
         // MEH-996: empty state and the open create form are mutually
         // exclusive — never mounted together (settings/page.jsx precedent).
@@ -966,7 +949,7 @@ export default function ProducerGroupBuysPage() {
 /** Still takes people: its card has the fields and the settings.
  * @param {{ status: string, deadline: string }} gb @param {Date} now */
 function isRunning(gb, now) {
-  return (gb.status === "open" || gb.status === "funded") && parseNaiveUtc(gb.deadline) >= now;
+  return GROUP_BUY_LIVE_STATUSES.includes(gb.status) && parseNaiveUtc(gb.deadline) >= now;
 }
 
 /** MEH-3254 (D7): the units line under the progress bar on the owner's card.

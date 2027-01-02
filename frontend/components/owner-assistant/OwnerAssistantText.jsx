@@ -12,6 +12,7 @@
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { openEditCard, splitOwnerLinks } from "@/lib/owner-pages";
+import { sitePageLabel } from "@/lib/site-pages";
 import { uiNames } from "@/components/ui/UiNames";
 
 /**
@@ -39,29 +40,11 @@ const SHARED_PAGES = /** @type {Record<string, string>} */ ({
   offer: "producer.offer.card_title",
   punch_card: "dashboard.producer.punch_card.title",
 });
-const SHARED_ANCHORS = /** @type {Record<string, string>} */ ({
-  images: "dashboard.producer.images.heading",
-  bio: "dashboard.producer.description_card.heading",
-  tags: "dashboard.producer.tags.heading",
-  "owner-story": "dashboard.producer.owner_story.heading",
-  locations: "settings.locations.section_heading",
-  products: "settings.products.section_heading",
-  license: "admin.producers.verified.doc_license",
-  kashrut: "admin.producers.review.evidence.kashrut",
-  hours: "producer.detail.hours.heading",
-  delivery: "group_buys.delivery.heading",
-  "payment-info": "dashboard.producer.payment_info.heading",
-  questions: "diet_pages.faq_heading",
-  faq: "dashboard.producer.faq.heading",
-  categories: "admin.producers.table.columns.categories",
-  "contact-channels": "chat.pages.contact",
-});
 
 /** @param {{ text: string, onNavigate?: () => void }} props */
 export default function OwnerAssistantText({ text, onNavigate }) {
   const t = useTranslations();
   const tOwner = useTranslations("owner_assistant.pages");
-  const tSite = useTranslations("chat.pages");
   const pathname = usePathname();
   // A card on the screen she is already on opens through openEditCard.
   const onClick = (/** @type {any} */ e, /** @type {{ ns: string, href: string }} */ p) => {
@@ -74,9 +57,9 @@ export default function OwnerAssistantText({ text, onNavigate }) {
   };
   const label = (/** @type {{ ns: string, key: string }} */ p) =>
     p.ns === "owner" && SHARED_PAGES[p.key] ? t(SHARED_PAGES[p.key])
-      : p.ns === "anchor" ? t(SHARED_ANCHORS[p.key])
+      : p.ns === "anchor" ? t(p.key)
       : p.ns === "guide" ? t(`dashboard.producer.guides.rows.${p.key}`)
-      : p.ns === "owner" ? tOwner(p.key) : tSite(p.key);
+      : p.ns === "owner" ? tOwner(p.key) : t(sitePageLabel(p.key));
   return (
     <>
       {splitOwnerLinks(text).map((part, i) =>
@@ -85,7 +68,7 @@ export default function OwnerAssistantText({ text, onNavigate }) {
             key={i}
             href={part.href}
             onClick={(e) => onClick(e, part)}
-            className="underline underline-offset-2 text-primary font-medium"
+            className="text-link text-primary font-medium"
             data-testid="owner-assistant-link"
           >
             {label(part)}

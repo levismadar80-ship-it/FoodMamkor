@@ -1,0 +1,244 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   PaymentInfoEditor
+ * Purpose:  «איך משלמים לעסק?» — the owner picks how customers pay (five tiles
+ *           with icons + a «בחירת הכל» switch), when they pay (one of three,
+ *           clearable), and one optional line. Saves producers.payment_info.
+ * Does NOT: render the public answer — that is the «איך משלמים?» chip on the
+ *           business page (MEH-3035 chunk 3). Does not take or process money:
+ *           the site only says how the business itself takes payment.
+ * Related:  lib/payment-info.js (lists + serializer), OrderWindowEditor.jsx
+ *           (the save / dirty / revert pattern this follows),
+ *           backend/app/routers/producer_me.py (PUT /producers/me).
+ * History:  MEH-3035 chunk 2 (design v3 option א, Sapir 13/11) · MEH-3895
+ *           (the prepay link, shown only while «מראש» or «מקדמה» is picked).
+ */
+
+import { useState, useEffect, useMemo } from "react";
+import { useSeededDraft } from "@/lib/use-seeded-state";
+import { useSeen } from "@/lib/use-seen";
+import { useTranslations } from "next-intl";
+import {
+  CheckCircle,
+  Warning,
+} from "@phosphor-icons/react";
+import api from "@/lib/api";
+import { detailToMessage } from "@/lib/errors";
+import ActionRow from "@/components/ui/ActionRow";
+import Button from "@/components/ui/Button";
+import InlineMessage from "@/components/ui/InlineMessage";
+import {
+  PAYMENT_METHODS,
+  PAYMENT_TIMINGS,
+  PAYMENT_NOTE_MAX,
+  PAYMENT_LINK_MAX,
+  PREPAY_TIMINGS,
+  paymentStateFrom,
+  serializePaymentInfo,
+} from "@/lib/payment-info";
+import Switch from "@/components/ui/Switch";
+import Input from "@/components/ui/Input";
+import ToggleChips from "@/components/ui/ToggleChips";
+import { useChoices } from "@/lib/choice-lists";
+import { PAYMENT } from "@/lib/owner-choice-lists";
+import { toggleInSet } from "@/lib/toggle-in-set";
+import { uiNames } from "@/components/ui/UiNames";
+
+function SelectAllSwitch({ on, label, onToggle }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span id="payment-select-all-label" className="text-sm">{label}</span>
+      <Switch
+        checked={on}
+        aria-labelledby="payment-select-all-label"
+        onClick={onToggle}
+        data-testid="payment-select-all"
+      />
+    </div>
+  );
+}
+
+/**
+ * @param {{
+ *   profile: any,
+ *   onSave: any,
+ *   reportDirty?: (key: string, dirty: boolean) => void,
+ *   saveUrl?: string,
+ * }} props
+ */
+export default function PaymentInfoEditor({ profile, onSave, reportDirty = () => {}, saveUrl = "/producers/me" }) {
+  const t = useTranslations("dashboard.producer.payment_info");
+  const methodChoices = useChoices(PAYMENT);
+  const seed = profile?.payment_info ?? null;
+  const seedPayload = useMemo(() => JSON.stringify(serializePaymentInfo(paymentStateFrom(seed))), [seed]);
+  const seen = useSeen(profile, seedPayload); // MEH-3625
+
+  // Re-seed only when the stored VALUE changes (another card's save), keyed on
+  // the serialized payload — a refetch that hands back an equal object must
+  // not clobber in-progress edits.
+  // MEH-4467: nor can the answer to a save wipe what she typed while it was on its way.
+  const [state, setState, , send] = useSeededDraft(seedPayload, {
+    make: () => paymentStateFrom(JSON.parse(seedPayload)),
+    toKey: (s) => JSON.stringify({ ...s, methods: [...s.methods].sort() }),
+  });
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(/** @type {string | false} */ (false));
+  const [errorMsg, setErrorMsg] = useState(null);
+
+  // MEH-3895: the link field follows the timing (progressive disclosure, as a
+  // deposit amount does on Booking / Wix): on «באיסוף» it is hidden, and
+  // serializePaymentInfo does not send it.
+  const prepay = PREPAY_TIMINGS.includes(state.timing);
+  const current = serializePaymentInfo(state);
+  const dirty = JSON.stringify(current) !== seedPayload;
+  const allOn = PAYMENT_METHODS.every((m) => state.methods.has(m));
+
+  useEffect(() => {
+    reportDirty("paymentInfo", dirty);
+    return () => reportDirty("paymentInfo", false);
+  }, [dirty, reportDirty]);
+
+  const update = (patch) => {
+    setState((s) => ({ ...s, ...patch }));
+    setSaved(false);
+    setErrorMsg(null);
+  };
+
+  const toggleMethod = (m) => update({ methods: toggleInSet(state.methods, m) });
+
+  const toggleAll = () => update({ methods: new Set(allOn ? [] : PAYMENT_METHODS) });
+  const toggleTiming = (k) => update({ timing: state.timing === k ? null : k });
+
+  const revert = () => {
+    setState(paymentStateFrom(seed));
+    setSaved(false);
+    setErrorMsg(null);
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    setSaved(false);
+    setErrorMsg(null);
+    try {
+      const payload = { payment_info: current };
+      onSave(seen.saved(payload, await send(state, () => api.put(saveUrl, seen.add(payload)))));
+      // MEH-4467: «נשמר» is said about what was sent; an edit after it hides it.
+      setSaved(JSON.stringify(current));
+    } catch (err) {
+      setErrorMsg(detailToMessage(err?.response?.data?.detail) || t("save_error"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <p className="text-xs text-fg-muted">{t("where")}</p>
+
+      <fieldset className="space-y-3">
+        <legend id="payment-methods-legend" className="sr-only">{t("heading")}</legend>
+        <SelectAllSwitch on={allOn} label={t("select_all")} onToggle={toggleAll} />
+        <ToggleChips
+          tiles
+          labelledBy="payment-methods-legend"
+          testIdPrefix="payment-method"
+          options={methodChoices}
+          value={[...state.methods]}
+          onToggle={toggleMethod}
+        />
+      </fieldset>
+
+      <fieldset>
+        <legend id="payment-timing-legend" className="text-sm font-medium mb-2">{t("timing_heading")}</legend>
+        {/* One of three, and a second tap clears it: so not ui/PillChoice. */}
+        <ToggleChips
+          filled
+          labelledBy="payment-timing-legend"
+          testIdPrefix="payment-timing"
+          value={state.timing ? [state.timing] : []}
+          onToggle={toggleTiming}
+          options={PAYMENT_TIMINGS.map((k) => ({ value: k, label: t(`timings.${k}`) }))}
+        />
+      </fieldset>
+
+      {prepay && (
+        <div>
+          <label htmlFor="payment-link" className="block text-sm font-medium mb-1.5">
+            {t("link_label")}
+          </label>
+          <Input inline size="sm"
+            id="payment-link"
+            type="url"
+            dir="ltr"
+            inputMode="url"
+            value={state.link}
+            maxLength={PAYMENT_LINK_MAX}
+            onChange={(e) => update({ link: e.target.value })}
+            placeholder="https://"
+            aria-describedby="payment-link-help"
+            data-testid="payment-link"
+            className="w-full"
+          />
+          <p id="payment-link-help" className="mt-1 text-xs text-fg-muted">{t("link_help")}</p>
+        </div>
+      )}
+
+      <div>
+        <label htmlFor="payment-note" className="block text-sm font-medium mb-1.5">
+          {t("note_label")}
+        </label>
+        <Input inline size="sm"
+          id="payment-note"
+          type="text"
+          value={state.note}
+          maxLength={PAYMENT_NOTE_MAX}
+          onChange={(e) => update({ note: e.target.value })}
+          placeholder={t("note_placeholder")}
+          aria-describedby="payment-note-help"
+          data-testid="payment-note"
+          className="w-full text-ellipsis"
+        />
+        <p id="payment-note-help" className="mt-1 text-xs text-fg-muted">{t("note_help")}</p>
+      </div>
+
+      {errorMsg && (
+        <InlineMessage size="xs" className="flex items-center gap-1.5">
+          <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
+          {uiNames(errorMsg)}
+        </InlineMessage>
+      )}
+
+      <ActionRow>
+        <Button
+          onClick={handleSave}
+          disabled={saving || !dirty}
+          variant="primary"
+          size="sm"
+          data-testid="payment-info-save"
+        >
+          {saving ? t("saving") : t("save_cta")}
+        </Button>
+        {dirty && (
+          <Button
+            type="button"
+            onClick={revert}
+            busy={saving}
+            data-testid="payment-info-revert"
+            variant="outlined" size="sm"
+          >
+            {t("revert_cta")}
+          </Button>
+        )}
+      </ActionRow>
+
+      {saved === JSON.stringify(current) && !errorMsg && (
+        <p className="flex items-center gap-1.5 text-xs text-primary" role="status" data-testid="payment-info-save-success">
+          <CheckCircle size={16} weight="fill" aria-hidden="true" className="shrink-0" />
+          {t("save_success")}
+        </p>
+      )}
+    </div>
+  );
+}

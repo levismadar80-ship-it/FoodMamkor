@@ -31,7 +31,7 @@ export default function AdminMatchLine({ match }) {
   ].filter(Boolean);
   return (
     <span className="text-sm">
-      <Link href={`/admin/producers/${match.id}/edit`} className="tap-area font-medium underline">
+      <Link href={`/admin/producers/${match.id}/edit`} className="tap-area font-medium text-link">
         {match.name || t("open")}
       </Link>
       <span className="text-muted">

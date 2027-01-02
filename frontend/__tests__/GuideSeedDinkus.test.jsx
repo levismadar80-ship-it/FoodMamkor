@@ -11,6 +11,7 @@ import { createTranslator } from "next-intl";
 import he from "../messages/he.json";
 
 vi.mock("next-intl/server", () => ({
+  getLocale: async () => "he",
   getTranslations: async (ns) => createTranslator({ locale: "he", messages: he, namespace: ns }),
 }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, ...p }) => <a href={href} {...p}>{children}</a> }));

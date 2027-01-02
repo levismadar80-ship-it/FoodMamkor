@@ -16,7 +16,7 @@ import MapKey from "./MapKey";
 import { VisitRoutePill } from "./VisitRoute";
 import { useRouteStops } from "@/lib/visit-route";
 import { SkeletonBlock } from "@/components/Skeleton";
-import ButtonSpinner from "@/components/ButtonSpinner";
+import ButtonSpinner from "@/components/ui/ButtonSpinner";
 import IconButton from "@/components/ui/IconButton";
 import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";
@@ -280,7 +280,7 @@ export default function MapPane({
                 );
               })}
               {activeCategoryNames !== null && (
-                <Pressable type="button" onClick={() => setActiveCategoryNames(null)} className="w-full text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current mt-1 pt-1 border-t border-border">{t("map.pane.show_all")}</Pressable>
+                <Pressable type="button" onClick={() => setActiveCategoryNames(null)} className="w-full text-sm text-primary text-link mt-1 pt-1 border-t border-border">{t("map.pane.show_all")}</Pressable>
               )}
             </div>
           </div>

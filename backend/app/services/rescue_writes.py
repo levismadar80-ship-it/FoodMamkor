@@ -69,6 +69,7 @@ from app.services.rescue_reads import (
     reserve_days,
 )
 from app.utils.clock import israel_today, utc_now
+from app.models.rescue import RESCUE_ORDER_HELD_STATUSES
 
 # The router's `_offer_for_update`, passed in (see the module docstring).
 OfferLock = Callable[[Session, UUID], RescueOffer]
@@ -452,7 +453,7 @@ def refuse_reservation(
         .filter(
             RescueOrder.offer_id == offer.id,
             RescueOrder.user_id == user.id,
-            RescueOrder.status.in_(("reserved", "handed")),
+            RescueOrder.status.in_(RESCUE_ORDER_HELD_STATUSES),
         )
         .scalar()
         or 0

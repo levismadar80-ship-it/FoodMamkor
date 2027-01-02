@@ -19,8 +19,6 @@ History:  MEH-1872 (creation) — reopens the gap MEH-1851 left when it closed
 """
 
 import logging
-from collections.abc import Iterable
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
@@ -33,7 +31,6 @@ from app.database import get_db
 from app.limits import enforce_cap
 from app.models.models import Producer, ProducerNameChangeRequest, User
 from app.rate_limit import limiter
-from app.schemas.group_buys_requests import NameTakenByOut
 from app.schemas.schemas import (
     ProducerNameChangeRequestCreate,
     ProducerNameChangeRequestOut,
@@ -50,11 +47,12 @@ from app.services.content_notifications import (
 )
 from app.services.business_owner import owner_email
 from app.services.kashrut_claim_words import kashrut_gated, text_claims
-from app.services.producer_duplicates import name_key, names_are_close
+from app.services.producer_duplicates import names_are_close
 from app.services.producer_listing import is_live_owner_row
 from app.services.submission_gate import is_host_page
 from app.services.producer_queries import get_producer_or_404
 from app.utils.clock import utc_now
+from app.services.producer_name_taken import _with_taken_by
 
 log = logging.getLogger(__name__)
 router = APIRouter(tags=["producer-name-requests"])
@@ -119,32 +117,6 @@ def _one_name_at_a_time(db: Session) -> None:
             text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
             {"k": "producer-name-change"},
         )
-
-
-def _with_taken_by(
-    db: Session, rows: Iterable[ProducerNameChangeRequest]
-) -> list[ProducerNameChangeRequestOut]:
-    """Each waiting request says which other businesses have that name or one
-    close to it. One query for the whole queue."""
-    out = [ProducerNameChangeRequestOut.model_validate(r) for r in rows]
-    if not any(r.status == "pending" for r in out):
-        return out
-    businesses: list[Any] = db.query(Producer.id, Producer.name, Producer.status).all()
-    for r in out:
-        if r.status != "pending":
-            continue
-        key = name_key(r.requested_name)
-        r.taken_by = sorted(
-            (
-                NameTakenByOut(
-                    id=b.id, name=b.name, status=b.status, same=name_key(b.name) == key
-                )
-                for b in businesses
-                if b.id != r.producer_id and names_are_close(b.name, r.requested_name)
-            ),
-            key=lambda t: (not t.same, t.name),
-        )
-    return out
 
 
 def _publish_name(

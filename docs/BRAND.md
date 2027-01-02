@@ -84,7 +84,7 @@ The **tagline** has no rendered surface on the site since MEH-3200 (12/12/2026, 
 ### Iconography LOCK (see ADR-013)
 
 - **Tier 1** (functional UI): `@phosphor-icons/react` exclusively. Lucide FORBIDDEN.
-- **Tier 2** (category glyphs): the same geometric line family as Tier 1 — 18 glyphs in `frontend/components/CategoryIcons.jsx` (Phosphor + vendored, normalized to regular weight). The hand-drawn track is archived (ADR-013 Amendment 2026-07-22, PR #2026)
+- **Tier 2** (category glyphs): the same geometric line family as Tier 1 — 18 glyphs in `frontend/components/icons/CategoryIcons.jsx` (Phosphor + vendored, normalized to regular weight). The hand-drawn track is archived (ADR-013 Amendment 2026-07-22, PR #2026)
 - **Tier 3** (editorial illustrations): post-launch only
 
 ### Emoji LOCK v2 (MEH-657, surface-scoped)

@@ -1,12 +1,13 @@
 /**
- * MEH-4425 — «ייבוא מגיליון», the owner screen of catalog sync. The matrix
- * (5-state rule): connections 0 (closed / open) / 1 sheet / 1 CSV / many;
+ * MEH-4425, MEH-4821 — the connected product list of catalog sync. The matrix
+ * (5-state rule): connections 0 (nothing connected / a sheet being connected) / 1 sheet / 1 CSV / many;
  * a read with 0 / 1 / many skipped rows; a shorter list → confirm; a failed
  * read; disconnect with its inline confirm. Rendered with the real he.json so
  * the approved strings are read, not keys.
  */
+import { createRef } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -28,116 +29,71 @@ const run = (extra = {}) => ({
   row_errors: [], row_errors_truncated: false, ...extra,
 });
 
+const SHEET = "https://docs.google.com/spreadsheets/d/x";
+
+/** `onSynced.connect(url)`: the press on the offer after an import (MenuImportResult). */
 function mount(connections = [], hidden = false) {
   api.get.mockResolvedValue({ data: connections });
   const onSynced = vi.fn();
-  const ui = (h) => (
-    <NextIntlClientProvider locale="he" messages={he}>
-      <CatalogSync hidden={h} onSynced={onSynced} />
-    </NextIntlClientProvider>
-  );
-  const { rerender } = render(ui(hidden));
-  onSynced.setHidden = (h) => rerender(ui(h));
+  onSynced.connected = vi.fn();
+  const sync = createRef();
+  onSynced.connect = (url) => act(() => sync.current.connect(url));
+  function Host({ h }) {
+    return (
+      <NextIntlClientProvider locale="he" messages={he}>
+        <CatalogSync hidden={h} connectRef={sync} onConnected={onSynced.connected} onSynced={onSynced} />
+      </NextIntlClientProvider>
+    );
+  }
+  const { rerender } = render(<Host h={hidden} />);
+  onSynced.setHidden = (h) => rerender(<Host h={h} />);
   return onSynced;
-}
-
-async function openPanel() {
-  fireEvent.click(await screen.findByRole("button", { name: C.button }));
-  return screen.getByTestId("catalog-panel");
 }
 
 beforeEach(() => vi.clearAllMocks());
 
 describe("CatalogSync — not connected", () => {
-  it("closed: one button; hidden while a product form is open", async () => {
+  it("nothing connected: no button, and the host hears none is connected", async () => {
     const onSynced = mount([]);
-    expect(await screen.findByTestId("catalog-button")).toHaveTextContent(C.button);
-    onSynced.setHidden(true);
-    expect(screen.queryByTestId("catalog-button")).toBeNull();
+    await waitFor(() => expect(onSynced.connected).toHaveBeenCalledWith(false));
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("open: explains, offers the sample file, and cancel closes it", async () => {
-    mount([]);
-    const panel = await openPanel();
-    expect(panel).toHaveTextContent(C.intro);
-    expect(panel).toHaveTextContent(shown(C.columns));
-    expect(within(panel).getByTestId("catalog-template")).toHaveTextContent(C.template);
-    fireEvent.click(within(panel).getByRole("button", { name: P.cancel_edit_cta }));
-    expect(screen.queryByTestId("catalog-panel")).toBeNull();
-  });
-
-  it("a sheet without a link or without consent is not sent", async () => {
-    mount([]);
-    await openPanel();
-    fireEvent.click(screen.getByTestId("catalog-submit"));
-    expect(await screen.findByText(C.url_required)).toBeInTheDocument();
-    // MEH-4467: the reason is read out because the focus moved to its field.
-    expect(screen.getByLabelText(C.url_label)).toHaveFocus();
-    fireEvent.change(screen.getByLabelText(C.url_label), { target: { value: "https://docs.google.com/spreadsheets/d/x" } });
-    fireEvent.click(screen.getByTestId("catalog-submit"));
-    expect(await screen.findByText(C.consent_required)).toBeInTheDocument();
-    expect(api.post).not.toHaveBeenCalled();
-  });
-
-  it("connects a sheet: sends the link with consent, closes, reloads the products", async () => {
+  it("connects a sheet in one press: sends the link with consent, reloads the products, and takes the focus", async () => {
     const onSynced = mount([]);
-    await openPanel();
-    fireEvent.change(screen.getByLabelText(C.url_label), { target: { value: " https://docs.google.com/spreadsheets/d/x " } });
-    fireEvent.click(screen.getByTestId("catalog-consent"));
+    await waitFor(() => expect(onSynced.connected).toHaveBeenCalledWith(false));
     api.post.mockResolvedValueOnce({ data: run() });
     api.get.mockResolvedValue({ data: [conn()] });
-    fireEvent.click(screen.getByTestId("catalog-submit"));
-    await waitFor(() => expect(onSynced).toHaveBeenCalledTimes(1));
+    expect(await onSynced.connect(SHEET)).toBe("");
+    expect(onSynced).toHaveBeenCalledTimes(1);
     expect(api.post).toHaveBeenCalledWith("/producers/me/catalog-connections/sheet",
-      { url: "https://docs.google.com/spreadsheets/d/x", consent: true });
+      { url: SHEET, consent: true, adopt: true });
     const result = await screen.findByTestId("catalog-result");
     expect(result).toHaveTextContent(C.result_title);
     expect(result).toHaveTextContent(fill(C.result_created, { count: 2 }));
     expect(result).toHaveTextContent(fill(C.result_updated, { count: 1 }));
     expect(result).not.toHaveTextContent(fill(C.result_skipped, { count: 0 }));
     expect(screen.getByTestId("catalog-connected")).toHaveTextContent(C.connected_title);
+    expect(screen.getByText(C.connected_title)).toHaveFocus();
   });
 
-  it("uploads a CSV as a form with consent and no shrink confirm", async () => {
-    mount([]);
-    await openPanel();
-    fireEvent.click(screen.getByLabelText(C.source_csv));
-    const file = new File(["שם\nלחם"], "products.csv", { type: "text/csv" });
-    fireEvent.change(screen.getByTestId("catalog-file-input"), { target: { files: [file] } });
-    expect(screen.getByTestId("catalog-file-name")).toHaveTextContent(fill(C.file_chosen, { name: "products.csv" }));
-    fireEvent.click(screen.getByTestId("catalog-consent"));
-    api.post.mockResolvedValueOnce({ data: run({ connection: conn({ kind: "csv", source_url: "products.csv" }) }) });
-    fireEvent.click(screen.getByTestId("catalog-submit"));
-    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    const [path, body] = api.post.mock.calls[0];
-    expect(path).toBe("/producers/me/catalog-connections/csv");
-    expect(body.get("file").name).toBe("products.csv");
-    expect(body.get("consent")).toBe("true");
-    expect(body.get("confirm_shrink")).toBe("false");
-  });
-
-  it("a failed read shows the server's error and keeps the panel", async () => {
-    mount([]);
-    await openPanel();
-    fireEvent.change(screen.getByLabelText(C.url_label), { target: { value: "https://docs.google.com/spreadsheets/d/x" } });
-    fireEvent.click(screen.getByTestId("catalog-consent"));
+  it("a failed read answers with the sentence to show by the button, and nothing is connected", async () => {
+    const onSynced = mount([]);
+    await waitFor(() => expect(onSynced.connected).toHaveBeenCalledWith(false));
     api.post.mockRejectedValueOnce({ response: { status: 422, data: { detail: { code: "catalog_too_big" } } } });
-    fireEvent.click(screen.getByTestId("catalog-submit"));
-    await waitFor(() => expect(screen.getByTestId("catalog-panel").textContent).not.toContain(C.reading));
-    expect(screen.getByTestId("catalog-panel")).toBeInTheDocument();
+    expect(await onSynced.connect(SHEET)).toBe(he.error.api.catalog_too_big);
     expect(screen.queryByTestId("catalog-result")).toBeNull();
+    expect(onSynced).not.toHaveBeenCalled();
   });
 });
 
 describe("CatalogSync — a read's result", () => {
   async function connectWith(r) {
     const onSynced = mount([]);
-    await openPanel();
-    fireEvent.change(screen.getByLabelText(C.url_label), { target: { value: "https://docs.google.com/spreadsheets/d/x" } });
-    fireEvent.click(screen.getByTestId("catalog-consent"));
+    await waitFor(() => expect(onSynced.connected).toHaveBeenCalledWith(false));
     api.post.mockResolvedValueOnce({ data: r });
     api.get.mockResolvedValue({ data: [conn(r.outcome === "aborted" ? { status: "paused" } : {})] });
-    fireEvent.click(screen.getByTestId("catalog-submit"));
+    await onSynced.connect(SHEET);
     await screen.findByTestId("catalog-result");
     return onSynced;
   }
@@ -179,19 +135,15 @@ describe("CatalogSync — a read's result", () => {
 });
 
 describe("CatalogSync — CSV and failures", () => {
-  it("a shorter CSV: the panel closes, confirm re-sends the same file with confirm_shrink", async () => {
-    const onSynced = mount([]);
-    await openPanel();
-    fireEvent.click(screen.getByLabelText(C.source_csv));
+  it("a shorter CSV: confirm re-sends the same file with confirm_shrink", async () => {
+    const onSynced = mount([conn({ kind: "csv", source_url: "products.csv" })]);
+    await screen.findByTestId("catalog-upload-new");
     const file = new File(["שם\nלחם"], "products.csv", { type: "text/csv" });
-    fireEvent.change(screen.getByTestId("catalog-file-input"), { target: { files: [file] } });
-    fireEvent.click(screen.getByTestId("catalog-consent"));
     const csvConn = conn({ kind: "csv", source_url: "products.csv", status: "paused" });
     api.post.mockResolvedValueOnce({ data: run({ outcome: "aborted", connection: csvConn }) });
     api.get.mockResolvedValue({ data: [csvConn] });
-    fireEvent.click(screen.getByTestId("catalog-submit"));
+    fireEvent.change(screen.getByTestId("catalog-file-input"), { target: { files: [file] } });
     expect(await screen.findByTestId("catalog-confirm-shrink")).toBeInTheDocument();
-    expect(screen.queryByTestId("catalog-panel")).toBeNull();
     // The paused note is not repeated under the abort sentence.
     expect(screen.getByTestId("catalog-connection")).not.toHaveTextContent(C.paused_csv);
     api.post.mockResolvedValueOnce({ data: run({ connection: conn({ kind: "csv", source_url: "products.csv" }) }) });
@@ -203,7 +155,7 @@ describe("CatalogSync — CSV and failures", () => {
     expect(body.get("confirm_shrink")).toBe("true");
   });
 
-  it("connected CSV: a new file is sent at once, without the panel", async () => {
+  it("connected CSV: a new file is sent at once", async () => {
     mount([conn({ kind: "csv", source_url: "list.csv" })]);
     await screen.findByTestId("catalog-upload-new");
     api.post.mockResolvedValueOnce({ data: run({ connection: conn({ kind: "csv", source_url: "new.csv" }) }) });
@@ -213,7 +165,7 @@ describe("CatalogSync — CSV and failures", () => {
     expect(api.post.mock.calls[0][0]).toBe("/producers/me/catalog-connections/csv");
   });
 
-  it("the list of connections fails to load: an error, and no connect button", async () => {
+  it("the list of connections fails to load: an error", async () => {
     api.get.mockRejectedValue(new Error("network"));
     render(
       <NextIntlClientProvider locale="he" messages={he}>
@@ -221,7 +173,6 @@ describe("CatalogSync — CSV and failures", () => {
       </NextIntlClientProvider>,
     );
     expect(await screen.findByText(C.load_error)).toBeInTheDocument();
-    expect(screen.queryByTestId("catalog-button")).toBeNull();
   });
 });
 
@@ -230,7 +181,6 @@ describe("CatalogSync — connected", () => {
     const onSynced = mount([conn()]);
     const row = await screen.findByTestId("catalog-connection");
     expect(row).toHaveTextContent(C.source_sheet);
-    expect(screen.queryByTestId("catalog-button")).toBeNull();
     api.post.mockResolvedValueOnce({ data: run() });
     fireEvent.click(screen.getByTestId("catalog-run"));
     await waitFor(() => expect(onSynced).toHaveBeenCalledTimes(1));
@@ -263,13 +213,13 @@ describe("CatalogSync — connected", () => {
     fireEvent.click(await screen.findByTestId("catalog-disconnect"));
     const confirm = screen.getByTestId("catalog-disconnect-confirm");
     expect(confirm).toHaveTextContent(C.disconnect_question);
-    fireEvent.click(within(confirm).getByRole("button", { name: P.cancel_edit_cta }));
+    fireEvent.click(within(confirm).getByRole("button", { name: "חזרה" }));
     expect(api.delete).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId("catalog-disconnect"));
     api.delete.mockResolvedValueOnce({});
     api.get.mockResolvedValue({ data: [] });
     fireEvent.click(within(screen.getByTestId("catalog-disconnect-confirm")).getByRole("button", { name: C.disconnect }));
     await waitFor(() => expect(api.delete).toHaveBeenCalledWith("/producers/me/catalog-connections/11111111-1111-4111-8111-111111111111"));
-    expect(await screen.findByTestId("catalog-button")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId("catalog-connected")).toBeNull());
   });
 });

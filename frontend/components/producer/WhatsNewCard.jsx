@@ -56,7 +56,7 @@ export default function WhatsNewCard() {
         href={WHATS_NEW_HREF}
         onClick={dismiss}
         data-testid="whats-new-all"
-        className="min-h-touch inline-flex items-center mt-1 text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+        className="min-h-touch inline-flex items-center mt-1 text-sm text-primary font-medium text-link"
       >
         {t("card_all")}
       </Link>

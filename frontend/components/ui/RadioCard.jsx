@@ -21,6 +21,11 @@
 import Checkbox from "@/components/ui/Checkbox";
 import { uiNames } from "@/components/ui/UiNames";
 
+// The row itself, also for a choice that acts on the tap (the presence check).
+export const CHOICE_ROW = "flex items-start gap-3 rounded-sm border px-3 py-3";
+export const CHOICE_ROW_ON = "border-primary bg-green-50";
+export const CHOICE_ROW_OFF = "border-border bg-surface";
+
 /**
  * @param {{
  *   id: string,
@@ -46,9 +51,7 @@ export default function RadioCard({ id, name, value, label, hint, hintSize = "xs
       disabled={disabled}
       aria-describedby={hintId}
       onChange={() => onPick(value)}
-      className={`flex items-start gap-3 rounded-sm border px-3 py-3 ${
-        checked ? "border-primary bg-green-50" : "border-border bg-surface"
-      } ${disabled ? "" : "hover:border-primary"}`}
+      className={`${CHOICE_ROW} ${checked ? CHOICE_ROW_ON : CHOICE_ROW_OFF} ${disabled ? "" : "hover:border-primary"}`}
     >
       <span className="min-w-0">
         <span className="block font-medium text-text">{label}</span>

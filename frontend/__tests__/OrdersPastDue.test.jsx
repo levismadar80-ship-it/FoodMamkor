@@ -49,7 +49,7 @@ const board = (orders) => (
     <OrdersBoard orders={orders} onChanged={vi.fn()} />
   </NextIntlClientProvider>
 );
-const filter = () => screen.queryByTestId("orders-past-filter");
+const filter = () => screen.queryByTestId("orders-tab-past");
 
 beforeEach(() => vi.useFakeTimers({ now: NOW, toFake: ["Date"] }));
 afterEach(() => vi.useRealTimers());
@@ -77,28 +77,28 @@ describe("the «עבר המועד» filter", () => {
     expect(filter()).toBeNull();
   });
 
-  it("one: counts it, on shows it with what to do, off brings the tabs back", () => {
+  it("one: counts it, on shows it with what to do, another chip brings its list back", () => {
     render(board([order({ customer_name: "רות כהן" }), order(LATER)]));
     expect(filter().textContent).toBe(T.filter.replace("{count}", "1"));
-    expect(filter().getAttribute("aria-pressed")).toBe("false");
+    expect(filter().getAttribute("aria-selected")).toBe("false");
     expect(screen.queryByText(HINT)).toBeNull();
     fireEvent.click(filter());
     const list = screen.getByTestId("orders-past-list");
     expect(within(list).getAllByTestId("order-card")).toHaveLength(1);
     expect(within(list).getByText("רות כהן")).toBeTruthy();
     expect(within(list).getByText(HINT).textContent).toContain("ההזמנה הזאת");
-    expect(filter().getAttribute("aria-pressed")).toBe("true");
-    expect(screen.queryByRole("tablist")).toBeNull();
-    fireEvent.click(filter());
-    expect(screen.getByRole("tablist")).toBeTruthy();
+    expect(filter().getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(screen.getByTestId("orders-tab-confirmed"));
+    expect(screen.queryByTestId("orders-past-list")).toBeNull();
+    expect(filter().getAttribute("aria-selected")).toBe("false");
   });
 
   it("many, and «לא שולמו» replaces it instead of adding to it", () => {
     render(board([order(), order({ status: "ready" }), order({ ...LATER, owed: true })]));
     fireEvent.click(filter());
     expect(within(screen.getByTestId("orders-past-list")).getAllByTestId("order-card")).toHaveLength(2);
-    fireEvent.click(screen.getByTestId("orders-owed-filter"));
-    expect(filter().getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(screen.getByTestId("orders-tab-owed"));
+    expect(filter().getAttribute("aria-selected")).toBe("false");
     expect(screen.queryByTestId("orders-past-list")).toBeNull();
     const owed = within(screen.getByTestId("orders-owed-list"));
     expect(owed.getAllByTestId("order-card")).toHaveLength(1);
@@ -111,10 +111,10 @@ describe("the «עבר המועד» filter", () => {
     fireEvent.click(filter());
     rerender(board([{ ...last, status: "handed" }]));
     expect(filter()).toBeNull();
-    expect(screen.getByRole("tablist")).toBeTruthy();
+    expect(screen.getByTestId("orders-tab-confirmed").getAttribute("aria-selected")).toBe("true");
     // The next window that passes shows the button, not the filtered list.
     rerender(board([{ ...last, status: "handed" }, order()]));
-    expect(filter().getAttribute("aria-pressed")).toBe("false");
+    expect(filter().getAttribute("aria-selected")).toBe("false");
     expect(screen.getByRole("tablist")).toBeTruthy();
   });
 });

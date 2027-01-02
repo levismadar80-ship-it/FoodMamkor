@@ -19,11 +19,9 @@
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import useImageUpload from "@/lib/image-upload";
-import { optimizeCloudinary } from "@/lib/cloudinary";
 import InlineMessage from "@/components/ui/InlineMessage";
+import PhotoField from "@/components/PhotoField";
 import { uiNames } from "@/components/ui/UiNames";
-
-const THUMB_PX = 48;
 
 /**
  * @param {{
@@ -49,35 +47,11 @@ export default function AdminProductImageButton({ productId, name, imageUrl = nu
         {/* The product's name, for the file input's accessible description —
             every row's button reads the same. */}
         <span id={nameId} className="sr-only">{name}</span>
-        {imageUrl && (
-          <span className="contents">
-            {/* raw img: same reason as AdminPhotoGrid.jsx (MEH-1833) — an
-                older product may carry a URL outside next/image remotePatterns. */}
-            {/* eslint-disable-next-line @next/next/no-img-element -- a product thumbnail Cloudinary already sized to THUMB_PX; next/image would resize it a second time */}
-            <img
-              src={optimizeCloudinary(imageUrl, { aspectRatio: "1:1", width: THUMB_PX * 2 })}
-              alt={name}
-              width={THUMB_PX}
-              height={THUMB_PX}
-              data-testid="admin-product-image-thumb"
-              className="w-12 h-12 rounded-sm object-cover border border-border"
-            />
-          </span>
-        )}
-        <label className="inline-flex rounded-full focus-within:ring-2 focus-within:ring-primary">
-          <input
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            onChange={handleFile}
-            disabled={uploading}
-            aria-describedby={nameId}
-            data-testid="admin-product-image-input"
-          />
-          <span className="cursor-pointer min-h-touch inline-flex items-center rounded-full border border-border px-4 text-sm hover:bg-background">
-            {uploading ? tCopy("uploading") : imageUrl ? tCopy("photo_replace_cta") : tCopy("photo_cta")}
-          </span>
-        </label>
+        <PhotoField
+          url={imageUrl} alt={name} shape="row" previewTestId="admin-product-image-thumb"
+          words={{ add: tCopy("photo_cta"), replace: tCopy("photo_replace_cta"), busy: tCopy("uploading") }}
+          onPick={handleFile} busy={uploading} aria-describedby={nameId} data-testid="admin-product-image-input"
+        />
       </span>
       {error && (
         <InlineMessage tone="error" data-testid="admin-product-image-error">
