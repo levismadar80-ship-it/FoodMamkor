@@ -130,7 +130,7 @@ describe.each(["he", "en"])("/join/orders in %s", (locale) => {
   it("starts with every question closed", async () => {
     const { doc } = await page(locale);
     const items = [...doc.querySelectorAll('[data-testid="orders-guide-faq-item"]')];
-    expect(items).toHaveLength(12);
+    expect(items).toHaveLength(13);
     expect(items.filter((d) => d.hasAttribute("open"))).toHaveLength(0);
   });
 
@@ -175,7 +175,7 @@ function strings(node, out = []) {
 }
 
 describe.each(["he", "en"])("quoted labels in %s", (locale) => {
-  const screens = strings([MESSAGES[locale].dashboard, MESSAGES[locale].account.menu, MESSAGES[locale].producer, MESSAGES[locale].order_repeat, MESSAGES[locale].directory.seller, MESSAGES[locale].order_status.progress]);
+  const screens = strings([MESSAGES[locale].dashboard, MESSAGES[locale].account.menu, MESSAGES[locale].producer, MESSAGES[locale].order_repeat, MESSAGES[locale].directory.seller, MESSAGES[locale].order_status.progress, MESSAGES[locale].order_help]);
   // strings() walks nested keys too (after_steps.*), so a quote there is checked.
   const quoted = strings(MESSAGES[locale].orders_guide)
     .flatMap((value) => [...String(value).matchAll(QUOTE[/** @type {"he"|"en"} */ (locale)])].map((m) => m[1]))
