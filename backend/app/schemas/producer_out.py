@@ -457,12 +457,8 @@ class ProducerListOut(BaseModel):
 
     @model_validator(mode="after")
     def _delivery_terms_that_hold(self) -> Self:
-        # Rows from when the business delivered are no promise (MEH-1848).
         if not self._DELIVERY_ROWS_RAW:
-            if self.offers_delivery:
-                hold_terms(self)
-            else:
-                self.delivery_areas = []
+            hold_terms(self)
         return self
 
     @model_validator(mode="after")
