@@ -10,6 +10,10 @@
     "text_count": "{count} of {max} characters"
   },
   "nav": {
+    "to_site": "Go to site",
+    "to_dashboard": "Dashboard",
+    "brand_dashboard_aria": "Mehamakor: dashboard",
+    "orders_waiting": "{count, plural, one {1 order waiting} other {# orders waiting}}",
     "discover": "Discover",
     "map": "Map",
     "experiences": "Experiences",
@@ -524,7 +528,7 @@
     },
     "menu": {
       "settings": "Settings",
-      "dashboard": "My dashboard",
+      "dashboard": "Go to dashboard",
       "admin": "Admin panel",
       "aria": "Menu for {name}",
       "logout": "Sign out",
@@ -9045,6 +9049,7 @@
       },
       "holiday_catalog_cta": "Update the catalog",
       "holiday_workshop_cta": "Add a workshop",
+      "holiday_group_buy_cta": "Open a group buy for the holiday",
       "availability": {
         "heading": "Current status",
         "intro": "Taking a break? Mark it here and pick a return date, or say there is no date yet. Until then customers see in your shop that you are on a break.",
@@ -11580,6 +11585,7 @@
     "common": {
       "page_heading": "Account settings",
       "loading": "Loading…",
+      "display_heading": "Language and appearance",
       "tabs_aria": "Tabs",
       "tab_profile": "Profile",
       "tab_emails": "Emails",
@@ -14965,6 +14971,7 @@
   "my_orders": {
     "title": "My orders",
     "title_business": "My purchases",
+    "received_elsewhere": "Looking for orders you received? <link>They are in the dashboard</link>",
     "items_more": "{name} and {count} more",
     "empty": "You haven't ordered through Mehamakor yet",
     "empty_cta": "Browse businesses",

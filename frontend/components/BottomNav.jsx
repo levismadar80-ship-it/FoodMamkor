@@ -27,9 +27,15 @@ import { useMainLinks } from "@/lib/use-main-links";
 import { useFill, useFingerMark, useTappedPlace } from "@/lib/use-bar-mark";
 import { isAdminRoute, isOwnerDashboardRoute, isDraftPreview } from "@/lib/bottom-nav-routes";
 import Avatar from "@/components/ui/Avatar";
+import { answersOrders } from "@/lib/owner-bar";
+import { useMediaQuery } from "@/lib/use-client-store";
+import dynamic from "next/dynamic";
 import BottomNavCart from "@/components/BottomNavCart"; // MEH-4821
 import FloatingShape from "@/components/ui/FloatingShadow";
 import Pressable from "@/components/ui/Pressable";
+
+// Loaded for an owner only: it brings the orders client with it.
+const WaitingOrdersCount = dynamic(() => import("@/components/WaitingOrdersCount"), { ssr: false });
 
 // MEH-2490: what the routes with a nav of their own (lib/bottom-nav-routes.js) publish instead of removing the var.
 const NO_PILL_CLEARANCE = "calc(env(safe-area-inset-bottom, 0px) + 12px)";
@@ -125,6 +131,10 @@ export default function BottomNav() {
   // only on open-state transitions — an inline arrow would re-fire it on every
   // re-render while the sheet is open and bounce keyboard focus.
   const closeSheet = useCallback(() => setSheetOpen(false), []);
+
+  // The bar is in the page on a computer too, only not painted: no request there.
+  const phone = useMediaQuery("(min-width: 768px)") === false;
+  const ordersCount = phone && answersOrders(user) && !isOwnerDashboardRoute(pathname);
 
   // MEH-1703 chunk 3: the registry answers which items this surface offers for
   // the current audience. MEH-669's "hide the business entry from producers and
@@ -385,6 +395,10 @@ export default function BottomNav() {
                 <Avatar src={user.avatar_url} name={user.name} size={24} className="z-10" decorative />
               ) : (
                 <NavGlyph Icon={User} selected={sheetOpen} />
+              )}
+              {/* An owner browsing the site still sees that an order waits. */}
+              {ordersCount && (
+                <span className="pointer-events-none absolute top-0.5 start-1/2 z-10 ms-1.5 inline-flex"><WaitingOrdersCount staff={user.role !== "producer"} /></span>
               )}
               <span data-clarity-mask={user ? "true" : undefined} className={TAB_LABEL_CLS}>
                 {user?.name ? user.name.split(" ")[0] : t("nav.account")}

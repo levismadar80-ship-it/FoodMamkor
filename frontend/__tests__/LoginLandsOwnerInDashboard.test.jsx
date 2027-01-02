@@ -143,6 +143,10 @@ describe("/login landing: the same place whichever way she signs in", () => {
     expect(push).toHaveBeenLastCalledWith("/");
   });
 
+  it("order staff land on their one screen's side too", async () => {
+    expect(await submitAs({ id: "u1", role: "user", staff_of: { id: "p1" } })).toBe("/producer/dashboard");
+  });
+
   it("from /en/login she stays in English", async () => {
     window.history.replaceState(null, "", "/en/login");
     expect(await submitAs({ id: "u1", role: "producer", producer_id: "p1" })).toBe("/en/producer/dashboard");

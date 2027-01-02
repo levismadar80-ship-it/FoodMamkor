@@ -145,8 +145,8 @@ describe("account menu icons — one map for both menus (MEH-4315)", () => {
           expect(iconOf(row), `"${label}"`).toBe(phone.get(label));
         }
       }
-      // favorites, settings, logout at least (+ dashboard / admin by role)
-      expect(shared).toBeGreaterThanOrEqual(3);
+      // favorites and settings at least (+ dashboard / admin by role)
+      expect(shared).toBeGreaterThanOrEqual(2);
     });
   }
 

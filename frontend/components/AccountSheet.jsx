@@ -3,18 +3,21 @@
 
 // MEH-2578: locale-aware Link — next/link dropped the /en prefix, and with
 // localeDetection off an /en reader landed on the Hebrew page.
-import { Link } from "@/i18n/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
+import { answersOrders } from "@/lib/owner-bar";
+import { isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
 import JoinLink from "@/components/join/JoinLink";
 import { useEffect, useRef } from "react";
-import { User, ArrowUpLeft } from "@phosphor-icons/react";
+import { House, User, ArrowUpLeft } from "@phosphor-icons/react";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { useTranslations } from "next-intl";
-import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
+import LanguageToggle from "@/components/LanguageToggle";
 import ThemePicker, { ThemeIcon } from "@/components/ThemePicker";
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import { loginLinkBackHere } from "@/lib/safe-redirect";
 import Avatar from "@/components/ui/Avatar";
+import { buttonLook } from "@/components/ui/Button";
 import { InstallMenuAction } from "@/components/InstallPrompt";
 import { useHydrated } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
@@ -23,6 +26,10 @@ import useBackCloses from "@/lib/use-back-closes";
 import { keepTabInside, tabStops } from "@/lib/tab-stops";
 import { currentOpener, returnFocus } from "@/lib/opener";
 import { acquireScrollLock } from "@/lib/scroll-lock";
+import dynamic from "next/dynamic";
+
+// Loaded for an owner only: it brings the orders client with it.
+const WaitingOrdersCount = dynamic(() => import("@/components/WaitingOrdersCount"), { ssr: false });
 
 /**
  * Module:   AccountSheet
@@ -68,6 +75,7 @@ function Icon({ id, ...props }) {
 /** @param {{ open: boolean, onClose: () => void, user: any, logout: () => void }} props */
 export default function AccountSheet({ open, onClose, user, logout }) {
   const t = useTranslations();
+  const pathname = usePathname();
   const panelRef = useRef(null);
   const isIn = !!user;
   useBackCloses(open, onClose); // the phone's Back closes the sheet (Sapir 22/12)
@@ -147,11 +155,24 @@ export default function AccountSheet({ open, onClose, user, logout }) {
   const rowCls = rowBase + " text-text";
   const iconCls = "text-primary";
   const dashboard = row("producerDashboard");
-  const dashboardRow = dashboard && (
-    <li className={liCls}>
-      <Link href={dashboard.item.href} onClick={onClose} className={rowCls}>
-        <Icon id="producerDashboard" size={20} className={iconCls} aria-hidden="true" />
+  // The way to the other side is a button and not a row among the rows (Sapir
+  // 02/01/2027, as Airbnb's «Switch to hosting»): always first, both ways.
+  const inDashboard = isOwnerDashboardRoute(pathname);
+  const switchCls = buttonLook("outlined", "md") + " w-full";
+  const siteRow = (
+    <li className="py-3">
+      <Link href="/" onClick={onClose} className={switchCls} data-testid="account-sheet-switch">
+        <House size={20} aria-hidden="true" />
+        {t("nav.to_site")}
+      </Link>
+    </li>
+  );
+  const dashboardRow = dashboard && !inDashboard && (
+    <li className={pendingOwner ? liCls : "py-3"}>
+      <Link href={dashboard.item.href} onClick={onClose} className={pendingOwner ? rowCls : switchCls} data-testid="account-sheet-switch">
+        <Icon id="producerDashboard" size={20} className={pendingOwner ? iconCls : undefined} aria-hidden="true" />
         {t(labelKeyFor(dashboard.surface, user))}
+        {answersOrders(user) && <WaitingOrdersCount />}
       </Link>
     </li>
   );
@@ -208,9 +229,9 @@ export default function AccountSheet({ open, onClose, user, logout }) {
         {/* Secondary rows */}
         <ul className="list-none m-0 pt-1">
           {row("login") && (
-            <li className={liCls}>
-              <Link href={loginHref} onClick={onClose} className={rowCls}>
-                <Icon id="login" size={20} weight="regular" className={iconCls} aria-hidden="true" />
+            <li className="py-3">
+              <Link href={loginHref} onClick={onClose} className={switchCls}>
+                <Icon id="login" size={20} aria-hidden="true" />
                 {t(row("login").surface.labelKey)}
               </Link>
             </li>
@@ -228,77 +249,41 @@ export default function AccountSheet({ open, onClose, user, logout }) {
               </Link>
             </li>
           )}
+          {inDashboard && siteRow}
           {!pendingOwner && dashboardRow}
-          {row("staffOrders") && (
-            <li className={liCls}>
-              <Link href={row("staffOrders").item.href} onClick={onClose} className={rowCls}>
-                <Icon id="staffOrders" size={20} weight="regular" className={iconCls} aria-hidden="true" />
+          {row("staffOrders") && !inDashboard && (
+            <li className="py-3">
+              <Link href={row("staffOrders").item.href} onClick={onClose} className={switchCls} data-testid="account-sheet-switch">
+                <Icon id="staffOrders" size={20} aria-hidden="true" />
                 {t(row("staffOrders").surface.labelKey)}
+                <WaitingOrdersCount staff />
               </Link>
             </li>
           )}
-          {row("myOrders") && (
-            <li className={liCls}>
-              <Link href={row("myOrders").item.href} onClick={onClose} className={rowCls}>
-                <Icon id="myOrders" size={20} weight="regular" className={iconCls} aria-hidden="true" />
-                {t(labelKeyFor(row("myOrders").surface, user))}
+          {/* One kind of row under the one button (Sapir 02/01/2027). Language and
+              appearance are here for a guest only: signed in they are in the
+              settings (DisplaySettingsCard). MEH-4785: a guest's favourites
+              live in the browser, so she has the row too. */}
+          {["myOrders", "favorites", "settings"].map((id) => row(id) && (
+            <li key={id} className={liCls}>
+              <Link href={row(id).item.href} onClick={onClose} className={rowCls}>
+                <Icon id={id} size={20} weight="regular" className={iconCls} aria-hidden="true" />
+                {t(labelKeyFor(row(id).surface, user))}
               </Link>
             </li>
-          )}
-          {/* MEH-4785: guests too. Their saves live in the browser. */}
-          {row("favorites") && (
-            <li className={liCls}>
-              <Link href={row("favorites").item.href} onClick={onClose} className={rowCls}>
-                <Icon id="favorites" size={20} weight="regular" className={iconCls} aria-hidden="true" />
-                {t(row("favorites").surface.labelKey)}
-              </Link>
-            </li>
-          )}
-          {pendingOwner && dashboardRow}
-          {row("settings") && (
-            <li className={isIn ? "mt-1 border-t border-border pt-1" : liCls}>
-              <Link href={row("settings").item.href} onClick={onClose} className={rowCls}>
-                <Icon id="settings" size={20} weight="regular" className={iconCls} aria-hidden="true" />
-                {t(row("settings").surface.labelKey)}
-              </Link>
-            </li>
-          )}
-          {/* Language row.
-              MEH-908: dropped the redundant leading Globe + "שפה" label; the
-              LanguageToggle already renders its own Globe (single control),
-              and "עב / EN" reads as the language affordance on its own.
-              MEH-1196: dropped the leftover `ms-auto` wrapper that pushed this
-              row to the OPPOSITE (END) edge from its siblings.
-              MEH-1279: MEH-1196 fixed the SIDE but not the GEOMETRY — the
-              embedded LanguageToggle was a 36px circle chip, so its Globe sat
-              ~8px inside the sibling icon line and inflated the row height. The
-              row is now the toggle itself (`variant="bare"` → bare Globe 19)
-              carrying rowCls — geometrically identical to the SignOut row (same
-              min-h-[48px], gap-3, start line, muted tier) and a single
-              full-row tap target (≥44px). "עב / EN" moves inside as the visible
-              label, which is also the button's name (WCAG 2.5.3). */}
+          ))}
           {row("language") && (
             <li className={liCls}>
-              <LanguageToggle
-                variant={row("language").surface.variant}
-                className={rowBase + " text-fg-muted [&>svg]:text-primary"}
-              >
-                {/* MEH-1542: full native language names replace the "עב / EN"
-                    abbreviation — W3C / NN/g best practice (language named in its
-                    own script, no flags). Text-only change; dir="ltr" keeps the
-                    Hebrew-then-English visual order and order logic is untouched. */}
-                <LanguageNames />
-              </LanguageToggle>
+              <LanguageToggle variant={row("language").surface.variant} className={rowCls + " [&>svg]:text-primary"} />
             </li>
           )}
-          {/* MEH-4358: appearance, light / dark / automatic. */}
-          <li className={liCls}>
-            <ThemePicker
-              className="w-full"
-              toggleClassName={rowBase + " text-fg-muted [&>svg]:text-primary"}
-              icon={<ThemeIcon />}
-            />
-          </li>
+          {!isIn && (
+            <li className={liCls}>
+              <ThemePicker className="w-full" toggleClassName={rowCls + " [&>svg]:text-primary"} icon={<ThemeIcon />} />
+            </li>
+          )}
+          <InstallMenuAction className={rowCls} iconClass={iconCls} />
+          {pendingOwner && dashboardRow}
           {row("registerProducer") && !user?.producer_id && (
             <li className={isIn ? "mt-1 border-t border-border pt-1" : liCls}>
               {/* Keep the guest affordance; for signed-in users this is an internal action. */}
@@ -313,7 +298,6 @@ export default function AccountSheet({ open, onClose, user, logout }) {
               </JoinLink>
             </li>
           )}
-          <InstallMenuAction className={rowBase + " text-fg-muted"} iconClass={iconCls} />
           {row("logout") && (
             <li className={liCls}>
               <Pressable

@@ -156,6 +156,8 @@ vi.mock("@/lib/validators", () => ({
 // password card's title matched three elements and Testing Library threw on
 // the ambiguity — a failure that reads like a missing element and is not one.
 // The namespaced form is also the repo's own convention (AccountSheet.test.jsx:7-9).
+// Its own test: DisplaySettings.test.jsx.
+vi.mock("@/components/DisplaySettingsCard", () => ({ default: () => null }));
 vi.mock("next-intl", () => ({
   // The provider's name is shown too: which one the page passes is the point.
   useTranslations: (ns) => (key, vars) => `${ns ? `${ns}.` : ""}${key}${vars?.provider ? `(${vars.provider})` : ""}`,
