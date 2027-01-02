@@ -22,6 +22,7 @@ import { useLocale, useTranslations } from "next-intl";
 import OrderAddressFields from "@/components/public/OrderAddressFields";
 import { SlotChoice } from "@/components/public/OrderSheetSlots";
 import ActionRow from "@/components/ui/ActionRow";
+import Box from "@/components/ui/Box";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Dialog from "@/components/ui/Dialog";
@@ -54,11 +55,11 @@ export function ChangeRequestNote({ order, sentNow = false }) {
   }
   const time = requestedTime(order, asked, locale);
   return (
-    <div ref={box} tabIndex={-1} className="scroll-mt-24 rounded-md bg-background-alt p-3 text-text outline-none" data-testid="order-change-request" data-state="waiting">
+    <Box tone="sand" bare ref={box} tabIndex={-1} className="scroll-mt-24 p-3 text-text outline-none" data-testid="order-change-request" data-state="waiting">
       <p>{t("waiting")}</p>
       {time && <p className="mt-1 text-sm text-fg-muted">{t("asked_time", { when: time })}</p>}
       {asked.address && <p className="mt-1 text-sm text-fg-muted">{t("asked_address")}</p>}
-    </div>
+    </Box>
   );
 }
 

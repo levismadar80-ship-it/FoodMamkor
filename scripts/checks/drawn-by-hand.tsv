@@ -8,7 +8,7 @@
 # kind	file	count	reason
 box	app/[locale]/about/AboutClient.jsx	3	stood before the check
 box	app/[locale]/about/badges/BadgesExplainer.jsx	1	stood before the check
-box	app/[locale]/about/process/AboutProcessClient.jsx	3	stood before the check
+box	app/[locale]/about/process/AboutProcessClient.jsx	2	stood before the check
 box	app/[locale]/admin/approvals/ItemBody.jsx	1	stood before the check
 box	app/[locale]/admin/approvals/ItemScreen.jsx	2	stood before the check
 box	app/[locale]/admin/ApprovalsStart.jsx	1	stood before the check
@@ -36,13 +36,9 @@ box	app/[locale]/map/components/MapPane.jsx	2	stood before the check
 box	app/[locale]/map/components/MobileSheetSelectedCard.jsx	1	stood before the check
 box	app/[locale]/map/MapClient.jsx	2	stood before the check
 box	app/[locale]/mcp/page.js	3	stood before the check
-box	app/[locale]/order/[id]/OrderAskChange.jsx	1	new with the order changes of 1.5.58, a box of its own until ui/Box
 box	app/[locale]/producer/[id]/components/BusinessQuickFind.jsx	2	stood before the check
 box	app/[locale]/producer/[id]/components/OtherBusinesses.jsx	1	stood before the check
-box	app/[locale]/producer/[id]/components/OwnerEditBar.jsx	1	stood before the check
 box	app/[locale]/producer/[id]/components/TestimonialShots.jsx	1	stood before the check
-box	app/[locale]/producer/dashboard/ChangesRequestedBanner.jsx	1	stood before the check
-box	app/[locale]/producer/dashboard/edit/cards/DescriptionCard.jsx	1	stood before the check
 box	app/[locale]/producer/dashboard/edit/page.js	1	stood before the check
 box	app/[locale]/producer/dashboard/events/new/page.js	1	stood before the check
 box	app/[locale]/producer/dashboard/events/page.js	1	stood before the check
@@ -59,7 +55,6 @@ box	app/[locale]/producer/dashboard/tools/page.js	1	stood before the check
 box	app/[locale]/recommend/OwnBusinessRequestClient.jsx	1	stood before the check
 box	app/[locale]/recommend/RecommendClient.jsx	1	stood before the check
 box	app/[locale]/register/producer/RegisterProducerClient.jsx	3	stood before the check
-box	app/[locale]/register/producer/steps/DraftBanner.jsx	1	stood before the check
 box	app/[locale]/register/producer/steps/ImportPreview.jsx	1	stood before the check
 box	app/[locale]/register/producer/steps/StoryStep.jsx	1	stood before the check
 box	app/[locale]/settings/page.jsx	1	stood before the check
@@ -71,8 +66,6 @@ box	components/admin/AdminLoadError.jsx	1	stood before the check
 box	components/admin/AdminPhotoGrid.jsx	1	stood before the check
 box	components/admin/ExtensionPhotoPicker.jsx	1	stood before the check
 box	components/admin/PostStory.jsx	2	stood before the check
-box	components/AiTextSuggest.jsx	1	stood before the check
-box	components/AlertPrefsPanel.jsx	1	stood before the check
 box	components/AssistantButton.jsx	1	stood before the check
 box	components/business/EntityHead.jsx	1	stood before the check
 box	components/business/EntityTicket.jsx	1	stood before the check
@@ -82,11 +75,9 @@ box	components/ChatWidget.jsx	1	stood before the check
 box	components/CitiesAutocomplete.jsx	1	stood before the check
 box	components/dashboard/CostCalculator.jsx	1	stood before the check
 box	components/dashboard/CoverSuggestion.jsx	1	stood before the check
-box	components/dashboard/edit/cards/DeliveryFromCatalog.jsx	1	stood before the check
 box	components/dashboard/edit/cards/DeliveryZonesEditor.jsx	1	stood before the check
 box	components/dashboard/edit/cards/ImagesCard.jsx	2	stood before the check
-box	components/dashboard/edit/ExtraHoursEditor.jsx	1	stood before the check
-box	components/dashboard/edit/LocationsEditor.jsx	2	stood before the check
+box	components/dashboard/edit/LocationsEditor.jsx	1	stood before the check
 box	components/dashboard/GalleryOrder.jsx	1	stood before the check
 box	components/dashboard/google-profile/GoogleProfileTool.jsx	1	stood before the check
 box	components/dashboard/options/OptionGroupEditor.jsx	1	stood before the check
@@ -101,7 +92,6 @@ box	components/dashboard/orders/OrderSearch.jsx	1	stood before the check
 box	components/dashboard/PhotoCoachDialog.jsx	1	stood before the check
 box	components/dashboard/RescueTodayCard.jsx	1	stood before the check
 box	components/dashboard/TeamNote.jsx	1	stood before the check
-box	components/dashboard/TextOffers.jsx	1	stood before the check
 box	components/DateTile.jsx	1	stood before the check
 box	components/DeliveryBlock.jsx	1	stood before the check
 box	components/EditAccordionCard.jsx	1	stood before the check
@@ -118,7 +108,6 @@ box	components/group-buy/GroupBuyBulkPriceFields.jsx	1	stood before the check
 box	components/group-buy/GroupBuyMemberPanel.jsx	1	stood before the check
 box	components/group-buy/GroupBuyPriceTiersFields.jsx	1	stood before the check
 box	components/group-buy/GroupBuyWaitlistPanel.jsx	1	stood before the check
-box	components/GuideArticle.jsx	1	stood before the check
 box	components/GuideDashboardLink.jsx	1	stood before the check
 box	components/GuideDetails.jsx	1	stood before the check
 box	components/HeaderSearchSheet.jsx	1	stood before the check
@@ -129,7 +118,6 @@ box	components/join/FeatureTip.jsx	1	stood before the check
 box	components/join/JoinCompareScene.jsx	1	stood before the check
 box	components/join/JoinFeatures.jsx	1	stood before the check
 box	components/join/PresenceActions.jsx	1	stood before the check
-box	components/join/PresenceCheck.jsx	1	stood before the check
 box	components/join/SampleScreen.jsx	1	stood before the check
 box	components/join/ToolGuide.jsx	1	stood before the check
 box	components/Lightbox.jsx	1	stood before the check
@@ -137,14 +125,7 @@ box	components/MapBottomSheet.jsx	1	stood before the check
 box	components/MapProducerCard.jsx	1	stood before the check
 box	components/mcp/McpGuide.jsx	1	stood before the check
 box	components/mcp/ServerUrl.jsx	1	stood before the check
-box	components/MenuDeliveryRows.jsx	1	stood before the check
-box	components/MenuImport.jsx	1	stood before the check
-box	components/MenuImportResult.jsx	1	stood before the check
-box	components/MenuImportScreenshots.jsx	1	stood before the check
-box	components/MenuReview.jsx	1	stood before the check
-box	components/MenuRowMatch.jsx	1	stood before the check
 box	components/OfferBadge.jsx	3	stood before the check
-box	components/owner-assistant/OwnerAssistantNudge.jsx	1	stood before the check
 box	components/owner-assistant/OwnerAssistantPanel.jsx	2	stood before the check
 box	components/owner-assistant/OwnerAssistantPhotoCard.jsx	1	stood before the check
 box	components/PhoneVerifyCard.jsx	1	stood before the check
@@ -153,18 +134,15 @@ box	components/producer/BusyTimesCard.jsx	1	stood before the check
 box	components/producer/CaptionPreview.jsx	1	stood before the check
 box	components/producer/CustomerQuestionsCard.jsx	1	stood before the check
 box	components/producer/DraftSubmitBanner.jsx	1	stood before the check
-box	components/producer/EmailBouncedBanner.jsx	1	stood before the check
 box	components/producer/HolidayHoursRow.jsx	1	stood before the check
 box	components/producer/OwnerAttentionCard.jsx	1	stood before the check
 box	components/producer/print-kit/PrintKitLayouts.jsx	1	stood before the check
 box	components/producer/TestimonialsCard.jsx	1	stood before the check
 box	components/ProducersResultsCount.jsx	1	stood before the check
 box	components/ProductGroupIconPicker.jsx	1	stood before the check
-box	components/ProductGroupSuggest.jsx	1	stood before the check
 box	components/ProductOrganizer.jsx	3	stood before the check
 box	components/ProductsSection.jsx	2	stood before the check
 box	components/ProfileCompletenessCard.jsx	4	stood before the check
-box	components/public/AutoConfirmNote.jsx	1	stood before the check
 box	components/public/DishChoiceBlock.jsx	1	stood before the check
 box	components/public/ProductSheet.jsx	1	stood before the check
 box	components/public/ProductStampLine.jsx	1	stood before the check
@@ -231,6 +209,7 @@ circle	components/StatusPage.jsx	2	stood before the check
 circle	components/ThemePicker.jsx	7	stood before the check
 label	app/[locale]/about/process/AboutProcessClient.jsx	2	stood before the check
 label	app/[locale]/admin/approvals/ItemScreen.jsx	1	stood before the check
+label	app/[locale]/admin/kashrut/page.js	1	
 label	app/[locale]/admin/producers/AdminDraftClaimActions.jsx	1	stood before the check
 label	app/[locale]/join/orders/page.js	1	stood before the check
 label	app/[locale]/producer/[id]/components/BusinessChatPrompt.jsx	1	stood before the check
