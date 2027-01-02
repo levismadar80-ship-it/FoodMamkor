@@ -31210,6 +31210,18 @@
               }
             ],
             "title": "Place Features"
+          },
+          "private_pickup_address": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Private Pickup Address"
           }
         },
         "required": [
@@ -31553,6 +31565,17 @@
               }
             ],
             "title": "Place Features"
+          },
+          "private_pickup_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Private Pickup Address"
           }
         },
         "required": [
@@ -31763,6 +31786,18 @@
               }
             ],
             "title": "Place Features"
+          },
+          "private_pickup_address": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Private Pickup Address"
           },
           "seen": {
             "anyOf": [

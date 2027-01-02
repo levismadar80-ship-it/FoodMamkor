@@ -1,0 +1,172 @@
+"""
+Module:   test_meh4467_private_pickup_address
+Purpose:  A home business's private pickup address reaches only the buyer of
+          a pickup order that a person at the business confirmed, at a point
+          that is still approximate. Everything else (pending, auto-confirmed,
+          called off, delivery, an exact point, another business's point, a
+          removed point, the public payload, the owner preview, the customer
+          AI tool) keeps what it showed before.
+Related:  backend/app/services/product_order_views.py (private_address),
+          backend/app/services/product_order_views.py (_BuyerFacts.pickup_row)
+History:  MEH-4467 (Sapir's card 02/01/2027 11:15 IL)
+"""
+
+import pytest
+
+from app.models.catalog import ProducerLocation
+from app.models.product_orders import ProductOrderEvent
+from app.services import product_order_views as views
+from app.services.mcp_customer_orders import _order_out as mcp_order_out
+from tests.conftest import auth_header
+from tests.test_meh3263_order_route import Shop
+from tests.test_meh3296_order_notifications import due_order
+
+SECRET = "רחוב הסוד 7, דירה 3"
+
+
+def _home(db, shop, precision="approximate", private=SECRET):
+    db.query(ProducerLocation).filter_by(producer_id=shop.producer.id).delete()
+    loc = ProducerLocation(
+        producer_id=shop.producer.id,
+        kind="branch",
+        is_primary=True,
+        address="הרצל 12",
+        city="רחובות",
+        location_precision=precision,
+        private_pickup_address=private,
+    )
+    db.add(loc)
+    db.commit()
+    return loc
+
+
+def _confirmed_by(db, order, actor):
+    db.add(
+        ProductOrderEvent(
+            order_id=order.id, from_status="pending", to_status="confirmed", actor=actor
+        )
+    )
+    db.commit()
+
+
+def _view(db, order):
+    db.expire_all()
+    return views.buyer_view(db, order)
+
+
+def _order(db, status="confirmed", actor="business", **over):
+    shop = Shop(db, home=False)
+    loc = _home(
+        db, shop, **{k: over.pop(k) for k in ("precision", "private") if k in over}
+    )
+    order = due_order(db, shop, status, **over)
+    if actor:
+        _confirmed_by(db, order, actor)
+    return shop, loc, order
+
+
+@pytest.mark.parametrize("status", ["confirmed", "ready"])
+@pytest.mark.parametrize("actor", ["business", "admin"])
+def test_a_buyer_the_business_confirmed_gets_the_address(db, status, actor):
+    _, _, order = _order(db, status, actor)
+    view = _view(db, order)
+    assert view["pickup_private_address"] == SECRET
+    # The public line stays the town: the address is its own field.
+    assert view["pickup_address"] == "רחובות"
+    assert views.order_private_pickup_address(db, order) == SECRET
+
+
+def test_an_order_confirmed_automatically_does_not_get_it(db):
+    _, _, order = _order(db, "confirmed", "system")
+    assert _view(db, order)["pickup_private_address"] is None
+    assert views.order_private_pickup_address(db, order) is None
+
+
+@pytest.mark.parametrize(
+    "status",
+    [
+        "pending",
+        "change_proposed",
+        "declined",
+        "cancelled",
+        "expired",
+        "no_show",
+        "handed",
+    ],
+)
+def test_an_order_that_is_not_accepted_does_not_get_it(db, status):
+    _, _, order = _order(db, status, "business")
+    assert _view(db, order)["pickup_private_address"] is None
+
+
+def test_a_delivery_does_not_get_it(db):
+    _, _, order = _order(db, "confirmed", "business", fulfilment="delivery")
+    assert _view(db, order)["pickup_private_address"] is None
+
+
+def test_an_exact_point_adds_nothing_private(db):
+    _, _, order = _order(db, "confirmed", "business", precision="exact")
+    view = _view(db, order)
+    assert view["pickup_private_address"] is None
+    assert SECRET not in str(view)
+
+
+def test_an_empty_field_leaves_the_buyer_with_what_she_had(db):
+    _, _, order = _order(db, "confirmed", "business", private="   ")
+    view = _view(db, order)
+    assert view["pickup_private_address"] is None
+    assert view["pickup_address"] == "רחובות"
+
+
+def test_a_removed_point_reveals_nothing(db):
+    _, _, order = _order(db, "confirmed", "business")
+    order.place_label = "נקודה שנמחקה, רחובות"
+    order.pickup_location_id = None
+    db.commit()
+    assert _view(db, order)["pickup_private_address"] is None
+
+
+def test_another_businesss_point_reveals_nothing(db):
+    _, _, order = _order(db, "confirmed", "business")
+    other = Shop(db, home=False)
+    point = ProducerLocation(
+        producer_id=other.producer.id,
+        kind="pickup",
+        city="חיפה",
+        location_precision="approximate",
+        private_pickup_address="שדרות הזר 9",
+    )
+    db.add(point)
+    db.commit()
+    order.pickup_location_id = point.id
+    db.commit()
+    # Her own primary answers, as for the note (pickup_row); never the other's.
+    assert _view(db, order)["pickup_private_address"] == SECRET
+
+
+def test_the_address_stays_off_every_other_surface(client, db):
+    shop, _, order = _order(db, "confirmed", "business")
+    # The owner's «מה הלקוחות מקבלים» preview and the town line.
+    assert views.primary_pickup_address(db, shop.producer.id) == "רחובות"
+    assert views.pickup_address(db, order) == "רחובות"
+    # The public business payload.
+    res = client.get(f"/producers/{shop.producer.id}")
+    assert res.status_code == 200, res.text
+    assert SECRET not in res.text
+    # The customer's AI tool.
+    assert SECRET not in str(mcp_order_out(db, order, _view(db, order)))
+
+
+def test_the_owner_writes_and_clears_it(client, db):
+    shop = Shop(db, home=False)
+    loc = _home(db, shop, private=None)
+    url = f"/producers/me/locations/{loc.id}"
+    head = auth_header(shop.owner)
+    res = client.put(
+        url, json={"private_pickup_address": f"  {SECRET}  "}, headers=head
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["private_pickup_address"] == SECRET
+    res = client.put(url, json={"private_pickup_address": ""}, headers=head)
+    assert res.status_code == 200, res.text
+    assert res.json()["private_pickup_address"] is None

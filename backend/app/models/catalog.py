@@ -902,6 +902,11 @@ class ProducerLocation(Base):
     # the address, not on a bag or an order, so every pickup here reads one
     # text. NULL = none; the schema stores "" as NULL.
     pickup_note = Column(Text, nullable=True)
+    # MEH-4467 (Sapir 02/01/2027): the address a home business (an
+    # approximate point) gives only to a buyer whose pickup order she
+    # confirmed herself (services/product_order_views.private_address). Never public, never
+    # filled from `address` or `pickup_note`. NULL = none.
+    private_pickup_address = Column(Text, nullable=True)
     # MEH-4478: what a visitor finds here (seating, takeaway, accessibility…),
     # declared by the business. Closed list app.constants.PLACE_FEATURES,
     # enforced by the schema. NULL / [] = nothing declared.
