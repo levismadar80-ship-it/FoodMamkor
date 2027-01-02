@@ -42,6 +42,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Sticky side column | `ui/side-card.js` | — |
 | Box of a discovery card (business, group buy, offer); not on /map | `ui/cardSurface.js` | — |
 | Window; on a phone `mobileSheet` | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
+| Look of a box that opens over the page | `ui/floating-panel.js` | `FloatingPanelGuard` |
 | Phone frame alone, 5 windows | `ui/phone-sheet.jsx` | `DialogContractGuard` |
 | Row that opens a screen, its list | `ui/MenuRow.jsx` | `MenuRowGuard` |
 | Small square tile | `ui/tile-look.js` | — |
@@ -84,7 +85,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | "Back to X" link (`onClick`: button); `variant="overlay"`: an arrow on a photo's start corner, bare below lg («חזרה למפה» on the business page) | `ui/BackLink.jsx` | `BackLinkGuard` |
 | 44×44 hit area on a small control without moving the layout (`::before`) | `.tap-area` in `app/globals.css` | `TapArea44` |
 | «הצגת עוד» on a list that grows in place | `ui/ShowMore.jsx` | `ShowMoreGuard` |
-| Data in rows and columns: `columns` (the names), a `<tbody>` as children, `compact` for long lists on a phone, `framed={false}` inside a box; cells need no spacing, line or hover classes | `ui/DataTable.jsx` | `design-system/no-html-table`, `AdminTablesStackGuard` |
+| Data in rows and columns: `columns` (the names), a `<tbody>` as children, `compact` for long lists on a phone, `framed={false}` inside a box | `ui/DataTable.jsx` | `design-system/no-html-table`, `AdminTablesStackGuard` |
 | Steps in order on one vertical line, a dot each (an order's messages, after approving); `side` dashes a step that happens only sometimes | `ui/Timeline.jsx` | — |
 | Two options compared by topic, a mark on the stronger side | `ui/ComparisonTable.jsx` | — |
 | Two price plans side by side | `ui/PlanTable.jsx` | — |
@@ -119,7 +120,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | «הוספה ליומן» for one timed slot (order / bag / group-buy pickup) | `ui/AddToCalendarButton.jsx` | — |
 | «שיתוף פרטי האיסוף» | `ui/ShareCodeButton.jsx` | — |
 | «מעבר לתשלום» to the business's own prepay link (new tab, host printed under it), a bag and a group buy | `ui/PrepayButton.jsx` (the pill look comes from `ui/button-look.js`) | `Prepay` |
-| Cancelled, and the buyer may already have paid: whom to ask about the money | `ui/RefundNote.jsx` (the caller decides when; the email twin is `services/prepay_copy.py` `buyer_refund_line`) | `OrderStatusPage`, `RescueOfferReserveFlow`, `GroupBuyCommitSummary` |
+| Cancelled after she may have paid: whom to ask | `ui/RefundNote.jsx` (the caller decides when; the email twin is `services/prepay_copy.py` `buyer_refund_line`) | `OrderStatusPage`, `RescueOfferReserveFlow`, `GroupBuyCommitSummary` |
 | A clock time on a 24-hour clock (hour + minute selects), every time field, `optional` for one she may leave blank | `ui/TimeOfDaySelect.jsx` | `DesignSystemLintRules` (eslint `design-system/no-html-time`) |
 | A calendar date («YYYY-MM-DD»), every owner/admin date field: a button that opens a month calendar (React DayPicker) in `ui/Dialog` | `ui/DateField.jsx` (month grid: `ui/DateCalendar.jsx`) | `DateField`, eslint `design-system/no-html-date` |
 | Type the six digits we sent | `ui/OneTimeCodeInput.jsx` | `OneTimeCodeInput` |
@@ -130,7 +131,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Link from an outside fact to its source (URLs in `lib/outside-sources.js`) | `ui/SourceLink.jsx` | `OutsideSources` |
 | A link that leaves the site (another site, `mailto:`, `tel:`, wa.me, Waze); `newTab` sets target + rel and says it | `ui/ExternalLink.jsx`, `ui/NewWindowHint.jsx` | `ExternalLink`, eslint `design-system/no-html-anchor` |
 | Our mailbox shown as text (contact, legal pages, sign-up): breaks only before «@», never inside a word; never `break-all` | `ui/EmailAddress.jsx` | `EmailAddress`, `scripts/checks/text-wrap-guard.sh` |
-| Loading bar / box · the seeds that light up in a button that works · a detail page (`SkeletonEventDetail`, `SkeletonDetail`) · rows of text (`SkeletonRows`) · a dashboard page (`SkeletonDashboardPage`) | `Skeleton.jsx` (`SkeletonBlock`), `BrandLoader.jsx`, `ui/ButtonSpinner.jsx`, `ui/SlowLoadingWatch.jsx`, `ui/LongWaitNote.jsx` | `LoadingGuard`, `LoadingTextGuard`, `LongWaitNote` |
+| Loading bar / box · the seeds in a working button · a detail page (`SkeletonEventDetail`, `SkeletonDetail`) · rows of text (`SkeletonRows`) · a dashboard page (`SkeletonDashboardPage`) | `Skeleton.jsx` (`SkeletonBlock`), `BrandLoader.jsx`, `ui/ButtonSpinner.jsx`, `ui/SlowLoadingWatch.jsx`, `ui/LongWaitNote.jsx` | `LoadingGuard`, `LoadingTextGuard`, `LongWaitNote` |
 | Copy a link | `lib/clipboard.js`; the button and its failure line: `ui/CopyButton.jsx`; link + icon: `ui/CopyLine.jsx`; own layout: `lib/use-copied.js` | `ClipboardGuard`, ESLint `structural/clipboard-owner`, `McpServerUrl.test.jsx` |
 | Inside of a copy button: copy icon, then a check that pops in with «הועתק» (the caller owns `copied`) | `ui/CopyLabel.jsx` | `CopyLabel` |
 | «שליחה בוואטסאפ» + «העתקת ההודעה» under a ready message a business sends to her customers or to one number (`phone`) | `ShareMessageActions.jsx` | — |
