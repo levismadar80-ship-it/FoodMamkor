@@ -62,12 +62,12 @@ export async function fetchListing(query, limit) {
  * catalog drops the chips (a lost internal link is cosmetic, a 500 over an
  * unrelated sibling is not).
  *
- * @returns {Promise<Pick<import("@/lib/catalog-counts").CatalogCounts, "category" | "region" | "cell">>}
+ * @returns {Promise<Pick<import("@/lib/catalog-counts").CatalogCounts, "category" | "region" | "cell" | "diet">>}
  */
 export async function siblingCounts() {
   return (await readCatalogCounts()) ?? NO_COUNTS;
 }
-const NO_COUNTS = Object.freeze({ category: () => 0, region: () => 0, cell: () => 0 });
+const NO_COUNTS = Object.freeze({ category: () => 0, region: () => 0, cell: () => 0, diet: () => 0 });
 
 /**
  * The national total that gates a category's page. The SAME count as its

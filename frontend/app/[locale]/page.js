@@ -187,7 +187,7 @@ async function fetchFirstPaint() {
     get("/recipes/in-season"),
     getFridayOverride(),
     // MEH-4821: whether «מיון» above the list offers the rating.
-    catalogRead.then((rows) => (isWhole(rows) ? isRatingSortEnabled(rows) : rows && fetchRatingSortEnabled(HOME_CACHE))),
+    catalogRead.then((rows) => (isWhole(rows) ? isRatingSortEnabled(rows) : rows && fetchRatingSortEnabled())),
   ]);
   // MEH-3891: the cards need only the distinct delivery fees, not every city
   // (one business with 191 cities put this page over the byte budget).

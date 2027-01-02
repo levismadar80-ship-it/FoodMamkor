@@ -60,8 +60,9 @@ describe("fetchProducersForSSR — the real one", () => {
     // shape from the wrong endpoint would have passed the old file.
     expect(calls).toHaveLength(1);
     const [url, options] = calls[0];
-    expect(url).toBe("https://api.example.test/producers?limit=100&offset=0");
-    expect(options).toEqual({ next: { revalidate: 3600 } });
+    // MEH-4467: the catalog read every page shares, so the map adds no list of its own.
+    expect(url).toBe("https://api.example.test/producers?sort=newest&limit=100&offset=0");
+    expect(options).toMatchObject({ next: { revalidate: 3600, tags: ["producers"] } });
   });
 
   // MEH-3628: /map is prerendered and regenerated hourly. A miss returns []

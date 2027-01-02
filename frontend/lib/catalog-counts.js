@@ -1,10 +1,10 @@
 // @ts-check
 /**
  * Module:   catalog-counts
- * Purpose:  How many businesses each category, each region and each category
- *           in a region has, counted from ONE read of the catalog. Every page
+ * Purpose:  How many businesses each category, each region, each category in a
+ *           region and each diet has, counted from ONE read of the catalog. Every page
  *           that links to or is gated by such a count asks here.
- * Touches:  GET /producers through fetchAllProducers, kept under the
+ * Touches:  GET /producers through readWholeCatalog, kept under the
  *           "producers" tag, so all those pages share one stored answer.
  * Does NOT: list businesses (lib/landing-listing.js fetchListing), hold the
  *           thresholds (lib/region-pages.js) or decide what an unknown count
@@ -17,8 +17,8 @@
  */
 import "server-only";
 import { cache } from "react";
-import { fetchAllProducers } from "@/lib/all-producers";
-import { PRODUCER_CACHE } from "@/lib/producer-cache";
+import { readWholeCatalog } from "@/lib/all-producers";
+import { GATED_AXIS_PREDICATES } from "@/lib/producer-filters";
 import { REGION_KEYS, regionCities } from "@/lib/region-pages";
 import { townKey, townKeys } from "@/lib/town-key";
 
@@ -60,6 +60,8 @@ export function countCatalog(producers) {
     region: (region) => counts.get(`r:${region}`) ?? 0,
     /** @param {number | string | null | undefined} id @param {string} region */
     cell: (id, region) => counts.get(`c:${id}|r:${region}`) ?? 0,
+    /** The chip's own rule, the twin of `?<axis>=true`. @param {keyof typeof GATED_AXIS_PREDICATES} axis */
+    diet: (axis) => producers.filter((producer) => producer && GATED_AXIS_PREDICATES[axis](producer)).length,
   };
 }
 
@@ -67,15 +69,10 @@ export function countCatalog(producers) {
 
 /**
  * The counts, or null when the whole catalog could not be read: unknown is
- * never 0. One read per render; serverFetch reported a failure.
+ * never 0. Counted once per render.
  * @type {() => Promise<CatalogCounts | null>}
  */
 export const readCatalogCounts = cache(async function readCatalogCounts() {
-  try {
-    const producers = await fetchAllProducers({ cache: PRODUCER_CACHE, whole: true });
-    return producers && countCatalog(producers);
-  } catch {
-    // serverFetch reported the failed read; null tells the caller it is unknown
-    return null;
-  }
+  const producers = await readWholeCatalog();
+  return producers && countCatalog(producers);
 });

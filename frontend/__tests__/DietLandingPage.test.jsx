@@ -584,23 +584,13 @@ describe("MEH-1944 §3 truncation disclosure", () => {
 
 describe("MEH-1935 sitemap emission", () => {
   it("lists a passing diet page in both locales, and omits a failing one", async () => {
-    // vegan passes; every other backed slug is one below the threshold.
-    //
-    // Dispatch on the EXACT filter param, resolved from the config, rather
-    // than a substring test. `url.includes("vegan=true")` is already wrong-ish
-    // — "vegetarian" contains no "vegan=true", but a future slug whose param
-    // embedded another ("raw_vegan") would silently take the wrong branch and
-    // this test would still be green. Matching `?<param>=true` with a boundary
-    // survives any slug the config grows.
-    const passing = "vegan";
-    serverFetch.mockImplementation(async (url) => {
-      const entry = BACKED_DIET_PAGES.find((p) =>
-        new RegExp(`[?&]${p.filterParam}=true(&|$)`).test(url),
-      );
-      return listing(
-        entry?.slug === passing ? DIET_PAGE_MIN : DIET_PAGE_MIN - 1,
-      );
-    });
+    // vegan passes; gluten-free is one below the threshold. MEH-4467: counted
+    // from the catalog, by the rule of the page's own filter.
+    const catalog = [
+      ...Array.from({ length: DIET_PAGE_MIN - 1 }, () => ({ has_vegan_products: true, has_gluten_free_products: true })),
+      { vegan_scope: "all" },
+    ];
+    serverFetch.mockImplementation(async (url) => listing(0, url.includes("/producers?sort=newest") ? catalog : []));
     const { default: sitemap } = await import("@/app/sitemap");
     const urls = (await sitemap()).map((e) => e.url);
 

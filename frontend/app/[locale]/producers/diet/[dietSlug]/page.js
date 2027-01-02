@@ -29,7 +29,7 @@ import Breadcrumb from "@/components/Breadcrumb";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch"; // MEH-977: timeout + transient-retry
 import { urlForLocalePath } from "@/lib/i18n-seo";
-import { landingMetadata } from "@/lib/landing-listing";
+import { landingMetadata, siblingCounts } from "@/lib/landing-listing";
 import { buildDietPageJsonLd, serializeJsonLd } from "@/lib/seo";
 import {
   BACKED_DIET_PAGES,
@@ -156,34 +156,14 @@ async function resolveDietPage(slug) {
  * cell that itself passes the gate — a chip to a sub-threshold page is a link
  * to a 404, which §B calls out explicitly.
  *
- * Fails OPEN (chip omitted) when a sibling's count can't be read: losing one
+ * Fails OPEN (chips omitted) when the catalog can't be read: losing one
  * internal link is a cosmetic degradation, whereas throwing would 500 this
- * page over an unrelated sibling's wobble. Distinct from the page's own fetch
- * above, which must throw — there the answer IS the page.
+ * page over an unrelated sibling. Distinct from the page's own fetch above,
+ * which must throw — there the answer IS the page.
  */
 async function fetchServableSiblings(currentSlug) {
-  const others = BACKED_DIET_PAGES.filter((p) => p.slug !== currentSlug);
-  const counts = await Promise.all(
-    others.map((p) =>
-      fetchDietProducers(p.filterParam, 1)
-        .then((r) => r.total)
-        // MEH-1944: the fail-open is deliberate and UNCHANGED — 0 still drops
-        // the chip. What was missing is any trace of it. A silent `catch`
-        // here means that if sibling counts start failing, the chip row simply
-        // empties and looks like a legitimately thin catalog; there is no
-        // symptom to notice and nothing to search for. That is the silent-except
-        // class `.claude/rules/` documents, and the cheapest exit from it is a
-        // line naming WHICH sibling failed.
-        .catch((err) => {
-          console.warn(
-            `[diet-page] sibling count failed for filterParam=${p.filterParam} — chip omitted (fail-open):`,
-            err,
-          );
-          return 0;
-        }),
-    ),
-  );
-  return others.filter((_, i) => counts[i] >= DIET_PAGE_MIN);
+  const counts = await siblingCounts();
+  return BACKED_DIET_PAGES.filter((p) => p.slug !== currentSlug && counts.diet(p.attribute) >= DIET_PAGE_MIN);
 }
 
 export async function generateMetadata({ params }) {

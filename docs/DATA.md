@@ -3515,6 +3515,7 @@ GET    /producers/{slug}/recipes/{id}       public    — 404 if not published+a
                                                          slug_moved only when that recipe is published+approved at the
                                                          new slug; else the plain 404 string
 GET    /recipes/in-season                   public    — MEH-4447: newest 6 published+approved recipes of live businesses whose in_season_until ≥ Israel today, or (MEH-4406) whose category is in its SEASON_MONTHS season or whose products or description name an in-season crop (home «מתכונים מהעונה», /producers/season)
+GET    /recipes/public                      public    — MEH-4467: id + producer_slug of every published+approved recipe of a live business. The sitemap's one read (it was one per business); no caller on a screen
 
 # Admin (require_admin)
 PUT    /admin/producers/{producer_id}/product-groups          admin — MEH-3472: same body and rules as the owner's PUT /producers/me/product-groups

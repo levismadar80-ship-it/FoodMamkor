@@ -94,3 +94,32 @@ def test_business_without_a_slug_is_left_out(client, db):
 def test_empty_when_no_business_is_in_season(client, db):
     _recipe(db, _producer(db, season_days=None), "מתכון")
     assert _titles(client) == []
+
+
+def test_public_refs_give_every_published_recipe_of_a_live_business(client, db):
+    """GET /recipes/public, the sitemap's one read (MEH-4467): the same rule as
+    the business's own list, with no season and no cap."""
+    live = _producer(db, season_days=None)
+    other = _producer(db, season_days=-1)
+    pending_business = _producer(db, season_days=10, status="pending")
+    for n in range(producer_recipes.SEASONAL_RECIPES_LIMIT + 1):
+        _recipe(db, live, f"מתכון {n}")
+    _recipe(db, other, "סלט")
+    _recipe(db, other, "טיוטה", published=False)
+    _recipe(db, other, "בבדיקה", status="pending")
+    _recipe(db, pending_business, "עסק לא מאושר")
+
+    resp = client.get("/recipes/public")
+    assert resp.status_code == 200
+    rows = resp.json()
+    assert all(set(row) == {"id", "producer_slug"} for row in rows)
+
+    def own_list(producer):
+        return {
+            r["id"] for r in client.get(f"/producers/{producer.slug}/recipes").json()
+        }
+
+    for producer in (live, other):
+        listed = {r["id"] for r in rows if r["producer_slug"] == producer.slug}
+        assert listed == own_list(producer)
+    assert len(rows) == producer_recipes.SEASONAL_RECIPES_LIMIT + 2
