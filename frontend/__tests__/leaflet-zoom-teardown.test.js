@@ -37,6 +37,34 @@ describe("a map removed while it zooms", () => {
   });
 });
 
+describe("a map removed between the end of a flick and its glide", () => {
+  function newMap() {
+    const box = document.createElement("div");
+    document.body.append(box);
+    return L.map(box).setView([32.1, 34.8], 10);
+  }
+  const glide = { animate: true, noMoveStart: true };
+
+  it("is not moved by the glide that Leaflet starts in the next frame", () => {
+    const map = newMap();
+    map.remove();
+    expect(() => map.panBy([60, 0], glide)).not.toThrow();
+  });
+
+  it("the glide is a call to map.panBy, and a map that stays still glides", async () => {
+    const map = newMap();
+    const panned = vi.spyOn(map, "panBy");
+    const now = Date.now();
+    const from = L.point(0, 0);
+    const to = L.point(60, 0);
+    // What a finger leaves behind: two positions, 40 ms and 60 px apart.
+    Object.assign(map.dragging, { _positions: [from, to], _times: [now - 40, now], _lastPos: to, _lastTime: now });
+    map.dragging._onDragEnd({});
+    await vi.waitFor(() => expect(panned).toHaveBeenCalledWith(expect.anything(), expect.objectContaining(glide)));
+    map.remove();
+  });
+});
+
 describe("every file that builds a map", () => {
   const root = resolve(import.meta.dirname, "..");
   const files = ["app", "components", "lib", "hooks"].flatMap(function walk(dir) {

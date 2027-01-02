@@ -9,6 +9,10 @@
  *           leaving the page, was enough. Leaflet's own first line in that
  *           timer is «not animating, stop», so ending the animation when the
  *           map fires its documented `unload` event is all it takes.
+ *           The same with a flick: Leaflet starts the glide after a drag in
+ *           the next frame, with `map.panBy`, and a page left in between
+ *           threw «undefined is not an object (evaluating 'a.classList')»
+ *           (Sentry JAVASCRIPT-NEXTJS-2T). A removed map has nowhere to pan.
  * Used by:  every file that builds a map imports it for its side effect
  *           (MiniMap, HomepageMiniMap, MapComponent);
  *           __tests__/leaflet-zoom-teardown.test.js fails on one that does not.
@@ -26,6 +30,7 @@ L.Map?.addInitHook(
   function endZoomOnUnload() {
     this.on("unload", () => {
       this._animatingZoom = false;
+      this.panBy = () => this;
     });
   },
 );
