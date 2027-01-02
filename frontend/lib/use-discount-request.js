@@ -14,7 +14,7 @@
 
 import { useState } from "react";
 
-import { usePriceJumpAsk } from "@/components/dashboard/PriceJumpAsk";
+import { usePriceJumpAsk } from "@/lib/use-price-jump-ask";
 import { detailToMessage } from "@/lib/errors";
 
 const REFUSED = 409; // the discount breaks a rule; the detail says which

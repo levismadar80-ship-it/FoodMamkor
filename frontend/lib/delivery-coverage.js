@@ -11,6 +11,7 @@
  *           MEH-1676 (extracted; 03/11 ערב: hide the switch where the CTA
  *           can never appear).
  */
+import { distinctDeliveryTowns } from "./town-key.js";
 import { normalizePhone } from "@/lib/utils";
 
 // Gate 1 (spec): only for producers that actually deliver.
@@ -50,7 +51,7 @@ export const CHECKER_FROM_TOWNS = 7;
 export function isDeliveryCheckerOnPage({ offersDelivery, nationwide = false, excluded = [], areas = [] }) {
   if (!isDeliveryCheckerUsable({ offersDelivery, nationwide, excluded, areas })) return false;
   if (nationwide) return true;
-  return new Set(areas.map((a) => a?.city).filter(Boolean)).size >= CHECKER_FROM_TOWNS;
+  return distinctDeliveryTowns(areas).length >= CHECKER_FROM_TOWNS;
 }
 
 /**

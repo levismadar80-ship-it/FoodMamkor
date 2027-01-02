@@ -38,7 +38,8 @@ import AlertReachLine from "@/components/producer/AlertReachLine"; // MEH-4281
 import { ownPrice } from "@/components/dashboard/ProductDiscountField";
 import ProductVariantsField from "@/components/dashboard/ProductVariantsField";  // MEH-3617
 import { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField"; // MEH-3618
-import PriceJumpAsk, { usePriceJumpAsk } from "@/components/dashboard/PriceJumpAsk"; // MEH-4821
+import PriceJumpAsk from "@/components/dashboard/PriceJumpAsk";
+import { usePriceJumpAsk } from "@/lib/use-price-jump-ask"; // MEH-4821
 import ProductPhotosPanel from "@/components/dashboard/ProductPhotosPanel";
 import ProductDietPanel from "@/components/dashboard/ProductDietPanel"; // MEH-4237
 import ProductMoreFields, { detailPayload } from "@/components/dashboard/ProductMoreFields"; // MEH-4007

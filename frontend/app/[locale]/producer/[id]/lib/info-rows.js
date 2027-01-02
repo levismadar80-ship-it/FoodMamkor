@@ -11,6 +11,7 @@
  * Related:  lib/quick-answers.js hasDeliverySection, lib/hours.js
  * History:  MEH-4467 (creation: the shorter business page, Sapir 23/12)
  */
+import { distinctDeliveryTowns } from "@/lib/town-key";
 import { isOnVacation, isOpeningSoon, visitsByArrangement } from "@/lib/availability";
 import { extraHoursOf } from "@/lib/extra-hours";
 import { parseHours, readsWholeWeek, resolveStoreHours } from "@/lib/hours";
@@ -138,7 +139,7 @@ export function infoGroupLabel(keys, t, { locale, short = false }) {
 }
 
 /** The towns a business delivers to, each once. @param {any} producer @returns {string[]} */
-const townsOf = (producer) => [...new Set((producer.delivery_areas || []).map((/** @type {any} */ a) => a?.city).filter(Boolean))];
+const townsOf = (producer) => distinctDeliveryTowns(producer.delivery_areas);
 
 /** @param {any} producer @param {Translate} t @param {CityLabel} cityLabel */
 function deliverySummary(producer, t, cityLabel) {
