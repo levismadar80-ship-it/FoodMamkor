@@ -32,6 +32,7 @@ from app.models.models import (
     RescueOffer,
 )
 from app.schemas.schemas import OfferHit
+from app.services.kashrut_claim_words import public_offer_name  # MEH-2572
 from app.services.offer_supply import (
     group_buy_tab_query,
     listed_experiences_query,
@@ -188,7 +189,7 @@ def _rescue_bags(db: Session, tokens: list[str]) -> list[OfferHit]:
         OfferHit(
             kind="rescue",
             id=row.id,
-            title=row.item_name,
+            title=public_offer_name(row),  # MEH-2572
             producer_name=name,
             city=city,
             date=row.date,

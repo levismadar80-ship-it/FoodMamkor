@@ -33,7 +33,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Leaf: () => null,
   Check: () => <span data-testid="success-check" />,
 }));
-vi.mock("@/components/ButtonSpinner", () => ({ default: () => null }));
+vi.mock("@/components/ui/ButtonSpinner", () => ({ default: () => null }));
 vi.mock("@/components/GoogleAuthButton", () => ({ default: () => null }));
 vi.mock("@/components/AppleAuthButton", () => ({ default: () => null }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn().mockResolvedValue({}) } }));
@@ -50,7 +50,7 @@ vi.mock("@/components/PasswordInput", () => ({
 }));
 
 const NAME_REQUIRED = "auth.register.consumer.validation.name_required";
-const EMAIL_INVALID = "auth.register.consumer.validation.email_invalid";
+const EMAIL_INVALID = "forms.missing.email";
 
 describe("/register empty submit (finding 57)", () => {
   it("marks name and email, and prints each message once", () => {

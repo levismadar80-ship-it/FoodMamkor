@@ -103,7 +103,7 @@ def test_her_order_has_hebrew_status_agorot_and_the_day_hour(client, db, on):
     order.handover_end = order.slot_start + timedelta(hours=3)
     db.commit()
     body = _ok(_call(client, token, "get_my_order", {"order_id": str(order.id)}))
-    assert body["status_he"] == "מחכה לאישור"
+    assert body["status_he"] == "מחכה לאישור בית העסק"
     assert body["total_agorot"] == 5600
     assert body["time_coordinated"] is True
     assert body["agreed_start"] is not None

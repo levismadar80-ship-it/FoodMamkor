@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { MapPin, Leaf, CurrencyCircleDollar, Lightbulb } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
-import { formatEventDate } from "@/lib/format-date";
+import { shortDate } from "@/lib/format-date";
 import api from "@/lib/api";
 import { alreadyDecided } from "@/lib/already-decided";
 import { detailToMessage } from "@/lib/errors";
@@ -24,14 +24,10 @@ import Button from "@/components/ui/Button";
 import DataTable from "@/components/ui/DataTable";
 import StatePill from "@/components/ui/StatePill";
 import AdminEmpty from "@/components/admin/AdminEmpty";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 // Tab values map to admin.experiences.tabs.* keys; labels resolved in render
 const TAB_VALUES = ["pending", "changes_requested", "approved", "rejected", "all"];
-
-function shortDate(iso, locale) {
-  if (!iso) return "—";
-  return formatEventDate(iso, locale, { day: "2-digit", month: "2-digit", year: "2-digit" });
-}
 
 export default function AdminExperiencesPage() {
   const t = useTranslations("admin");
@@ -132,6 +128,7 @@ export default function AdminExperiencesPage() {
         <Link
           href="/experiences"
           target="_blank"
+          aria-describedby={NEW_WINDOW_ID}
           className="tap-area text-primary text-sm hover:underline"
         >
           {t("experiences.public_link")}
@@ -314,7 +311,8 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
           <Link
             href={`/experiences/${ex.id}?preview=1`}
             target="_blank"
-            className="inline-flex items-center text-primary text-xs px-2 py-1 underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current min-h-touch md:min-h-8"
+            aria-describedby={NEW_WINDOW_ID}
+            className="inline-flex items-center text-primary text-xs px-2 py-1 text-link min-h-touch md:min-h-8"
           >
             {t("experiences.actions.view")}
           </Link>

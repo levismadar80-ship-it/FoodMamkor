@@ -24,7 +24,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { PRICE_UNITS } from "@/lib/product-price";
 import api from "@/lib/api";
-import { useAskFirst } from "@/lib/use-ask-first";
+import { useAskFirst } from "@/components/ui/use-ask-first";
 import { detailToMessage } from "@/lib/errors";
 import ListLoadError from "@/components/ui/ListLoadError";
 import Card from "@/components/ui/Card";

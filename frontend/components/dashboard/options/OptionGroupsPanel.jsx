@@ -16,6 +16,7 @@
  *           actions one width through ui/ActionRow)
  */
 
+import { AddButton } from "@/components/ui/ActionButton";
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -54,7 +55,7 @@ export function relinked(products, groupId, saved) {
   });
 }
 
-const LINK = "inline-flex items-center min-h-touch text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current";
+const LINK = "inline-flex items-center min-h-touch text-sm text-primary font-medium text-link";
 /** The examples offered when there is no group yet, with their rule. */
 const TEMPLATES = /** @type {const} */ ([
   ["extras", "any"], ["sauces", "any"], ["bread", "one_required"], ["remove", "any"],
@@ -135,14 +136,12 @@ export default function OptionGroupsPanel({ products, onProductsChange }) {
         </ul>
       )}
       {capped && <p className="text-xs text-fg-muted">{t("groups_cap", { max: MAX_GROUPS })}</p>}
-      {/* MEH-4606: the two actions are one shape and one width (full width,
-          one under the other, on a phone). */}
+      {groups && !capped && (
+        <AddButton data-testid="option-group-new" onClick={() => setEditing({ id: null, draft: blankDraft() })}>
+          {t("add_group")}
+        </AddButton>
+      )}
       <ActionRow>
-        {groups && !capped && (
-          <Button type="button" variant="outlined" size="sm" data-testid="option-group-new" onClick={() => setEditing({ id: null, draft: blankDraft() })}>
-            {t("add_group")}
-          </Button>
-        )}
         <Button type="button" variant="outlined" size="sm" data-testid="option-groups-done" aria-expanded="true" aria-controls="option-groups-body"
           onClick={() => setOpen(false)}>
           {t("done")}

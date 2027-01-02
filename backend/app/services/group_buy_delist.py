@@ -34,9 +34,10 @@ from app.services.group_buy_closing import close_group_list
 from app.services.group_buy_notifications import send_cancelled_notifications
 from app.services.group_buy_state import move
 from app.utils.clock import utc_now
+from app.constants import GROUP_BUY_LIVE_STATUSES
 
 # Statuses a participant is still waiting on. fulfilled/cancelled are final.
-LIVE_STATUSES = ("open", "funded")
+LIVE_STATUSES = GROUP_BUY_LIVE_STATUSES
 
 
 def _live_query(db: Session, producer: Producer) -> Any:
@@ -221,7 +222,7 @@ def offer_places_she_leaves(
         .join(GroupBuyCommit, GroupBuyCommit.group_buy_id == GroupBuy.id)
         .filter(
             GroupBuyCommit.user_id == user.id,
-            GroupBuy.status.in_(("open", "funded")),
+            GroupBuy.status.in_(GROUP_BUY_LIVE_STATUSES),
         )
         .order_by(GroupBuy.id)
         .with_for_update(of=GroupBuy)

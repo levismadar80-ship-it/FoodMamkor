@@ -138,11 +138,12 @@ def test_while_the_switch_is_off_a_debt_stops_nothing(db, owing, today, monkeypa
 
 def test_it_stays_off_while_the_terms_promise_the_opposite():
     """§4 «unpaid» tells a business that owes that it keeps getting order
-    requests. The switch may move only with that sentence."""
+    requests. The switch may move only with that sentence, and a rewording of
+    it fails here too, so that someone updates the words below."""
     terms = json.loads(HE.read_text(encoding="utf-8"))
     unpaid = terms["terms_business"]["sections"]["pricing"]["unpaid"]
-    if "ימשיך לקבל בקשות הזמנה מהעמוד" in unpaid:
-        assert pricing.DEBT_STOPS_ORDERS is False
+    promised = "ימשיך לקבל בקשות הזמנה מהעמוד" in unpaid
+    assert promised is not pricing.DEBT_STOPS_ORDERS
 
 
 # ---------- what a payment opens ----------

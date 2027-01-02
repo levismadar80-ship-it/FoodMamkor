@@ -483,7 +483,8 @@ def test_a_delivery_request_needs_a_city_the_business_delivers_to(
     where = {"fulfilment": "delivery", "delivery_address": "הרצל 1"}
     far = _send(client, shop, sent, delivery_city="אילת", **where)
     assert far.status_code == 409, far.text
-    near = _send(client, shop, sent, delivery_city="חיפה", **where)
+    # Refs MEH-4467: another spelling of the same city is the same city.
+    near = _send(client, shop, sent, delivery_city="Haifa", **where)
     assert near.status_code == 201, near.text
     order = _row(db, near.json()["id"])
     assert order.delivery_city == "חיפה"

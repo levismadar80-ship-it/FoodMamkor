@@ -10,17 +10,15 @@
  * Related:  producer/dashboard/qr-card, rescue/counter-card, orders/day.
  */
 
+import ActionButton from "@/components/ui/ActionButton";
 import { useTranslations } from "next-intl";
-import { Printer } from "@phosphor-icons/react";
-import Button from "@/components/ui/Button";
 
 /** @param {{ disabled?: boolean, className?: string, "data-testid"?: string }} props */
 export default function PrintButton({ disabled = false, className = "", "data-testid": testId }) {
   const t = useTranslations("dashboard.producer.orders.day");
   return (
-    <Button variant="outlined" size="sm" className={`print:hidden ${className}`} disabled={disabled} onClick={() => window.print()} data-testid={testId}>
-      <Printer size={18} aria-hidden="true" />
+    <ActionButton action="print" className={`print:hidden ${className}`} disabled={disabled} onClick={() => window.print()} data-testid={testId}>
       {t("print")}
-    </Button>
+    </ActionButton>
   );
 }

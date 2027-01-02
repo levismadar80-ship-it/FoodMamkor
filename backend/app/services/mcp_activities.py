@@ -30,7 +30,10 @@ from app.market import MARKET  # MEH-4444
 from app.models import Event, Producer
 from app.models.models import ProducerLocation
 from app.models.events import GroupBuy
-from app.constants import EVENT_CATEGORIES as SITE_EVENT_CATEGORIES
+from app.constants import (
+    EVENT_CATEGORIES as SITE_EVENT_CATEGORIES,
+    GROUP_BUY_LIVE_STATUSES,
+)
 from app.models.recipes import ProducerRecipe
 from app.schemas.experiences import EXPERIENCE_CATEGORIES
 from app.listing_filters import (
@@ -41,6 +44,7 @@ from app.listing_filters import (
     RESCUE_PICKUP_HOURS,
 )
 from app.services import mcp_apps, product_weekdays
+from app.services.kashrut_claim_words import public_product_name
 from app.services.mcp_listing_args import (
     BUSINESS_SCHEMA,
     RESCUE_AGENT_SORTS,
@@ -442,7 +446,7 @@ def _group_buy_row(gb: Any) -> dict[str, Any]:
 
     data = _enrich(gb)
     # A funded one takes joins until its deadline; a fulfilled one is done.
-    closed = gb.status not in ("open", "funded") or gb.deadline < utc_now()
+    closed = gb.status not in GROUP_BUY_LIVE_STATUSES or gb.deadline < utc_now()
     return {
         "title": gb.title,
         "status": gb.status,
@@ -661,7 +665,7 @@ def _recipe_row(recipe: Any) -> dict[str, Any]:
         # The products the recipe page links to, as it filters them: the
         # business's public products only (no draft, none an admin hid).
         "products": [
-            p.name
+            public_product_name(p)  # MEH-2572
             for p in recipe.products or []
             if not p.is_draft
             and p.hidden_by_admin_at is None

@@ -24,7 +24,7 @@ from datetime import timedelta
 import pytest
 from _billing_life import Life, new_life
 from _billing_steps import MARCH, STATES
-from _sequences_common import RUNS, reached
+from _sequences_common import RUNS, play_part, reached
 from app.models.billing import BillableEvent, BusinessBilling
 from app.models.billing_accounts import BillingAdjustment, BillingStatement
 from app.models.billing_payments import BillingAccountEntry, BillingPaymentRequest
@@ -42,7 +42,6 @@ from hypothesis.stateful import (
     initialize,
     precondition,
     rule,
-    run_state_machine_as_test,
 )
 
 SMALLEST = 2000  # agorot: a smaller debt is not asked for
@@ -412,13 +411,17 @@ def test_every_state_is_played():
     assert set().union(*(states for states, _ in PLAYS.values())) == set(STATES)
 
 
+# Two parts, so neither nears the 60 s CI gives one test (38 s on 31/12). These
+# two seeds get to everything PLAYS asks for, in all three plays.
+@pytest.mark.parametrize("part", (4, 5))
 @pytest.mark.parametrize("play", PLAYS)
-def test_any_sequence_keeps_every_promise(client, db, monkeypatch, play):
+def test_any_sequence_keeps_every_promise(client, db, monkeypatch, play, part):
     states, must_reach = PLAYS[play]
     reached.clear()
-    run_state_machine_as_test(
+    play_part(
         machine_for(db, monkeypatch, client, states),
-        settings=settings(RUNS, max_examples=30, stateful_step_count=12),
+        part,
+        settings(RUNS, max_examples=30, stateful_step_count=12),
     )
     print("REACHED", sorted(reached.items()))
     missing = must_reach - set(reached)

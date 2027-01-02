@@ -17,10 +17,6 @@ import {
   DeleteOrderPaymentProducersMeProductOrdersOrderIdPaymentsPaymentIdDeleteResponse,
 } from "@/lib/generated/api.zod";
 import { toPayAgorot } from "@/lib/product-orders";
-import SHARED from "@/lib/server-constants.json";
-
-/** The same methods a business picks on its page («איך משלמים לעסק?»). */
-export const PAYMENT_METHODS = SHARED.order_payment_methods;
 
 /** What the logged payments came to. */
 export const paidAgorot = (/** @type {any} */ order) => order?.paid_agorot ?? 0;
@@ -30,7 +26,7 @@ export const leftAgorot = (/** @type {any} */ order) => Math.max(0, toPayAgorot(
 
 /**
  * @param {string} orderId
- * @param {{ amount_agorot: number, method: string, paid_on?: string }} payment
+ * @param {{ amount_agorot: number, method: string, paid_on?: string, idempotency_key: string }} payment
  */
 export async function addOrderPayment(orderId, payment) {
   const { data } = await api.post(`/producers/me/product-orders/${orderId}/payments`, payment);

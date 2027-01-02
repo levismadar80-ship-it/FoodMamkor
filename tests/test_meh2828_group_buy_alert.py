@@ -9,8 +9,8 @@ The new column reads NULL as ON (Sapir 08/11) — the four older columns keep
 their behaviour (only TRUE fires), which TestNullIsOn pins on both sides.
 
 Monkeypatch boundaries are the MEH-1361 ones (tests/test_meh1361_recipe_alert.py):
-  - app.routers.alerts.fire_alerts — once-semantics of the trigger;
-  - app.services.push.send_push_notification + app.routers.alerts.send_template
+  - app.services.alert_sends.fire_alerts — once-semantics of the trigger;
+  - app.services.push.send_push_notification + app.services.alert_sends.send_template
     — the real fan-out through fire_alerts with the channels mocked.
 """
 
@@ -106,7 +106,7 @@ def _capture_fire_alerts(monkeypatch):
             {"producer_id": producer_id, "alert_type": alert_type, "content": content}
         )
 
-    monkeypatch.setattr("app.routers.alerts.fire_alerts", fake_fire_alerts)
+    monkeypatch.setattr("app.services.alert_sends.fire_alerts", fake_fire_alerts)
     return calls
 
 
@@ -116,7 +116,7 @@ def _mock_channels(monkeypatch):
         "app.services.push.send_push_notification",
         lambda sub, **kw: pushes.append({"sub": sub, **kw}) or "sent",
     )
-    monkeypatch.setattr("app.routers.alerts.send_template", lambda to, tmpl, **kw: True)
+    monkeypatch.setattr("app.services.alert_sends.send_template", lambda to, tmpl, **kw: True)
     return pushes
 
 

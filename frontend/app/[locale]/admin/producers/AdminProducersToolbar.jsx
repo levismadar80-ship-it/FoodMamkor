@@ -1,9 +1,10 @@
 // @ts-check
 "use client";
 
+import ActionButton from "@/components/ui/ActionButton";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import { DownloadSimple, Star, Warning } from "@phosphor-icons/react";
+import { Star, Warning } from "@phosphor-icons/react";
 import Button, { buttonLook } from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
@@ -134,9 +135,9 @@ function ToolbarActions({ onExport }) {
   return (
     <>
       {/* MEH-4467: not a chip. The chips before it choose what the table shows; this downloads a file. */}
-      <Button onClick={onExport} variant="text" size="sm" leadingIcon={<DownloadSimple size={ICON_SIZE_SM} aria-hidden="true" />}>
+      <ActionButton action="download" onClick={onExport}>
         {t("producers.toolbar.export")}
-      </Button>
+      </ActionButton>
       <Link
         href="/admin/producers/new"
         className={`${buttonLook("primary", "sm")} whitespace-nowrap`}

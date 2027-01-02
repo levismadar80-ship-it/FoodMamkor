@@ -29,9 +29,9 @@ const OWN = {
   oil: ["components/icons/FoodGlyphs.jsx", "OliveOil"],
   honey: ["components/icons/FoodGlyphs.jsx", "Hive"],
   apple: ["components/icons/FoodGlyphs.jsx", "Apple"],
-  meat: ["components/CategoryIcons.jsx", "Meat"],
-  chocolate: ["components/CategoryIcons.jsx", "Chocolate"],
-  candle: ["components/CategoryIcons.jsx", "Candle"],
+  meat: ["components/icons/CategoryIcons.jsx", "Meat"],
+  chocolate: ["components/icons/CategoryIcons.jsx", "Chocolate"],
+  candle: ["components/icons/CategoryIcons.jsx", "Candle"],
 };
 
 // Drawn for this file, in the same line style (Sapir approved 28/12/2026).

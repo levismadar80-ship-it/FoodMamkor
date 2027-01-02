@@ -10,7 +10,7 @@ from datetime import timedelta
 from conftest import make_producer, make_user, verify_phone
 
 from app.models import AlertLog, FavoriteAlert
-from app.routers.alerts import fire_alerts
+from app.services.alert_sends import fire_alerts
 from app.schemas.schemas import AlertContent
 from app.utils.clock import utc_now
 
@@ -126,7 +126,7 @@ def test_the_week_is_per_business(db, monkeypatch):
 def test_the_week_holds_on_whatsapp_too(db, monkeypatch):
     sent = []
     monkeypatch.setattr(
-        "app.routers.alerts.send_template", lambda *a, **k: sent.append(1) or True
+        "app.services.alert_sends.send_template", lambda *a, **k: sent.append(1) or True
     )
     producer = make_producer(db, name="weekG")
     user = make_user(db, email="wk-wa@example.com")

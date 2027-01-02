@@ -5,7 +5,7 @@
  * read, not keys.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -65,6 +65,25 @@ describe("OwnerAttentionCard (MEH-3108)", () => {
     expect(within(rows[1]).getByRole("link")).toHaveAttribute("href", "/producer/dashboard/experiences");
     expect(rows[2]).toHaveTextContent("2 קבוצות רכישה הגיעו ליעד");
     expect(within(rows[2]).getByRole("link")).toHaveAttribute("href", "/producer/dashboard/group-buys");
+  });
+
+  // Sapir 01/01/2027: three rows, the rest behind «הצגת עוד».
+  it("3 rows: no button; 5 rows: three, and the button opens and closes the other two", () => {
+    const three = { unreplied_reviews: 2, new_signups: [{ kind: "event", title: "יום פתוח", count: 1 }], funded_group_buys: 2 };
+    const view = renderCard(three);
+    expect(screen.queryByTestId("owner-attention-more")).toBeNull();
+    view.unmount();
+    const check = (kind) => ({ kind, key: `check:${kind}`, place: "", product: "חלה", field_value: "15", quote: "52 ₪" });
+    renderCard({ ...three, page_checks: [check("price"), check("pickup")] });
+    const more = screen.getByTestId("owner-attention-more");
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+    expect(more).toHaveTextContent("2");
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(more);
+    expect(screen.getAllByRole("listitem")).toHaveLength(5);
+    expect(more).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(more);
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
   });
 
   it("an event sign-up links to the events tab, singular copy", () => {

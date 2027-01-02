@@ -21,6 +21,8 @@
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Storefront } from "@phosphor-icons/react";
+import { TicketWindowAction } from "@/components/business/EntityTicket";
 import { SkeletonRows } from "@/components/Skeleton";
 import ListLoadError from "@/components/ui/ListLoadError";
 import ShowMore from "@/components/ui/ShowMore";
@@ -32,41 +34,24 @@ import { useCityLabel } from "@/lib/place-names-context";
 /** @typedef {{ name: string, number?: string | null, city?: string | null, address?: string | null }} Seller */
 
 /**
- * @param {Partial<Seller> & { load?: (() => Promise<Seller>) | null, intro?: import("react").ReactNode, className?: string, testId?: string, children?: import("react").ReactNode }} props
+ * @param {Partial<Seller> & { load?: (() => Promise<Seller>) | null, intro?: import("react").ReactNode, className?: string, testId?: string, label?: string, children?: import("react").ReactNode }} props
  *   number: empty → «עוד לא הוזן» (the owner's own order screens only).
  *   load: reads the details on the first opening. A number missing there is
  *   simply left out: the shopper is told only what we know.
+ *   label: the words of the toggle, when more than the seller is behind it.
  *   intro: the sentence before the link; `null` when it already stands nearby.
  */
-export default function SellerDetails({ name = "", number, city, address, load = null, intro, className, testId = "order-sheet-seller", children = null }) {
+export default function SellerDetails({ name = "", number, city, address, load = null, intro, className, testId = "order-sheet-seller", label, children = null }) {
   const t = useTranslations("directory.seller");
-  const tA11y = useTranslations("a11y");
   const [open, setOpen] = useState(false);
-  const [loaded, setLoaded] = useState(/** @type {Seller | null} */ (null));
-  const [failed, setFailed] = useState(false);
+  const loading = useSellerPanel(load, testId);
   const panelId = useId();
   const sentence = intro === undefined ? t("not_a_party") : intro;
-
-  const loadSeller = async () => {
-    if (!load) return;
-    try {
-      setLoaded(await load());
-      setFailed(false);
-    } catch {
-      // Shown in the panel with «נסו שוב»; the sale itself does not depend on it.
-      setFailed(true);
-    }
-  };
+  const panel = load ? loading.panel : <SellerLines seller={{ name, number, city, address }} preview testId={testId} />;
   const toggle = () => {
-    if (!open && !loaded && !failed) loadSeller();
+    if (!open) loading.start();
     setOpen((v) => !v);
   };
-
-  let panel;
-  if (!load) panel = <SellerLines seller={{ name, number, city, address }} preview testId={testId} />;
-  else if (loaded) panel = <SellerLines seller={loaded} testId={testId} />;
-  else if (failed) panel = <ListLoadError inline message={t("failed")} onRetry={loadSeller} testId={`${testId}-error`} />;
-  else panel = <SkeletonRows lines={2} label={tA11y("loading")} testId={`${testId}-loading`} />;
 
   return (
     <div data-testid={testId} className={className}>
@@ -75,7 +60,7 @@ export default function SellerDetails({ name = "", number, city, address, load =
       {sentence ? <p>{sentence}</p> : null}
       <ShowMore
         size="inline"
-        label={t("link")}
+        label={label ?? t("link")}
         expanded={open}
         onClick={toggle}
         aria-controls={panelId}
@@ -86,6 +71,48 @@ export default function SellerDetails({ name = "", number, city, address, load =
         {children}
       </div>
     </div>
+  );
+}
+
+/**
+ * The seller's details read on the first opening: what to draw, and `start`.
+ * @param {(() => Promise<Seller>) | null} load @param {string} testId
+ */
+function useSellerPanel(load, testId) {
+  const t = useTranslations("directory.seller");
+  const tA11y = useTranslations("a11y");
+  const [loaded, setLoaded] = useState(/** @type {Seller | null} */ (null));
+  const [failed, setFailed] = useState(false);
+  const read = async () => {
+    if (!load) return;
+    try {
+      setLoaded(await load());
+      setFailed(false);
+    } catch {
+      // Shown in the panel with «נסו שוב»; the sale itself does not depend on it.
+      setFailed(true);
+    }
+  };
+  const start = () => {
+    if (!loaded && !failed) read();
+  };
+  let panel = <SkeletonRows lines={2} label={tA11y("loading")} testId={`${testId}-loading`} />;
+  if (loaded) panel = <SellerLines seller={loaded} testId={testId} />;
+  else if (failed) panel = <ListLoadError inline message={t("failed")} onRetry={read} testId={`${testId}-error`} />;
+  return { panel, start };
+}
+
+/**
+ * The same details behind a small action of the ticket card, in a window.
+ * @param {{ load: () => Promise<Seller>, testId: string }} props
+ */
+export function SellerAction({ load, testId }) {
+  const t = useTranslations("directory.seller");
+  const { panel, start } = useSellerPanel(load, testId);
+  return (
+    <TicketWindowAction icon={Storefront} label={t("link")} onOpen={start} testId={testId}>
+      <div className="space-y-2 text-sm text-text" data-testid={`${testId}-details`}>{panel}</div>
+    </TicketWindowAction>
   );
 }
 

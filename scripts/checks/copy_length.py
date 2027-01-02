@@ -167,7 +167,7 @@ def write_baseline(found):
 
 def self_test():
     real = json.loads(HE.read_text(encoding="utf-8"))
-    anchor = "rescue.section.cta"  # a real button label, 5 words: must be seen as over cap
+    anchor = "phone_verify.resend_cta"  # a real button label, 5 words: must be seen as over cap
     cases = [
         ("button at cap passes", {"a": {"cta": "שלוש מילים כאן"}}, {}, 0),
         ("button over cap fails", {"a": {"cta": "ארבע מילים בדיוק כאן"}}, {}, 1),

@@ -26,7 +26,6 @@ from app.models.models import Producer, User
 from app.models.product_order_feeds import ProducerOrderFeed
 from app.rate_limit import limiter
 from app.services.product_order_guards import (
-    NO_BUSINESS_DETAIL,
     require_product_orders_enabled,
 )
 from app.schemas.product_order_feed import OrderFeedLinkOut, OrderFeedStateOut
@@ -37,6 +36,7 @@ from app.services.product_order_feed import (
     feed_url,
     make_feed,
 )
+from app.services.product_order_guards import own_producer_id
 
 router = APIRouter(
     tags=["product-orders"],
@@ -46,14 +46,6 @@ router = APIRouter(
 FEED_NOT_FOUND = api_error_detail("orders_feed_not_found", "הקישור ליומן לא פעיל")
 CALENDAR_NAME = "הזמנות · {business}"
 _ME = "/producers/me/orders-calendar"
-
-
-def _owner_business_id(user: User) -> Any:
-    if not user.producer_id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=NO_BUSINESS_DETAIL
-        )
-    return user.producer_id
 
 
 @router.get(_ME, response_model=OrderFeedStateOut)
@@ -66,7 +58,7 @@ def get_feed_state(
 ) -> Any:
     """Whether the business has a live link. The link itself is shown only
     once, when it is made: only its hash is kept."""
-    row = db.get(ProducerOrderFeed, _owner_business_id(user))
+    row = db.get(ProducerOrderFeed, own_producer_id(user))
     response.headers["Cache-Control"] = "no-store"
     return {"active": row is not None, "created_at": row.created_at if row else None}
 
@@ -82,7 +74,7 @@ def create_feed(
     db: Session = Depends(get_db),
 ) -> Any:
     """A new link; the one before it stops working."""
-    raw = make_feed(db, _owner_business_id(user))
+    raw = make_feed(db, own_producer_id(user))
     response.headers["Cache-Control"] = "no-store"
     return {"url": feed_url(settings.frontend_url, raw)}
 
@@ -94,7 +86,7 @@ def delete_feed(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Response:
-    drop_feed(db, _owner_business_id(user))
+    drop_feed(db, own_producer_id(user))
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

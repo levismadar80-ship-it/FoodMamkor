@@ -2366,6 +2366,11 @@
               }
             ]
           },
+          "sold_out": {
+            "default": false,
+            "title": "Sold Out",
+            "type": "boolean"
+          },
           "source_producer": {
             "anyOf": [
               {
@@ -5522,18 +5527,37 @@
       "Body_read_for_signup_register_producer_import_read_post": {
         "properties": {
           "files": {
-            "items": {
-              "contentMediaType": "application/octet-stream",
-              "format": "binary",
-              "type": "string"
-            },
-            "title": "Files",
-            "type": "array"
+            "anyOf": [
+              {
+                "items": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Files"
           },
           "owner_confirmed": {
             "default": false,
             "title": "Owner Confirmed",
             "type": "boolean"
+          },
+          "sheet_url": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet Url"
           },
           "source": {
             "anyOf": [
@@ -5548,22 +5572,38 @@
             "title": "Source"
           }
         },
-        "required": [
-          "files"
-        ],
         "title": "Body_read_for_signup_register_producer_import_read_post",
         "type": "object"
       },
       "Body_read_my_menu_producers_me_menu_import_read_post": {
         "properties": {
           "files": {
-            "items": {
-              "contentMediaType": "application/octet-stream",
-              "format": "binary",
-              "type": "string"
-            },
-            "title": "Files",
-            "type": "array"
+            "anyOf": [
+              {
+                "items": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Files"
+          },
+          "sheet_url": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet Url"
           },
           "source": {
             "anyOf": [
@@ -5581,9 +5621,6 @@
             "title": "Source"
           }
         },
-        "required": [
-          "files"
-        ],
         "title": "Body_read_my_menu_producers_me_menu_import_read_post",
         "type": "object"
       },
@@ -6207,6 +6244,11 @@
             ],
             "title": "Arrival Confirmed At"
           },
+          "buyer_not_reached": {
+            "default": false,
+            "title": "Buyer Not Reached",
+            "type": "boolean"
+          },
           "buyer_says_came": {
             "default": false,
             "title": "Buyer Says Came",
@@ -6654,7 +6696,7 @@
         "type": "object"
       },
       "BusinessReportCreate": {
-        "description": "A report on a business, from anyone. `category` is optional only for a\npage opened before the dialog asked for it.",
+        "description": "A report on a business, from anyone.",
         "properties": {
           "category": {
             "anyOf": [
@@ -7338,6 +7380,11 @@
             "default": false,
             "title": "Time Coordinated",
             "type": "boolean"
+          },
+          "whatsapp_off": {
+            "default": false,
+            "title": "Whatsapp Off",
+            "type": "boolean"
           }
         },
         "required": [
@@ -7536,6 +7583,16 @@
               }
             ],
             "title": "Price Unit"
+          },
+          "sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSaleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "variants": {
             "default": [],
@@ -8704,6 +8761,18 @@
             "minLength": 1,
             "title": "Phone",
             "type": "string"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "required": [
@@ -17235,6 +17304,11 @@
             ],
             "title": "Image Url"
           },
+          "in_stock": {
+            "default": true,
+            "title": "In Stock",
+            "type": "boolean"
+          },
           "ingredients": {
             "anyOf": [
               {
@@ -17533,6 +17607,11 @@
             },
             "title": "Rows",
             "type": "array"
+          },
+          "rows_capped": {
+            "default": false,
+            "title": "Rows Capped",
+            "type": "boolean"
           }
         },
         "required": [
@@ -17578,6 +17657,11 @@
                 "type": "null"
               }
             ]
+          },
+          "in_stock": {
+            "default": true,
+            "title": "In Stock",
+            "type": "boolean"
           },
           "name": {
             "title": "Name",
@@ -19128,6 +19212,11 @@
             "default": false,
             "title": "Time Coordinated",
             "type": "boolean"
+          },
+          "whatsapp_off": {
+            "default": false,
+            "title": "Whatsapp Off",
+            "type": "boolean"
           }
         },
         "required": [
@@ -20467,13 +20556,25 @@
       },
       "OrderPaymentIn": {
         "additionalProperties": false,
-        "description": "One payment. No day = today in Israel.",
+        "description": "One payment. No day = today in Israel. `idempotency_key`: the same form\nsent again carries the same key and is one payment; none = an older form.",
         "properties": {
           "amount_agorot": {
             "maximum": 10000000.0,
             "minimum": 1.0,
             "title": "Amount Agorot",
             "type": "integer"
+          },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
           },
           "method": {
             "enum": [
@@ -22387,6 +22488,18 @@
               }
             ],
             "title": "Note"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "title": "OwnerNoteIn",
@@ -22696,6 +22809,11 @@
               }
             ],
             "title": "Arrival Confirmed At"
+          },
+          "buyer_not_reached": {
+            "default": false,
+            "title": "Buyer Not Reached",
+            "type": "boolean"
           },
           "buyer_says_came": {
             "default": false,
@@ -23827,6 +23945,11 @@
             ],
             "title": "Set Qty Discounts"
           },
+          "sold_out": {
+            "default": false,
+            "title": "Sold Out",
+            "type": "boolean"
+          },
           "source_producer": {
             "anyOf": [
               {
@@ -24662,6 +24785,11 @@
       "PrepBagsOut": {
         "description": "MEH-4462: one surprise-bag offer of that day — counts, never codes.",
         "properties": {
+          "done": {
+            "default": 0,
+            "title": "Done",
+            "type": "integer"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -24677,6 +24805,23 @@
               }
             ],
             "title": "Item Name"
+          },
+          "key": {
+            "default": "",
+            "title": "Key",
+            "type": "string"
+          },
+          "next_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next At"
           },
           "pickup_end": {
             "format": "date-time",
@@ -24745,9 +24890,43 @@
         "title": "PrepDayOut",
         "type": "object"
       },
+      "PrepDoneIn": {
+        "additionalProperties": false,
+        "description": "«הוכן» on one line of «מה להכין» (MEH-4821): the line's own `key`, and\nhow many the screen showed; 0 takes the mark off.",
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "key": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "qty": {
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Qty",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "key",
+          "qty"
+        ],
+        "title": "PrepDoneIn",
+        "type": "object"
+      },
       "PrepGroupBuyOut": {
         "description": "MEH-4462: a group buy picked up that day — units, never who.",
         "properties": {
+          "done": {
+            "default": 0,
+            "title": "Done",
+            "type": "integer"
+          },
           "funded": {
             "title": "Funded",
             "type": "boolean"
@@ -24756,6 +24935,23 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "key": {
+            "default": "",
+            "title": "Key",
+            "type": "string"
+          },
+          "next_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next At"
           },
           "product_name": {
             "title": "Product Name",
@@ -24805,6 +25001,16 @@
             "title": "Confirmed",
             "type": "integer"
           },
+          "done": {
+            "default": 0,
+            "title": "Done",
+            "type": "integer"
+          },
+          "key": {
+            "default": "",
+            "title": "Key",
+            "type": "string"
+          },
           "limit": {
             "anyOf": [
               {
@@ -24819,6 +25025,18 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "next_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next At"
           },
           "price_unit": {
             "default": "unit",
@@ -37511,6 +37729,11 @@
               }
             ]
           },
+          "sold_out": {
+            "default": false,
+            "title": "Sold Out",
+            "type": "boolean"
+          },
           "source_producer": {
             "anyOf": [
               {
@@ -39355,7 +39578,25 @@
         "type": "object"
       },
       "ReportCreate": {
+        "description": "A report on one item of a business. `category` is optional only for a\npage opened before the window asked for it.",
         "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "food_safety",
+                  "misleading",
+                  "order",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
           "reason": {
             "maxLength": 500,
             "minLength": 1,
@@ -42289,6 +42530,18 @@
             "maxLength": 1000,
             "title": "Reply",
             "type": "string"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "required": [
@@ -43423,6 +43676,11 @@
       },
       "SheetConnectionCreate": {
         "properties": {
+          "adopt": {
+            "default": false,
+            "title": "Adopt",
+            "type": "boolean"
+          },
           "consent": {
             "title": "Consent",
             "type": "boolean"
@@ -57990,6 +58248,23 @@
         ]
       }
     },
+    "/friday-mode": {
+      "get": {
+        "description": "Whether the admin turned Friday mode on for every visitor (MEH-3455).\n\nThe clock window (Thu 18:00 to Fri 14:00, lib/friday-mode.js) needs no\nserver. This is the admin's override from /admin/settings, which until\nMEH-3455 reached only the admin's own browser (it lived in localStorage).\nThe home page's server shell reads it, so the first HTML is already right.",
+        "operationId": "get_friday_mode_friday_mode_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Friday Mode"
+      }
+    },
     "/group-buys": {
       "get": {
         "operationId": "list_group_buys_group_buys_get",
@@ -63718,8 +63993,7 @@
                 "$ref": "#/components/schemas/Body_read_my_menu_producers_me_menu_import_read_post"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -64840,6 +65114,46 @@
           }
         ],
         "summary": "Get My Prep List",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/orders/prep/done": {
+      "put": {
+        "description": "MEH-4821: «הוכן» on one line of «מה להכין», for whoever prepares: staff\ntoo. Only a day the list shows; a key the list does not show this reader\nsaves nothing, so the table holds no more rows than the list has lines.",
+        "operationId": "put_my_prep_done_producers_me_orders_prep_done_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrepDoneIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put My Prep Done",
         "tags": [
           "product-orders"
         ]
@@ -71659,8 +71973,7 @@
                 "$ref": "#/components/schemas/Body_read_for_signup_register_producer_import_read_post"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {

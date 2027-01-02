@@ -8,7 +8,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import ProductsSection from "@/components/ProductsSection";
-import { costFieldAgorot } from "@/components/dashboard/ProductCostFields";
+import { costFieldAgorot } from "@/lib/product-cost";
 import { openMoreDetails } from "./helpers/product-more";
 
 vi.mock("@/components/producer/AlertReachLine", () => ({ default: () => null }));

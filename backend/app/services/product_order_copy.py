@@ -24,12 +24,14 @@ import sys
 from typing import Any
 
 from app.market import MARKET  # MEH-4443
+from app.services.kashrut_claim_words import public_item_name
 from app.services.prepay_copy import buyer_refund_line as paid_refund_line
+from app.utils import weekdays
 
 __all__ = ["paid_refund_line"]  # a buyer's words too; the English one is in the twin
 
 # Python's weekday(): Monday = 0.
-DAYS = ("שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון")
+DAYS = weekdays.DAY_NAMES_HE_FROM_MONDAY
 DAY_TEXT = "יום {name} {day}.{month}"
 DAY_AND_TIME = "{day} {time}"
 DEADLINE = "{day} בשעה {time}"
@@ -155,6 +157,15 @@ ORDER_NEWS = {
     },
     "buyer_thanks": {"order": _THANKS, "custom": _THANKS},  # MEH-4867
 }
+# A day after an order's time, when the business never marked it
+# (order_mark_reminder.py; approved by Sapir 1/1/2027).
+MARK_REMINDER_SUBJECT = "ההזמנה של {customer} נמסרה?"
+MARK_REMINDER_BODY = (
+    "ההזמנה נקבעה ל{day}, ועדיין לא סומן אם נמסרה.\n"
+    'סמנו "נמסרה ללקוח" או "הלקוח לא הגיע", וההזמנה תיסגר.\n'
+    "אחרי שתסמנו שנמסרה, נזמין לקוחות עם חשבון לכתוב עליכם ביקורת.\n"
+    "לסימון ההזמנה: {link}"
+)
 # The buyer's email when the «change» WhatsApp cannot reach her (same approval).
 CHANGE_EMAIL = {
     "order": (
@@ -187,7 +198,7 @@ BUSINESS_SUBJECT = "{business_name}: {subject}"
 REVIEW_REQUEST_SUBJECT = "איך היה אצל {business_name}?"
 REVIEW_REQUEST_BODY = (
     "תודה על ההזמנה אצל {business_name} דרך מהמקור. "
-    "ביקורת קצרה עוזרת לאחרים לבחור, ולבית העסק לדעת מה אהבתם. "
+    "ביקורת קצרה עוזרת לאחרים לבחור, ולבית העסק לדעת איך היה. "
     "לכתיבת ביקורת: {link}"
 )
 
@@ -348,6 +359,11 @@ CLOSED_EMAIL = {
         "הבקשה מ{business_name} בוטלה",
         "לא התקבלה תשובה על המחיר שבית העסק הציע, ולכן הבקשה ל{day} בוטלה. לא חויבתם.",
     ),
+    # The buyer's own cancel, for her record (approved by Sapir 1/1/2027).
+    "by_buyer": (
+        "ההזמנה מ{business_name} בוטלה",
+        "ביטלתם את ההזמנה מ{business_name} ל{day}.",
+    ),
     # Neither the business's decline nor anyone's silence: the site took the
     # business off (a system cancel). The same words as the «closed» WhatsApp.
     "neutral": (
@@ -382,6 +398,10 @@ READY_BODY["shipping"] = READY_BODY["delivery"]
 NOT_CHARGED = " לא חויבתם."
 CLOSED_NOTE_LINE = "בית העסק כתב: {note}"
 CLOSED_LINK_LINE = "לפרטי ההזמנה: {link}"
+# The business said no or did not answer (approved by Sapir 31/12/2026).
+CLOSED_OTHERS_LINE = "לבתי עסק אחרים: {link}"
+# Her own cancel, while the order page offers «להזמין שוב» (Sapir 1/1/2027).
+CLOSED_AGAIN_LINE = "רוצים מועד אחר? אפשר להזמין שוב מעמוד ההזמנה."
 # MEH-3180: the business marked «לא הגיע». {times} and {days} are the phone
 # block's own numbers (product_order_no_show.NO_SHOW_LIMIT / NO_SHOW_WINDOW).
 NO_SHOW_SUBJECT = "בית העסק {business_name} סימן שלא הגעתם לקבל את ההזמנה"
@@ -489,12 +509,16 @@ def _option_label(option: dict[str, Any]) -> str:
     return ITEM_OPTION_QTY.format(qty=qty, name=name) if qty > 1 else name
 
 
-def order_item_text(item: Any, words: Any = None) -> str:
+def order_item_text(item: Any, words: Any = None, seller: Any = None) -> str:
     """One ordered item as text, without its price: «2 × פיצה · גדולה · בלי
     בצל». `item` is a ProductOrderItem. Every message, list and calendar that
     writes an order's items as text calls this, so none of them can leave out
-    the size or the add-ons (tests/test_order_item_text.py checks it)."""
-    name = _no_links(str(item.name))
+    the size or the add-ons (tests/test_order_item_text.py checks it).
+    `seller` is the business, given when a customer reads the text: a line
+    keeps the name as the owner wrote it, and she gets it without a kashrut
+    claim no current certificate backs (MEH-2572)."""
+    written = item.name if seller is None else public_item_name(seller, item.name)
+    name = _no_links(str(written))
     line = item_line_text(int(item.qty), name, item.price_unit, words)
     if item.variant_name:
         line += ITEM_VARIANT.format(variant=_no_links(str(item.variant_name)))

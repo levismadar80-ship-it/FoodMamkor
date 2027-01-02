@@ -18,7 +18,7 @@ import Notice from "@/components/ui/Notice";
  * @param {{ prompt: string, confirmLabel: string, loadingText?: string, loading: boolean, error?: string | null, onConfirm: () => void, onCancel: () => void, className?: string }} props
  */
 export default function ConfirmInCard({ prompt, confirmLabel, loadingText, loading, error, onConfirm, onCancel, className }) {
-  const tCommon = useTranslations("settings.security.common");
+  const tCommon = useTranslations("common");
   return (
     <Notice tone="warning" className={className}>
       <div className="space-y-3">
@@ -28,7 +28,7 @@ export default function ConfirmInCard({ prompt, confirmLabel, loadingText, loadi
             {confirmLabel}
           </Button>
           <Button variant="outlined" size="sm" onClick={onCancel} disabled={loading}>
-            {tCommon("cancel")}
+            {tCommon("back")}
           </Button>
         </ActionRow>
         {error && <InlineMessage size="xs">{error}</InlineMessage>}

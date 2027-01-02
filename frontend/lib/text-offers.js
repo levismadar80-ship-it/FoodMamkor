@@ -16,6 +16,7 @@
  */
 import { ABOUT_HINT_CODES, aboutFieldHints, saysAbout } from "@/lib/about-field-hints";
 import { buildRows, canSave, same } from "@/lib/page-fill";
+import { DELIVERY_DAYS } from "@/lib/server-lists";
 
 /**
  * Where each offer leads: `card` is a key of lib/dashboard-edit-anchors.js,
@@ -104,7 +105,6 @@ export function valueOffers(draft, profile) {
   );
 }
 
-const DAY_NAMES = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
 /** Stored under the code the server uses (backend schemas PAYMENT_METHODS). */
 const METHOD_WORDS = { bit: /ביט/, paybox: /פייבוקס/, cash: /מזומן/, credit_card: /אשראי|כרטיס/, bank_transfer: /העברה/ };
 
@@ -129,12 +129,12 @@ const COMPARED = {
     held: (_sentence, profile) => asHintProducer(profile).offers_pickup,
   },
   delivery_days: {
-    words: `משלוח|משלוחים|שולחים|יוצאים|מגיעים|יום|ימי|ימים|כל|${DAY_NAMES.join("|")}`,
+    words: `משלוח|משלוחים|שולחים|יוצאים|מגיעים|יום|ימי|ימים|כל|${DELIVERY_DAYS.join("|")}`,
     held: (sentence, profile) => {
       if (!profile?.offers_delivery) return false;
       const areas = [...(profile.delivery_areas ?? []), ...(profile.delivery_zones ?? [])];
       const have = areas.flatMap((/** @type {any} */ area) => [...(area.delivery_days ?? []), area.delivery_day]);
-      const named = DAY_NAMES.filter((day) => sentence.includes(day));
+      const named = DELIVERY_DAYS.filter((day) => sentence.includes(day));
       return named.length > 0 && named.every((day) => have.includes(day));
     },
   },

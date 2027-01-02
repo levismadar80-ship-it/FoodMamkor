@@ -38,7 +38,7 @@ from typing import Any
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services.hebrew_calendar import festival_days
 from app.services.product_order_slots import ClosedDays, israel_weekday
-from app.services.producer_listing import _ORDER_DAY_KEYS  # Sunday-first, one home
+from app.utils.weekdays import DAY_KEYS
 from app.utils.clock import ISRAEL_TZ
 
 # Enough for a weekly day to appear three times past a two-week vacation.
@@ -88,7 +88,7 @@ def window_cutoff(order_window: dict[str, Any] | None) -> Cutoff | None:
     if not isinstance(order_window, dict):  # a legacy JSONB list or string
         return None
     found = None
-    for index, key in enumerate(_ORDER_DAY_KEYS):
+    for index, key in enumerate(DAY_KEYS):
         ranges = _cutoff_ranges(order_window.get(key))
         if not ranges:
             continue

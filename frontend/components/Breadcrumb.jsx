@@ -77,7 +77,7 @@ export default function Breadcrumb({ items = [], className = "" }) {
                 prefetch={false}
                 {...intent(item.href)}
                 href={item.href}
-                className="tap-area inline-flex min-h-[24px] min-w-[24px] items-center justify-center hover:text-primary hover:underline underline-offset-4 transition"
+                className="tap-area inline-flex min-h-[24px] min-w-[24px] items-center justify-center hover:text-primary hover:underline transition"
               >
                 {item.label}
               </Link>

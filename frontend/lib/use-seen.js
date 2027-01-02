@@ -12,6 +12,7 @@
  * History:  MEH-3625.
  */
 import { useEffect, useRef, useState } from "react";
+import { DELIVERY_LINKED_FIELDS, UNORDERED_FIELDS } from "@/lib/server-lists";
 
 /**
  * `payload` with the opening value of each of its fields that `record` has.
@@ -38,17 +39,10 @@ export function withSeen(payload, record) {
 
 // Saved together, and the server copies a zone's terms onto its cities, so the
 // whole group moves forward from the answer (BUSINESS_LINKED on the server).
-const DELIVERY = [
-  "offers_delivery",
-  "delivery_nationwide",
-  "delivery_area_cities",
-  "delivery_areas",
-  "delivery_zones",
-  "delivery_excluded_cities",
-];
+const DELIVERY = DELIVERY_LINKED_FIELDS;
 
 // The order of these says nothing (merge_business_edit on the server).
-const UNORDERED = ["category_ids", "delivery_area_cities", "delivery_areas", "delivery_excluded_cities"];
+const UNORDERED = UNORDERED_FIELDS;
 
 /** @param {any} value */
 const isRow = (value) => value !== null && typeof value === "object" && !Array.isArray(value);

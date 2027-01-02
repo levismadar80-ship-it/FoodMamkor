@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ShieldCheck, Star, User } from "@phosphor-icons/react";
+import { Star, User } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import LoginPromptModal from "@/components/LoginPromptModal";
 import { showToast } from "@/lib/toast";
@@ -222,10 +222,7 @@ export default function ReviewInviteCard(p) {
         </div>
       </div>
       {mode !== "write" && (
-        <p className="mt-2 flex items-center gap-1.5 text-sm text-fg-muted">
-          <ShieldCheck size={16} className="flex-none text-primary" aria-hidden="true" />
-          {t("invite_hint")}
-        </p>
+        <p className="mt-2 text-sm text-fg-muted">{t("invite_hint")}</p>
       )}
       {mode === "login" && (
         <LoginPromptModal

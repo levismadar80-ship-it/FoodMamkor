@@ -285,7 +285,7 @@ def admin_producer_or_404(db: Session, producer_id: UUID) -> Producer:
             Product.is_draft.is_(False),
             not_(Product.on_public_page()),
         )
-        .order_by(Product.position.is_(None), Product.position, Product.name)
+        .order_by(*Product.shop_order())
         .all()
     )
     return producer

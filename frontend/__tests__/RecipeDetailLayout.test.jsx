@@ -17,6 +17,7 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ prefetch: () => {}, push: () => {}, replace: () => {} }),
 }));
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   useTranslations: (ns) => (k, v) => `${ns}.${k}${v ? ` ${Object.values(v).join(" ")}` : ""}`,
 }));
 vi.mock("next/image", () => ({
@@ -116,14 +117,6 @@ describe("RecipeDetail eyebrow", () => {
   });
 });
 
-describe("RecipeDetail byline", () => {
-  it("labels the business row «מאת» above the name", () => {
-    renderRecipe();
-    const row = screen.getByTestId("recipe-owner-row");
-    expect(row.textContent).toContain("recipes.detail.by_label");
-  });
-});
-
 describe("RecipeDetail facts", () => {
   it("renders no tile row when nothing is set", () => {
     renderRecipe();
@@ -168,9 +161,9 @@ describe("RecipeDetail ingredients", () => {
 });
 
 describe("RecipeDetail business row", () => {
-  it("links the business name to its page, under the title", () => {
+  it("links the business to its page, in the head under the title", () => {
     renderRecipe();
-    const row = screen.getByTestId("recipe-owner-row");
+    const row = screen.getByTestId("recipe-business");
     expect(row.getAttribute("href")).toBe("/ruach-hasadeh");
     expect(row.textContent).toContain("מאפיית רוח השדה");
   });
@@ -181,36 +174,38 @@ describe("RecipeDetail business row", () => {
 describe("RecipeDetail related products (MEH-2654)", () => {
   const withProducts = (products) =>
     render(<RecipeDetail recipe={base} producer={producer} relatedProducts={products} />);
+  const productHrefs = () =>
+    screen.getAllByRole("link").map((link) => link.getAttribute("href")).filter((href) => href?.includes("?product="));
 
   it("renders no products section when there are none", () => {
     withProducts([]);
-    expect(screen.queryAllByTestId("recipe-product-link")).toHaveLength(0);
+    expect(screen.queryAllByTestId("product-row")).toHaveLength(0);
   });
 
-  it("one product: links to its sheet on the business page and shows the numeric price", () => {
+  it("one product: the business page's own row, opens its sheet there and shows the numeric price", () => {
     withProducts([{ id: "p-1", name: "לחם מחמצת", price_min: 32, price_max: null }]);
-    const links = screen.getAllByTestId("recipe-product-link");
-    expect(links).toHaveLength(1);
-    expect(links[0].getAttribute("href")).toBe("/ruach-hasadeh?product=p-1");
-    expect(links[0].textContent).toContain("32\u00A0₪");
+    const rows = screen.getAllByTestId("product-row");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toContain("32\u00A0₪");
+    // A real link (1/1/2027): it opens in a new tab and a reader says "link".
+    expect(productHrefs()).toEqual(["/ruach-hasadeh?product=p-1"]);
   });
 
   it("MEH-4467: a product priced only in its sizes shows «מ-» and the lowest price", () => {
     const variants = [{ id: "s", name: "קטן", price_agorot: 2200, in_stock: true }, { id: "l", name: "גדול", price_agorot: 3800, in_stock: true }];
     withProducts([{ id: "p1", name: "גבינת צאן", price_min: null, price_range: null, variants }]);
-    expect(screen.getByTestId("recipe-product-link")).toHaveTextContent("product_variants.from22 ₪");
+    expect(screen.getByTestId("product-row")).toHaveTextContent("product_variants.from22 ₪");
     // Not an ltr box: after «מ-» it would put the ₪ before the number.
     expect(screen.getByTestId("product-price-from").nextElementSibling.hasAttribute("dir")).toBe(false);
   });
 
-  it("many products: each row links to its own product; legacy price_range still shows", () => {
+  it("many products: each row opens its own product; legacy price_range still shows", () => {
     withProducts([
       { id: "p-1", name: "לחם", price_min: 38, price_max: 45 },
       { id: "p-2", name: "גבינה", price_min: null, price_range: "מ-40₪ למארז" },
       { id: "p-3", name: "עוגיות", price_min: null },
     ]);
-    const hrefs = screen.getAllByTestId("recipe-product-link").map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual([
+    expect(productHrefs()).toEqual([
       "/ruach-hasadeh?product=p-1",
       "/ruach-hasadeh?product=p-2",
       "/ruach-hasadeh?product=p-3",
@@ -250,11 +245,13 @@ describe("RecipeDetail business box", () => {
       "/ruach-hasadeh#section-products",
     );
   });
-  // MEH-4467: four links to one page, the last two 76px apart.
-  it("under the steps one link leads to the business, not two", () => {
+  // MEH-4467: four links to one page. Now the row in the head is the one; the
+  // steps are followed by the contact button, not by another business row.
+  it("no second business row under the steps", () => {
     renderRecipe();
     const toBusiness = screen.getAllByRole("link").filter((a) => a.getAttribute("href") === "/ruach-hasadeh");
     const last = toBusiness.filter((a) => a.compareDocumentPosition(screen.getByText("מגישים")) & Node.DOCUMENT_POSITION_PRECEDING);
-    expect(last).toHaveLength(1);
+    expect(toBusiness).toContain(screen.getByTestId("recipe-business"));
+    expect(last).toHaveLength(0);
   });
 });

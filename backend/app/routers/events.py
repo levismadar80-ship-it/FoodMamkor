@@ -53,8 +53,10 @@ from app.utils.clock import israel_today
 from app.services.event_feed import build_events_calendar
 from app.services.registration_waitlist import paid_stopped  # MEH-3180
 from app.services.event_views import _serialize, _serialize_many
+from app.services import create_once
 from app.services.registrations import owner_signup_rows
 from app.services.event_writes import (
+    created_before,
     _check_owner_text,
     create_event_for,
     update_event_row,
@@ -230,16 +232,20 @@ def create_event(
 ) -> EventCreatedOut:
     if not user.producer_id:
         raise HTTPException(status_code=403, detail="הפעולה זמינה רק לחשבון של בית עסק")
+    once = create_once.look(request, db, Event, user.producer_id, Event.is_active)
+    if once.saved is not None:
+        return created_before(db, once)
     # MEH-4184: the owner's text gets the AI check (422 on REJECTED). Here and
     # not in create_event_for — the admin's on-behalf create shares that path.
     _check_owner_text(background_tasks, db, user, None, data.model_dump())
-    return create_event_for(
-        db,
-        user.producer_id,  # type: ignore[arg-type]
-        data,
-        actor=user,
-        background_tasks=background_tasks,
-    )
+    with once.naming(db):
+        return create_event_for(
+            db,
+            user.producer_id,  # type: ignore[arg-type]
+            data,
+            actor=user,
+            background_tasks=background_tasks,
+        )
 
 
 @router.put("/events/{event_id}", response_model=EventOut)

@@ -1,8 +1,9 @@
 // @ts-check
 /**
  * Module:   contact-topics
- * Purpose:  The one whitelist of contact-form topics, and the ?topic= reader
- *           that falls back to the default for anything else.
+ * Purpose:  The one whitelist of contact-form topics, the address of the form,
+ *           and the ?topic= reader that falls back to the default for anything
+ *           else.
  * Does NOT: hold the labels — they live in messages/*.json under
  *           contact.topic_options.* (same keys).
  * Related:  backend/app/schemas/site.py CONTACT_TOPIC_LABELS (the owner of the
@@ -18,6 +19,9 @@ import SHARED from "@/lib/server-constants.json";
 // MEH-4118: "order" is the order page's «יש בעיה בהזמנה» → «כתבו לנו».
 export const CONTACT_TOPICS = SHARED.contact_topics;
 export const DEFAULT_CONTACT_TOPIC = "general";
+
+/** The contact page, opened on a topic when one is given. @param {string} [topic] */
+export const contactPageHref = (topic) => (topic ? `/contact?topic=${topic}` : "/contact");
 
 /** A whitelisted topic, or the default — silently, for any other value. */
 export function contactTopicFrom(value) {

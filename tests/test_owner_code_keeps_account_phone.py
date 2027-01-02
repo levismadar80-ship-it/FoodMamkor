@@ -39,7 +39,7 @@ NUMBER = "0501234567"
 def _known_code(monkeypatch):
     # MEH-2231's test-number path: a fixed code and no WhatsApp send.
     monkeypatch.setattr(
-        "app.routers.producer_me_review._otp_test_code_for", lambda phone: CODE
+        "app.services.phone_code_send._otp_test_code_for", lambda phone: CODE
     )
 
 

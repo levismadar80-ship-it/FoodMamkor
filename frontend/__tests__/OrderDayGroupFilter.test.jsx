@@ -233,7 +233,7 @@ describe("DaySheetClient with ?point= / ?zone=", () => {
     show(`d=2026-12-04&point=${encodeURIComponent("נקודה ב")}`);
     await screen.findByTestId("order-day-sheet");
     expect(screen.getByTestId("order-day-pack")).toHaveTextContent("עוגת ב");
-    fireEvent.click(screen.getAllByTestId("order-day-chip")[1]);
+    fireEvent.click(within(screen.getByTestId("order-day-chips")).getAllByRole("radio")[1]);
     expect(replace).toHaveBeenCalledWith(
       `/producer/dashboard/orders/day?d=2026-12-05&point=${encodeURIComponent("נקודה ב")}`,
       { scroll: false },

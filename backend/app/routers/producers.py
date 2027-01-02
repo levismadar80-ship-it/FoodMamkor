@@ -37,6 +37,7 @@ from app.models import (
 from app.rate_limit import limiter, public_read_key
 
 # MEH-460 Pkg 5 (FINAL): ContactClickIn relocated to app.schemas.schemas per ADR-006 R1.
+from app.schemas.producer import KashrutDairy
 from app.schemas.schemas import (
     CategoryOut,
     ContactClickIn,
@@ -71,7 +72,7 @@ from app.services.item_interest import record_item_click  # MEH-4623
 from app.limits import PRODUCERS_PAGE_MAX
 from app.cuisine_styles import CUISINE_STYLES, CuisineStyle  # MEH-4368
 from app.kashrut_supervisors import SUPERVISOR_CODES, SupervisorCode  # MEH-4467
-from app.routers.public_openapi import PUBLIC_API_BASE  # MEH-2109
+from app.services.public_api_base import PUBLIC_API_BASE  # MEH-2109
 from app.services import list_cursor, listing_cache  # MEH-2109, MEH-3625
 from app.services.holiday_order_by import MAX_IDS as HOLIDAY_ORDER_BY_MAX_IDS
 from app.services.holiday_order_by import holiday_order_by  # MEH-4870
@@ -278,7 +279,7 @@ def list_producers(
     kosher: bool | None = None,
     # MEH-4367: «מהדרין ומעלה» / «חלבי · בשרי · פרווה» — verified kashrut only.
     kosher_level: Literal["mehadrin"] | None = None,
-    kashrut_dairy: Literal["dairy", "meat", "parve"] | None = None,
+    kashrut_dairy: KashrutDairy | None = None,
     # MEH-4368: «סגנון מטבח» — repeatable ?cuisine=mizrahi&cuisine=asian, OR
     # within the axis; an unknown code is a 422 (app/cuisine_styles.py).
     cuisine: list[CuisineStyle] | None = Query(None, max_length=len(CUISINE_STYLES)),

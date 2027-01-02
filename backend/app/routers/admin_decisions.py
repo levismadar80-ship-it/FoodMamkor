@@ -68,6 +68,7 @@ from app.services.producer_queries import attach_badge_fields, get_producer_or_4
 from app.services.review_conflicts import recompute_after_categories_changed  # MEH-3258
 from app.services.social_post_queue import queue_social_post_after_commit  # MEH-3327
 from app.services.verification_status import verification_is_current
+from app.services.producer_rejection_presets import PRODUCER_REJECTION_PRESETS
 
 logger = logging.getLogger(__name__)
 
@@ -209,22 +210,6 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
     queue_social_post_after_commit(db, p_id)
 
     return {"detail": "Producer approved"}
-
-
-# MEH-226: the five canonical rejection reasons. This dict is the SINGLE
-# source of truth for the labels — the admin UI fetches them from
-# GET /admin/producers/rejection-presets rather than carrying its own copy,
-# so the string the admin clicks, the string persisted to
-# producers.rejection_reason, and the string in the producer's email are the
-# same object (workflow.md Smell #1: two owners for one fact).
-# Insertion order is the display order.
-PRODUCER_REJECTION_PRESETS: dict[str, str] = {
-    "missing_docs": "מסמכים חסרים / לא קריאים",
-    "missing_image": "תמונה ראשית חסרה",
-    "incomplete_info": "מידע עסקי לא מלא (כתובת / טלפון / תיאור)",
-    "not_eligible": "עסק לא עומד בתנאי הפלטפורמה",
-    "other": "אחר (פירוט חופשי)",
-}
 
 
 def _compose_rejection_reason(preset_key: str | None, reason: str) -> str:

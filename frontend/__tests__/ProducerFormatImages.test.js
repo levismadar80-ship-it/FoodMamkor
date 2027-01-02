@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getRenderableImages } from "@/app/[locale]/producer/[id]/lib/producer-format";
+import { getRenderableImages } from "@/lib/producer-format";
 
 // MEH-1121 (MEH-1074 Task D): a producer whose images array holds only
 // blank/whitespace entries must be treated as imageless so the MEH-815 Tinted

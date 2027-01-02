@@ -17,6 +17,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import useTabsKeyboard from "@/hooks/useTabsKeyboard";
+import { keepInRow } from "@/lib/keep-in-row";
 
 /** @param {string} prefix @param {string} value */
 export const pillTabId = (prefix, value) => `${prefix}-tab-${value}`;
@@ -24,6 +25,8 @@ export const pillTabId = (prefix, value) => `${prefix}-tab-${value}`;
 export const pillPanelId = (prefix, value) => `${prefix}-panel-${value}`;
 
 /**
+ * `fit`: five short labels share one row on a phone instead of scrolling; a
+ * larger text size still scrolls.
  * @typedef {{ value: string, label: string, icon?: (active: boolean) => import("react").ReactNode }} PillTab
  * @param {{
  *   label: string,
@@ -33,22 +36,18 @@ export const pillPanelId = (prefix, value) => `${prefix}-panel-${value}`;
  *   idPrefix?: string,
  *   className?: string,
  *   equal?: boolean,
+ *   fit?: boolean,
  * }} props
  */
-export default function PillTabs({ label, tabs, value, onChange, idPrefix, className = "", equal = false }) {
+export default function PillTabs({ label, tabs, value, onChange, idPrefix, className = "", equal = false, fit = false }) {
+  const size = equal ? "flex-1 basis-0 px-4" : fit ? "flex-auto sm:flex-none px-1.5 sm:px-4" : "flex-none px-4";
   const onKeyDown = useTabsKeyboard(onChange);
   // MEH-4464: on a phone the row scrolls sideways; a tab opened by a link
   // (?tab=) or picked by keyboard could sit outside it. Bring it in, along
   // the row only (scrollBy on the row never moves the page).
   const listRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   useLayoutEffect(() => {
-    const list = listRef.current;
-    const tab = list?.querySelector('[aria-selected="true"]');
-    if (!list || !(tab instanceof HTMLElement)) return;
-    const row = list.getBoundingClientRect();
-    const box = tab.getBoundingClientRect();
-    if (box.left < row.left) list.scrollBy({ left: box.left - row.left - 8 });
-    else if (box.right > row.right) list.scrollBy({ left: box.right - row.right + 8 });
+    keepInRow(listRef.current, listRef.current?.querySelector('[aria-selected="true"]'));
   }, [value]);
   return (
     // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG tabs: the tablist only routes arrow keys; each tab is its own (roving) tab stop
@@ -75,7 +74,7 @@ export default function PillTabs({ label, tabs, value, onChange, idPrefix, class
             aria-selected={active}
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(tab.value)}
-            className={`${equal ? "flex-1 basis-0" : "flex-none"} inline-flex items-center justify-center gap-2 min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm font-medium transition whitespace-nowrap focus-ring ${
+            className={`${size} inline-flex items-center justify-center gap-2 min-h-touch md:min-h-0 py-2 rounded-full text-sm font-medium transition whitespace-nowrap focus-ring ${
               active ? "bg-primary text-white" : "text-fg-muted hover:text-text"
             }`}
           >

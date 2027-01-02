@@ -5,7 +5,7 @@
  * Purpose:  «חותמות על אריזות מוצרים» on /admin/kashrut (MEH-4254): every
  *           product stamp waiting for review, with its photo, the body's name
  *           as the business typed it (editable, to match the print), and
- *           approve / reject. Approval is what puts «על האריזה: בהשגחת X» on
+ *           approve / reject. Approval is what puts «כשרות: X» on
  *           the business page.
  * Does NOT: touch the business's kashrut badge (the requests above it on the
  *           same page, ADR-022), or read the photo with AI (MEH-4238).

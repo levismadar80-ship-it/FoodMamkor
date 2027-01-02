@@ -44,7 +44,7 @@ function ProducerMiniCard({ producer }) {
     >
       <div className="relative h-24 bg-green-50">
         {img && !imgError ? (
-          <Image src={img} alt="" fill className="object-cover group-hover:scale-105 transition-transform duration-300" sizes="144px" onError={() => setFailedSrc(img)} />
+          <Image src={img} alt="" fill className="object-cover group-hover:scale-105 transition-transform duration-base ease-quart" sizes="144px" onError={() => setFailedSrc(img)} />
         ) : (
           <div aria-hidden="true" className="w-full h-full flex items-center justify-center text-2xl text-primary/40 font-headline-md">
             {(producer.name || "?")[0]}

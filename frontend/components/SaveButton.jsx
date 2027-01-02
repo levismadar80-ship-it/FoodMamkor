@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useState } from "react";
+import dynamic from "next/dynamic";
 import { HeartStraight } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
@@ -17,10 +18,13 @@ import {
   consumePendingAction,
   setPendingAction,
 } from "@/lib/pending-action";
-import LoginPromptModal from "./LoginPromptModal";
+import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 import { OVERLAY_ICON_BUTTON, OVERLAY_ICON_FACE, OVERLAY_ICON_SIZE } from "@/components/ui/overlay-icon-button";
 import Pressable from "@/components/ui/Pressable";
 import { labelWithItem } from "@/lib/label-in-name";
+
+// Downloaded when it opens, as in FavoriteButton: home draws this heart on its first screen.
+const LoginPromptModal = dynamic(windowChunk(() => import("@/components/LoginPromptModal"), "LoginPromptModal"), { ssr: false, loading: WindowLoading });
 
 /**
  * SaveButton — the heart for a recipe, event or experience (MEH-2558,
@@ -135,8 +139,8 @@ export default function SaveButton({ itemType, itemId, itemName, variant = "over
       >
         {look.face ? <span className={look.face}>{heart}</span> : heart}
       </Pressable>
-      <LoginPromptModal
-        open={showLoginModal}
+      {showLoginModal && <LoginPromptModal
+        open
         reason="save"
         // MEH-3661: signed in inside the modal — keep the intent, it saves itself.
         onSignedIn={() => setShowLoginModal(false)}
@@ -146,7 +150,7 @@ export default function SaveButton({ itemType, itemId, itemName, variant = "over
         }}
         message={t("login_prompt_message_saved_item")}
         nextPath={nextPath}
-      />
+      />}
     </>
   );
 }

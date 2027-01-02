@@ -17,11 +17,12 @@
  */
 import { addressLine } from "./address-line.js";
 import { labelNamesCity } from "./label-names-city.js";
+import { DELIVERY_DAYS } from "./server-lists.js";
 
 // The separators stay in the split, so what is left keeps its own.
 const SEPARATORS = /( ?[·|,] ?| [-–] )/;
 const DAY_LEAD = /^(?:איסוף )?(?:עצמי )?ב?(?:יום|ימי|ימים) /;
-const DAY_NAMES = new Set(["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"]);
+const DAY_NAMES = new Set(DELIVERY_DAYS);
 
 /**
  * The week days a segment is made of («איסוף בימי שלישי וחמישי»), or null when

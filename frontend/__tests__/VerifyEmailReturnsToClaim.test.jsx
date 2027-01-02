@@ -28,6 +28,7 @@ vi.mock("@phosphor-icons/react", () => ({
   EnvelopeSimple: () => null,
   CheckCircle: () => null,
   LinkBreak: () => null,
+  ArrowRight: () => null,
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,

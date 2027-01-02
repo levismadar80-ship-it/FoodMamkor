@@ -80,23 +80,15 @@ describe("MEH-2799 · /join v2 structure", () => {
     expect(ids).toEqual(ORDER);
   });
 
-  it("shows the registration CTA first and the import opener (site, menu, Wolt, draft) as the secondary link", async () => {
+  // Sapir 1/1/2027: one button in the hero. The import is a line of text, and
+  // the way in for an owner who already has a page closes the page.
+  it("has one link in the hero, the import as plain text, and the login at the end", async () => {
     render(await JoinPage({ params: Promise.resolve({ locale: "he" }) }));
     const hero = within(screen.getByTestId("join-hero"));
-    expect(hero.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
-      "/register/producer",
-      "/register/producer?import=1",
-      // MEH-4467: the way in for an owner who already has a page (OwnerLoginLink).
-      "/login?redirect=%2Fproducer%2Fdashboard",
-    ]);
-    // The label comes from the page: the browser has no events messages on /join.
-    expect(hero.getByRole("link", { name: "login" })).toHaveAttribute("data-testid", "join-owner-login");
-    const link = hero.getByTestId("join-hero-import-cta");
-    // Sapir 29/12/2026: a link with an arrow carries no line under its words.
-    expect(within(link).getByTestId("join-hero-import-arrow")).toBeInTheDocument();
-    expect(within(link).getByText("import_link")).not.toHaveClass("underline");
-    expect(link.classList.contains("gap-1")).toBe(true);
-    expect(link.classList.contains("underline")).toBe(false);
+    expect(hero.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/register/producer"]);
+    expect(hero.getByTestId("join-hero-import-note")).toHaveTextContent("import_link");
+    const closing = within(screen.getByTestId("join-closing"));
+    expect(closing.getByRole("link", { name: "login" })).toHaveAttribute("href", "/login?redirect=%2Fproducer%2Fdashboard");
   });
 
   it("the testimonial slot and the duplicate introduction card are gone", async () => {

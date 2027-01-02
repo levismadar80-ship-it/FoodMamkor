@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from starlette.requests import Request
 
 from app.routers import chat
+from app.services import chat_shared
 from app.schemas.schemas import ChatMessage, ChatRequest
 
 
@@ -40,7 +41,7 @@ def _client(calls):
 
 def test_global_cap_is_shared_across_ips_and_skips_the_model(monkeypatch):
     calls = []
-    monkeypatch.setattr(chat, "_get_client", lambda: _client(calls))
+    monkeypatch.setattr(chat_shared, "_get_client", lambda: _client(calls))
     monkeypatch.setattr(chat, "_live_data_context", lambda *a, **k: None)
     monkeypatch.setattr(chat, "GLOBAL_DAILY_LIMIT", "2/day")
     handler = inspect.unwrap(chat.chat)
@@ -48,7 +49,7 @@ def test_global_cap_is_shared_across_ips_and_skips_the_model(monkeypatch):
     # Three different IPs: a per-IP limit would let all three through.
     replies = [handler(_request(f"198.51.100.{i}"), body).reply for i in (1, 2, 3)]
     assert replies[:2] == ["שלום", "שלום"]
-    assert replies[2] == chat.OFFLINE_REPLY
+    assert replies[2] == chat_shared.OFFLINE_REPLY
     assert len(calls) == 2  # the over-cap message never reached the model
 
 
@@ -63,7 +64,7 @@ def test_the_chat_leaves_a_part_of_the_day_to_the_owners_tools(monkeypatch):
     monkeypatch.setattr(chat.ai_budget, "allow", lambda tier: spent.append(tier) or True)
     body = ChatRequest(messages=[{"role": "user", "content": "היי"}])
     reply = inspect.unwrap(chat.chat)(_request("198.51.100.9"), body).reply
-    assert (reply, spent) == (chat.OFFLINE_REPLY, [])
+    assert (reply, spent) == (chat_shared.OFFLINE_REPLY, [])
 
 
 def test_global_cap_fails_open_when_the_counter_breaks(monkeypatch):

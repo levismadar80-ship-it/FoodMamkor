@@ -244,6 +244,11 @@ _HE: dict[str, str] = {
         "אחרי שנאשר אותה, תג הכשרות ימשיך להופיע.\n" + SIGNATURE
     ),
     "favorite_alert_he_v1": "שמרת את {{1}} במועדפים, ויש עדכון:\n\n{{2}}\n\nאפשר לשנות את הגדרות ההתראות בעמוד המועדפים באתר.",
+    # MEH-4467: a second button stops this one business (META_BUTTONS). DO NOT
+    # drop «פרסומת» from the start: a WhatsApp message without it was ruled a
+    # breach (docs/features/business-updates.md, «פרסומת»). Meta refuses two
+    # variables with no word between them. Approved by Sapir 30/12/2026.
+    "favorite_alert_he_v2": "פרסומת · אצל {{1}} השבוע:\n\n{{2}}\n\nלכל הפרטים:",
     "vacation_response_he_v3": (
         "שלום,\n\nההודעה שלכם ל{{1}} התקבלה. אנחנו בהפסקה כרגע, ונענה לכם כשנחזור."
     ),
@@ -341,6 +346,7 @@ META_BODIES: dict[str, str] = META_BODIES_BY_LANGUAGE[MARKET.whatsapp_language]
 # submitted with it (Meta caps a button at 25 characters). Only templates that
 # carry quick-reply buttons.
 META_BUTTONS: dict[str, tuple[str, ...]] = {
+    "favorite_alert_he_v2": ("הפסקת עדכונים מבית העסק",),
     "product_order_tomorrow_v3": ("אני מגיע/ה לאסוף",),
     "product_order_tomorrow_v4": ("אני מגיע/ה לאסוף", "לא מסתדר לי"),
     "product_order_today_v1": ("אני מגיע/ה לאסוף", "לא מסתדר לי"),

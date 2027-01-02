@@ -7,6 +7,7 @@ import { EnvelopeSimple, Timer, WhatsappLogo } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { PrivacyNotice } from "@/app/[locale]/recommend/RecommendFormParts";
 import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Link from "@/components/ui/Link";
 import CollectionNotice from "@/components/CollectionNotice";
@@ -31,6 +32,7 @@ import Textarea from "@/components/ui/Textarea";
 import SHARED from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import MarkedText from "@/components/ui/MarkedText";
+import { useContactUs } from "@/components/ContactUsLink";
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */
@@ -46,6 +48,7 @@ const EMPTY_FORM = { name: "", email: "", message: "", topic: DEFAULT_CONTACT_TO
 
 export default function ContactClient() {
   const t = useTranslations("contact");
+  const contact = useContactUs();
   // MEH-1981: same namespace pair CategoryRequestModal.jsx:17-18 uses — one
   // privacy-link label site-wide, not a new string.
   const tNotice = useTranslations("privacy.collection_notice");
@@ -81,7 +84,7 @@ export default function ContactClient() {
   // approved required / email-invalid copy (registration.signup.*).
   const tField = useTranslations("registration.signup");
   const [fieldErrors, setFieldErrors] = useState(
-    /** @type {{ name?: string, email?: string, message?: string }} */ ({})
+    /** @type {{ name?: string, email?: boolean, message?: string }} */ ({})
   );
 
   // MEH-3191: editing a field clears its own error, so a fixed field stops
@@ -94,8 +97,7 @@ export default function ContactClient() {
   const validate = () => {
     const errs = {};
     if (!form.name.trim()) errs.name = tField("required");
-    if (!form.email.trim()) errs.email = tField("required");
-    else if (!validateEmail(form.email)) errs.email = tField("email_invalid");
+    if (!validateEmail(form.email)) errs.email = true;
     if (!form.message.trim()) errs.message = tField("required");
     return errs;
   };
@@ -156,7 +158,7 @@ export default function ContactClient() {
         <div className="md:bg-surface md:rounded-lg md:p-8 md:border md:border-border md:shadow-sm">
           {/* MEH-2827 (FinalContact): the standard page title, start-aligned. */}
           <PageTitle kind="page" className="mb-3 text-start">
-            {t("title")}
+            {contact.label}
           </PageTitle>
           {/* MEH-2571: the "3 business days" line that sat here repeated the
               response_sla row in the box below — said once now, in the box. */}
@@ -180,7 +182,7 @@ export default function ContactClient() {
                 data-testid="contact-whatsapp"
                 // MEH-4821: 44px to a finger with nothing moved. The two lines are
                 // 28px apart, so this one grows up and the email line grows down.
-                className="relative before:absolute before:inset-x-0 before:-top-5 before:-bottom-1 before:content-[''] text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current font-medium"
+                className="relative before:absolute before:inset-x-0 before:-top-5 before:-bottom-1 before:content-[''] text-primary text-link font-medium"
               >
                 {t("whatsapp_label")}
               </ExternalLink>
@@ -191,7 +193,7 @@ export default function ContactClient() {
               <span>{t("email_label")}</span>
               <ExternalLink
                 href={`mailto:${CONTACT_EMAIL}`}
-                className="relative before:absolute before:inset-x-0 before:-top-1 before:-bottom-5 before:content-[''] text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current font-medium"
+                className="relative before:absolute before:inset-x-0 before:-top-1 before:-bottom-5 before:content-[''] text-primary text-link font-medium"
                 dir="ltr"
               >
                 <EmailAddress email={CONTACT_EMAIL} />
@@ -217,17 +219,14 @@ export default function ContactClient() {
               required
               error={fieldErrors.name}
             />
-            <Input
+            <EmailField
               id="contact-email"
               {...serverTextLimit(SHARED.field_max.ContactIn.email)}
-              type="email"
               autoComplete="email"
-              label={t("field_email_label")}
               value={form.email}
               onChange={set("email")}
               required
-              dir="ltr"
-              error={fieldErrors.email}
+              invalid={!!fieldErrors.email}
             />
             <EmailTypoHint fieldId="contact-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
             {/* MEH-2832: topic select (moved from the /about form, MEH-1113).

@@ -20,7 +20,7 @@ export default function OfferSearchNoMatch({ query, kind, onShowAll, testId }) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button size="sm" onClick={onShowAll}>{t(`all_${kind}`)}</Button>
         <Link href={`/producers?q=${encodeURIComponent(query)}`} data-testid="offer-search-site-wide"
-          className="inline-flex min-h-touch items-center text-sm text-primary underline underline-offset-4 focus-ring">
+          className="inline-flex min-h-touch items-center text-sm text-primary text-link focus-ring">
           {t("site_wide")}
         </Link>
       </div>

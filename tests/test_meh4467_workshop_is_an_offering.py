@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from app.routers.chat import SYSTEM_PROMPT
+from app.routers.chat import _base_system_prompt
 from app.services import (
     admin_producer_emails,
     experience_notifications,
@@ -75,7 +75,7 @@ def test_the_chat_says_the_same_on_the_button_and_in_the_prompt():
     answer = json.loads(HE.read_text(encoding="utf-8"))["chat"]["answers"]["register"]
     listed = "(תמונה, מוצר או סדנה, "
     assert listed in answer
-    assert listed in SYSTEM_PROMPT
+    assert listed in _base_system_prompt()
 
 
 @pytest.mark.parametrize("body", ["_EMAIL_2_BODY", "_EMAIL_3_BODY", "_EMAIL_4_BODY"])

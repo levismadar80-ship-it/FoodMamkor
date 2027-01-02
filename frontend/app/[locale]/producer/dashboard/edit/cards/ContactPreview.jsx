@@ -72,7 +72,7 @@ function OrdersTry({ on, onToggle, hasProducts }) {
       <Link
         href={ORDERS_HREF}
         data-testid="contact-preview-orders-link"
-        className="min-h-touch inline-flex items-center rounded text-sm font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring"
+        className="min-h-touch inline-flex items-center rounded text-sm font-medium text-action-primary text-link focus-ring"
       >
         {t("preview_orders_link")}
       </Link>

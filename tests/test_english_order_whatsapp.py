@@ -242,6 +242,7 @@ def test_the_phone_code_comes_in_the_language_of_the_page(
     monkeypatch, language, refused, expected
 ):
     from app.routers import producer_me_review as review
+    from app.services import phone_code_send
 
     went = []
 
@@ -249,8 +250,8 @@ def test_the_phone_code_comes_in_the_language_of_the_page(
         went.append((template.send_language, template.code))
         return template.send_language not in refused
 
-    monkeypatch.setattr(review, "send_template", send)
-    assert review._send_whatsapp_otp("+972501234567", "123456", language=language)
+    monkeypatch.setattr(phone_code_send, "send_template", send)
+    assert phone_code_send._send_whatsapp_otp("+972501234567", "123456", language=language)
     assert went == [(lang, "123456") for lang in expected]
 
 

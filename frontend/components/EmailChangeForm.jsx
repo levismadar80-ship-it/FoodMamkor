@@ -22,7 +22,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
-import Input from "@/components/ui/Input";
+import EmailField from "@/components/ui/EmailField";
 import PasswordField from "@/components/ui/PasswordField";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
@@ -138,7 +138,7 @@ export default function EmailChangeForm({ children, onOpenChange }) {
           <Button
             variant="text"
             size="sm"
-            className="-ms-3 underline underline-offset-4"
+            className="-ms-3 text-link"
             aria-expanded={false}
             aria-label={t("open")}
             onClick={() => {
@@ -162,14 +162,11 @@ export default function EmailChangeForm({ children, onOpenChange }) {
     <div ref={openRef} id="email-change" className="scroll-mt-24 space-y-3" data-testid="email-change">
       {children}
       {createPortal(<form id={FORM_ID} noValidate onSubmit={submit} />, document.body)}
-      <Input
+      <EmailField
         ref={emailRef}
         id="email-change-new"
         form={FORM_ID}
-        type="email"
         autoComplete="email"
-        inputMode="email"
-        dir="ltr"
         required
         label={t("new_label")}
         error={missing.of("email-change-new")}

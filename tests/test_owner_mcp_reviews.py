@@ -5,7 +5,7 @@ dashboard's own path, and read the page's numbers (refs MEH-2109; Sapir
 from unittest import mock
 
 from app.models.models import ProducerReview
-from app.routers import reviews as reviews_mod
+from app.services import review_public_writes
 from conftest import make_user
 from _test_meh3263_order_route__common import Shop
 from test_owner_mcp_oauth import _call, _connect
@@ -15,7 +15,7 @@ REPLY = "תודה רבה, שמחנו שאהבתם את הלחם"
 
 
 def _setup(client, db, monkeypatch, verdict="APPROVED"):
-    monkeypatch.setattr(reviews_mod, "_moderate_reply_text", lambda _: verdict)
+    monkeypatch.setattr(review_public_writes, "_moderate_reply_text", lambda _: verdict)
     shop = Shop(db)
     author = make_user(db, email=f"author-{shop.producer.id.hex[:6]}@example.com")
     review = ProducerReview(
@@ -63,7 +63,7 @@ def test_a_review_an_admin_hid_is_listed_without_its_text(client, db, monkeypatc
 def test_reply_is_written_only_after_the_confirm(client, db, monkeypatch):
     _, review, token = _setup(client, db, monkeypatch)
     args = {"review_id": str(review.id), "reply": REPLY}
-    with mock.patch.object(reviews_mod, "notify_reviewer_reply") as mailed:
+    with mock.patch.object(review_public_writes, "notify_reviewer_reply") as mailed:
         preview = _ok(_call(client, token, "reply_to_review", args))
         assert preview["before"] == {"reply": None}
         assert "emailed" in preview["action"]

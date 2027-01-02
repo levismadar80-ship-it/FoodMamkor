@@ -82,7 +82,7 @@ export default function OtherBusinesses({ producer, similarProducers = [], nearb
             {t("producer.detail.sections.nearby.heading")}
           </SectionHeading>
         )}
-        <CardRail colClassName="auto-cols-[18rem]" data-testid="other-businesses-row">
+        <CardRail size="small" data-testid="other-businesses-row">
           {cards.map(({ p, referrer }) => (
             <ProducerCard key={p.id} producer={p} referrer={referrer} statedCategory={showSimilar ? producer.categories?.[0]?.id : undefined} />
           ))}

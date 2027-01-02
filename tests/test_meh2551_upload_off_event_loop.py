@@ -41,7 +41,9 @@ def test_cloudinary_upload_runs_off_the_event_loop(client, owner, path):
             on_loop.append(False)
         return {"secure_url": "https://res.cloudinary.com/demo/image/upload/x.jpg"}
 
-    with patch("app.routers.upload.settings") as s, patch(
+    with patch("app.services.image_upload.settings") as s, patch(
+        "app.routers.upload.settings", s
+    ), patch(
         "cloudinary.uploader.upload", side_effect=fake_upload
     ), patch("cloudinary.config"):
         s.cloudinary_cloud_name = "demo"

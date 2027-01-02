@@ -4,7 +4,7 @@
  * Module:   OrderSheetChoices
  * Purpose:  The tap-to-pick parts of the order sheet: pickup or delivery as
  *           two buttons (ui/PillChoice.jsx), and the note behind
- *           «+ הוספת הערה».
+ *           «הוספת הערה».
  *           Wolt shows delivery/pickup as a switch and times as a list, not a
  *           dropdown (MEH-3658 research).
  * Does NOT: decide which ways or slots exist (lib/order-sheet.js) or hold the
@@ -30,7 +30,8 @@ import PillChoice from "@/components/ui/PillChoice";
 import Textarea from "@/components/ui/Textarea";
 import SHARED from "@/lib/server-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
-import Pressable from "@/components/ui/Pressable";
+import AddNoteLink from "@/components/AddNoteLink";
+import { RECEIVE, useChoices } from "@/lib/choice-lists";
 import { SERVED_CITIES_SHOWN } from "@/lib/order-sheet";
 import { useCityLabel } from "@/lib/place-names-context";
 
@@ -40,13 +41,15 @@ export const NOTE_MAX = SHARED.order_note_max;
 /** @param {{ ways: string[], value: string, onChange: (v: string) => void }} props */
 export function WayChoice({ ways, value, onChange }) {
   const t = useTranslations("producer.detail.order_sheet");
+  const receive = useChoices(RECEIVE, ways);
   if (ways.length < 2) return null;
   return (
     <PillChoice
+      layout="tiles"
       label={t("how")}
       hideLabel
       value={value}
-      options={ways.map((way) => ({ value: way, label: t(way) }))}
+      options={receive}
       onChange={onChange}
       testId="order-sheet-fulfilment"
     />
@@ -119,9 +122,7 @@ export function NoteField({ value, onChange, ask = 0 }) {
   }, [ask]);
   if (!shown) {
     return (
-      <Pressable type="button" onClick={() => setOpen(true)} className="min-h-touch self-start text-sm text-primary underline focus-ring" data-testid="order-sheet-add-note">
-        {t("add_note")}
-      </Pressable>
+      <AddNoteLink onClick={() => setOpen(true)} testId="order-sheet-add-note">{t("add_note")}</AddNoteLink>
     );
   }
   return (

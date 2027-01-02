@@ -94,7 +94,7 @@ def email_taken_error(user: User, tried: str) -> HTTPException:
     if user.password_hash:
         detail = api_error_detail(
             "oauth_email_has_password",
-            "מייל זה כבר רשום עם סיסמה. היכנסו עם סיסמה במקום.",
+            "המייל הזה כבר רשום עם סיסמה. היכנסו עם הסיסמה.",
         )
     elif tried != "google" and user.google_id:
         detail = api_error_detail(

@@ -7,7 +7,7 @@ import he from "../messages/he.json";
 import en from "../messages/en.json";
 
 /**
- * MEH-2832 PR 1 — /contact («דברו איתנו») is the site's one contact form. It
+ * MEH-2832 PR 1 — /contact («כתבו לנו») is the site's one contact form. It
  * carries the topic select that lived on /about (MEH-1113): ?topic= preselects
  * a whitelisted topic, anything else falls back to "general" silently, and the
  * topic goes in the POST body. /about keeps its section as a signpost only.

@@ -3,7 +3,7 @@
 
 import { useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react";
-import ButtonSpinner from "@/components/ButtonSpinner";
+import ButtonSpinner from "@/components/ui/ButtonSpinner";
 import { heldByUnreadNumber } from "@/lib/number-comma";
 import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import { useFocusAfterPress, usePressedWhile } from "@/lib/use-press-job";

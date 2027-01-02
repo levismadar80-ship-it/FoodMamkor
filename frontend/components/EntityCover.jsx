@@ -17,17 +17,25 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import useImageLoads from "@/lib/use-image-loads";
 
 /**
+ * The photo of an entity page as it will be drawn, or null when there is none
+ * or it did not load. EntityHead asks too: it overlaps only a photo that is there.
+ * @param {string | null | undefined} imageUrl
+ */
+export function useCoverPhoto(imageUrl) {
+  return useImageLoads(imageUrl ? optimizeCloudinary(imageUrl, { aspectRatio: IMAGE_RATIOS.banner, width: 1280 }) : null);
+}
+
+/**
  * @param {object}   props
  * @param {string=}  props.imageUrl   Cloudinary URL; falsy → no picture, only the corner actions.
  * @param {string}   props.alt        Accessible name of the photo (the title).
  * @param {React.ReactNode=} props.actions  Corner actions: the heart, then share, as on a recipe.
+ * @param {React.ReactNode=} props.children  Drawn on the photo, only when it is there.
  * @param {string}   props.testIdPrefix  "event" → event-cover / -cover-actions.
  */
-export default function EntityCover({ imageUrl, alt, actions, testIdPrefix }) {
+export default function EntityCover({ imageUrl, alt, actions, testIdPrefix, children }) {
   // MEH-3894: a cover that fails to load is no cover, not an empty frame.
-  const cover = useImageLoads(
-    imageUrl ? optimizeCloudinary(imageUrl, { aspectRatio: IMAGE_RATIOS.banner, width: 1280 }) : null,
-  );
+  const cover = useCoverPhoto(imageUrl);
   // 24/12/2026: no photo → the page starts at its title. The flat green block
   // with a small icon was the first and biggest thing on the screen and said
   // nothing. Zero height. On a phone the heart floats, so a long title wraps
@@ -37,7 +45,7 @@ export default function EntityCover({ imageUrl, alt, actions, testIdPrefix }) {
     if (!actions) return null;
     return (
       <div className="relative z-10 mx-auto h-0 max-w-7xl px-4" data-testid={`${testIdPrefix}-no-cover`}>
-        <div className="float-end relative flex items-center gap-2 mt-3 ms-3 lg:float-none lg:absolute lg:top-5 lg:end-[424px] lg:m-0" data-testid={`${testIdPrefix}-cover-actions`}>
+        <div className="float-end relative flex items-center gap-2 mt-8 ms-3 me-3 lg:float-none lg:absolute lg:top-5 lg:end-[424px] lg:m-0" data-testid={`${testIdPrefix}-cover-actions`}>
           {actions}
         </div>
       </div>
@@ -55,11 +63,13 @@ export default function EntityCover({ imageUrl, alt, actions, testIdPrefix }) {
       )}
       <div
         data-testid={`${testIdPrefix}-cover`}
+        data-entity-photo=""
         className="h-[210px] md:h-[300px] lg:h-[min(380px,40svh)] bg-cover bg-center lg:rounded-xl bg-border"
         style={{ backgroundImage: cssUrl(cover) }}
         role="img"
         aria-label={alt}
       />
+      {children}
     </div>
   );
 }

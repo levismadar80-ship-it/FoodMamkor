@@ -13,6 +13,7 @@ History:  MEH-4038 (creation, 30/11/2026)
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.product_order_notes import OWNER_NOTE_MAX
+from app.schemas.seen import SeenMixin
 
 
 def _stripped(value: str | None) -> str | None:
@@ -22,7 +23,7 @@ def _stripped(value: str | None) -> str | None:
     return value.strip() or None
 
 
-class OwnerNoteIn(BaseModel):
+class OwnerNoteIn(SeenMixin):
     """The note on one order. `null` or blank clears it."""
 
     model_config = ConfigDict(extra="forbid")
@@ -35,7 +36,7 @@ class OwnerNoteIn(BaseModel):
         return _stripped(value)
 
 
-class CustomerNoteIn(BaseModel):
+class CustomerNoteIn(SeenMixin):
     """The note on one customer, named by the phone the customer list sent."""
 
     model_config = ConfigDict(extra="forbid")

@@ -63,7 +63,10 @@ export class StepsOnPage {
     }
     const [list, option] = name.split(":"); // «its-test-id:value» picks from a list
     if (option !== "last" && /^[a-z-]+$/.test(option ?? "")) {
-      await (await this.front()).getByTestId(list).selectOption(option);
+      const question = (await this.front()).getByTestId(list);
+      const tile = question.locator(`[role=radio][data-value="${option}"]`); // tiles (ui/PillChoice), else a dropdown
+      await question.waitFor();
+      await ((await tile.count()) > 0 ? tile.click() : question.selectOption(option));
       return;
     }
     let button = await this.button(name);

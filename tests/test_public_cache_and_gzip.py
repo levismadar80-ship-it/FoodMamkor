@@ -52,19 +52,20 @@ def test_stacked_cache_window_stays_within_the_documented_bound():
     (MEH-1909: a fixture-only guard proves the probe works on shapes you
     invented). If someone raises either side alone, this goes red.
     """
-    page = (
-        Path(__file__).resolve().parents[1]
-        / "frontend"
-        / "app"
-        / "[locale]"
-        / "producers"
-        / "page.jsx"
-    )
-    source = page.read_text(encoding="utf-8")
+    frontend = Path(__file__).resolve().parents[1] / "frontend"
+    page = frontend / "app" / "[locale]" / "producers" / "page.jsx"
+    # The number lives in lib/ (MEH-4821: the home and category pages read it
+    # too); the list page must still cache by that name, not by a literal.
+    assert re.search(
+        r"/producers\?limit=[^`]*`,\s*"
+        r"\{ next: \{ revalidate: CATALOG_REVALIDATE_SECONDS \} \}",
+        page.read_text(encoding="utf-8"),
+    ), "the list read in producers/page.jsx no longer caches by the shared number"
+    source = (frontend / "lib" / "rating-sort-source.js").read_text(encoding="utf-8")
 
     match = re.search(r"const CATALOG_REVALIDATE_SECONDS = (\d+)", source)
     assert match, (
-        "CATALOG_REVALIDATE_SECONDS not found in producers/page.jsx — if it was "
+        "CATALOG_REVALIDATE_SECONDS not found in lib/rating-sort-source.js — if it was "
         "renamed or inlined back to a literal, this cross-layer guard silently "
         "stops guarding. Update the pattern, do not delete the assertion."
     )

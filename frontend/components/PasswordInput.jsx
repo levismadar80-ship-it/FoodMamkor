@@ -47,7 +47,7 @@ import { Eye, EyeSlash, Check, Circle } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { failureMessage } from "@/lib/password-messages";
 import { PASSWORD_MIN_LENGTH } from "@/lib/validators";
-import ButtonSpinner from "@/components/ButtonSpinner";
+import ButtonSpinner from "@/components/ui/ButtonSpinner";
 import Pressable from "@/components/ui/Pressable";
 import { fieldClasses } from "@/components/ui/field";
 

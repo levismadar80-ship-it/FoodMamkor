@@ -15,15 +15,14 @@
 
 import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ShareNetwork, X } from "@phosphor-icons/react";
+import { ShareNetwork } from "@phosphor-icons/react";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import CopyButton from "@/components/ui/CopyButton";
 import CopyLine from "@/components/ui/CopyLine";
 import Dialog from "@/components/ui/Dialog";
-import Heading from "@/components/ui/Heading";
-import IconButton from "@/components/ui/IconButton";
 import InlineMessage from "@/components/ui/InlineMessage";
+import WindowHead from "@/components/ui/WindowHead";
 import { routing } from "@/i18n/routing";
 import api from "@/lib/api";
 import { FavoritesShareSchema } from "@/lib/api-responses";
@@ -192,7 +191,7 @@ export default function FavoritesShare({ count }) {
   return (
     <>
       <Button
-        variant="outlined"
+        variant="text"
         size="sm"
         onClick={show}
         aria-haspopup="dialog"
@@ -202,15 +201,8 @@ export default function FavoritesShare({ count }) {
         {tShare("quiet_label")}
       </Button>
       <Dialog open={open} onClose={close} labelledBy={TITLE_ID} fallbackFocus={mainContent} mobileSheet testId="favorites-share-panel">
-        <div className="relative space-y-4">
-          <IconButton
-            label={tCommon("close")}
-            onClick={close}
-            className="absolute -top-2 -end-2 flex h-11 w-11 items-center justify-center rounded-full text-fg-muted hover:bg-primary/5"
-          >
-            <X size={20} aria-hidden="true" />
-          </IconButton>
-          <Heading level={2} size={3} id={TITLE_ID} className="pe-10">{t("title")}</Heading>
+        <div className="space-y-4">
+          <WindowHead id={TITLE_ID} title={t("title")} onClose={close} closeLabel={tCommon("close")} />
           {token === undefined ? (
             error && !isValidating ? (
               <div className="space-y-2">

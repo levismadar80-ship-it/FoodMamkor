@@ -52,6 +52,32 @@ tester.run("no-html-card", rule("no-html-card"), {
   ],
 });
 
+// 1/1/2027: the day buttons of the order window, and the ways a class can hide.
+tester.run("no-hand-look", rule("no-hand-look"), {
+  valid: [
+    "<Button className='w-full'>שליחה</Button>",
+    "<div className='rounded-lg border bg-surface'>א</div>",
+    "<Link href='/x' className='rounded-sm text-primary hover:bg-primary/10'>א</Link>",
+    "<Pressable className='flex border-b bg-transparent border-t-2'>שורה</Pressable>",
+    "<Pressable className={buttonLook('outlined')}>א</Pressable>",
+    "<Link className='border-b-2 border-primary border-solid'>לשונית</Link>",
+    "<Pressable className='border border-transparent bg-bottom focus:ring-2'>א</Pressable>",
+    "const LOOK = { on: 'font-bold', off: '' }; const a = <Pressable className={LOOK[state]}>א</Pressable>;",
+  ],
+  invalid: [
+    bad("<Pressable className='rounded-md border border-border p-3'>יום א</Pressable>", "hand"),
+    bad("<Pressable className={`p-3 ${on ? 'bg-primary text-white' : 'text-text'}`}>יום א</Pressable>", "hand"),
+    bad("const BOX = 'rounded-full shadow-md'; const a = <Link className={BOX}>א</Link>;", "hand"),
+    bad("<Button className='border border-border'>א</Button>", "hand"),
+    bad("<Pressable className='aria-pressed:bg-primary'>א</Pressable>", "hand"),
+    bad("<Pressable className='!bg-primary'>א</Pressable>", "hand"),
+    bad("<Pressable className='sm:border sm:border-border'>א</Pressable>", "hand"),
+    bad("<Pressable className='border-x border-y'>א</Pressable>", "hand"),
+    bad("const LOOK = { on: 'bg-primary', off: '' }; const a = <Pressable className={LOOK.on}>א</Pressable>;", "hand"),
+    bad("<label className={`quiet-fill ${wide}`}>א</label>", "hand"),
+  ],
+});
+
 tester.run("no-html-button", rule("no-html-button"), {
   valid: ["<Button>שמירה</Button>", "<ButtonSpinner />"],
   invalid: [bad("<button onClick={f}>שמירה</button>")],
@@ -78,6 +104,11 @@ tester.run("no-html-checkbox", rule("no-html-checkbox"), {
 tester.run("no-html-radio", rule("no-html-radio"), {
   valid: ["<input type='checkbox' />"],
   invalid: [bad("<input type='radio' name='a' />")],
+});
+
+tester.run("no-html-file", rule("no-html-file"), {
+  valid: ["<PhotoField onPick={f} />", "<input type='text' />"],
+  invalid: [bad("<input type='file' accept='image/*' />")],
 });
 
 // The shapes the ten screens used before ui/StatePill.

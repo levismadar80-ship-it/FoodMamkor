@@ -82,7 +82,7 @@ export default function EmailLinkConfirm({ token, endpoint, copy, testid, parse 
         icon={LinkBreak}
         title={tErr("generic")}
         primary={{ label: tErr("retry"), onClick: confirm, testid: `${testid}-retry` }}
-        secondary={home}
+        exit={home}
         testid={`${testid}-retry-page`}
       />
     );

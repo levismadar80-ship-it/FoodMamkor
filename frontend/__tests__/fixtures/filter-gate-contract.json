@@ -124,13 +124,7 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": [
-    {
-     "city": "חיפה",
-     "delivery_fee": 0,
-     "free_delivery_above": null
-    }
-   ],
+   "delivery_areas": [],
    "locations": [],
    "avg_rating": 0.0,
    "reviews_count": 0

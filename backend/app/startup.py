@@ -319,6 +319,20 @@ def _run_holiday_hours(db: Any) -> None:
         log.error("[HOLIDAY-HOURS] daily run crashed", exc_info=True)
 
 
+def _run_order_mark_reminder(db: Any) -> None:
+    """One email about an order the business never marked, inside the daily
+    tick, after the other reminders (one a day)."""
+    from app.services.order_mark_reminder import send_mark_reminders
+
+    try:
+        queued = send_mark_reminders(db)
+        log.info("[MARK-REMINDER] daily run complete queued=%s", queued)
+    except Exception as exc:
+        db.rollback()
+        capture_background_exception(exc, task="order_mark_reminder")
+        log.error("[MARK-REMINDER] daily run crashed", exc_info=True)
+
+
 # MEH-3155: Sentry Crons heartbeat — a missed run raises an issue.
 @heartbeat("onboarding-followups-daily", cron_monitor_config(FOLLOWUP_CRON))
 def _run_followup_job() -> None:
@@ -399,6 +413,7 @@ def _run_followup_job() -> None:
         # MEH-4568: about 10 days before a holiday season, one email per
         # business whose festival days are not set yet.
         _run_holiday_hours(db)
+        _run_order_mark_reminder(db)
         # Sunday only: the admin gets the pages unconfirmed for 60+ days.
         try:
             listed = send_stale_digest(db)
@@ -885,7 +900,7 @@ def _register_weekly_owner_summary(scheduler: Any, now: datetime | None = None) 
         coalesce=True,
         misfire_grace_time=int(LATE_RUN_WINDOW.total_seconds()),
     )
-    log.info("[WEEKLY-SUMMARY] job registered — Sunday 08:00 Asia/Jerusalem")
+    log.info("[WEEKLY-SUMMARY] job registered — Sunday 08:00 %s", MARKET.time_zone)
     now = now or datetime.now(timezone.utc)
     if catchup_due(now):
         scheduler.add_job(
@@ -1288,6 +1303,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         billing_month,
         billing_notice,
         cart_reminder_job,
+        catalog_daily,
         cloudinary_usage_alert,
         delivery_waitlist,
         document_expiry_email,
@@ -1310,6 +1326,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         registration_reminders.register_registration_reminders,
         group_buy_pickup_reminder.register_pickup_reminders,
         staff_invite_expiry.register_staff_invite_expiry,  # MEH-4467
+        catalog_daily.register_sheet_daily,  # MEH-4821
         producer_posts.register_held_post_alerts,  # MEH-4467
     ):
         register(followup_scheduler)

@@ -1,5 +1,5 @@
 {
-  "_source": "Town names in English for /en. Keys are folded (see foldPlace in lib/city-label.js). Base list: israel-geolocation 1.0.1 (npm, MIT, CBS localities), turned into common spellings and read by hand. Edit by hand.",
+  "_source": "Town names in English for /en. Keys are folded (see foldPlace in lib/city-label.js). Base list: israel-geolocation 1.0.1 (npm, MIT, CBS localities), turned into common spellings and read by hand. Edit backend/app/data/place_names_shown_en.json by hand, then run python scripts/shared_constants.py, which writes the site's copy.",
   "places": {
     "אבו גוש": "Abu Ghosh",
     "אבו סנאן": "Abu Sinan",

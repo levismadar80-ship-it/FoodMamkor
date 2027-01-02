@@ -18,8 +18,9 @@
  *           OrderDestinationForm.jsx).
  */
 
+import ActionButton from "@/components/ui/ActionButton";
 import { useTranslations } from "next-intl";
-import { Copy, WhatsappLogo } from "@phosphor-icons/react";
+import { WhatsappLogo } from "@phosphor-icons/react";
 
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
@@ -48,9 +49,9 @@ export default function ShareMessageActions({ text, testIdPrefix, phone = "", co
             {t("send")}
           </Button>
         )}
-        <Button variant="outlined" size="sm" onClick={() => copy(text, text)} leadingIcon={<Copy size={18} aria-hidden="true" />} data-testid={`${testIdPrefix}-copy`}>
+        <ActionButton action="copy" onClick={() => copy(text, text)} data-testid={`${testIdPrefix}-copy`}>
           {t("copy")}
-        </Button>
+        </ActionButton>
       </ActionRow>
       {note && (
         <InlineMessage tone={note === "copied" ? "success" : "error"}>{t(note)}</InlineMessage>

@@ -118,7 +118,6 @@ export function ConfirmWeighedDialog({ order, onClose, onDone }) {
           label={<>{priceTitle} <OptionalMark /></>}
           startAdornment={MARKET.currencySymbol}
           inputMode="decimal"
-          dir="ltr"
           value={price}
           onChange={(/** @type {any} */ e) => setPrice(e.target.value)}
           helperText={t("final_price_help", { max: shekelsText(order.estimated_total_agorot) })}
@@ -250,7 +249,7 @@ export function ProposeDialog({ order, slots, readSlots, onClose, onDone }) {
       {dayOrder && (
         <TimeOfDaySelect label={tSheet("handover_time")} value={handover} onChange={setHandover} optional required testId="order-propose-handover-time" />
       )}
-      <Input label={t(totalLabel)} startAdornment={MARKET.currencySymbol} inputMode="decimal" dir="ltr" value={total} required={sumOnly}
+      <Input label={t(totalLabel)} startAdornment={MARKET.currencySymbol} inputMode="decimal" value={total} required={sumOnly}
         onChange={(/** @type {any} */ e) => setText({ total: e.target.value, note })} data-testid="order-propose-total" />
       <Textarea label={t(custom ? "price_note" : "propose_note")} required value={note} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setText({ total, note: e.target.value })} />
     </FormDialog>
@@ -267,7 +266,7 @@ export function HandedDialog({ order, onClose, onDone }) {
     <FormDialog id="order-handed-dialog" title={t("handed")} submitLabel={t("handed")} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
       {/* A parcel is handed to nobody face to face: its buyer sees no code. */}
       {order.fulfilment !== "shipping" && (
-        <Input label={t("pickup_code")} inputMode="numeric" dir="ltr" maxLength={SHARED.pickup_code_digits} value={code} onChange={(/** @type {any} */ e) => setCode(e.target.value)} />
+        <Input label={t("pickup_code")} inputMode="numeric" maxLength={SHARED.pickup_code_digits} value={code} onChange={(/** @type {any} */ e) => setCode(e.target.value)} />
       )}
     </FormDialog>
   );

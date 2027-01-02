@@ -232,7 +232,8 @@ ORDER_EDIT_TOOLS: list[dict[str, Any]] = [
                     "minimum": 0,
                     "maximum": MAX_MIN_ORDER_AGOROT,
                     "description": (
-                        "The new final total. Needed only when the order has a "
+                        "The new final total of the products, before "
+                        "delivery. Needed only when the order has a "
                         "final total and the change touches an estimated line."
                     ),
                 },

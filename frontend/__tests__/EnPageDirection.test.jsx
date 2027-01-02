@@ -142,7 +142,8 @@ describe("a sentence the business wrote is marked Hebrew on /en", () => {
         {part()}
       </NextIntlClientProvider>,
     );
-    expect(screen.getByText(NOTE)).toHaveAttribute("lang", "he");
+    // An update has its text twice: in the closed row and in the article it opens.
+    for (const written of screen.getAllByText(NOTE)) expect(written.closest("[lang]")).toHaveAttribute("lang", "he");
   });
 });
 

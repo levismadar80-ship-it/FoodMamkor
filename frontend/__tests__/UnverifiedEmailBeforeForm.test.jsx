@@ -55,7 +55,7 @@ const EMAIL_403 = Object.assign(new Error("403"), {
 // Every element whose OWN text carries the gate sentence, in any wording.
 const gateMentions = () =>
   [...document.querySelectorAll("body *")].filter((el) =>
-    [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.includes("יש לאמת את כתובת המייל תחילה")),
+    [...el.childNodes].some((n) => n.nodeType === 3 && /לאמת את כתובת המייל/.test(n.textContent)),
   );
 
 const wrap = (node) =>

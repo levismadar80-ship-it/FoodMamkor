@@ -104,7 +104,7 @@ export default function HomeSeasonalNow({ producers, shownIds = [] }) {
       </div>
       {/* A phone shows two whole cards, the size of the list's own, and the
           edge of a third, which says there is more to swipe. */}
-      <CardRail colClassName="auto-cols-[43%] sm:max-md:auto-cols-[14rem]" data-testid="home-seasonal-row">
+      <CardRail size="small" data-testid="home-seasonal-row">
         {ordered.map((p) => (
           <ProducerCard key={p.id} producer={p} referrer="home-seasonal" statedBadges={SEASON_BADGES} />
         ))}

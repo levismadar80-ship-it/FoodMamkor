@@ -5,7 +5,7 @@
  * × answer (כן / לא).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -31,7 +31,7 @@ function renderCard(profile) {
   );
 }
 const radio = (name, label) =>
-  screen.getAllByRole("radio", { name: label }).find((el) => el.getAttribute("name") === name);
+  within(screen.getByTestId(name)).getByRole("radio", { name: label });
 
 beforeEach(() => {
   api.put.mockReset();

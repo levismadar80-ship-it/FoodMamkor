@@ -19,6 +19,7 @@ from app.constants import CONTACT_METHODS
 from app.services.sanitization import person_name, plain_name, sanitize_text
 from app.utils.clock import israel_today
 from app.utils.pasted_text import drop_invisible
+from app.utils.weekdays import DAY_KEYS, DAY_NAMES_HE
 from app.schemas.payment_link import PREPAY_TIMINGS, payment_link
 
 # MEH-2236: the letter class behind MEH-555's "at least 3 letter characters"
@@ -53,9 +54,7 @@ _LETTER_REGEX = re.compile(
 # client-side); a day absent = orders closed that day. Each present day carries
 # {"open": "HH:MM", "close": "HH:MM"} in zero-padded 24h, close strictly after
 # open. String comparison of two zero-padded HH:MM values is a valid time order.
-_ORDER_WINDOW_DAYS = frozenset(
-    {"sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"}
-)
+_ORDER_WINDOW_DAYS = frozenset(DAY_KEYS)
 _HHMM_REGEX = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 # MEH-3274: the email columns request bodies write are VARCHAR(200)
@@ -1011,7 +1010,7 @@ PhoneNumberField = Annotated[
 # every producer page. scripts/normalize_delivery_days.py maps the legacy
 # variants to this vocabulary.
 # ---------------------------------------------------------------------------
-DELIVERY_DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"]
+DELIVERY_DAYS = list(DAY_NAMES_HE)
 
 
 def _delivery_day_validator(value: str) -> str | None:

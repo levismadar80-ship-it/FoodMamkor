@@ -33,7 +33,7 @@ from app.database import get_db
 from app.models.catalog import Product, ProductOptionGroup
 from app.models.models import Producer, User
 from app.rate_limit import limiter
-from app.routers.product_variants import _writable_product
+from app.services.product_variant_access import _writable_product
 from app.schemas.product_options import (
     OptionGroupProductsIn,
     OptionStockIn,
@@ -43,6 +43,7 @@ from app.schemas.product_options import (
     ProductOptionLinksIn,
 )
 from app.services import approved_edit_moderation, product_options
+from app.models import product_prices
 from app.services.edit_conflict import merge_with_newer  # MEH-3625
 
 router = APIRouter(tags=["product-options"])
@@ -105,7 +106,7 @@ def _existing_names(db: Session, producer_id: Any, group_id: UUID) -> list[str]:
         .first()
     )
     return (
-        product_options.option_names([product_options.group_dict(group)])
+        product_options.option_names([product_prices.group_dict(group)])
         if group
         else []
     )
@@ -231,7 +232,7 @@ def set_product_option_groups(
     try:
         if body.seen:  # MEH-3625
             db.refresh(product, with_for_update={"of": Product})
-            now = [g["id"] for g in product_options.dish_groups(product)]
+            now = [g["id"] for g in product_prices.dish_groups(product)]
             # The form sends the library's order, the dish may hold another one.
             body = merge_with_newer(body, {"group_ids": now}, unordered=("group_ids",))
         if "group_ids" in body.model_fields_set or not body.seen:
@@ -240,4 +241,4 @@ def set_product_option_groups(
         raise _refused(refused) from refused
     db.commit()
     db.refresh(product)
-    return product_options.dish_groups(product)
+    return product_prices.dish_groups(product)

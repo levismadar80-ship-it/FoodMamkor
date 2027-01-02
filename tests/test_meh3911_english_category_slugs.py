@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from app.models.models import Category
-from app.services.category_slug import slug_for_name
+from app.utils.hebrew_slug import slug_for_name
 from tests.conftest import auth_header, make_user
 
 ENGLISH = r"^[a-z0-9]+(-[a-z0-9]+)*$"
