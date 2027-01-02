@@ -129,7 +129,7 @@ describe("the count", () => {
 
 describe("the photos of a large card", () => {
   const SHOP = "11111111-1111-4111-8111-111111111111";
-  const product = (name, file, extra = {}) => ({ name, image_url: `https://x.test/${file}`, price_min: "25", variants: [], ...extra });
+  const product = (name, file, extra = {}) => ({ id: "44444444-4444-4444-8444-444444444444", name, image_url: `https://x.test/${file}`, price_min: "25", variants: [], ...extra });
   const swipe = (images) => (
     <NextIntlClientProvider locale="he" messages={he}>
       <CardPhotoSwipe producerId={SHOP} images={images.map((file) => `https://x.test/${file}`)} name="מאפייה" />
@@ -140,7 +140,7 @@ describe("the photos of a large card", () => {
   afterEach(() => { products.data = undefined; });
 
   it("after the card's own photo come two products with name and price, and no fourth photo", () => {
-    products.data = [{ producer_id: SHOP, products: [
+    products.data = [{ producer_id: SHOP, producer_name: "מאפייה", products: [
       product("לחם מחמצת", "p1.jpg"),
       product("דבש", "p2.jpg", { price_min: null, variants: [{ id: SHOP, name: "קטן", price_agorot: 2500, in_stock: true }, { id: SHOP, name: "גדול", price_agorot: 6000, in_stock: true }] }),
     ] }];
@@ -153,7 +153,7 @@ describe("the photos of a large card", () => {
   });
 
   it("one product is followed by the business's other photo, and the cover is not shown twice", () => {
-    products.data = [{ producer_id: SHOP, products: [product("לחם", "a.jpg"), product("עוגה", "p.jpg")] }];
+    products.data = [{ producer_id: SHOP, producer_name: "מאפייה", products: [product("לחם", "a.jpg"), product("עוגה", "p.jpg")] }];
     render(swipe(["a.jpg", "b.jpg"]));
     fireEvent.touchStart(screen.getByTestId("card-photo-swipe"));
     expect(files()).toEqual(["p.jpg", "b.jpg"]);
@@ -163,7 +163,7 @@ describe("the photos of a large card", () => {
   it("a business with one photo turns once it has a product, and stays still with none", () => {
     const { rerender } = render(swipe(["a.jpg"]));
     expect(screen.queryByTestId("card-photo-swipe")).toBeNull();
-    products.data = [{ producer_id: SHOP, products: [product("עוגה", "p.jpg")] }];
+    products.data = [{ producer_id: SHOP, producer_name: "מאפייה", products: [product("עוגה", "p.jpg")] }];
     rerender(swipe(["a.jpg"]));
     expect(screen.getByTestId("card-photo-dots")).toHaveProperty("childElementCount", 2);
     // Over a product the card hides the business's badges; its own photo has them.
@@ -175,7 +175,7 @@ describe("the photos of a large card", () => {
   });
 
   it("a product whose photo fails under the finger leaves the dot and the badges with the photo that is left", () => {
-    products.data = [{ producer_id: SHOP, products: [product("לחם", "p1.jpg"), product("עוגה", "p2.jpg")] }];
+    products.data = [{ producer_id: SHOP, producer_name: "מאפייה", products: [product("לחם", "p1.jpg"), product("עוגה", "p2.jpg")] }];
     render(swipe(["a.jpg"]));
     const strip = screen.getByTestId("card-photo-swipe");
     fireEvent.touchStart(strip);
@@ -191,7 +191,7 @@ describe("the photos of a large card", () => {
   it("an answer that comes after the first touch does not change the photos under the finger", () => {
     const { rerender } = render(swipe(["a.jpg", "b.jpg"]));
     fireEvent.touchStart(screen.getByTestId("card-photo-swipe"));
-    products.data = [{ producer_id: SHOP, products: [product("עוגה", "p.jpg")] }];
+    products.data = [{ producer_id: SHOP, producer_name: "מאפייה", products: [product("עוגה", "p.jpg")] }];
     rerender(swipe(["a.jpg", "b.jpg"]));
     expect(files()).toEqual(["b.jpg"]);
   });

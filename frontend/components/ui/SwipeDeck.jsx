@@ -117,7 +117,7 @@ function PileCard({ depth, name, onRelease, children }) {
   );
 }
 
-const ROUND = "grid place-items-center rounded-full border border-border bg-surface transition-colors duration-fast focus-ring disabled:opacity-40";
+const ROUND = "grid place-items-center rounded-full border border-border bg-surface transition-colors duration-fast focus-ring disabled:opacity-50";
 
 /**
  * A new round is a new `key` on the deck. `pileClass` is the height the page has

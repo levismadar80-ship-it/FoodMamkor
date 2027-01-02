@@ -208,4 +208,5 @@ export const NO_LIST: string[] = [
   "/producer/dashboard/whats-new", "/producer/dashboard/rescue/counter-card",
   "/admin/copy", "/admin/help", "/admin/producers/new",
   "/admin/approvals", // one item on the screen at a time
+  "/surprise", // one card at a time; 0, 1 and many cards: __tests__/SurpriseDeck.test.jsx
 ];

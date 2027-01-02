@@ -156,6 +156,7 @@ export const ROUTE_NAMESPACES = {
     "rescue",
     "reviews",
     "stories",
+    "surprise", // 02/01/2027: the entry to /surprise
     "trust",
   ],
   "[slug]": [
@@ -254,6 +255,7 @@ export const ROUTE_NAMESPACES = {
     "rescue",
     "reviews",
     "stories",
+    "surprise",
     "trust",
   ],
   "draft-preview/[token]": [
@@ -393,6 +395,7 @@ export const ROUTE_NAMESPACES = {
     "trust",
     "whats_this",
   ],
+  "surprise": ["common", "events", "home", "price_unit", "product_price", "product_variants", "surprise"],
   "unsubscribe/cart-reminders": ["cart_reminder_unsubscribe", "weekly_summary_unsubscribe"],
   "unsubscribe/order-copies": ["order_copies_unsubscribe", "weekly_summary_unsubscribe"],
   "unsubscribe/weekly": ["weekly_summary_unsubscribe"],
@@ -607,7 +610,9 @@ export const ROUTE_KEEPS = {
     recipes: ["card"],
     rescue: ["home", "reason", "row"],
     reviews: ["invite_later", "invite_title", "write_cta"],
+    surprise: ["home_line", "title"],
   },
+  surprise: { home: ["producers", "whats_on"] },
   producers: {
     group_buys: ["delivery"],
     map: ["applied", "chip_scroll", "client", "errors", "filter", "producer_card"],

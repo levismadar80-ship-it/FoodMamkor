@@ -5421,7 +5421,8 @@
         "listing_questions": "Questions about events and experiences",
         "listing_hints": "Hints beside price and description",
         "billing_kind": "Order kinds in billing",
-        "list_view": "List view"
+        "list_view": "List view",
+        "surprise": "The «Surprise me» page"
       }
     },
     "testimonials": {
@@ -6769,7 +6770,7 @@
     "title": "Surprise me",
     "home_line": "Still choosing?",
     "lead": "Swipe right to keep, left to move on.",
-    "load_failed": "We could not load this.",
+    "load_failed": "We couldn't load the page.",
     "open": {
       "product": "Go to the business",
       "event": "Go to the event",
