@@ -302,6 +302,7 @@ CHECKS: dict[str, Check] = {
     "registration_moved": _signup("registered", facts=True),
     "registration_updated": _signup("registered", facts=True),
     "registration_repeat": _signup("registered", "waitlisted"),
+    "waitlist_personal_link": _signup("waitlisted"),
     "waitlist_closed": _waitlist_closed,
     "owner_new_registration": _signup("registered"),
     "owner_new_interest": _signup("interested"),

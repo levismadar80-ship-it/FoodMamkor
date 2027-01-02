@@ -153,7 +153,9 @@ def register_for_event(
     db: Session = Depends(get_db),
 ) -> RegistrationCreatedOut:
     require_human(request, "registration")
-    return sign_up_for_event(db, event_id, data, known_language(locale))
+    return sign_up_for_event(
+        db, event_id, data, known_language(locale), public_form=True
+    )
 
 
 @router.post(
@@ -171,7 +173,9 @@ def register_for_experience(
     db: Session = Depends(get_db),
 ) -> RegistrationCreatedOut:
     require_human(request, "registration")
-    return sign_up_for_experience(db, experience_id, data, known_language(locale))
+    return sign_up_for_experience(
+        db, experience_id, data, known_language(locale), public_form=True
+    )
 
 
 # ---------- owner list ----------

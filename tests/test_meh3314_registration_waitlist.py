@@ -111,7 +111,7 @@ def test_a_cancel_offers_the_spot_to_the_first_waiting_once(client, db, mail):
     assert client.get(her_link).json()["waitlist_offered"] is True
     offers = [m for m in mail if m[0] == "offer"]
     assert offers == [("offer", "w1@example.com", offers[0][2])]
-    assert offers[0][2].endswith(f"/events/{ev.id}")
+    assert offers[0][2].endswith(f"/events/{ev.id}#t={waiting.cancel_token}")
     # cancelling the same link again offers nobody else
     mail.clear()
     client.post(f"/registrations/{first.cancel_token}/cancel")
