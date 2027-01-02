@@ -218,6 +218,7 @@ BODIES = {
     "payments": {"amount_agorot": 100, "method": "cash"},
     "lines": {"seen": [], "keep": []},
     "late": {"starts": "23:55"},
+    "tracking": {"tracking_number": None},
 }
 
 

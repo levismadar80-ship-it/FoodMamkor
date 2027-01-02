@@ -472,6 +472,7 @@
 | POST | `/producers/me/product-orders/{order_id}/punch-gift` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/ready` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/repeat/stop` | signed in | 240 per 1 hour |
+| PUT | `/producers/me/product-orders/{order_id}/tracking` | signed in | 120 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/undo-no-show` | signed in | 240 per 1 hour |
 | PUT | `/producers/me/product-prices` | business owner | 60 per 1 hour |
 | POST | `/producers/me/product-prices/preview` | business owner | 120 per 1 hour |

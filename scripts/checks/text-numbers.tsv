@@ -30,6 +30,7 @@ error.api.menu_import_files_too_large	4MB	backend/app/services/menu_upload.py::M
 error.api.menu_import_files_too_large	5 קבצים	backend/app/services/menu_upload.py::MAX_FILES
 error.api.review_photo_unhide_full	3 תמונות	backend/app/limits.py::MAX_REVIEW_PHOTOS
 error.api.email_log_not_found	30 הימים	backend/app/services/retention_purge.py::EMAIL_LOG_RETENTION_DAYS
+error.api.order_tracking_invalid	4 תווים	note: backend/app/constants.py::TRACKING_NUMBER_PATTERN asks for one letter or digit and {3,59} more, so the 4 is a sum; tests/fixtures/tracking_number_cases.json holds it
 ask_first.no_show.*	פעמיים	backend/app/services/rescue_no_show.py::NO_SHOW_BLOCK_AT
 ask_first.no_show.*	30 יום	backend/app/services/rescue_no_show.py::NO_SHOW_WINDOW_DAYS
 producer.extra_hours.*	24 שעות	note: a whole day
@@ -157,6 +158,7 @@ backend/app/routers/signup_import.py	4 מ״ב	backend/app/services/menu_upload.p
 backend/app/routers/signup_import.py	5 קבצים	backend/app/services/menu_upload.py::MAX_FILES
 backend/app/schemas/experiences.py	2 אותיות	backend/app/schemas/experiences.py::/_LETTER_REGEX\.sub\("", cleaned\)\) < (\d+)/
 backend/app/schemas/market_stands.py	3 אותיות	backend/app/schemas/market_stands.py::/count_letters\(cleaned\) < (\d+)/
+backend/app/schemas/product_order_buy.py	4 תווים	note: backend/app/constants.py::TRACKING_NUMBER_PATTERN asks for one letter or digit and {3,59} more, so the 4 is a sum; tests/fixtures/tracking_number_cases.json holds it
 backend/app/schemas/product_orders.py	9 ספרות	backend/app/schemas/product_orders.py::BUSINESS_ID_DIGITS
 backend/app/schemas/product_orders.py	שעתיים	note: the label of a choice; the value sits beside it in the form
 backend/app/schemas/recipes_outreach.py	10 קישורים	backend/app/schemas/recipes_outreach.py::EXTRA_LINKS_MAX

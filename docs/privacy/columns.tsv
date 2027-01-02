@@ -1583,3 +1583,4 @@ site_unanswered_topics_monthly.topic	not-personal	monthly count of a fixed topic
 site_unanswered_topics_monthly.asked	not-personal	monthly count of a fixed topic the chat could not answer about the site, no question text or person (MEH-4821)
 site_unanswered_topics_monthly.created_at	not-personal	monthly count of a fixed topic the chat could not answer about the site, no question text or person (MEH-4821)
 site_unanswered_topics_monthly.updated_at	not-personal	monthly count of a fixed topic the chat could not answer about the site, no question text or person (MEH-4821)
+product_orders.tracking_number	orders	the tracking number of the parcel sent to her, as the business wrote it (MEH-4467)

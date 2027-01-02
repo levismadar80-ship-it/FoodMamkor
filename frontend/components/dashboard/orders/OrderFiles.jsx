@@ -27,6 +27,7 @@ import { formatDate } from "@/lib/format-date";
 import { downloadCsv } from "@/lib/order-customers";
 import { filePeriods, loadExport, ordersCsv } from "@/lib/order-export";
 import { paymentsCsv } from "@/lib/order-month";
+import { statusWord } from "@/lib/parcel";
 import { GROUP_BUY_STATUSES } from "@/lib/server-lists";
 
 // A join nobody marked says where its group stands.
@@ -60,10 +61,10 @@ function useCsvTexts() {
         },
         customer: ({ customer_name, pickup_code }) =>
           customer_name ?? (pickup_code ? t("files.csv.code", { code: pickup_code }) : ""),
-        status: ({ kind, status }) => {
+        status: ({ kind, status, fulfilment }) => {
           if (kind === "group_buy" && GROUP_STATES.has(status)) return tGroup(status);
           // A reserved bag needs no approval: it is an approved order.
-          return tOrders(`status.${status === "reserved" ? "confirmed" : status}`);
+          return tOrders(`status.${status === "reserved" ? "confirmed" : statusWord({ status, fulfilment })}`);
         },
         source: (key) => (key === "owner" ? tOrders("manual_badge") : t("files.csv.from_site")),
         item: ({ name: product, variant_name, qty }) => {

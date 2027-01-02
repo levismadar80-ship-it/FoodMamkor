@@ -27,6 +27,11 @@ PICKUP_CODE_PATTERN = rf"^[0-9]{{{PICKUP_CODE_DIGITS}}}$"
 # says it is held to this number by scripts/checks/text-numbers-guard.sh.
 REPLY_BUSINESS_DAYS = 3
 
+# MEH-4467: a parcel's tracking number, as carriers print it. No dot and no
+# colon, so no link can be written in it. The dashboard's field reads the same
+# (frontend/lib/parcel.js; tests/fixtures/tracking_number_cases.json).
+TRACKING_NUMBER_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9 /-]{3,59}$"
+
 # MEH-530: categories whose producers must declare a manufacturer license
 # (`producer_license_number`) when registering or being created. Stored as
 # Hebrew NAMES because category IDs are assigned by seed ordering — pinning

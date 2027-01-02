@@ -10,6 +10,8 @@ Does NOT: send or commit: product_order_outbox does. Does NOT reach a guest,
           an answer: its «אושרה» lists what is left.
 Related:  app/services/product_order_sold_out.py (what came off) ·
           product_order_no_show_email.py (the same shape)
+          product_order_update_message.py (the WhatsApp that goes before it
+          once ORDER_UPDATES_LIVE is on, and owes this email while it is off)
 History:  MEH-4467 (creation, 27/12/2026)
 """
 

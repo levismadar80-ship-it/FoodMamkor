@@ -50,6 +50,7 @@ from app.services.product_order_actions import (
     cancel_until,
     cutoff_for,
 )
+from app.services.product_order_parcel import in_hand  # MEH-4467
 from app.services.product_order_thanks import can_thank  # MEH-4867
 from app.services.product_order_buyer_answer import (  # MEH-3180
     answer_options,
@@ -181,6 +182,7 @@ def _common(order: ProductOrder) -> dict[str, Any]:
         # MEH-4390: a custom request, its guests and the buyer's own photo.
         "is_custom": bool(order.is_custom),
         "guests": order.guests,
+        "tracking_number": order.tracking_number,  # MEH-4467, a parcel
         "inspiration_image_url": order.inspiration_image_url,
     }
 
@@ -236,11 +238,11 @@ def _location_text(loc: ProducerLocation | None) -> str | None:
 
 
 def review_url(producer: Producer | None, order: ProductOrder) -> str | None:
-    """MEH-3620: the verified-review link, once the order was handed over and
+    """MEH-3620: the verified-review link, once the order is in her hands and
     only for a live business (the page the link opens exists only then).
     is_business_row(), not a bare status check: a seeded test business has no
     public page either (MEH-2952)."""
-    if order.status != "handed" or producer is None or not is_business_row(producer):
+    if not in_hand(order) or producer is None or not is_business_row(producer):
         return None
     return review_invite_url(producer)
 

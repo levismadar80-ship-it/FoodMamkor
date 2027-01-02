@@ -15,6 +15,7 @@
  */
 
 import api from "@/lib/api";
+import { PARCEL_LEFT, statusWord, trackingOf } from "@/lib/parcel"; // MEH-4467
 import { placeOnce } from "@/lib/pickup-point-name"; // MEH-4467
 import {
   AcceptProposedChangeProductOrdersStatusAcceptChangePostResponse,
@@ -143,7 +144,8 @@ function headlineOf(order) {
     // on this page (MEH-3180) it does not send her to the business.
     no_show: order.answer_options?.length && order.fulfilment !== "delivery" ? "no_show_ask" : "no_show",
     handed: "handed",
-  }[/** @type {string} */ (order.status)] ?? "title"; // «ההזמנה שלכם»: true of every order
+    [PARCEL_LEFT]: PARCEL_LEFT, // MEH-4467: it left, nobody knows it arrived
+  }[statusWord(order)] ?? "title"; // «ההזמנה שלכם»: true of every order
   if (order.cancelled_by_business && headline === "cancelled") return "cancelled_by_business";
   // MEH-4389: a custom request waits for a price, not for a yes.
   if (order.is_custom && headline === "sent") return "sent_custom";
@@ -174,7 +176,7 @@ function checkLine(order, now) {
  * What the page says for this order, as message keys under `order_status`.
  * One headline per status; `when` = the confirmed hand-over line; `code` =
  * the pickup code block; `cancel` = the cancel button, or `too_late` when
- * the order is still open but past the cutoff.
+ * the order is still open but past the cutoff; `tracking` = a parcel's number.
  * @param {any} order
  * @param {Date} [now] a component passes useNow(), so the page turns with the day
  */
@@ -185,6 +187,7 @@ export function statusView(order, now = new Date()) {
   if (open) cancel = order.can_cancel ? "cancel" : "too_late";
   return {
     headline: headlineOf(order),
+    tracking: trackingOf(order), // MEH-4467
     waiting: order.status === "pending",
     when: committed ? `when_${order.fulfilment === "pickup" ? "pickup" : order.fulfilment}` : null, // MEH-4293: when_shipping
     // MEH-3960: while she waits, the time she asked for (not yet agreed, so

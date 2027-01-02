@@ -79,6 +79,7 @@ def erase_buyer_details(order: ProductOrder) -> None:
     order.customer_phone = ""  # type: ignore[assignment]
     order.delivery_address = None  # type: ignore[assignment]
     order.note = None  # type: ignore[assignment]
+    order.tracking_number = None  # type: ignore[assignment]  # MEH-4467: legacy Column annotation
     erase_gift_recipient(order)  # MEH-4876
     # MEH-4390: the photo she attached to a custom request is hers too.
     order.inspiration_image_url = None  # type: ignore[assignment]

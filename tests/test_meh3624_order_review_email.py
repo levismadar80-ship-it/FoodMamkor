@@ -14,8 +14,10 @@ from app.auth import decode_review_invite_token
 from app.models.engagement import ProducerReview
 from app.models.product_orders import ProducerOrderSettings, ProductOrderNotification
 from app.services import product_order_outbox as outbox
+from app.services.product_order_parcel import REVIEW_REQUEST_AFTER
 from app.services.product_order_state import Actor, apply_transition
 from app.utils.clock import utc_now
+from tests._test_order_messages__common import order_messages_on  # noqa: F401 — fixture
 from tests.conftest import make_user
 from tests.test_meh3263_order_route import Shop
 from tests.test_meh3296_order_notifications import (
@@ -48,14 +50,20 @@ def test_handing_over_owes_an_account_buyer_one_email_a_day_later(db):
     order = _handed(db, shop, buyer)
     assert owed(db, order.id) == [REVIEW]
     row = db.query(ProductOrderNotification).filter_by(order_id=order.id).one()
-    assert before + outbox.REVIEW_REQUEST_AFTER <= row.send_after
-    assert row.send_after <= utc_now() + outbox.REVIEW_REQUEST_AFTER
+    assert before + REVIEW_REQUEST_AFTER <= row.send_after
+    assert row.send_after <= utc_now() + REVIEW_REQUEST_AFTER
 
 
 def test_a_guest_buyer_is_owed_no_email(db):
     shop = Shop(db)
     order = _handed(db, shop, None)
     assert owed(db, order.id) == []
+
+
+def test_a_guest_buyer_is_asked_by_whatsapp_once_it_is_on(db, order_messages_on):  # noqa: F811
+    """MEH-4467: more of this side in tests/test_order_after_hand_over.py."""
+    order = _handed(db, Shop(db), None)
+    assert owed(db, order.id) == [("review_request", "whatsapp")]
 
 
 def test_a_no_show_owes_the_buyer_nothing(db):
@@ -72,7 +80,7 @@ def test_the_row_a_hand_over_writes_goes_out_after_the_day_and_not_before(
     wire = Wire(monkeypatch)
     shop = Shop(db)
     _handed(db, shop, make_user(db, email="later@example.com"))
-    day = outbox.REVIEW_REQUEST_AFTER
+    day = REVIEW_REQUEST_AFTER
     assert outbox.dispatch_due(db, now=utc_now() + day - timedelta(minutes=5)) == 0
     assert wire.mail == []
     assert outbox.dispatch_due(db, now=utc_now() + day + timedelta(minutes=1)) == 1

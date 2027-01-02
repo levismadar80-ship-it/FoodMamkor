@@ -133,6 +133,7 @@ UPDATE product_orders SET
     gift_recipient_name = NULL,
     gift_recipient_phone = NULL,
     gift_message = NULL,
+    tracking_number = NULL,
     status_token_hash = NULL;
 
 -- MEH-4073: the buyer's free-text note on one dish («בלי שומשום»).

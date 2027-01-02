@@ -59,6 +59,7 @@ from app.services.order_access import OrderAccess, visible_orders
 from app.services.product_order_punch import owner_cards
 from app.services.product_order_copy import order_item_text
 from app.services.product_order_paid import to_pay_agorot
+from app.services.product_order_parcel import PARCEL_LEFT_TEXT_OWNER, is_parcel
 from app.services.product_order_state import Actor
 from app.utils.money import shekels_text
 from app.utils.clock import israel_iso
@@ -161,7 +162,9 @@ def _order_summary(order: ProductOrder) -> dict[str, Any]:
     return {
         "id": str(order.id),
         "status": order.status,
-        "status_text": STATUS_TEXT_HE.get(str(order.status), str(order.status)),
+        "status_text": PARCEL_LEFT_TEXT_OWNER
+        if str(order.status) == "handed" and is_parcel(order)
+        else STATUS_TEXT_HE.get(str(order.status), str(order.status)),
         "fulfilment": order.fulfilment,
         "slot_start": _iso_time(order.slot_start),
         "slot_end": _iso_time(order.slot_end),
@@ -259,6 +262,7 @@ def _order_detail(order: ProductOrder) -> dict[str, Any]:
         # dashboard does not show it to the business either.
         "pickup_code_required": order.pickup_code is not None,
         "delivery_city": _town(order),
+        "tracking_number": order.tracking_number,  # MEH-4467
         "if_runs_out": order.runs_out,  # MEH-4875
         "gift_message": order.gift_message,  # MEH-4876
         "customer_note": order.note,

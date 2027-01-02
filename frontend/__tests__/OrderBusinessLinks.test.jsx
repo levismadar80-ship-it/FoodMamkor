@@ -55,21 +55,31 @@ describe("OrderBusinessLinks", () => {
     expect(GetProducerProducersProducerIdGetResponse.safeParse(business()).success).toBe(true);
   });
 
-  it("links the business name to its page and asks for that business", async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: business() });
+  // Sapir 30/12: the page names the business once, beside the headline.
+  it("does not repeat the business name, and asks for that business", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: business({ phone: "052-1234567", primary_contact_method: "whatsapp" }) });
     show({});
-    const link = await screen.findByTestId("order-business-link");
-    expect(link.getAttribute("href")).toBe("/rutis-bakery");
-    expect(link.textContent).toContain("המאפייה של רותי");
+    expect((await screen.findByTestId("order-business")).textContent).not.toContain("המאפייה של רותי");
     expect(api.get).toHaveBeenCalledWith(`/producers/${ID}`, undefined);
   });
 
-  it("the contact button follows the business's channel: WhatsApp with the greeting", async () => {
+  it("the contact button follows the business's channel: WhatsApp with a ready message", async () => {
     vi.mocked(api.get).mockResolvedValue({ data: business({ phone: "052-1234567", primary_contact_method: "whatsapp" }) });
     show({});
     const btn = await screen.findByTestId("primary-contact-button");
     expect(btn.textContent).toBe(he.contact_cta.whatsapp);
     expect(btn.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/972521234567\?text=/);
+  });
+
+  // MEH-4118: the ready message names her and the order, with a day or without.
+  it.each([
+    ["יום שישי 4.12", "היי, כאן דנה. לגבי ההזמנה שלי דרך מהמקור ליום שישי 4.12:"],
+    [null, "היי, כאן דנה. לגבי ההזמנה שלי דרך מהמקור:"],
+  ])("the WhatsApp message is about her order (day: %s)", async (day, text) => {
+    vi.mocked(api.get).mockResolvedValue({ data: business({ phone: "052-1234567", primary_contact_method: "whatsapp" }) });
+    show({ customerName: "דנה", day });
+    const btn = await screen.findByTestId("primary-contact-button");
+    expect(new URL(btn.getAttribute("href")).searchParams.get("text")).toBe(text);
   });
 
   // MEH-4467 (Sapir 25/12): the page has its own main button, so here the
@@ -79,15 +89,15 @@ describe("OrderBusinessLinks", () => {
     show({});
     const btn = await screen.findByTestId("primary-contact-button");
     expect(btn.classList.contains("btn-whatsapp")).toBe(false);
-    expect(btn.classList.contains("w-full")).toBe(true);
     expect(btn.classList.contains("bg-surface")).toBe(true);
+    expect(btn.classList.contains("w-full")).toBe(true);
     expect(btn.querySelector(".text-whatsapp svg")).toBeTruthy();
   });
 
   it("a business with no contact detail gets no contact button", async () => {
     vi.mocked(api.get).mockResolvedValue({ data: business({ phone: null }) });
     show({});
-    await screen.findByTestId("order-business-link");
+    await screen.findByTestId("order-business");
     expect(screen.queryByTestId("primary-contact-button")).toBeNull();
   });
 

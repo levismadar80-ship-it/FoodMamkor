@@ -31,8 +31,14 @@ _NOT_KEPT = "none: answered on the spot and not kept"
 _BUYER_PAGE = "frontend/app/[locale]/order/[id]/OrderStatusClient.jsx"
 _QUOTE = dict.fromkeys(("delivery_city", "free_items.name", "items.note"), _NOT_KEPT)
 _PRACTICE = dict.fromkeys(
-    [*(f"order.{field}" for field in _ORDER_SEEN), "steps.note"], _NOT_KEPT
+    [
+        *(f"order.{field}" for field in _ORDER_SEEN),
+        "steps.note",
+        "steps.tracking_number",
+    ],
+    _NOT_KEPT,
 )
+_TRACKING = {"tracking_number": f"{_BUYER_PAGE}::view.tracking"}
 _CLOSING_NOTE = {"note": f"{_BUYER_PAGE}::order.business_note"}
 _CHAT = {"messages.content": _NOT_KEPT, "section": _NOT_KEPT}
 _SEARCH = {
@@ -83,6 +89,8 @@ SEEN_AT: dict[str, dict[str, str]] = {
     f"POST {_OWN_ORDERS}/{{order_id}}/ready": {
         "note": "none: no screen sends one with «ready», and the buyer is not shown it"
     },
+    f"POST {_OWN_ORDERS}/{{order_id}}/handed": _TRACKING,
+    f"PUT {_OWN_ORDERS}/{{order_id}}/tracking": _TRACKING,
     f"POST {_OWN_ORDERS}/{{order_id}}/cancel": _CLOSING_NOTE,
     f"POST {_OWN_ORDERS}/{{order_id}}/decline": _CLOSING_NOTE,
     f"POST {_OWN_ORDERS}/{{order_id}}/propose-change": {
