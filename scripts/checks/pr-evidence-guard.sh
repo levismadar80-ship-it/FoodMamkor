@@ -146,7 +146,13 @@ base_range() {  # 1 no base declared; 2 declared base unavailable
   local oid
   oid="$(fetch_base_oid)" || oid=""
   # Ask about the commit the diff will use, not the tracking ref, which can be older.
-  { [ -n "$oid" ] && git merge-base "$oid" HEAD >/dev/null 2>&1; } || git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
+  if ! { [ -n "$oid" ] && git merge-base "$oid" HEAD >/dev/null 2>&1; }; then
+    git fetch --no-tags --quiet --deepen=100 || true
+    # On git 2.56 that left the base's own history cut where the remote's refspec
+    # names the PR alone (git 2.43 did not). So the second try names the base.
+    [ -z "$oid" ] || git merge-base "$oid" HEAD >/dev/null 2>&1 ||
+      git fetch --no-tags --quiet --deepen=100 origin "refs/heads/$GITHUB_BASE_REF" || true
+  fi
   if [ -z "$oid" ]; then
     # Retry only the failed explicit fetch; never trust an old tracking ref.
     oid="$(fetch_base_oid)" || return 2
@@ -798,8 +804,10 @@ self_test() {
   run_case "he.json line changed = new copy"        FAIL "$ok" "run-e2e" "$ui" $'-  "x": "שלום"\n+  "x": "להתראות",'
   # MEH-4467: an old tracking ref with a merge base must not skip the deepen the
   # freshly fetched base needs (120 commits past it, more than --depth=100).
-  if range_case >/dev/null 2>&1; then echo "  [ok] base moved past the fetch depth → merge base found"
-  else echo "  [XX] base moved past the fetch depth → no merge base"; status=1; fi
+  # A failure prints its own steps: it once failed only on GitHub's newer git.
+  local trace; trace="$(mktemp)"
+  if (set -x; range_case) >"$trace" 2>&1; then echo "  [ok] base moved past the fetch depth → merge base found"
+  else echo "  [XX] base moved past the fetch depth → no merge base ($(git --version))"; grep -v 'commit-tree\|seq 120\|+ g \|+ for _' "$trace" | tail -25 | sed 's/^/      /'; status=1; fi
   local red_ok=$'Reviewer: Sonnet\nFable: none open\nSecurity review: no findings'
   CASE_TODAY="$CVE_BLOCK_FROM" run_case "auth.py, no CVE line" FAIL "$red_ok" "" "backend/app/auth.py" ""
   CASE_TODAY="$CVE_BLOCK_FROM" run_case "auth router, CVE line pending" FAIL "$red_ok"$'\nCVE check: pending' "" "backend/app/routers/auth.py" ""
