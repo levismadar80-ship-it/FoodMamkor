@@ -16,6 +16,7 @@ import { useLocale, useTranslations } from "next-intl";
 import KashrutCertReading from "@/components/admin/KashrutCertReading";
 import NameTakenBy from "@/components/admin/NameTakenBy";
 import Card from "@/components/ui/Card";
+import Box from "@/components/ui/Box";
 import Checkbox from "@/components/ui/Checkbox";
 import DateField from "@/components/ui/DateField";
 import ExternalLink from "@/components/ui/ExternalLink";
@@ -269,7 +270,7 @@ function VideoPart({ item }) {
   return (
     <>
       {video.plays_in_page ? (
-        <div className="aspect-video w-full bg-background-alt rounded-md overflow-hidden">
+        <Box tone="sand" bare className="aspect-video w-full overflow-hidden">
           <iframe
             src={youtubeEmbedSrc(video.id, { autoplay: false })}
             title={t("player_title", { name: item.business?.name ?? "" })}
@@ -278,7 +279,7 @@ function VideoPart({ item }) {
             allow="encrypted-media; picture-in-picture; fullscreen"
             allowFullScreen
           />
-        </div>
+        </Box>
       ) : (
         <ExternalLink href={video.url} newTab dir="ltr" className={`${LINK} [overflow-wrap:anywhere]`}>{video.url}</ExternalLink>
       )}

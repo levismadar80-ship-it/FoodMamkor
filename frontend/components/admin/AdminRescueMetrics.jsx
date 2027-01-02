@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import ListLoadError from "@/components/ui/ListLoadError";
+import Box from "@/components/ui/Box";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import { PilotMetricsAdminRescueMetricsGetResponse as MetricsSchema } from "@/lib/generated/api.zod";
@@ -83,12 +84,12 @@ export default function AdminRescueMetrics() {
         {tiles(state.data).map(([key, value]) => (
           // MEH-4467: the cream tint sets a tile apart inside the card; no frame of its own
           // (bg-bg-subtle was no class at all, so the frame was all a tile had).
-          <div key={key} className="bg-background rounded-md p-3">
+          <Box tone="cream" bare key={key} className="p-3">
             <dt className="text-xs text-muted">{key === "donated" ? tBags("leftover_donated") : t(`tiles.${key}`)}</dt>
             <dd className="text-xl font-bold mt-1" data-testid={`rescue-metric-${key}`}>
               {value}
             </dd>
-          </div>
+          </Box>
         ))}
       </dl>
     </Card>

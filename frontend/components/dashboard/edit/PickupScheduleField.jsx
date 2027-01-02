@@ -21,6 +21,7 @@ import { useNamesLocale } from "@/lib/place-names-context";
 import { Link } from "@/i18n/navigation";
 import { DELIVERY_DAYS, deliveryDayText } from "@/lib/delivery-days";
 import Checkbox from "@/components/ui/Checkbox";
+import Box from "@/components/ui/Box";
 import OrderCutoffPicker from "@/components/dashboard/edit/OrderCutoffPicker"; // MEH-3511: shared with zones
 
 /**
@@ -38,7 +39,7 @@ export default function PickupScheduleField({ days, cutoffDay, cutoffTime, fromO
       pickup_days: DELIVERY_DAYS.filter((d) => (d === day ? !days.includes(d) : days.includes(d))),
     });
   return (
-    <div className="space-y-3 rounded-md border border-border bg-surface px-3 py-2" data-testid="pickup-schedule">
+    <Box tone="white" className="space-y-3 px-3 py-2" data-testid="pickup-schedule">
       {fromOrders ? (
         <p className="text-sm text-fg-muted" data-testid="pickup-days-from-orders">
           {t("pickup_days_from_orders")}{" "}
@@ -73,6 +74,6 @@ export default function PickupScheduleField({ days, cutoffDay, cutoffTime, fromO
         testid="pickup-cutoff"
         onChange={onChange}
       />
-    </div>
+    </Box>
   );
 }

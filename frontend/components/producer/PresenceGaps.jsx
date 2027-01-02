@@ -24,6 +24,7 @@ import { useTranslations } from "next-intl";
 import { CaretLeft } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import Heading from "@/components/ui/Heading";
+import Box from "@/components/ui/Box";
 import Pressable from "@/components/ui/Pressable";
 import { forgetGaps, useSavedGaps } from "@/lib/presence-saved";
 
@@ -60,8 +61,8 @@ export default function PresenceGaps({ producer, ordersOn = false }) {
   if (rows.length === 0) return null;
 
   return (
-    <section
-      className="bg-background border border-border rounded-lg p-6 mb-8"
+    <Box as="section" tone="cream" corner="card"
+      className="p-6 mb-8"
       aria-labelledby="presence-gaps-heading"
       data-testid="presence-gaps"
     >
@@ -90,6 +91,6 @@ export default function PresenceGaps({ producer, ordersOn = false }) {
       >
         {t("hide")}
       </Pressable>
-    </section>
+    </Box>
   );
 }

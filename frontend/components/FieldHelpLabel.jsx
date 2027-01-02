@@ -21,6 +21,7 @@
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
+import Box from "@/components/ui/Box";
 import { uiNames } from "@/components/ui/UiNames";
 
 /**
@@ -66,13 +67,13 @@ export default function FieldHelpLabel({ htmlFor, labelId, helpId, as, label, he
           </span>
         </Pressable>
       </div>
-      <p
+      <Box as="p" tone="sand"
         id={panelId}
         hidden={!open}
-        className="mt-1 max-w-read rounded-md bg-background-alt border border-border px-3 py-2 text-sm leading-relaxed text-text"
+        className="mt-1 max-w-read px-3 py-2 text-sm leading-relaxed text-text"
       >
         {uiNames(help)}
-      </p>
+      </Box>
     </div>
   );
 }

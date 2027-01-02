@@ -22,6 +22,7 @@ import { useTranslations } from "next-intl";
 
 import ShareMessageActions from "@/components/ShareMessageActions";
 import ShowMore from "@/components/ui/ShowMore";
+import Box from "@/components/ui/Box";
 import Card from "@/components/ui/Card";
 import { SITE_URL } from "@/lib/env";
 import { producerPath } from "@/lib/producer-path";
@@ -45,12 +46,12 @@ export default function WhatsAppGreetingCard({ business }) {
         {open && (
           <>
             <p className="text-sm text-fg-muted">{t("intro")}</p>
-            <p
-              className="whitespace-pre-line [overflow-wrap:anywhere] rounded-md bg-background p-3 text-sm text-text"
+            <Box as="p" tone="cream" bare
+              className="whitespace-pre-line [overflow-wrap:anywhere] p-3 text-sm text-text"
               data-testid="wa-greeting-text"
             >
               {text}
-            </p>
+            </Box>
             <ShareMessageActions text={text} testIdPrefix="wa-greeting" copyOnly />
             <ol className="list-decimal space-y-1 ps-5 text-sm text-text" data-testid="wa-greeting-steps">
               {STEPS.map((key) => (

@@ -25,6 +25,7 @@ import { detailToMessage } from "@/lib/errors";
 import { IdentityMatchesSchema, OwnedMergeSchema } from "@/lib/api-responses-admin";
 import { showToast } from "@/lib/toast";
 import ActionRow from "@/components/ui/ActionRow";
+import Box from "@/components/ui/Box";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
@@ -61,7 +62,7 @@ function MergeControl({ match, fills, busy, blocked, onMerge }) {
   }
   const values = { other: match.name, email: match.owner_email || "" };
   return (
-    <div role="group" aria-label={t("merge")} className="flex flex-col gap-2 rounded-md border border-border bg-surface p-2 text-xs">
+    <Box tone="white" role="group" aria-label={t("merge")} className="flex flex-col gap-2 p-2 text-xs">
       <p>{fills ? t("confirm_fill", values) : t("confirm_remove_only", values)}</p>
       {blocked && <InlineMessage tone="info" size="sm">{t("unsaved")}</InlineMessage>}
       <ActionRow>
@@ -72,7 +73,7 @@ function MergeControl({ match, fills, busy, blocked, onMerge }) {
           {tCommon("cancel")}
         </Button>
       </ActionRow>
-    </div>
+    </Box>
   );
 }
 

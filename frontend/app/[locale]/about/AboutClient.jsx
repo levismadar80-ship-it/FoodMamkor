@@ -25,6 +25,8 @@ import Image from "next/image";
 import { useState } from "react";
 import { ArrowLeft, Check, Minus } from "@phosphor-icons/react";
 import MenuRow from "@/components/ui/MenuRow";
+import StatePill from "@/components/ui/StatePill";
+import Box from "@/components/ui/Box";
 import DiscoverNearbyLink from "@/components/about/DiscoverNearbyLink";
 import { useTranslations } from "next-intl";
 import { optimizeCloudinary } from "@/lib/cloudinary";
@@ -338,7 +340,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
           <p className="mt-2">{t("values.intro")}</p>
           {/* Screen review 1/1/2027: one card, one row per value and the badges
               as its last row, as on /about/badges; no beige band of its own. */}
-          <div className="mt-4 divide-y divide-border rounded-lg border border-border bg-surface-card px-4 md:px-6">
+          <Box tone="white" corner="card" className="mt-4 divide-y divide-border px-4 md:px-6">
             {VALUES.map(({ key }) => (
               <article key={key} className="py-3.5">
                 <h3 className="font-headline-md font-bold text-text text-lg">
@@ -368,15 +370,15 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
                   </span>
                 </li>
                 <li>
-                  <span data-testid="community-chip" className="inline-flex items-center rounded-full border font-medium text-compact px-2 py-0.5 bg-warning-50 text-warning-700 border-warning-200">
+                  <StatePill tone="warning" testId="community-chip">
                     {tTrust("tier_4.label")}
-                  </span>
+                  </StatePill>
                 </li>
               </ul>
               <p>{uiNames(t("values.licence"))}</p>
               <p>{t("values.not_for_sale")}</p>
             </div>
-          </div>
+          </Box>
           <div className="mt-3 flex flex-col">
             <ExitLink href="/about/badges" testId="about-badges-link" spacing="min-h-touch">
               {t("badges_link.label")}
@@ -400,7 +402,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
                 { photo: DUO_REAR, alt: "img.duo_rear_alt" },
                 { photo: DUO_FRONT, alt: "img.duo_front_alt" },
               ].map(({ photo, alt }) => (
-                <div key={photo.slug} className="relative aspect-[5/4] rounded-lg overflow-hidden bg-background-alt">
+                <Box tone="sand" corner="card" bare key={photo.slug} className="relative aspect-[5/4] overflow-hidden">
                   <Image
                     // No ratio: 5:4 is not a crop we store, and asking for it kept
                     // both photos on Cloudinary, uncropped, for every view. The
@@ -412,7 +414,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
                     className="object-cover"
                     priority={false}
                   />
-                </div>
+                </Box>
               ))}
             </div>
             <figcaption className="mt-2 font-body-md text-sm text-fg-muted leading-snug">
@@ -460,11 +462,11 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
       <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background pb-9 md:pb-14">
         <div id="contact" data-chat-hide="" className="max-w-3xl mx-auto px-4 md:px-12 scroll-mt-24">
           <SectionHeading size="content" className="leading-snug">{t("contact.heading")}</SectionHeading>
-          <ul className="mt-4 divide-y divide-border rounded-lg border border-border bg-surface-card px-4 md:px-6">
+          <Box as="ul" tone="white" corner="card" className="mt-4 divide-y divide-border px-4 md:px-6">
             <CloseLink href={contactPageHref()} testId="about-contact-link">{tNav("contact")}</CloseLink>
             <CloseLink href="/recommend" testId="about-close-recommend-link">{tNav("recommend")}</CloseLink>
             <CloseLink href="/about/why-local" testId="about-close-why-local-link">{t("cta.why_local_link")}</CloseLink>
-          </ul>
+          </Box>
         </div>
       </FadeInSection>
 

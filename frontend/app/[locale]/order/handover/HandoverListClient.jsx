@@ -17,6 +17,7 @@
  */
 
 import ActionButton from "@/components/ui/ActionButton";
+import Box from "@/components/ui/Box";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { LinkBreak, Phone } from "@phosphor-icons/react";
@@ -149,9 +150,9 @@ function HandoverList({ list, busy, onRefresh }) {
         <>
           <p className="text-sm text-text" data-testid="handover-count">{t("count", { count: orders.length })}</p>
           {pickup && orders.some((order) => order.pickup_code) && <p className="text-sm text-fg-muted">{t("code_hint")}</p>}
-          <ul className="divide-y divide-border rounded-lg border border-border bg-surface px-4">
+          <Box as="ul" tone="white" corner="card" className="divide-y divide-border px-4">
             {orders.map((order, index) => <HandoverRow key={index} order={order} pickup={pickup} />)}
-          </ul>
+          </Box>
         </>
       )}
       <ActionButton action="refresh" onClick={onRefresh} busy={busy} data-testid="handover-refresh">

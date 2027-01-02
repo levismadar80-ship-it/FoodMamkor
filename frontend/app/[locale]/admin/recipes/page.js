@@ -14,6 +14,7 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
 import AdminFeedbackModal from "@/components/admin/AdminFeedbackModal";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
+import Box from "@/components/ui/Box";
 import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
 import ModerationStatusChip from "@/components/admin/ModerationStatusChip";
@@ -280,12 +281,12 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
               </p>
               <p className="whitespace-pre-wrap text-fg-muted">{recipe.instructions}</p>
               {recipe.moderation_notes && (
-                <div className="mt-3 bg-surface border border-border rounded-md p-3">
+                <Box tone="white" className="mt-3 p-3">
                   <p className="font-medium text-xs mb-1">
                     {t("recipes.notes_label")}
                   </p>
                   <p className="text-xs text-fg-muted">{recipe.moderation_notes}</p>
-                </div>
+                </Box>
               )}
             </div>
           </td>

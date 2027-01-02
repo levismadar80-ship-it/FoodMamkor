@@ -2,6 +2,7 @@
 "use client";
 
 import { CARD_SURFACE } from "@/components/ui/cardSurface";
+import Box from "@/components/ui/Box";
 import Card from "@/components/ui/Card";
 import { useTranslations } from "next-intl";
 import { useSlowLoading } from "@/lib/slow-loading"; // MEH-4316
@@ -173,9 +174,9 @@ export function SkeletonList({ count = 4, label, className = "", testId }) {
   return (
     <SkeletonStatus label={label} className={`space-y-3 ${className}`} testId={testId}>
       {Array.from({ length: count }).map((_, i) => (
-        <div
+        <Box tone="white"
           key={i}
-          className="flex items-center gap-3 bg-surface-card border border-border rounded-md p-3"
+          className="flex items-center gap-3 p-3"
           aria-hidden="true"
         >
           <div className="skeleton-box rounded-sm w-11 h-11 shrink-0" />
@@ -183,7 +184,7 @@ export function SkeletonList({ count = 4, label, className = "", testId }) {
             <div className="skeleton-box rounded-lg h-[14px] w-[62%]" />
             <div className="skeleton-box rounded-lg h-[10px] w-[38%]" />
           </div>
-        </div>
+        </Box>
       ))}
     </SkeletonStatus>
   );
@@ -239,14 +240,14 @@ export function SkeletonDashboardShape() {
       <SkeletonBlock as="div" className="h-8 w-40 rounded-md mb-6" />
       <div className="space-y-6">
         {[0, 1].map((card) => (
-          <div key={card} className="skeleton-reveal bg-surface border border-border rounded-lg divide-y divide-border">
+          <Box tone="white" corner="card" key={card} className="skeleton-reveal divide-y divide-border">
             {["w-1/2", "w-1/3", "w-2/5"].map((bar) => (
               <div key={bar} className="p-4 space-y-2.5">
                 <SkeletonBlock as="div" className={`h-[14px] rounded-lg ${bar}`} />
                 <SkeletonBlock as="div" className="h-[10px] w-3/4 rounded-lg" />
               </div>
             ))}
-          </div>
+          </Box>
         ))}
       </div>
     </div>
@@ -312,14 +313,14 @@ export function SkeletonTable({ rows = 5, cols = 4, rowsOnly = false, label, cla
       </div>
       <div className="lg:hidden space-y-3" aria-hidden="true" data-testid="skeleton-table-stack">
         {Array.from({ length: Math.min(rows, 4) }).map((_, r) => (
-          <div key={r} className="bg-surface-card border border-border rounded-md px-4 py-3 space-y-2">
+          <Box tone="white" key={r} className="px-4 py-3 space-y-2">
             {[0, 1, 2].map((l) => (
               <div key={l} className="flex items-center gap-3">
                 <div className="skeleton-box rounded-lg h-[10px] w-16 shrink-0" />
                 <div className="skeleton-box rounded-lg h-[12px]" style={{ width: widths[(r + l) % widths.length] }} />
               </div>
             ))}
-          </div>
+          </Box>
         ))}
       </div>
     </SkeletonStatus>

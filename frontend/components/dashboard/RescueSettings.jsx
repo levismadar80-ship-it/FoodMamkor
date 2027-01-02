@@ -14,6 +14,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import MenuRow from "@/components/ui/MenuRow";
+import Box from "@/components/ui/Box";
 import { BagAllergensField, BagItemsField, PickupNotePointer } from "@/components/dashboard/RescueBagContents";
 import RescueDisclosure from "@/components/dashboard/RescueDisclosure";
 import RescueNotice from "@/components/dashboard/RescueNotice";
@@ -60,7 +61,7 @@ export default function RescueSettings({ contents, savedItems, onSave, onLeave, 
   return (
     <section data-testid="rescue-settings">
       <Heading level={2} size={3} className="mb-2">{tShared("account.menu.settings")}</Heading>
-      <ul className="bg-surface-card border border-border rounded-md divide-y divide-border">
+      <Box as="ul" tone="white" className="divide-y divide-border">
         {contents && (
           <li>
             <RescueDisclosure title={t("items_title")} sub={savedItems || undefined} open={open} onToggle={() => setOpen((v) => !v)} testId="rescue-items-toggle" className="px-4 py-2">
@@ -77,7 +78,7 @@ export default function RescueSettings({ contents, savedItems, onSave, onLeave, 
         <LinkRow href="/producer/dashboard/rescue/schedule" title={scheduleLabel} sub={scheduleSub} testId="rescue-schedule-edit-link" onLeave={onLeave} />
         <LinkRow href="/producer/dashboard/rescue/counter-card" title={t("counter_card_link")} testId="rescue-counter-card-link" onLeave={onLeave} />
         <LinkRow href={RESCUE_GUIDE_PATH} title={guideLabel} testId="rescue-guide-link" onLeave={onLeave} />
-      </ul>
+      </Box>
     </section>
   );
 }

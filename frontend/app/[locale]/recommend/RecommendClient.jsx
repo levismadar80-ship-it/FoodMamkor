@@ -39,6 +39,7 @@ import { useState } from "react";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
+import Box from "@/components/ui/Box";
 import PhoneField from "@/components/ui/PhoneField";
 import { AutofillScope } from "@/components/ui/autofill-scope";
 import CitySearch from "@/components/CitySearch";
@@ -307,8 +308,8 @@ export default function RecommendClient() {
 
             {/* Screen review 1/1/2027: the three ways to reach the business are
                 one box, so they read as "one of these", not three more fields. */}
-            <fieldset
-              className="mt-6 rounded-lg bg-background-alt p-4"
+            <Box as="fieldset" tone="sand" corner="card" bare
+              className="mt-6 p-4"
               aria-describedby={contactError ? "recommend-contact-error" : undefined}
             >
               {/* float: a legend otherwise sits on the box's top edge. */}
@@ -361,7 +362,7 @@ export default function RecommendClient() {
                   {t("error_contact_missing")}
                 </p>
               )}
-            </fieldset>
+            </Box>
 
             <p className="mt-8 mb-3 font-semibold text-text">{tCommon("more_optional")}</p>
             <div>
@@ -443,7 +444,7 @@ export default function RecommendClient() {
               beside «sign up your store»). A text link, not a button, so the
               form stays the primary action. BusinessCtaLink: a producer sees
               «לוח הבקרה שלי», an admin sees no link. */}
-          <p className="mt-8 rounded-lg border border-border p-4 flex flex-wrap items-baseline gap-x-2 text-base text-start" data-testid="recommend-owner-line">
+          <Box as="p" corner="card" className="mt-8 p-4 flex flex-wrap items-baseline gap-x-2 text-base text-start" data-testid="recommend-owner-line">
             <span className="text-fg-muted">{t("owner_line")}</span>{" "}
             <BusinessCtaLink
               href="/join"
@@ -453,7 +454,7 @@ export default function RecommendClient() {
               {tJoin("cta")}
               <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
             </BusinessCtaLink>
-          </p>
+          </Box>
         </div>
         <ShareClient line />
       </div>

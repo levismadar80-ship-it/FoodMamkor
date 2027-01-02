@@ -24,6 +24,8 @@ import { BADGE_CONFIG, isKashrutCurrent } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { formatDate } from "@/lib/format-date";
 import ExternalLink from "@/components/ui/ExternalLink";
+import StatePill from "@/components/ui/StatePill";
+import Box from "@/components/ui/Box";
 import Pressable from "@/components/ui/Pressable";
 import { TABLE_HEAD, TABLE_HEAD_CELL, TABLE_ROW } from "@/components/ui/DataTable";
 
@@ -84,13 +86,13 @@ export function AwaitingCompletionBadge({ producer }) {
     ? formatDate(producer.changes_requested_at, "he")
     : null;
   return (
-    <span
-      className="inline-flex items-center gap-1 rounded-full bg-warning-100 text-warning-800 px-2 py-0.5 text-compact font-medium"
+    <StatePill tone="warning"
+      className="gap-1"
       title={producer.requested_changes}
     >
       {t("producers.table.awaiting_completion")}
       {date && <span dir="ltr" className="tabular-nums">{date}</span>}
-    </span>
+    </StatePill>
   );
 }
 
@@ -107,14 +109,14 @@ export function ResubmissionBadge({ producer }) {
   const count = producer.resubmission_count ?? 0;
   if (count <= 0 || producer.status !== "pending") return null;
   return (
-    <span
-      className="inline-flex items-center gap-1 rounded-full bg-gold-on-dark/30 text-gold-deep px-2 py-0.5 text-compact font-medium"
+    <StatePill tone="info"
+      className="gap-1"
       title={producer.rejection_reason || undefined}
-      data-testid="resubmission-badge"
+      testId="resubmission-badge"
       data-count={count}
     >
       {t("producers.table.resubmission_badge", { n: count })}
-    </span>
+    </StatePill>
   );
 }
 
@@ -261,13 +263,12 @@ export function ProducerTags({ producer }) {
           queue so the admin can approve it, but it is not a business — no
           license, no products, never «מאומת». The chip says so up front. */}
       {producer.kind === "organizer" && (
-        <span
+        <StatePill tone="brand"
           title={t("producers.table.tags.organizer_title")}
           aria-label={t("producers.table.tags.organizer_title")}
-          className="inline-flex items-center rounded-full bg-primary/10 text-primary-dark px-1.5 py-0.5 text-compact font-medium"
         >
           {t("producers.table.tags.organizer")}
-        </span>
+        </StatePill>
       )}
       {producer.verification_tier === "verified" && <span title={t("producers.table.tags.verified")}><Seal size={ICON_SIZE_SM} weight="fill" className="text-primary" aria-hidden="true" /></span>}
       {producer.grass_fed && <span title={t("producers.table.tags.grass_fed")}><Cow size={ICON_SIZE_SM} className="text-primary" aria-hidden="true" /></span>}
@@ -286,25 +287,24 @@ export function ProducerTags({ producer }) {
           no license number. Unmissable text badge so the admin verifies before
           approving (the chunk-4 guard blocks approval without an override). */}
       {producer.license_pending && (
-        <span
+        <StatePill tone="warning"
           title={t("producers.table.tags.license_pending_title")}
           aria-label={t("producers.table.tags.license_pending_title")}
-          className="inline-flex items-center rounded-full bg-warning-100 text-warning-800 px-1.5 py-0.5 text-compact font-medium"
         >
           {t("producers.table.tags.license_pending")}
-        </span>
+        </StatePill>
       )}
       {/* MEH-1421 (MEH-1388 chunk 4a): read-only dedup signal — likely-duplicate
           producer (shared name/city). Signal only; approval is never blocked. */}
       {(producer._dup?.name || producer._dup?.city || producer._dup?.phone) && (
-        <span
+        <StatePill tone="warning"
           title={t(dedupTitleKey(producer._dup))}
           aria-label={t("producers.table.tags.dedup")}
-          className="inline-flex items-center gap-0.5 rounded-full bg-warning-100 text-warning-800 px-1.5 py-0.5 text-compact font-medium"
+          className="gap-0.5"
         >
           <Warning size={ICON_SIZE_SM} weight="fill" aria-hidden="true" />
           {t("producers.table.tags.dedup")}
-        </span>
+        </StatePill>
       )}
     </div>
   );
@@ -513,14 +513,14 @@ function PendingPhotoStrip({ producer }) {
         <PendingPhotoThumb key={`${url}-${i}`} url={url} index={i} producerName={producer.name} t={t} />
       ))}
       {extra > 0 && (
-        <span
-          className="inline-flex shrink-0 items-center justify-center rounded-sm border border-border bg-background text-xs font-medium text-muted"
+        <Box as="span" tone="cream" corner="field"
+          className="inline-flex shrink-0 items-center justify-center text-xs font-medium text-muted"
           style={{ width: PENDING_THUMB_PX, height: PENDING_THUMB_PX }}
           title={t("producers.table.photo_preview.more_alt", { count: extra })}
           aria-label={t("producers.table.photo_preview.more_alt", { count: extra })}
         >
           +{extra}
-        </span>
+        </Box>
       )}
     </div>
   );
@@ -692,7 +692,7 @@ export default function AdminProducersTable({
     onReload: onRetryLoad,
   };
   return (
-    <div className="bg-surface border border-border rounded-md overflow-hidden">
+    <Box tone="white" className="overflow-hidden">
       <div className="overflow-x-auto">
         <table className="table-keep w-full text-sm max-lg:block">
           <TableHead />
@@ -735,6 +735,6 @@ export default function AdminProducersTable({
           />
         </div>
       )}
-    </div>
+    </Box>
   );
 }

@@ -10,6 +10,7 @@
  */
 import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 
 /** @param {{ email: string, onEdit?: () => void }} props */
 export default function SentAddress({ email, onEdit }) {
@@ -17,8 +18,8 @@ export default function SentAddress({ email, onEdit }) {
   return (
     <div className="grid gap-2">
       <p className="text-sm font-medium text-text">{t("label")}</p>
-      <div
-        className="flex items-center justify-between gap-2 min-h-touch border border-border rounded-md bg-surface-card ps-3 pe-1"
+      <Box tone="white"
+        className="flex items-center justify-between gap-2 min-h-touch ps-3 pe-1"
         data-testid="sent-address"
       >
         <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere] py-2 text-text">{email}</bdi>
@@ -27,7 +28,7 @@ export default function SentAddress({ email, onEdit }) {
             {t("edit")}
           </Button>
         )}
-      </div>
+      </Box>
     </div>
   );
 }

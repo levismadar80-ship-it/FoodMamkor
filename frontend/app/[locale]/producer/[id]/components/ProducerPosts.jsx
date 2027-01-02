@@ -24,6 +24,7 @@ import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import Pressable from "@/components/ui/Pressable";
+import Box from "@/components/ui/Box";
 import { CaretDown, Megaphone } from "@phosphor-icons/react";
 import { formatDate } from "@/lib/format-date";
 import { parseNaiveUtc } from "@/lib/dates";
@@ -37,9 +38,9 @@ function PostItem({ post, locale, testId, dated }) {
   return (
     <article className="flex gap-3" data-testid={testId}>
       {post.image_url && (
-        <div className="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0 overflow-hidden rounded-md border border-border">
+        <Box className="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0 overflow-hidden">
           <ImageWithFallback src={post.image_url} alt="" fill sizes="96px" className="object-cover" />
-        </div>
+        </Box>
       )}
       <div className="min-w-0 flex-1">
         <p className="text-text/85 leading-relaxed whitespace-pre-line break-words" lang={hebrewLang(post.body)}>{post.body}</p>

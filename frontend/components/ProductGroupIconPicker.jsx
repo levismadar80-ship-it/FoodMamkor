@@ -18,6 +18,7 @@ import { useState } from "react";
 import { MagnifyingGlass, Plus } from "@phosphor-icons/react";
 import GroupIcon from "@/components/icons/GroupIcon";
 import Button from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 import IconButton from "@/components/ui/IconButton";
 import Input from "@/components/ui/Input";
 import { NO_ICON, groupIcon, searchGroupIcons } from "@/lib/product-group-icons";
@@ -54,7 +55,7 @@ export function GroupIconSet({ group, onPick, t }) {
   const found = searchGroupIcons(query, (id) => t(`group_icons.${id}`));
   const searching = query.trim() !== "";
   return (
-    <div id={panelId(group)} role="group" aria-labelledby={heading} className="mt-2 border border-border rounded-md p-3 bg-surface-card" data-testid="product-group-icons">
+    <Box tone="white" id={panelId(group)} role="group" aria-labelledby={heading} className="mt-2 p-3" data-testid="product-group-icons">
       <p id={heading} className="text-sm font-medium text-text mb-2">
         {t("group_icon_heading", { name: group.name })}
       </p>
@@ -94,6 +95,6 @@ export function GroupIconSet({ group, onPick, t }) {
         ))}
       </div>
       )}
-    </div>
+    </Box>
   );
 }

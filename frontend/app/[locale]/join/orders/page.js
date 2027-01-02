@@ -11,6 +11,7 @@ import FaqRow, { FaqList } from "@/components/FaqRow";
 import { GUIDE_CARD as CARD, GUIDE_LINK as LINK, Shot as GuideShot, Step } from "@/components/join/ToolGuide";
 import SampleScreen from "@/components/join/SampleScreen";
 import SectionHeading from "@/components/ui/SectionHeading";
+import Box from "@/components/ui/Box";
 import SectionAnchorNav from "@/components/SectionAnchorNav";
 import Timeline, { TimelineStep } from "@/components/ui/Timeline";
 import { JOIN_CTA } from "@/components/join/join-cta";
@@ -233,10 +234,10 @@ export default async function OrdersGuidePage({ params }) {
               <OrdersShot id="owner_order" alt={t("owner_order_alt")} />
               <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
                 {ACTIONS.map((key) => (
-                  <div key={key} className="rounded-md border border-border px-3 py-2">
+                  <Box key={key} className="px-3 py-2">
                     <dt className="font-semibold text-action-primary">{tActions(key)}</dt>
                     <dd className="text-text/85">{t(`action_${key}_body`)}</dd>
-                  </div>
+                  </Box>
                 ))}
               </dl>
               {after("owner_seen")}

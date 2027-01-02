@@ -23,6 +23,7 @@
  */
 
 import { AddButton } from "@/components/ui/ActionButton";
+import Box from "@/components/ui/Box";
 import { useState, useEffect, useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Warning, CheckCircle, X } from "@phosphor-icons/react";
@@ -254,9 +255,9 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
         {rows.map((row, i) => {
           const issueReason = issueByRow.get(i);
           return (
-            <div
+            <Box
               key={row.id}
-              className="rounded-md border border-border p-3"
+              className="p-3"
               data-testid="special-hours-row"
               data-date={row.date || undefined}
             >
@@ -343,7 +344,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
                   {reasonText(issueReason)}
                 </InlineMessage>
               )}
-            </div>
+            </Box>
           );
         })}
       </div>

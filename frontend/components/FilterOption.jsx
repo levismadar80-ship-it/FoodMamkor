@@ -25,6 +25,7 @@
 import { useState } from "react";
 import { Check, Info } from "@phosphor-icons/react";
 import IconButton from "@/components/ui/IconButton";
+import Box from "@/components/ui/Box";
 import Pressable from "@/components/ui/Pressable";
 import { uiNames } from "@/components/ui/UiNames";
 
@@ -37,9 +38,9 @@ export const INFO_LOOK = "flex h-8 w-8 shrink-0 items-center justify-center roun
  */
 export function FilterOptionList({ children, "data-testid": testId }) {
   return (
-    <div className="divide-y divide-border rounded-lg border border-border bg-surface" data-testid={testId}>
+    <Box tone="white" corner="card" className="divide-y divide-border" data-testid={testId}>
       {children}
-    </div>
+    </Box>
   );
 }
 

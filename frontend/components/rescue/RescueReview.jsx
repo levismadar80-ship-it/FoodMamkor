@@ -13,6 +13,7 @@ import { useKeptDraft } from "@/lib/use-kept-draft";
 import AiNotice from "@/components/AiNotice";
 import ReviewPhotoPicker from "@/components/ReviewPhotoPicker";
 import Button from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
@@ -90,7 +91,7 @@ export default function RescueReview({ orderId, goesPublic, onDone }) {
   }
 
   return (
-    <div data-testid="rescue-review" className="border border-border rounded-md px-4 py-4">
+    <Box data-testid="rescue-review" className="px-4 py-4">
       <p className="font-headline-md text-base font-bold text-text">{t("review.title")}</p>
 
       <div className="flex gap-1 mt-2" role="radiogroup" aria-label={t("review.title")}>
@@ -168,7 +169,7 @@ export default function RescueReview({ orderId, goesPublic, onDone }) {
       >
         {t("review.submit")}
       </Button>
-    </div>
+    </Box>
   );
 }
 

@@ -94,6 +94,7 @@ import {
 import { formatDate } from "@/lib/format-date";
 import { useMountMoment } from "@/lib/use-client-store";
 import ShowMore from "@/components/ui/ShowMore";
+import StatePill from "@/components/ui/StatePill";
 import Heading from "@/components/ui/Heading";
 import { extraHoursOf, extraOpenAt } from "@/lib/extra-hours";
 import { useNow } from "@/lib/use-israel-today";
@@ -314,12 +315,12 @@ export function OrderWindowScheduleBlock({
                       <span className={`flex flex-wrap items-center gap-x-1.5 ${HOURS_DAY}`}>
                         {tDays(DAY_KEYS[day.dayIndex])}
                         {isToday && (
-                          <span
-                            data-testid={tid("today-chip")}
-                            className="shrink-0 whitespace-nowrap rounded-full bg-primary/10 px-1.5 py-0.5 text-compact text-primary-dark"
+                          <StatePill tone="brand"
+                            testId={tid("today-chip")}
+                            className="shrink-0"
                           >
                             {t("today")}
-                          </span>
+                          </StatePill>
                         )}
                       </span>
                       {/* Split ranges stack rather than running on one line: a
@@ -501,12 +502,12 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
                     {/* The same «היום» chip the week list carries, so today
                         is said in words, not by weight alone. */}
                     {isToday && (
-                      <span
-                        data-testid="hours-table-today-chip"
-                        className="shrink-0 whitespace-nowrap rounded-full bg-primary/10 px-1.5 py-0.5 text-compact font-normal text-primary-dark"
+                      <StatePill tone="brand"
+                        testId="hours-table-today-chip"
+                        className="shrink-0"
                       >
                         {tWindow("today")}
-                      </span>
+                      </StatePill>
                     )}
                   </span>
                 </th>

@@ -1,3 +1,4 @@
+import Box from "@/components/ui/Box";
 // @ts-check
 /**
  * Module:   AdminEmpty
@@ -11,11 +12,11 @@
 /** @param {{ children: import("react").ReactNode, testId?: string }} props */
 export default function AdminEmpty({ children, testId }) {
   return (
-    <div
+    <Box tone="white" corner="card"
       data-testid={testId}
-      className="bg-surface border border-border rounded-lg p-8 text-center text-fg-muted"
+      className="p-8 text-center text-fg-muted"
     >
       {children}
-    </div>
+    </Box>
   );
 }

@@ -24,6 +24,8 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import Switch from "@/components/ui/Switch";
+import StatePill from "@/components/ui/StatePill";
+import Box from "@/components/ui/Box";
 import { loadSettings } from "@/lib/product-orders";
 import ContactCard from "@/app/[locale]/producer/[id]/components/ContactCard";
 import { PreviewModeProvider } from "@/lib/preview-mode";
@@ -104,16 +106,16 @@ export default function ContactPreview({ producer, productsCount = null }) {
   const offerTry = available && producer?.kind !== "organizer" && !producer?.takes_site_orders;
   const shown = previewProducer(producer, offerTry && tryOrders, count);
   return (
-    <section
+    <Box as="section" tone="cream" corner="card"
       aria-labelledby="contact-preview-heading"
-      className="mb-5 rounded-lg border border-border bg-background p-3"
+      className="mb-5 p-3"
       data-testid="contact-preview"
     >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <p id="contact-preview-heading" className="text-sm font-medium text-text">
           {t("preview_heading")}
         </p>
-        <span className="rounded-full bg-surface px-2 py-0.5 text-compact text-fg-muted">{t("preview_live")}</span>
+        <StatePill tone="quiet">{t("preview_live")}</StatePill>
       </div>
       {/* MEH-3999: inert — a look, not a working button. MEH-1522: the value
           comes from lib/inert-attr.js, the one that React 19 renders. */}
@@ -125,6 +127,6 @@ export default function ContactPreview({ producer, productsCount = null }) {
       {offerTry && (
         <OrdersTry on={tryOrders} onToggle={() => setTryOrders((v) => !v)} hasProducts={count > 0} />
       )}
-    </section>
+    </Box>
   );
 }

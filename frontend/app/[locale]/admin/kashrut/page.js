@@ -15,6 +15,7 @@ import AdminPackagingStamps from "@/components/admin/AdminPackagingStamps"; // M
 import { isSupervisorCode, useBadgeCodeLabel } from "@/lib/use-badge-code-label"; // MEH-4159: kashrut and certificate codes
 import { SkeletonTable } from "@/components/Skeleton";
 import ActionRow from "@/components/ui/ActionRow";
+import Box from "@/components/ui/Box";
 import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
@@ -410,7 +411,7 @@ export default function AdminKashrutPage() {
           only appears once a preview exists, so nobody can fire the batch
           without having seen exactly who receives it. It shows once the stamps
           above have answered: a long list used to push it off the screen. */}
-      <div className="mb-6 rounded-md border border-border p-4 peer-data-[waiting]:hidden">
+      <Box className="mb-6 p-4 peer-data-[waiting]:hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <Heading level={2} size={4}>{t("kashrut.reminders.title")}</Heading>
@@ -476,7 +477,7 @@ export default function AdminKashrutPage() {
             )}
           </div>
         )}
-      </div>
+      </Box>
       </div>
     </div>
   );

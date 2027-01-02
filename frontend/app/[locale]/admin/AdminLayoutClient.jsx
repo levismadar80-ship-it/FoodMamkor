@@ -40,6 +40,7 @@ import { publicHome } from "@/lib/admin-host";
 import { isAdminRoute } from "@/lib/bottom-nav-routes";
 import { loginLinkFor } from "@/lib/safe-redirect";
 import EmptyState from "@/components/ui/EmptyState";
+import CountBadge from "@/components/ui/CountBadge";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { AdminDashboardProvider, useAdminDashboard } from "./dashboard-data";
 import { QUEUES, queueCount, visibleQueues } from "./queues";
@@ -302,12 +303,7 @@ function AdminShell({ children }) {
         <Icon size={18} weight={active ? "fill" : "regular"} />
         <span className="flex-1">{t(`layout.nav.${n.key}`)}</span>
         {badgeCount !== null && (
-          <span
-            className="bg-warning-200 text-warning-900 text-2xs font-bold px-2 py-0.5 rounded-full leading-none"
-            {...badgeProps(badgeCount)}
-          >
-            {badgeCount}
-          </span>
+          <CountBadge tone="warning" {...badgeProps(badgeCount)}>{badgeCount}</CountBadge>
         )}
       </Link>
     );
@@ -387,12 +383,7 @@ function AdminShell({ children }) {
           <List size={18} aria-hidden="true" />
           {t("layout.menu")}
           {pendingCount !== null && (
-            <span
-              className="bg-warning-200 text-warning-900 text-2xs font-bold px-1.5 py-0.5 rounded-full leading-none"
-              {...badgeProps(pendingCount)}
-            >
-              {pendingCount}
-            </span>
+            <CountBadge tone="warning" {...badgeProps(pendingCount)}>{pendingCount}</CountBadge>
           )}
         </Pressable>,
         headerSlot

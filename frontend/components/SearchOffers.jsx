@@ -17,6 +17,7 @@ import { CalendarBlank, ShoppingBagOpen, UsersThree } from "@phosphor-icons/reac
 
 import { Link } from "@/i18n/navigation";
 import SectionHeading from "@/components/ui/SectionHeading";
+import Box from "@/components/ui/Box";
 import { ExperienceIcon } from "@/lib/fulfillment-icons";
 import { formatEventDate } from "@/lib/format-date";
 import { useApi } from "@/lib/use-api";
@@ -62,9 +63,9 @@ export function OfferLine({ offer }) {
   ].filter(Boolean);
   return (
     <span className="flex w-full min-w-0 items-center gap-3">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-green-50 text-primary" aria-hidden="true">
+      <Box as="span" tone="green" bare className="flex size-10 shrink-0 items-center justify-center text-primary" aria-hidden="true">
         <Icon size={20} />
-      </span>
+      </Box>
       <span className="flex min-w-0 flex-col">
         <bdi className="truncate font-medium">{offer.title || kinds(offer.kind)}</bdi>
         <span className="truncate text-xs text-fg-muted">{keepNumbersWhole(details.join(" · "))}</span>

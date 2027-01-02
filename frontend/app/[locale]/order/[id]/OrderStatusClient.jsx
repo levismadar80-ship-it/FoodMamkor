@@ -35,6 +35,7 @@ import { ArrowCounterClockwise, IdentificationCard, Star } from "@phosphor-icons
 
 import MyOrdersButton from "@/components/MyOrdersButton";
 import AddToCalendarButton from "@/components/ui/AddToCalendarButton";
+import Box from "@/components/ui/Box";
 import Card from "@/components/ui/Card";
 import BusinessLink from "@/components/BusinessLink";
 import ImageWithFallback from "@/components/ImageWithFallback";
@@ -191,7 +192,7 @@ function Lines({ order, priced }) {
   if (order.is_custom) {
     const photo = /^https:\/\//.test(order.inspiration_image_url ?? "") ? order.inspiration_image_url : null;
     return (
-      <div className="flex items-start gap-3 rounded-lg bg-background-alt p-3 text-sm text-text" data-testid="order-custom">
+      <Box tone="sand" corner="card" bare className="flex items-start gap-3 p-3 text-sm text-text" data-testid="order-custom">
         {photo && (
           <ImageWithFallback src={photo} alt={t("custom_photo")} width={64} height={64} optimizeWidth={128}
             className="h-16 w-16 shrink-0 rounded-md object-cover" data-testid="order-custom-photo" />
@@ -200,7 +201,7 @@ function Lines({ order, priced }) {
           <p className="font-semibold">{t("custom_guests", { guests: order.guests ?? 0 })}</p>
           {order.note && <p className="whitespace-pre-line leading-relaxed">{t("custom_text", { note: isolate(order.note) })}</p>}
         </div>
-      </div>
+      </Box>
     );
   }
   const photos = order.items.some((/** @type {any} */ i) => i.image_url);

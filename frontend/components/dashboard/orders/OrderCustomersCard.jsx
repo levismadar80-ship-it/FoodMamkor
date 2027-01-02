@@ -20,6 +20,7 @@
  */
 
 import ActionButton from "@/components/ui/ActionButton";
+import StatePill from "@/components/ui/StatePill";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -129,12 +130,12 @@ export default function OrderCustomersCard() {
                     <span className="text-fg-muted" data-testid="orders-customers-total">{t("total", { total: shekelsText(c.total_agorot) })}</span>
                   )}
                   {c.no_show_count > 0 && (
-                    <span className="rounded-full bg-warning-50 text-warning-700 text-compact font-semibold px-2 py-0.5" data-testid="orders-customers-no-shows">{t("no_show_count", { count: c.no_show_count })}</span>
+                    <StatePill tone="warning" testId="orders-customers-no-shows">{t("no_show_count", { count: c.no_show_count })}</StatePill>
                   )}
                   {c.order_count >= REPEAT_FROM && (
-                    <span className="rounded-full bg-primary/10 text-primary-dark text-compact font-semibold px-2 py-0.5" data-testid="orders-customers-repeat">
+                    <StatePill tone="brand" testId="orders-customers-repeat">
                       {t("repeat")}
-                    </span>
+                    </StatePill>
                   )}
                 </div>
                 <OwnerNoteField kind="customer" note={c.note ?? null} onSave={(text, opened) => saveNote(c.phone, text, opened)} />

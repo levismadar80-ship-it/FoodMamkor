@@ -26,6 +26,7 @@ import { resolveStoreHours } from "@/lib/hours";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import Input from "@/components/ui/Input";
+import Box from "@/components/ui/Box";
 import CitiesAutocomplete from "@/components/CitiesAutocomplete";
 import CardSaveButton from "@/components/dashboard/edit/cards/CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -406,7 +407,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
 
       {/* MEH-2561: preview of the fulfillment tag on her /map card. The tag is
           inferred, never chosen — this line is the only place she sees it. */}
-      <div className="mb-4 rounded-md border border-border px-3 py-2" data-testid="delivery-map-preview">
+      <Box className="mb-4 px-3 py-2" data-testid="delivery-map-preview">
         {!mapEmpty && <div className="flex flex-wrap items-center gap-1.5 text-xs text-fg-muted">
           <span>{t("map_preview_label")}</span>
           {mapTags.map((tag) => (
@@ -427,7 +428,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
             {uiNames(t("map_preview_arranged_hint"))}
           </p>
         )}
-      </div>
+      </Box>
 
       <div className="space-y-3">
         {/* MEH-2447: fixed hours or by arrangement. MEH-4006: asked the

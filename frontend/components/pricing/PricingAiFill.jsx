@@ -28,6 +28,7 @@ import { humanCheck, robotRefusal, startHumanCheck } from "@/lib/human-check";
 import { detailToMessage, refusalText } from "@/lib/errors";
 import AiNotice from "@/components/AiNotice";
 import ActionRow from "@/components/ui/ActionRow";
+import Box from "@/components/ui/Box";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import DisclosureRow from "@/components/ui/DisclosureRow";
@@ -99,7 +100,7 @@ function fixedFields(draft, now) {
 function FillOutcome({ outcome, t, packed, byWeight }) {
   return (
     <div data-testid="pricing-ai-outcome" className="space-y-1 text-sm">
-      {outcome.answer && <p data-testid="pricing-ai-answer" className="max-w-none whitespace-pre-line rounded-md border border-border bg-surface p-2.5 text-text">{outcome.answer}</p>}
+      {outcome.answer && <Box as="p" tone="white" data-testid="pricing-ai-answer" className="max-w-none whitespace-pre-line p-2.5 text-text">{outcome.answer}</Box>}
       {outcome.filled > 0 && <p className="text-text">{t("ai_fill.filled", { count: outcome.filled })}</p>}
       {outcome.missing.length > 0 && (
         <>

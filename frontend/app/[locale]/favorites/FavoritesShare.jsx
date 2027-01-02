@@ -17,6 +17,7 @@ import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ShareNetwork } from "@phosphor-icons/react";
 import ActionRow from "@/components/ui/ActionRow";
+import Box from "@/components/ui/Box";
 import Button from "@/components/ui/Button";
 import CopyButton from "@/components/ui/CopyButton";
 import CopyLine from "@/components/ui/CopyLine";
@@ -81,9 +82,9 @@ function LiveLink({ token, fresh }) {
       ) : (
         <>
           {/* The link opens the list to whoever holds it: keep it out of Clarity's recordings. */}
-          <p id={LINK_ID} dir="ltr" data-clarity-mask="true" className="[overflow-wrap:anywhere] rounded-md bg-background p-2 text-sm text-text">
+          <Box as="p" tone="cream" bare id={LINK_ID} dir="ltr" data-clarity-mask="true" className="[overflow-wrap:anywhere] p-2 text-sm text-text">
             {url}
-          </p>
+          </Box>
           {/* No share sheet: copying is the only thing to do here, so it keeps its word. */}
           <CopyButton value={url} testId="favorites-share" variant="primary" describedBy={LINK_ID} labels={copyLabels} />
         </>

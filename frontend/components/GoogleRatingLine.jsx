@@ -40,6 +40,7 @@ import { useTranslations } from "next-intl";
 import { Star, StarHalf } from "@phosphor-icons/react";
 
 import Link from "@/components/ui/Link";
+import Box from "@/components/ui/Box";
 import { useApi } from "@/lib/use-api";
 import { INERT_PRESENT } from "@/lib/inert-attr";
 
@@ -189,8 +190,8 @@ export default function GoogleRatingLine({ producerId }) {
   // an error closes the held place, as the chip's slot closes.
   if (!data) return pending ? <GoogleRatingCardSlot /> : null;
   return (
-    <section
-      className="mb-6 rounded-lg border border-border bg-surface px-4 py-3.5"
+    <Box as="section" tone="white" corner="card"
+      className="mb-6 px-4 py-3.5"
       data-testid="google-rating-card"
       aria-label={t("card_label")}
     >
@@ -210,6 +211,6 @@ export default function GoogleRatingLine({ producerId }) {
           {t.rich("card_cta", { google: () => <GoogleMapsWord /> })}
         </Link>
       </p>
-    </section>
+    </Box>
   );
 }

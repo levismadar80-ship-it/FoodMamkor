@@ -20,6 +20,7 @@ import {
 } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import MenuRow from "@/components/ui/MenuRow";
+import CountBadge from "@/components/ui/CountBadge";
 import { SkeletonTiles } from "@/components/Skeleton";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import { buttonLook } from "@/components/ui/button-look";
@@ -54,7 +55,7 @@ function KindRow({ href, Icon, name, count }) {
       <MenuRow
         href={href}
         icon={<Icon size={20} aria-hidden="true" />}
-        count={<span className="bg-warning-200 text-warning-900 text-compact font-bold px-2 py-0.5 rounded-full leading-none">{count}</span>}
+        count={<CountBadge tone="warning">{count}</CountBadge>}
       >
         {name}
       </MenuRow>

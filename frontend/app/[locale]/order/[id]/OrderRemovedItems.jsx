@@ -19,6 +19,7 @@ import { useTranslations } from "next-intl";
 import { isolate } from "@/lib/bidi";
 import { orderLineName } from "@/lib/product-variants";
 import useWeighedLine from "@/lib/use-weighed-line";
+import Box from "@/components/ui/Box";
 
 /** @param {{ items?: Array<{ name: string, variant_name?: string | null, qty: number, price_unit?: string }> }} props */
 export default function OrderRemovedItems({ items }) {
@@ -26,7 +27,7 @@ export default function OrderRemovedItems({ items }) {
   const weighed = useWeighedLine();
   if (!items?.length) return null;
   return (
-    <div className="space-y-1 rounded-lg bg-background-alt p-3 text-sm text-text" data-testid="order-removed-items">
+    <Box tone="sand" corner="card" bare className="space-y-1 p-3 text-sm text-text" data-testid="order-removed-items">
       <p>{t("removed_items")}</p>
       <ul className="space-y-1 text-fg-muted">
         {items.map((item, index) => {
@@ -34,6 +35,6 @@ export default function OrderRemovedItems({ items }) {
           return <li key={`${item.name}-${index}`}>{weighed({ ...item, name }) ?? t("line", { qty: item.qty, name })}</li>;
         })}
       </ul>
-    </div>
+    </Box>
   );
 }

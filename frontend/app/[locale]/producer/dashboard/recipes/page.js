@@ -20,6 +20,7 @@ import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import { Bread, Plus } from "@phosphor-icons/react";
 import EmptyState from "@/components/ui/EmptyState";
+import Box from "@/components/ui/Box";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import { SkeletonList } from "@/components/Skeleton";
@@ -124,15 +125,15 @@ export default function ProducerRecipesPage() {
             example={
               <div className="w-full max-w-xs text-start">
                 <p className="text-xs text-fg-muted mb-1">{t("sample_label")}</p>
-                <div className="border border-border rounded-md p-3 bg-surface-card flex items-center gap-3">
-                  <div className="w-14 h-14 rounded-sm bg-green-50 flex items-center justify-center shrink-0">
+                <Box tone="white" className="p-3 flex items-center gap-3">
+                  <Box tone="green" corner="field" bare className="w-14 h-14 flex items-center justify-center shrink-0">
                     <Bread size={24} className="text-fg-muted" aria-hidden="true" />
-                  </div>
+                  </Box>
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-text">{t("sample_title")}</p>
                     <p className="text-xs text-fg-muted">{t("sample_meta")}</p>
                   </div>
-                </div>
+                </Box>
               </div>
             }
           />

@@ -27,6 +27,7 @@ import PasswordInput from "@/components/PasswordInput";
 import StatusPage from "@/components/StatusPage";
 import BrandLoader from "@/components/BrandLoader";
 import Button from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 import Card from "@/components/ui/Card";
 import EmailField from "@/components/ui/EmailField";
 import OneTimeCodeInput from "@/components/ui/OneTimeCodeInput";
@@ -638,12 +639,12 @@ function Preview({ preview }) {
     // look like» — the subtitle says so in words, and nothing on screen
     // agreed. A card is the cheapest thing that makes the block legible as a
     // rendering of something else.
-    <div
-      className="mb-4 rounded-md border border-border bg-background p-4"
+    <Box tone="cream"
+      className="mb-4 p-4"
       data-testid="owner-invite-preview"
     >
       {src && (
-        <div className="relative w-full aspect-video overflow-hidden rounded-md bg-background mb-4">
+        <Box tone="cream" bare className="relative w-full aspect-video overflow-hidden mb-4">
           <Image
             src={src}
             alt={preview.name}
@@ -651,7 +652,7 @@ function Preview({ preview }) {
             sizes="(max-width: 640px) 100vw, 560px"
             className="object-cover"
           />
-        </div>
+        </Box>
       )}
       <p className="font-headline-lg text-xl font-bold text-text" data-testid="owner-invite-preview-name">
         {preview.name}
@@ -660,7 +661,7 @@ function Preview({ preview }) {
       {preview.short_description && (
         <p className="text-text mt-3" lang={hebrewLang(preview.short_description)}>{preview.short_description}</p>
       )}
-    </div>
+    </Box>
   );
 }
 

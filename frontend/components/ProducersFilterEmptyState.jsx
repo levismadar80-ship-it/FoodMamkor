@@ -13,6 +13,7 @@ import { openSiteChat } from "@/lib/business-chat";
 import { popularSearchCategories } from "@/lib/home-categories";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import ActionRow from "@/components/ui/ActionRow";
+import IconCircle from "@/components/ui/IconCircle";
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Pressable from "@/components/ui/Pressable";
@@ -40,14 +41,14 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
   const escapeChips = searchQ ? popularSearchCategories(categories) : [];
   return (
     <div className="text-center pt-6 pb-16" data-testid="producers-filter-empty">
-      <div
-        className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-50 mb-4"
+      <IconCircle as="div" size="lg"
+        className="mb-4"
         aria-hidden="true"
       >
         {searchQ
           ? <MagnifyingGlass size={24} weight="bold" className="text-primary" aria-hidden="true" />
           : <Plant size={24} weight="fill" className="text-primary" aria-hidden="true" />}
-      </div>
+      </IconCircle>
       {/* MEH-3080: announced when the results empty out, and a long typed
           query wraps instead of widening the phone screen. */}
       <div role="status" aria-atomic="true">

@@ -17,6 +17,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { buttonLook } from "@/components/ui/button-look";
+import Box from "@/components/ui/Box";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { Link as RouterLink } from "@/i18n/navigation";
 import FaqRow from "@/components/FaqRow";
@@ -147,9 +148,9 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
                 ))}
               </Part>
             )}
-            <p className="mt-10 rounded-lg bg-background-alt p-5 text-base">
+            <Box as="p" tone="sand" corner="card" bare className="mt-10 p-5 text-base">
               {t.rich("ask", { link: (chunks) => <ContactUsLink variant="inherit" className="text-primary-dark">{chunks}</ContactUsLink> })}
-            </p>
+            </Box>
           </>
         )}
       </div>

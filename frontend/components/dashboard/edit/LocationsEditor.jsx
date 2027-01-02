@@ -32,6 +32,8 @@
 "use client";
 
 import { AddButton, RowAction } from "@/components/ui/ActionButton";
+import StatePill from "@/components/ui/StatePill";
+import Box from "@/components/ui/Box";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { afterPress } from "@/lib/press-in-progress";
@@ -621,8 +623,8 @@ function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary 
   // drop to their own line when they do not fit. Icon buttons are 44px
   // targets.
   return (
-    <div
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border bg-surface p-3"
+    <Box tone="white" corner="card"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 p-3"
       data-testid="location-row"
     >
       <div className="flex min-w-[60%] flex-1 items-center gap-3">
@@ -633,10 +635,10 @@ function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary 
               {loc.label || kindLabel}
             </span>
             {loc.is_primary ? (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-compact text-primary-dark">
+              <StatePill tone="brand" className="gap-0.5">
                 <Star size={12} weight="fill" />
                 {t("primary_badge")}
-              </span>
+              </StatePill>
             ) : null}
           </div>
           <div className="break-words text-xs text-fg-muted">
@@ -663,7 +665,7 @@ function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary 
           items={[{ key: "delete", label: t("delete_aria"), onSelect: onDelete, tone: "danger", disabled: deleting }]}
         />
       </div>
-    </div>
+    </Box>
   );
 }
 

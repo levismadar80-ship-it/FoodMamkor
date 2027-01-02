@@ -30,6 +30,7 @@ import { optionalChunk } from "@/lib/optional-chunk";
 import { MINI_MAP_HEIGHT, miniMapShell } from "@/lib/mini-map-points";
 import NavigateButton from "@/components/NavigateButton";
 import { SkeletonBlock } from "@/components/Skeleton";
+import Box from "@/components/ui/Box";
 
 /** @typedef {import("react").ComponentProps<typeof import("@/components/MiniMap").default>} MiniMapProps */
 
@@ -43,12 +44,12 @@ function MiniMapPlaceholder() {
   if (!shell) return null;
   return (
     <div data-testid="minimap-placeholder">
-      <div
-        className={`relative isolate rounded-lg overflow-hidden border border-border ${props?.compact ? "h-52 sm:h-[300px]" : ""}`}
+      <Box corner="card"
+        className={`relative isolate overflow-hidden ${props?.compact ? "h-52 sm:h-[300px]" : ""}`}
         style={props?.compact ? undefined : { height: MINI_MAP_HEIGHT }}
       >
         <SkeletonBlock as="div" tone="brand" className="w-full h-full" />
-      </div>
+      </Box>
     </div>
   );
 }

@@ -14,6 +14,7 @@ import { useId } from "react";
 import { useTranslations } from "next-intl";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Button from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
@@ -63,7 +64,7 @@ function DayHoursRow({ row, name, onChange, onRemove }) {
   const tf = useTranslations("rescue.dashboard.field");
   const nameId = useId();
   return (
-    <div role="group" aria-labelledby={nameId} className="space-y-2 rounded-md border border-border px-3 py-3" data-testid="rescue-day-hours-row">
+    <Box role="group" aria-labelledby={nameId} className="space-y-2 px-3 py-3" data-testid="rescue-day-hours-row">
       <div className="flex items-center justify-between gap-2">
         <p id={nameId} className="text-sm text-text font-medium">{name}</p>
         <Button variant="text" size="sm" aria-label={`${t("day_hours_remove")} ${name}`} onClick={onRemove} data-testid="rescue-day-hours-remove" className="text-link">
@@ -81,6 +82,6 @@ function DayHoursRow({ row, name, onChange, onRemove }) {
         </div>
       </div>
       <Input label={tf("qty")} type="number" inputMode="numeric" min={1} max={RESCUE_MAX_QTY} value={row.qty} onChange={(e) => onChange({ qty: e.target.value })} data-testid="rescue-day-hours-qty" />
-    </div>
+    </Box>
   );
 }

@@ -9,6 +9,7 @@ import api from "@/lib/api";
 import { isRefusal } from "@/lib/errors";
 import LoadFailedPage from "@/components/LoadFailedPage";
 import Link from "@/components/ui/Link";
+import Box from "@/components/ui/Box";
 import { Link as NavLink } from "@/i18n/navigation";
 import { buttonLook } from "@/components/ui/Button";
 import { isClaimCode } from "@/lib/claim-return";
@@ -154,10 +155,10 @@ function AboutMehamakor({ token }) {
   const t = useTranslations("draft_preview.about");
   const tJoin = useTranslations("join");
   return (
-    <section
+    <Box as="section" tone="white"
       aria-labelledby="draft-preview-about-title"
       data-testid="draft-preview-about"
-      className="mx-4 mb-2 rounded-md border border-border bg-surface px-4 py-3 text-sm text-text text-start"
+      className="mx-4 mb-2 px-4 py-3 text-sm text-text text-start"
     >
       <Heading level={2} size={4} variant="sans" id="draft-preview-about-title" className="font-semibold mb-1">
         {t("title")}
@@ -192,6 +193,6 @@ function AboutMehamakor({ token }) {
           </Link>
         </p>
       </MoreDetails>
-    </section>
+    </Box>
   );
 }

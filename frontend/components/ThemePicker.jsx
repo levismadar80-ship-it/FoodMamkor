@@ -10,6 +10,7 @@ import { THEME_CHOICES, applyThemeChoice } from "@/lib/theme-choice";
 import { useThemeChoice } from "@/lib/use-theme-choice";
 import SeedMark from "@/components/brand/SeedMark";
 import Pressable from "@/components/ui/Pressable";
+import Box from "@/components/ui/Box";
 
 /**
  * Module:   ThemePicker
@@ -162,10 +163,10 @@ function Chevron({ open }) {
  */
 export function ThemePreview({ mode }) {
   return (
-    <span aria-hidden="true" className="theme-card-preview relative block aspect-[4/3] w-full overflow-hidden rounded-lg border border-border">
+    <Box as="span" corner="card" aria-hidden="true" className="theme-card-preview relative block aspect-[4/3] w-full overflow-hidden">
       <PreviewPage scope={mode === "dark" ? "dark" : "light"} />
       {mode === "system" && <PreviewPage scope="dark" className="theme-card-preview__half" />}
-    </span>
+    </Box>
   );
 }
 
@@ -194,9 +195,9 @@ function PreviewPage({ scope, className = "" }) {
 
 function PreviewCard() {
   return (
-    <span className="block overflow-hidden rounded-sm bg-surface">
+    <Box as="span" tone="white" corner="field" bare className="block overflow-hidden">
       <span className="block h-2.5 bg-green-100" />
       <span className="m-0.5 block h-0.5 w-3/4 rounded-full bg-current text-fg-muted/60" />
-    </span>
+    </Box>
   );
 }

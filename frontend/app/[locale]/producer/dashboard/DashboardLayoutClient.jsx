@@ -49,6 +49,7 @@ import { useOrdersTab } from "@/lib/use-orders-tab";
 import { useAuth } from "@/lib/auth-context";
 import { loginLinkFor } from "@/lib/safe-redirect";
 import EmptyState from "@/components/ui/EmptyState";
+import CountBadge from "@/components/ui/CountBadge";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { SkeletonBlock, SkeletonDashboardShape } from "@/components/Skeleton";
 import { useEntryPlaceholderShown } from "@/lib/use-placeholder-shown";
@@ -183,13 +184,10 @@ function TabIcon({ tab, active, count }) {
     <span className="relative inline-flex">
       <tab.Icon size={18} weight={active ? "fill" : "regular"} aria-hidden="true" />
       {count > 0 && (
-        <span
-          data-testid="dashboard-orders-count"
-          className="absolute -top-2 -start-3 min-w-5 h-5 px-1 rounded-full bg-primary text-white text-compact leading-5 text-center font-bold"
-        >
+        <CountBadge data-testid="dashboard-orders-count" className="absolute -top-2 -start-3">
           <span aria-hidden="true">{count > MAX_BADGE ? `${MAX_BADGE}+` : count}</span>
           <span className="sr-only">{tAttention("orders", { count })}</span>
-        </span>
+        </CountBadge>
       )}
     </span>
   );

@@ -14,6 +14,7 @@
  */
 import Image from "next/image";
 import { ArrowLeft, LockSimple, MagnifyingGlass, MapPin, ShoppingCartSimple, Truck } from "@phosphor-icons/react/ssr";
+import Box from "@/components/ui/Box";
 
 const SHOP_PHOTO = "/images/join/shop-cover.webp";
 const CHALLAH = "/images/join/sample-challah.webp";
@@ -122,7 +123,7 @@ export function HandoffScene({ t, tag }) {
  */
 export function SearchScene({ name, t, tag }) {
   return (
-    <div className="mx-auto w-full max-w-md rounded-lg bg-background-alt p-4 sm:p-6 lg:max-w-none" data-testid="join-compare-page-picture">
+    <Box tone="sand" corner="card" bare className="mx-auto w-full max-w-md p-4 sm:p-6 lg:max-w-none" data-testid="join-compare-page-picture">
       <p className="mb-2 text-sm font-semibold text-text">{t("hero.search_label")}</p>
       <p className="flex items-center gap-3 rounded-full border border-border bg-surface-card px-5 py-3 text-lg text-text">
         <MagnifyingGlass size={20} className="shrink-0 text-primary" aria-hidden="true" />
@@ -133,7 +134,7 @@ export function SearchScene({ name, t, tag }) {
         <span data-testid="join-sample-label" className="rounded-full border border-border bg-surface-card px-2.5 py-0.5 text-compact font-medium">{tag}</span>
       </p>
       {/* A row on a phone, so the shop's name and price stand on the first screen. */}
-      <div className="flex flex-wrap overflow-hidden rounded-lg border border-border bg-surface-card sm:block">
+      <Box tone="white" corner="card" className="flex flex-wrap overflow-hidden sm:block">
         <div className="relative min-h-24 w-28 shrink-0 sm:aspect-[2/1] sm:w-auto">
           <Image src={SHOP_PHOTO} alt="" fill priority sizes="(min-width: 640px) 440px, 112px" className="object-cover" />
         </div>
@@ -145,7 +146,7 @@ export function SearchScene({ name, t, tag }) {
             <span className="shrink-0 font-semibold">{t("social.price")}</span>
           </p>
         </div>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

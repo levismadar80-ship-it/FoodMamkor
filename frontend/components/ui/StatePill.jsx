@@ -12,30 +12,35 @@
  *           meaning takes which) · eslint-rules/design-system.mjs
  *           `no-html-status-pill` · docs/DESIGN.md «Status pills».
  * History:  creation, ten screens with a colour list each (Refs MEH-4467);
- *           27/12/2026 `inList`: in a list only what stands out is a pill.
+ *           27/12/2026 `inList`: in a list only what stands out is a pill;
+ *           MEH-4821 `brand` and `quiet`, for the small labels drawn by hand.
  */
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 
 /** @typedef {keyof typeof STATUS_CLASSES} StatusTone */
+
+// Not a state but a short word beside a name («new», «ours», how many fit).
+const WORD_CLASSES = { brand: "bg-primary/10 text-primary-dark", quiet: "border border-border text-fg-muted" };
 
 // The tones that ask for something or say it failed. In a list, only these are
 // a pill: a pill on every row marks nothing (docs/DESIGN.md «Status pills»).
 const STANDS_OUT = new Set(["warning", "error"]);
 
 /**
- * @param {{ tone?: string, children: import("react").ReactNode, className?: string, testId?: string, inList?: boolean }} props
- *   `tone` success | warning | error | info | neutral. An unknown one is
+ * @param {{ tone?: string, children: import("react").ReactNode, className?: string, testId?: string, inList?: boolean, [key: string]: unknown }} props
+ *   `tone` success | warning | error | info | neutral, or brand | quiet for a word that is no state. An unknown one is
  *   neutral, so a state the page has no colour for still reads. `className`
  *   places the pill (a margin), nothing else. `inList`: one row of many; the
  *   usual states (success, info, neutral) are plain muted text there.
  */
-export default function StatePill({ tone = "neutral", children, className = "", testId, inList = false }) {
+export default function StatePill({ tone = "neutral", children, className = "", testId, inList = false, ...rest }) {
   if (inList && !STANDS_OUT.has(tone)) {
     return <span data-testid={testId} className={`text-compact text-fg-muted ${className}`}>{children}</span>;
   }
-  const colors = STATUS_CLASSES[/** @type {StatusTone} */ (tone)] ?? STATUS_CLASSES.neutral;
+  const colors = STATUS_CLASSES[/** @type {StatusTone} */ (tone)] ?? WORD_CLASSES[/** @type {keyof typeof WORD_CLASSES} */ (tone)] ?? STATUS_CLASSES.neutral;
   return (
     <span
+      {...rest}
       data-testid={testId}
       className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-compact font-medium ${colors} ${className}`}
     >

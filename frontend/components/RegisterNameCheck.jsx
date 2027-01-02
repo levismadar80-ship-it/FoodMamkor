@@ -24,6 +24,7 @@ import { useCityLabel } from "@/lib/place-names-context";
 import SHARED from "@/lib/server-constants.json";
 import ContactUsLink from "@/components/ContactUsLink";
 import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
+import Box from "@/components/ui/Box";
 
 const DEBOUNCE_MS = 600;
 const MIN_NAME_LEN = SHARED.register_name_check_min;
@@ -74,10 +75,10 @@ export default function RegisterNameCheck({ name }) {
   if (matches.length === 0) return null;
 
   return (
-    <div
+    <Box tone="white"
       role="status"
       data-testid="register-name-check"
-      className="rounded-md border border-border bg-surface-card p-3 text-sm text-text text-start"
+      className="p-3 text-sm text-text text-start"
     >
       <p className="font-medium">{t("title")}</p>
       <ul role="list" className="mt-1 flex flex-col gap-1">
@@ -100,6 +101,6 @@ export default function RegisterNameCheck({ name }) {
         {t("body")}{" "}
         <ContactUsLink variant="inherit" data-testid="register-name-check-contact" className="inline-block py-1" />
       </p>
-    </div>
+    </Box>
   );
 }

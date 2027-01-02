@@ -2,6 +2,7 @@
 "use client";
 
 import ActionButton from "@/components/ui/ActionButton";
+import CountBadge from "@/components/ui/CountBadge";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { Star, Warning } from "@phosphor-icons/react";
@@ -74,9 +75,7 @@ function QueueToggle({ active, onToggle, label, title, Icon, count, testId }) {
       {Icon && <Icon size={ICON_SIZE_SM} weight="fill" aria-hidden="true" />}
       {active ? t("producers.toolbar.show_all") : label}
       {count !== undefined && (
-        <span className={`inline-flex items-center justify-center min-w-[1.5rem] h-5 px-1.5 rounded-full text-compact font-bold ${count > 0 ? "bg-warning-200 text-warning-900" : "bg-background-alt text-fg-muted"}`}>
-          {count}
-        </span>
+        <CountBadge tone={count > 0 ? "warning" : "quiet"}>{count}</CountBadge>
       )}
     </Pressable>
   );

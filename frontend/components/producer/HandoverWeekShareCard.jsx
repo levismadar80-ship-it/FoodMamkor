@@ -20,6 +20,7 @@ import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 
 import Heading from "@/components/ui/Heading";
+import Box from "@/components/ui/Box";
 import Card from "@/components/ui/Card";
 import ShareMessageActions from "@/components/ShareMessageActions";
 import { useNextDateText, useWeekdayName } from "@/components/NextDeliveryLine";
@@ -60,12 +61,12 @@ export default function HandoverWeekShareCard({ business }) {
       {text ? (
         <>
           <p className="text-sm text-fg-muted">{t("intro")}</p>
-          <p
-            className="whitespace-pre-line [overflow-wrap:anywhere] rounded-md bg-background p-3 text-sm text-text"
+          <Box as="p" tone="cream" bare
+            className="whitespace-pre-line [overflow-wrap:anywhere] p-3 text-sm text-text"
             data-testid="days-share-text"
           >
             {text}
-          </p>
+          </Box>
           <ShareMessageActions text={text} testIdPrefix="days-share" />
         </>
       ) : (

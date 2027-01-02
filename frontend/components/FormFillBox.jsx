@@ -35,6 +35,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import AiNotice from "@/components/AiNotice";
 import ActionRow from "@/components/ui/ActionRow";
+import Box from "@/components/ui/Box";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -158,7 +159,7 @@ export default function FormFillBox({ form, title, intro, shortIntro = undefined
   };
 
   return (
-    <section data-testid={`form-fill-${form}`} className="rounded-lg border border-border bg-background-alt p-4 space-y-3">
+    <Box as="section" tone="sand" corner="card" data-testid={`form-fill-${form}`} className="p-4 space-y-3">
       <div className="flex items-start gap-3">
         <NotePencil size={24} aria-hidden="true" className="shrink-0 text-primary mt-0.5" />
         <div className="min-w-0 flex-1">
@@ -213,6 +214,6 @@ export default function FormFillBox({ form, title, intro, shortIntro = undefined
           <Button variant="outlined" onClick={() => setOpen(false)}>{t("cancel")}</Button>
         </ActionRow>
       </div>
-    </section>
+    </Box>
   );
 }

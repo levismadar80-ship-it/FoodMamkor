@@ -27,6 +27,7 @@ import { WhatsappLogo } from "@phosphor-icons/react";
 import AdminRowMenu from "@/components/admin/AdminRowMenu";
 import { PrivateName } from "@/components/PrivateScreen";
 import ActionRow from "@/components/ui/ActionRow";
+import Box from "@/components/ui/Box";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Link from "@/components/ui/Link";
@@ -119,7 +120,7 @@ export function SoldOutResult({ done, onTakeOff, onClose }) {
   // needs her word now, unless the site tells that buyer (MEH-4467).
   const tell = result.changed.filter((/** @type {any} */ order) => order.status !== "pending" && !siteTells(order));
   return (
-    <div ref={box} tabIndex={-1} className="space-y-2 rounded-md border border-border p-3 text-sm focus-ring" data-testid="sold-out-result">
+    <Box ref={box} tabIndex={-1} className="space-y-2 p-3 text-sm focus-ring" data-testid="sold-out-result">
       {nothing && <p>{t("none", { name })}</p>}
       {result.changed.length > 0 && <p>{t("changed", { count: result.changed.length, name })}</p>}
       {told > 0 && <p>{t("closed", { count: told, name })}</p>}
@@ -146,7 +147,7 @@ export function SoldOutResult({ done, onTakeOff, onClose }) {
         </>
       )}
       <Button type="button" variant="outlined" size="sm" onClick={onClose} data-testid="sold-out-close">{tDash("whats_new.card_close")}</Button>
-    </div>
+    </Box>
   );
 }
 
@@ -195,13 +196,13 @@ export default function PrepSoldOut({ productId, name, day, dayName, onDone }) {
     );
   }
   return (
-    <div ref={here} className="w-full space-y-2 rounded-md border border-border p-3 text-sm" data-testid="sold-out-ask">
+    <Box ref={here} className="w-full space-y-2 p-3 text-sm" data-testid="sold-out-ask">
       <p>{t("confirm", { name, day: dayName })}{owner && <> {uiNames(t("confirm_menu"))}</>}</p>
       {failed && <InlineMessage tone="error">{tOrders("actions.failed")}</InlineMessage>}
       <ActionRow>
         <Button type="button" variant="danger" size="sm" onClick={run} busy={stage === "busy"} data-testid="sold-out-yes">{t("yes")}</Button>
         <Button type="button" variant="outlined" size="sm" onClick={() => setStage("idle")} disabled={stage === "busy"} data-testid="sold-out-no">{tBack("back")}</Button>
       </ActionRow>
-    </div>
+    </Box>
   );
 }

@@ -38,6 +38,7 @@ import {
   ListOwnOrdersUsersMeProductOrdersGetResponse,
 } from "@/lib/generated/api.zod";
 import EmptyState from "@/components/ui/EmptyState";
+import Box from "@/components/ui/Box";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -90,9 +91,9 @@ function OrdersSection({ title, rows, testId }) {
   return (
     <section className="mb-6" data-testid={testId}>
       <SectionHeading size="tool" className="mb-2">{title}</SectionHeading>
-      <ul className="divide-y divide-border bg-surface border border-border rounded-md" data-testid="my-orders-list">
+      <Box as="ul" tone="white" className="divide-y divide-border" data-testid="my-orders-list">
         {rows.map((row) => <MyOrdersRow key={`${row.kind}-${row.id}`} row={row} />)}
-      </ul>
+      </Box>
     </section>
   );
 }

@@ -16,6 +16,7 @@ import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Trash } from "@phosphor-icons/react";
 import Dialog from "@/components/ui/Dialog";
+import StatePill from "@/components/ui/StatePill";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import api from "@/lib/api";
@@ -62,12 +63,11 @@ export default function AdminReviewReply({ review, onRemoved }) {
       <div className="flex flex-wrap items-center gap-1 text-xs font-medium text-fg-muted">
         {t("reviews.reply_label")}
         {review.reply_ai_moderation_status === "FLAGGED" && (
-          <span
-            data-testid="review-reply-ai-flag"
-            className="inline-block px-2 py-0.5 rounded-full text-compact bg-accent/10 border border-accent/30 text-gold-deep"
+          <StatePill tone="info"
+            testId="review-reply-ai-flag"
           >
             {t("reviews.ai_flagged")}
-          </span>
+          </StatePill>
         )}
         {/* On the reply's header line: a row of its own cost every card 44px. */}
         <Pressable

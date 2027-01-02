@@ -26,6 +26,7 @@ import { ListChecks } from "@phosphor-icons/react";
 
 import { PrivateName } from "@/components/PrivateScreen";
 import Badge from "@/components/ui/Badge";
+import Box from "@/components/ui/Box";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -63,7 +64,7 @@ function BulkOrderRow({ order, on, toggle }) {
   const hand = handoverOf(order);
   const when = hasNoHour(order) ? dayLabel(order.slot_start, locale) : `${dayLabel(order.slot_start, locale)}, ${hhmm(hand.start)}`;
   return (
-    <li className="rounded-md border border-border bg-surface px-3" data-testid="orders-bulk-row">
+    <Box as="li" tone="white" className="px-3" data-testid="orders-bulk-row">
       <PrivateName id={`bulk-${order.id}`}>{t("bulk.select_row", { name: order.customer_name })}</PrivateName>
       <Checkbox
         checked={on}
@@ -80,7 +81,7 @@ function BulkOrderRow({ order, on, toggle }) {
         {/* MEH-4467: «לתשלום» is what is left after a logged deposit. */}
         <span className="shrink-0 font-bold text-text">{t(`card.${key}`, { total: shekelsText(key === "total" ? leftAgorot(order) : toPayAgorot(order)) })}</span>
       </Checkbox>
-    </li>
+    </Box>
   );
 }
 
@@ -120,7 +121,7 @@ function BulkBar({ list, orders, selected, setSelected, onChanged }) {
   };
 
   return (
-    <div className="rounded-md border border-border bg-background p-3 space-y-2" data-testid="orders-bulk-bar">
+    <Box tone="cream" className="p-3 space-y-2" data-testid="orders-bulk-bar">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-text" aria-live="polite" data-testid="orders-bulk-count">{t("bulk.selected", { n: selected.length })}</p>
         <Button size="sm" variant="text" onClick={() => pick(allOn ? [] : ids)} data-testid="orders-bulk-select-all">
@@ -137,7 +138,7 @@ function BulkBar({ list, orders, selected, setSelected, onChanged }) {
       {Boolean(state.skipped) && (
         <InlineMessage tone="info" data-testid="orders-bulk-skipped">{t("bulk.skipped", { n: state.skipped ?? 0 })}</InlineMessage>
       )}
-    </div>
+    </Box>
   );
 }
 

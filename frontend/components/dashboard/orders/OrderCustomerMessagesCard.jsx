@@ -21,6 +21,7 @@ import { useTranslations } from "next-intl";
 import { EnvelopeSimple, WhatsappLogo } from "@phosphor-icons/react";
 
 import ListLoadError from "@/components/ui/ListLoadError";
+import Box from "@/components/ui/Box";
 import Card from "@/components/ui/Card";
 import ShowMore from "@/components/ui/ShowMore";
 import { groupCustomerMessages } from "@/lib/customer-message-steps";
@@ -70,7 +71,7 @@ function StepRow({ step, n }) {
         {step.messages.map((m) => (
           <div key={`${m.kind}-${m.channel}`} data-testid="customer-messages-text">
             <ChannelChip channel={m.channel} />
-            <p className="mt-1 whitespace-pre-line break-words rounded-md bg-background p-3 text-sm text-text">{m.text}</p>
+            <Box as="p" tone="cream" bare className="mt-1 whitespace-pre-line break-words p-3 text-sm text-text">{m.text}</Box>
           </div>
         ))}
       </div>

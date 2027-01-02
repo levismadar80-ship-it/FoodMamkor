@@ -19,6 +19,7 @@
  */
 
 import ActionButton from "@/components/ui/ActionButton";
+import Box from "@/components/ui/Box";
 import { useTranslations } from "next-intl";
 import { SITE_URL } from "@/lib/env";
 import { shareOrCopy } from "@/lib/share-link";
@@ -67,7 +68,7 @@ export default function VanityLinkCard({ slug }) {
       <p data-testid="vanity-hint" className="text-sm text-fg-muted leading-relaxed mb-3">
         {t("hint")}
       </p>
-      <div className="mb-3 flex flex-wrap items-center gap-1 rounded-md bg-green-50 ps-3">
+      <Box tone="green" bare className="mb-3 flex flex-wrap items-center gap-1 ps-3">
         <span id="vanity-url" className="min-w-0 flex-1 py-2 text-sm text-primary [overflow-wrap:anywhere]" dir="ltr"><LinkText url={shown} /></span>
         <CopyButton
           value={url}
@@ -78,7 +79,7 @@ export default function VanityLinkCard({ slug }) {
           className="min-w-touch shrink-0"
           labels={{ copy: t("copy_cta"), copied: t("copied"), copyFailed: tFollowers("share_error") }}
         />
-      </div>
+      </Box>
       <ActionButton action="share" variant="primary" onClick={share} className="w-full sm:w-auto" data-testid="vanity-share">
         {tShare("trigger")}
       </ActionButton>

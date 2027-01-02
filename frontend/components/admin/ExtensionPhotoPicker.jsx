@@ -17,6 +17,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Checkbox from "@/components/ui/Checkbox";
+import Box from "@/components/ui/Box";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { photoFile } from "@/lib/extension-import";
@@ -60,7 +61,7 @@ export default function ExtensionPhotoPicker({ photos, source, upload, busy, hin
   const room = MAX_PICK - added.length;
 
   return (
-    <div className="mt-4 rounded-md border border-border p-4" data-testid="extension-photo-picker">
+    <Box className="mt-4 p-4" data-testid="extension-photo-picker">
       <p className="text-sm font-medium">{t("photos_title", { source })}</p>
       <p className="text-xs text-muted mt-1">{hint ?? t("photos_hint")}</p>
       <div className="grid grid-cols-3 md:grid-cols-5 gap-3 mt-3">
@@ -83,6 +84,6 @@ export default function ExtensionPhotoPicker({ photos, source, upload, busy, hin
         {t("photos_add", { count: picked.length })}
       </Button>
       {broken && <InlineMessage className="mt-2">{t("photos_broken")}</InlineMessage>}
-    </div>
+    </Box>
   );
 }

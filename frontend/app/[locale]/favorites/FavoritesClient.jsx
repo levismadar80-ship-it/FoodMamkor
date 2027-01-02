@@ -28,6 +28,7 @@ import GuestFavorites from "./GuestFavorites";
 import FavoritesShare from "./FavoritesShare";
 import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
 import Button from "@/components/ui/Button";
+import IconCircle from "@/components/ui/IconCircle";
 import EmptyState from "@/components/ui/EmptyState";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { EMPTY_SAVED, loadSavedItems, splitByTime } from "./savedItems";
@@ -129,9 +130,9 @@ function SavedRecipeCard({ recipe }) {
 function TypeEmpty({ text }) {
   return (
     <div className="text-center py-16" data-testid="favorites-type-empty">
-      <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-50 mb-4">
+      <IconCircle as="div" size="lg" className="mb-4">
         <HeartStraight size={24} weight="regular" className="text-primary" aria-hidden="true" />
-      </div>
+      </IconCircle>
       <p className="text-fg-muted">{text}</p>
     </div>
   );

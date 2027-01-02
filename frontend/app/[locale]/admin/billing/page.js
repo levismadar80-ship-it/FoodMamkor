@@ -9,6 +9,7 @@ import { AdminBillingOverviewAdminBillingOverviewGetResponse as OverviewOut } fr
 import { monthName } from "@/lib/format-date";
 import { SkeletonTiles } from "@/components/Skeleton";
 import BackLink from "@/components/ui/BackLink";
+import Box from "@/components/ui/Box";
 import Heading from "@/components/ui/Heading";
 import BillingYearCard from "@/components/admin/BillingYearCard";
 import BillingCsvButton from "@/components/admin/BillingCsvButton";
@@ -337,7 +338,7 @@ export default function AdminBillingPage() {
         <p className="mb-3 text-sm text-fg-muted">
           {t("billing.history_lead")}
         </p>
-        <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
+        <Box as="ul" tone="white" corner="card" className="divide-y divide-border">
           {earlier.map((/** @type {any} */ past) => (
             <HistoryMonth
               key={past.month}
@@ -345,7 +346,7 @@ export default function AdminBillingPage() {
               threshold={data.threshold_agorot}
             />
           ))}
-        </ul>
+        </Box>
       </section>
     </div>
   );

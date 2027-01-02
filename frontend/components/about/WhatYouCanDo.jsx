@@ -16,6 +16,7 @@
 import { useTranslations } from "next-intl";
 import FadeInSection, { REVEAL_PRESET } from "@/components/FadeInSection";
 import SectionHeading from "@/components/ui/SectionHeading";
+import Box from "@/components/ui/Box";
 import { HeartStraight, ShareNetwork, Path, Receipt, BellRinging, MapPin, Wallet, DeviceMobile } from "@phosphor-icons/react";
 import { WHAT_YOU_CAN_DO_ID } from "@/lib/about-anchors";
 import { uiNames } from "@/components/ui/UiNames";
@@ -41,7 +42,7 @@ export default function WhatYouCanDo() {
     >
       <div className="max-w-3xl mx-auto px-4 md:px-12">
         <SectionHeading size="content" className="leading-tight mb-4">{t("heading")}</SectionHeading>
-        <ul className="divide-y divide-border rounded-lg border border-border bg-surface-card px-4 md:px-6 font-body-md text-base text-text/90 leading-relaxed">
+        <Box as="ul" tone="white" corner="card" className="divide-y divide-border px-4 md:px-6 font-body-md text-base text-text/90 leading-relaxed">
           {WHAT_YOU_CAN_DO_ITEMS.map((key) => {
             const Icon = ICONS[key];
             return (
@@ -51,7 +52,7 @@ export default function WhatYouCanDo() {
               </li>
             );
           })}
-        </ul>
+        </Box>
       </div>
     </FadeInSection>
   );

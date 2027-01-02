@@ -27,6 +27,7 @@
  */
 
 import { RowAction } from "@/components/ui/ActionButton";
+import Box from "@/components/ui/Box";
 import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
@@ -88,7 +89,7 @@ function CustomRequestLines({ order }) {
   // MEH-4389 (Sapir 07/12, «ברור, יפה ונוח»): the request in one cream block,
   // her photo as a thumbnail she can open, not a text link to guess at.
   return (
-    <div className="flex items-start gap-3 rounded-lg bg-background-alt p-3" data-testid="order-custom">
+    <Box tone="sand" corner="card" bare className="flex items-start gap-3 p-3" data-testid="order-custom">
       {photo && (
         <Link href={photo} target="_blank" rel="noopener noreferrer nofollow"
           className="shrink-0 overflow-hidden rounded-md" aria-label={t("custom_photo")} data-testid="order-custom-photo">
@@ -99,7 +100,7 @@ function CustomRequestLines({ order }) {
         <p className="font-semibold">{t("custom_guests", { guests: order.guests ?? 0 })}</p>
         {order.note && <p className="whitespace-pre-line leading-relaxed" data-testid="order-custom-note">{t("custom_note", { note: isolate(order.note) })}</p>}
       </div>
-    </div>
+    </Box>
   );
 }
 
@@ -143,7 +144,7 @@ function ItemLines({ order, onEdit }) {
   const photos = anyPhoto(order.items);
   return (
     // Wraps, so with enlarged text «לשנות» goes under the list instead of squeezing it.
-    <div className="flex flex-wrap items-start gap-3 rounded-lg bg-background-alt p-3">
+    <Box tone="sand" corner="card" bare className="flex flex-wrap items-start gap-3 p-3">
       <ul className="min-w-0 flex-1 basis-24 text-sm text-text space-y-0.5" data-testid="order-lines">
         {order.items.map((line, index) => (
           <li key={`${line.name}-${index}`} className={photos ? "flex items-center gap-3 py-1" : ""}>
@@ -157,7 +158,7 @@ function ItemLines({ order, onEdit }) {
       {onEdit && (
         <RowAction action="edit" className="ms-auto self-start" onClick={onEdit} label={tEdit("button_label")} data-testid="order-edit-open" />
       )}
-    </div>
+    </Box>
   );
 }
 

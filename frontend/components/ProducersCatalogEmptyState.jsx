@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth-context";
 import SectionHeading from "@/components/ui/SectionHeading";
+import IconCircle from "@/components/ui/IconCircle";
 import { buttonLook } from "@/components/ui/Button";
 
 export default function CatalogEmptyState() {
@@ -18,12 +19,12 @@ export default function CatalogEmptyState() {
   const isAdmin = user?.role === "admin";
   return (
     <div className="text-center py-16" data-testid="producers-catalog-empty">
-      <div
-        className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-50 mb-4"
+      <IconCircle as="div" size="lg"
+        className="mb-4"
         aria-hidden="true"
       >
         <Leaf size={24} weight="fill" className="text-primary" aria-hidden="true" />
-      </div>
+      </IconCircle>
       <SectionHeading size="content" className="mb-2">
         {t("title")}
       </SectionHeading>

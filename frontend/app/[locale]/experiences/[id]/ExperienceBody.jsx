@@ -31,6 +31,7 @@ import MoreFromBusiness from "@/components/offer-detail/MoreFromBusiness";
 import MiniMap from "@/components/MiniMapLazy";
 import ReportButton from "@/components/ReportButton"; // MEH-4182
 import Card from "@/components/ui/Card";
+import Box from "@/components/ui/Box";
 import SectionHeading from "@/components/ui/SectionHeading";
 
 /** @param {string} businessId */
@@ -107,13 +108,13 @@ export default function ExperienceBody({ ex, hostBiz, today, canSignUp, interest
       )}
 
       {(included.length > 0 || showAllergens || bring.length > 0) && (
-        <div className="bg-surface border border-border rounded-lg divide-y divide-border [&>section]:p-5" data-testid="experience-details">
+        <Box tone="white" corner="card" className="divide-y divide-border [&>section]:p-5" data-testid="experience-details">
           <HostTextChecklist title={t("included_title")} items={included} headingId="experience-included-title" testId="experience-included" />
           {showAllergens && (
             <AllergenSection declared={ex} headingId="experience-allergens-title" testId="experience-allergens" beforeSignup />
           )}
           <HostTextChecklist title={t("requirements_title")} items={bring} headingId="experience-bring-title" testId="experience-bring" />
-        </div>
+        </Box>
       )}
 
       {/* MEH-1404 / MEH-1417: the server nulls the pin of a home workshop. */}

@@ -29,6 +29,7 @@ import { pickReviewNudge, dismissReviewNudge } from "@/lib/contact-history";
 import { listSavedCarts } from "@/lib/order-cart-saved";
 import { Star } from "@phosphor-icons/react";
 import Button, { buttonLook } from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 
 export default function HomeReviewNudge() {
   const tReviews = useTranslations("reviews");
@@ -67,7 +68,7 @@ export default function HomeReviewNudge() {
       aria-labelledby="home-review-nudge-title"
       data-testid="home-review-nudge"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-4">
+      <Box tone="white" corner="card" className="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
         <p id="home-review-nudge-title" className="text-base font-medium text-text">{tReviews("invite_title", { name: target.name })}</p>
         <div className="flex items-center gap-2">
           <BusinessLink
@@ -83,7 +84,7 @@ export default function HomeReviewNudge() {
             {tReviews("invite_later")}
           </Button>
         </div>
-      </div>
+      </Box>
     </section>
   );
 }

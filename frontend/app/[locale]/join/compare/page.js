@@ -8,6 +8,7 @@ import { JOIN_COMPARE_PATH } from "@/components/join/JoinCompare";
 import JoinComparePicker from "@/components/join/JoinComparePicker";
 import { ChatScene, HandoffScene, MenuScene, SearchScene } from "@/components/join/JoinCompareScene";
 import ComparisonTable from "@/components/ui/ComparisonTable";
+import Box from "@/components/ui/Box";
 import Card from "@/components/ui/Card";
 import { JOIN_CTA } from "@/components/join/join-cta";
 import HowSteps from "@/components/offer-detail/HowSteps";
@@ -109,9 +110,9 @@ function Gains({ t, tag, children }) {
     <div className="space-y-12 pt-10 sm:space-y-20 sm:pt-16" data-testid="join-compare-page-gains">
       <section className="space-y-6">
         {words("link")}
-        <div className="rounded-lg bg-background-alt p-4 sm:p-8">
+        <Box tone="sand" corner="card" bare className="p-4 sm:p-8">
           <ChatScene t={(/** @type {string} */ key) => t(`social.${key}`)} tag={tag} />
-        </div>
+        </Box>
       </section>
       <section className={pair}>
         {words("found")}
@@ -121,9 +122,9 @@ function Gains({ t, tag, children }) {
       </section>
       <section className={pair}>
         {words("menu")}
-        <div className="rounded-lg bg-background-alt p-4 sm:p-8">
+        <Box tone="sand" corner="card" bare className="p-4 sm:p-8">
           <MenuScene t={t} tag={tag} />
-        </div>
+        </Box>
       </section>
       <div>{children}</div>
     </div>
@@ -138,13 +139,13 @@ function Comparison({ comparison, column, t, sampleLabel }) {
   return (
     <div className="space-y-10 sm:space-y-14" data-testid={`join-compare-${value}`}>
       {Scene && (
-        <section className="rounded-lg bg-background-alt p-4 sm:p-8">
+        <Box as="section" tone="sand" corner="card" bare className="p-4 sm:p-8">
           <SectionHeading size="content" className="mb-5">{tOne("scene_title")}</SectionHeading>
           <Scene t={tOne} tag={sampleLabel} />
           <ul className="mt-6 max-w-2xl list-disc space-y-2 ps-5 text-lg leading-relaxed text-text/85">
             {lines.map((line) => <li key={line}>{tOne(`lines.${line}`)}</li>)}
           </ul>
-        </section>
+        </Box>
       )}
       <div className="max-w-2xl">
         <HowSteps title={tOne("steps_title")} steps={steps.map((step) => tOne(`steps.${step}`))} headingId={`${headingId}-steps`} headingSize="content" />

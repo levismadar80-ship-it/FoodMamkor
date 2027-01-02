@@ -365,30 +365,30 @@ export default function AdminReviewsPage() {
                     </td>
                     <td className="px-4 py-3 lg:max-w-md" data-label={t("reviews.columns.content")} data-line="full">
                       {r.is_hidden && (
-                        <span
-                          data-testid="review-hidden-tag"
-                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-compact bg-surface border border-border text-fg-muted"
+                        <StatePill tone="quiet"
+                          testId="review-hidden-tag"
+                          className="mb-1 me-1"
                         >
                           {t("reviews.hidden")}
-                        </span>
+                        </StatePill>
                       )}
                       {r.is_hidden && r.edited_after_hidden_at && (
-                        <span
-                          data-testid="review-edited-after-hidden-tag"
-                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-compact bg-accent/10 border border-accent/30 text-gold-deep"
+                        <StatePill tone="info"
+                          testId="review-edited-after-hidden-tag"
+                          className="mb-1 me-1"
                         >
                           {t("reviews.edited_after_hidden")}
-                        </span>
+                        </StatePill>
                       )}
                       {/* MEH-3258: a conflict review is left out of the public
                           list and the rating; the admin still sees why. */}
                       {r.conflict && (
-                        <span
-                          data-testid="review-conflict-tag"
-                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-compact bg-surface border border-border text-fg-muted"
+                        <StatePill tone="quiet"
+                          testId="review-conflict-tag"
+                          className="mb-1 me-1"
                         >
                           {t(r.conflict === "owner" ? "reviews.conflict_owner" : "reviews.conflict_competitor")}
-                        </span>
+                        </StatePill>
                       )}
                       {r.ai_moderation_status === "FLAGGED" && (
                         <StatePill tone="warning" className="mb-1" testId="review-ai-flag">
