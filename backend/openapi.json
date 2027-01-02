@@ -39420,6 +39420,26 @@
         "title": "ProposeChangeIn",
         "type": "object"
       },
+      "PublicRecipeRef": {
+        "description": "MEH-4467 — where a published recipe lives: /<producer_slug>/recipes/<id>.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "producer_slug": {
+            "title": "Producer Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "producer_slug"
+        ],
+        "title": "PublicRecipeRef",
+        "type": "object"
+      },
       "PunchCardIn": {
         "additionalProperties": false,
         "description": "The whole card, as the settings screen saves it.",
@@ -72996,6 +73016,32 @@
           }
         },
         "summary": "List In Season Recipes",
+        "tags": [
+          "producer-recipes"
+        ]
+      }
+    },
+    "/recipes/public": {
+      "get": {
+        "description": "Every published recipe, by address only: the site's sitemap. MEH-4467: it\nasked /producers/{slug}/recipes once per business.",
+        "operationId": "list_public_recipe_refs_recipes_public_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PublicRecipeRef"
+                  },
+                  "title": "Response List Public Recipe Refs Recipes Public Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Public Recipe Refs",
         "tags": [
           "producer-recipes"
         ]

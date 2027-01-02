@@ -114,6 +114,7 @@
 | `services/page_freshness.py` | `send_freshness_emails` | מייל | בעלת העסק |
 | `services/page_freshness_digest.py` | `send_stale_digest` | מייל | בלי שורת עסק |
 | `services/pending_nudge.py` | `send_pending_nudges` | מייל | בעלת העסק |
+| `services/people_count_alert.py` | `_email_admin` | מייל | בלי שורת עסק |
 | `services/prepay_refunds.py` | `send_mails` | מייל | בעלת העסק |
 | `services/product_order_arrival.py` | `_reply` | וואטסאפ | לקוחה |
 | `services/product_order_auto_answer.py` | `answer` | וואטסאפ | לקוחה |
