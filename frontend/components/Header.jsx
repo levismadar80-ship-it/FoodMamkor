@@ -51,7 +51,7 @@ import { buttonLook } from "@/components/ui/Button";
 import dynamic from "next/dynamic";
 import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 import { optionalChunk } from "@/lib/optional-chunk";
-import { localePrefix } from "@/i18n/languages";
+import { isDefaultLocale, localePrefix } from "@/i18n/languages";
 import { useDismiss } from "@/lib/use-dismiss";
 // MEH-3080: the search sheet (HeroSearch + its suggestions) loads on first open.
 // optionalChunk (MEH-3946): if the chunk fails to load, the header stays and
@@ -223,7 +223,7 @@ export default function Header() {
   // MEH-4321: the homepage trust strip is gone — its "personal introduction" claim was
   // no longer true. locale now only picks the /en login link below.
   const locale = useLocale();
-  const markOnly = locale === "en";
+  const markOnly = !isDefaultLocale(locale);
   const pathname = useHistoryChromePath(usePathname());
   const fromHome = pathname === "/";
   // One mobile shell. Routes can supply search scope and optional actions,
