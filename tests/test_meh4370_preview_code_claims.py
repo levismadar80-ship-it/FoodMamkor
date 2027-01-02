@@ -33,13 +33,13 @@ PHONE = "0521234567"
 @pytest.fixture(autouse=True)
 def _quiet_side_effects(monkeypatch):
     for name in (
-        "notify_producer_registered",
-        "score_producer",
-        "notify_admin_draft_claimed",
-        "send_welcome_email",
-        "send_email",
+        "services.draft_claimed_sends.notify_producer_registered",
+        "services.draft_claimed_sends.score_producer",
+        "services.draft_claimed_sends.notify_admin_draft_claimed",
+        "services.draft_claimed_sends.send_welcome_email",
+        "routers.producer_claim.send_email",
     ):
-        monkeypatch.setattr(f"app.routers.producer_claim.{name}", lambda *a, **k: None)
+        monkeypatch.setattr(f"app.{name}", lambda *a, **k: None)
     # Every draft phone here takes the fixed-code path (MEH-2231's test
     # numbers), so no WhatsApp is sent and the code is known.
     monkeypatch.setattr(

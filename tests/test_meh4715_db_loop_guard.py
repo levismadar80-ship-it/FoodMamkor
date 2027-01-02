@@ -74,7 +74,7 @@ def test_a_def_route_and_an_offloaded_query_pass():
 def test_every_allowed_function_still_exists(key):
     module, name = key
     fn = getattr(importlib.import_module(module), name, None)
-    assert fn is not None, f"{module}.{name} is gone: take it off ALLOWED_ON_LOOP"
+    assert fn is not None, f"{module}.{name} is gone, a stale line: take it off ALLOWED_ON_LOOP"
     fn = inspect.unwrap(fn)  # lifespan is an @asynccontextmanager
     assert inspect.iscoroutinefunction(fn) or inspect.isasyncgenfunction(fn), (
         f"{module}.{name} is no longer async: take it off ALLOWED_ON_LOOP"

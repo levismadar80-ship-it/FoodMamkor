@@ -51,6 +51,7 @@ import WhatsNewCard from "@/components/producer/WhatsNewCard";
 import WhatsNewRow from "@/components/producer/WhatsNewRow";
 import OwnerWelcomeCard from "@/components/producer/OwnerWelcomeCard";
 import WhatsNewPage from "@/app/[locale]/producer/dashboard/whats-new/page";
+import { shown, shownText } from "./helpers/shown-text";
 
 const wrap = (ui) => render(<NextIntlClientProvider locale="he" messages={he}>{ui}</NextIntlClientProvider>);
 // The newest release WITH lines: a patch with items: 0 (1.5.2) is never shown.
@@ -173,7 +174,7 @@ describe("WhatsNewCard (placement א׳)", () => {
     expect(items).toHaveLength(3);
     items.forEach((li, i) => {
       expect(li).toHaveTextContent(at(news.titles, top[i].id));
-      expect(li).toHaveTextContent(plain(at(news.releases, top[i].id)));
+      expect(li).toHaveTextContent(shown(plain(at(news.releases, top[i].id))));
     });
     expect(within(card).getByRole("link", { name: "לכל העדכונים" })).toHaveAttribute("href", "/producer/dashboard/whats-new");
   });
@@ -273,7 +274,7 @@ describe("archive page", () => {
     expect(items).toHaveLength(TOP_UPDATES);
     items.forEach((li, i) => {
       expect(within(li).getByRole("heading", { level: 2 })).toHaveTextContent(at(news.titles, all[i].id));
-      expect(li).toHaveTextContent(plain(at(news.releases, all[i].id)));
+      expect(li).toHaveTextContent(shown(plain(at(news.releases, all[i].id))));
       expect(within(li).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(all[i].links.map((l) => UPDATE_LINKS[l]));
     });
     expect(screen.getAllByTestId("whats-new-latest")).toHaveLength(1);
@@ -286,7 +287,7 @@ describe("archive page", () => {
     wrap(<WhatsNewPage />);
     const all = Object.values(news.releases).flatMap((r) => Object.values(r));
     expect(all.length).toBeGreaterThan(TOP_UPDATES);
-    for (const line of all) expect(screen.getAllByText(plain(line)), line).toHaveLength(1);
+    for (const line of all) expect(screen.getAllByText(shownText(line)), line).toHaveLength(1);
     const listed = screen.getAllByTestId("whats-new-month").flatMap((m) => within(m).getAllByRole("listitem", { hidden: true }));
     expect(listed).toHaveLength(all.length - TOP_UPDATES);
   });

@@ -112,7 +112,8 @@
         "frontend/lib/delivery-coverage.js",
         "frontend/lib/delivery-groups.js",
         "backend/app/services/product_order_delivery.py",
-        "backend/app/services/listing_delivery_filters.py"
+        "backend/app/services/listing_delivery_filters.py",
+        "backend/app/delivery_promises.py"
       ],
       "why": "A town left out beats «כל הארץ», a town has more than one way to be written, and rows stay stored after a business stops delivering.",
       "site": "lib/delivery-coverage.js, and the answer of DeliveryChecker.",
@@ -133,6 +134,70 @@
       "why": "A certificate that lapsed may not be named: saying «כשר» without one in force is against the law.",
       "site": "isKashrutCurrent() from lib/badges.js.",
       "server": "kashrut_current() from services/kashrut_status.py."
+    },
+    {
+      "id": "delivery-terms",
+      "fields": [
+        "delivery_fee",
+        "free_delivery_above"
+      ],
+      "owners": [
+        "backend/app/delivery_promises.py",
+        "backend/app/services/product_order_delivery.py",
+        "backend/app/services/product_order_shipping.py",
+        "frontend/lib/delivery-fee.js"
+      ],
+      "why": "A live «משלוח חינם» offer lowers the total from which delivery is free, or frees every order, and a city's own terms come before the business's.",
+      "site": "the public payload already holds the offer; resolveDeliveryFee() from lib/delivery-fee.js for a card with no city.",
+      "server": "offer_free_from() and free_from() from app/delivery_promises.py; the quote is product_order_delivery.quote()."
+    },
+    {
+      "id": "order-minimum",
+      "fields": [
+        "delivery_min_order",
+        "site_order_minimum_agorot"
+      ],
+      "owners": [
+        "backend/app/delivery_promises.py",
+        "backend/app/services/product_order_delivery.py",
+        "frontend/lib/delivery-fee.js"
+      ],
+      "why": "An order on the site must reach two minimums, the delivery's and the order settings', so the higher one is the minimum.",
+      "site": "delivery_min_order of the public payload is already the higher; resolveDeliveryMinimum() from lib/delivery-fee.js for a card with no city.",
+      "server": "minimum_with_site() from app/delivery_promises.py."
+    },
+    {
+      "id": "offer",
+      "fields": [
+        "active_offer",
+        "threshold_value"
+      ],
+      "owners": [
+        "backend/app/delivery_promises.py",
+        "frontend/components/OfferBadge.jsx",
+        "backend/app/services/product_order_delivery.py",
+        "backend/app/services/product_order_shipping.py"
+      ],
+      "why": "An offer of free delivery changes what an order costs, so reading it in one place only promises a price nobody charges.",
+      "site": "<OfferBadge> to show it; its effect on delivery is already in the payload's delivery fields.",
+      "server": "offer_free_from() from app/delivery_promises.py."
+    },
+    {
+      "id": "allergens",
+      "fields": [
+        "allergens",
+        "may_contain",
+        "no_allergens"
+      ],
+      "owners": [
+        "backend/app/allergens.py",
+        "frontend/lib/allergens.js",
+        "frontend/components/public/ProductFacts.jsx",
+        "frontend/components/offer-detail/AllergenSection.jsx"
+      ],
+      "why": "«מכיל» without «עלול להכיל» reads as a full answer to someone with an allergy.",
+      "site": "<ProductFacts> for a product, <AllergenSection declared={offer}> for an offer.",
+      "server": "declaration_of(product) from app/allergens.py."
     }
   ]
 }

@@ -72,3 +72,6 @@ export default function Heading({
     </Tag>
   );
 }
+
+// The stories draw every key, so a new look shows up there by itself.
+export { VARIANT_FONT as HEADING_VARIANTS, LEVEL_SIZE as HEADING_SIZES };

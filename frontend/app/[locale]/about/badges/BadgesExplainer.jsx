@@ -22,6 +22,7 @@ import { rescueBagsEnabled } from "@/lib/rescue";
 import SectionHeading from "@/components/ui/SectionHeading";
 import PageTitle from "@/components/ui/PageTitle";
 import { contactPageHref } from "@/lib/contact-topics";
+import { uiNames } from "@/components/ui/UiNames";
 
 // Target of the <link> tag inside a group's intro, when it has one. The link
 // text lives inside the sentence (t.rich), so no locale is left with a
@@ -49,7 +50,7 @@ function VerifiedBody() {
   const t = useTranslations("about.consumer.verification");
   return (
     <>
-      <p className={ITEM_TEXT_CLASS}>{t("body_1")}</p>
+      <p className={ITEM_TEXT_CLASS}>{uiNames(t("body_1"))}</p>
       <p className={ITEM_TEXT_CLASS}>{t("body_2")}</p>
     </>
   );
@@ -59,7 +60,7 @@ function EditorsPickBody() {
   const t = useTranslations("about.consumer.editors_pick");
   return (
     <>
-      <p className={ITEM_TEXT_CLASS}>{t("body_1")}</p>
+      <p className={ITEM_TEXT_CLASS}>{uiNames(t("body_1"))}</p>
       <p className={ITEM_TEXT_CLASS}>{t("list_lead")}</p>
       <ul className="grid gap-2 max-w-read">
         {["item_1", "item_2"].map((item) => (
@@ -111,7 +112,7 @@ function CommunityLeaderItem() {
         {tTrust("tier_4.label")}
       </span>
       {/* MEH-3667: the full /about text replaces the tooltip line. */}
-      <p className={ITEM_TEXT_CLASS}>{t("body_1")}</p>
+      <p className={ITEM_TEXT_CLASS}>{uiNames(t("body_1"))}</p>
       <p className={ITEM_TEXT_CLASS}>{t("body_2")}</p>
     </li>
   );

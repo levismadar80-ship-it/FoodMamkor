@@ -31,11 +31,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { notFound } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowCounterClockwise, Star } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, IdentificationCard, Star } from "@phosphor-icons/react";
 
 import MyOrdersButton from "@/components/MyOrdersButton";
 import AddToCalendarButton from "@/components/ui/AddToCalendarButton";
 import Card from "@/components/ui/Card";
+import BusinessLink from "@/components/BusinessLink";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
@@ -77,6 +78,7 @@ import OrderMyDetails from "./OrderMyDetails"; // MEH-4467
 import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
 import OrderShabbatReminder from "./OrderShabbatReminder"; // MEH-4871
 import OrderChangeScope from "./OrderChangeScope";  // MEH-4467
+import { AskChangeDialog, ChangeRequestNote, askTitle } from "./OrderAskChange"; // MEH-4467
 import { stopRepeatAsBuyer } from "@/lib/order-repeat";
 import PunchCard from "@/components/public/PunchCard";
 import SellerDetails from "@/components/public/SellerDetails";  // MEH-4008
@@ -94,9 +96,12 @@ import OrderSentTo from "./OrderSentTo";  // MEH-4859
 const Skeleton = /** @type {any} */ (SkeletonList);
 // MEH-2526: «קבלת עדכונים» under the business row (one stable function).
 const renderUpdates = (/** @type {{ id: string, name: string, slug?: string | null }} */ producer) => <OrderBusinessUpdates producer={producer} />;
+import CopyButton from "@/components/ui/CopyButton";
+import { PARCEL_LEFT, statusWord } from "@/lib/parcel";
 import PageTitle from "@/components/ui/PageTitle";
 import Notice from "@/components/ui/Notice";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { uiNames } from "@/components/ui/UiNames";
 import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
 import { ORDER_ACCEPTED_STATUSES, ORDER_TAKEN_STATUSES } from "@/lib/server-lists";
 
@@ -136,8 +141,45 @@ function LateNote({ order }) {
   );
 }
 
-/** @param {{ order: any }} props */
-function Lines({ order }) {
+const lineAgorot = (/** @type {any} */ line) => line.unit_price_agorot * line.qty - (line.discount_agorot ?? 0);
+
+/**
+ * Whether each line says its own price: two lines or more (one line's price is
+ * the sum under it), and only when they add up to what she pays. A weighed
+ * line, or a sum the business changed, would show prices that don't.
+ * @param {any} order
+ */
+function linesAddUp(order) {
+  if (order.is_custom || order.items.length < 2 || estimateKind(order.items)) return false;
+  const sum = order.items.reduce((/** @type {number} */ total, /** @type {any} */ line) => total + lineAgorot(line), 0);
+  return sum === toPayAgorot(order) - (order.delivery_fee_agorot ?? 0);
+}
+
+/** Under the headline: a link to the shop when its page can be opened. @param {{ name?: string | null, href?: string | null }} props */
+function OrderBusinessName({ name, href }) {
+  if (!name) return null;
+  if (!href) return <p className="text-sm text-fg-muted truncate own-direction" data-testid="order-business-name">{name}</p>;
+  return (
+    <BusinessLink href={href} className="tap-area flex w-fit max-w-full text-sm font-medium text-primary hover:underline focus-ring" data-testid="order-business-link">
+      <span className="truncate own-direction" data-testid="order-business-name">{name}</span>
+    </BusinessLink>
+  );
+}
+
+/** The number of a parcel that left, to copy into the carrier's site. @param {{ number: string }} props */
+function TrackingCard({ number }) {
+  const t = useTranslations("order_status");
+  return (
+    <Card className="flex flex-wrap items-center gap-1" data-testid="order-parcel">
+      <p id="order-tracking" className="max-w-[calc(100%-3rem)] break-words text-text" data-testid="order-tracking">{t("tracking", { number: isolate(number) })}</p>
+      <CopyButton value={number} testId="order-tracking" describedBy="order-tracking" variant="ghost" iconOnly className="min-w-touch"
+        labels={{ copy: t("tracking_copy.copy"), copied: t("tracking_copy.copied"), copyFailed: t("tracking_copy.failed") }} />
+    </Card>
+  );
+}
+
+/** @param {{ order: any, priced: boolean }} props */
+function Lines({ order, priced }) {
   const t = useTranslations("order_status");
   const weighed = useWeighedLine();
   const { data: business } = useOrderBusiness(order.producer_id);
@@ -182,6 +224,7 @@ function Lines({ order }) {
             {/* MEH-4866: once handed, how to keep it, in the business's own words. */}
             {line.storage_info && <span className="block text-xs text-fg-muted whitespace-pre-line break-words" data-testid="order-line-storage">{t("line_storage", { text: isolate(line.storage_info) })}</span>}
           </span>
+          {priced && <span className="ms-auto shrink-0" data-testid="order-line-price">{t("line_price", { price: shekelsText(lineAgorot(line)) })}</span>}
         </li>
       ))}
     </ul>
@@ -209,16 +252,18 @@ function CancelUntil({ order, show }) {
  * Sapir 29/12: the cancel is a quiet underlined line, last in its card and
  * under its own rule, so a thumb going for the button above does not land on
  * it. Its deadline stays right above it.
- * @param {{ order: any, showUntil: boolean, busy?: boolean, onCancel: () => void, onChange?: (() => void) | null, label?: string }} props
+ * `onAsk`: another time or address, asked of the business (MEH-4467).
+ * @param {{ order: any, showUntil: boolean, busy?: boolean, onCancel: (() => void) | null, onChange?: (() => void) | null, onAsk?: (() => void) | null, label?: string }} props
  */
-function CancelRow({ order, showUntil, busy = false, onCancel, onChange = null, label = "cancel" }) {
+function CancelRow({ order, showUntil, busy = false, onCancel, onChange = null, onAsk = null, label = "cancel" }) {
   const t = useTranslations("order_status");
   return (
     <div className="border-t border-border pt-3" data-testid="order-cancel-row">
       <CancelUntil order={order} show={showUntil} />
       <div className="-my-2 -mx-3 flex flex-wrap justify-between">
         {onChange && <Button variant="text" size="sm" className="text-link" onClick={onChange} busy={busy} data-testid="order-change">{t("change")}</Button>}
-        <Button variant="text" size="sm" className="text-link" onClick={onCancel} busy={busy} data-testid="order-cancel">{t(label)}</Button>
+        {onAsk && <Button variant="text" size="sm" className="text-link" onClick={onAsk} busy={busy} data-testid="order-ask-change">{t(`ask_change.${askTitle(order)}`)}</Button>}
+        {onCancel && <Button variant="text" size="sm" className="text-link" onClick={onCancel} busy={busy} data-testid="order-cancel">{t(label)}</Button>}
       </div>
     </div>
   );
@@ -313,12 +358,13 @@ function OrderAgain({ order, primary }) {
 /**
  * What she can do next, right under the status: say thank you, review, order
  * again, or find another business. While she can still send a thank-you, the
- * review and the second order stand beside it.
- * @param {{ order: any, review: React.ReactNode, busy: boolean, error: string | null, onThank: () => Promise<boolean> }} props
+ * review and the second order stand beside it. `later`: a parcel still on its
+ * way, whose second order waits under this one.
+ * @param {{ order: any, later: boolean, review: React.ReactNode, busy: boolean, error: string | null, onThank: () => Promise<boolean> }} props
  */
-function OrderNext({ order, review, busy, error, onThank }) {
+function OrderNext({ order, later, review, busy, error, onThank }) {
   const t = useTranslations("order_status");
-  const again = canOrderAgain(order);
+  const again = canOrderAgain(order) && !later;
   const besideThanks = Boolean(review && order.can_thank);
   const ownReview = order.can_thank ? null : review;
   const ownAgain = again && !besideThanks;
@@ -389,6 +435,39 @@ function CancelDialog({ onConfirm, onClose, busy, error, headline }) {
   );
 }
 
+/** The words beside the sum of the order. @param {any} order */
+function totalWords(order) {
+  // MEH-4467: once handed over the site cannot know it is still owed.
+  if (order.status === "handed") return "total_sum";
+  // MEH-3974: until the business sets the final price, the amount is the most she pays.
+  return estimateKind(order.items) && (order.final_total_agorot ?? null) === null ? "to_pay_estimate" : "to_pay";
+}
+
+/**
+ * The hand-over, for her calendar. Not for a parcel: its day is when it leaves, not a meeting (MEH-4293).
+ * @param {{ order: any, when: string }} props
+ */
+function HandoverCalendar({ order, when }) {
+  const t = useTranslations("order_status");
+  if (order.cant_come || !order.slot_start || !order.slot_end || order.fulfilment === "shipping") return null;
+  const pickup = when === "when_pickup";
+  return (
+    <AddToCalendarButton
+      testId="order-add-to-calendar"
+      slot={{
+        uid: `order-${order.id}`,
+        // MEH-4012: the agreed hour of a day order.
+        start: handoverOf(order).start,
+        end: handoverOf(order).end,
+        title: t(pickup ? "calendar_pickup" : "calendar_delivery", { business_name: order.producer_name }),
+        location: pickup ? order.pickup_address : null,
+        // No URL on purpose: the page opens only with the #t= token, and a
+        // calendar file is not a place to keep that secret.
+      }}
+    />
+  );
+}
+
 /** @param {{ order: any, onChange: (order: any) => void, refOf: () => object, business?: any, practice?: boolean }} props */
 export function OrderStatusView({ order, onChange, refOf, business = null, practice = false }) {
   const t = useTranslations("order_status");
@@ -397,6 +476,9 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
   const router = useRouter();
   const view = statusView(order, useNow());
   const canReview = order.status === "handed" && Boolean(order.review_url);
+  // A parcel is on its way until the server sends its review link (in_hand):
+  // until then ordering again waits under this order (docs/page-skeletons/order.md).
+  const onItsWay = statusWord(order) === PARCEL_LEFT && !canReview;
   const reviewButton = canReview ? (
     <Button onClick={() => window.location.assign(order.review_url)} leadingIcon={<Star size={18} aria-hidden="true" />} data-testid="order-write-review">
       {t("write_review")}
@@ -404,7 +486,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
   ) : null;
   const [state, setState] = useState(
     /** `atThanks`: the thank-you failed; its block says so. Anything else is `refused` below.
-     * @type {{ busy?: boolean, error?: string | null, atThanks?: boolean, asking?: boolean, changing?: boolean, stopLeft?: boolean }} */ ({}),
+     * @type {{ busy?: boolean, error?: string | null, atThanks?: boolean, asking?: boolean, changing?: boolean, stopLeft?: boolean, moving?: boolean, asked?: boolean }} */ ({}),
   );
   // MEH-4125 review: one request at a time, even on a double tap before
   // the re-render that disables the button.
@@ -489,8 +571,8 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
   return (
     <div className="space-y-4" data-testid="order-status" data-status={order.status}>
       {/* MEH-4066: the same business photo as its «ההזמנות שלי» row, beside the
-          headline, and the business's name under it unless the headline says
-          it already. Decorative: the name beside it is read. */}
+          headline. Decorative: the name beside it is read. The page names
+          the business once, here, so the name is the link (Sapir 30/12). */}
       <div className="flex items-center gap-3">
         <span data-testid="order-business-photo" className="shrink-0">
           <ProductThumb src={order.producer_image_url} name={order.producer_name || ""} px={THUMB_PX} className="w-14 h-14 rounded-md" initialClassName="text-xl" decorative />
@@ -499,9 +581,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
           <SectionHeading size="content" data-testid="order-headline">
             {t(view.headline)}
           </SectionHeading>
-          {order.producer_name && (
-            <p className="text-sm text-fg-muted truncate own-direction" data-testid="order-business-name">{order.producer_name}</p>
-          )}
+          <OrderBusinessName name={order.producer_name} href={business && producerPath(business)} />
         </div>
       </div>
       {/* MEH-4859: who got the request, while it waits. */}
@@ -525,12 +605,12 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
           MEH-4467: right under the status, not below the business and the seller.
           MEH-4867: beside the thank-you while she can still send one. */}
       {order.punch_card && <PunchCard name={order.producer_name} card={order.punch_card} />}
-      <OrderNext order={order} review={reviewButton} busy={Boolean(state.busy)} error={state.atThanks ? (state.error ?? null) : null} onThank={() => run(thankBusiness, { atThanks: true })} />
+      <OrderNext order={order} later={onItsWay} review={reviewButton} busy={Boolean(state.busy)} error={state.atThanks ? (state.error ?? null) : null} onThank={() => run(thankBusiness, { atThanks: true })} />
       {order.gift_recipient_name && <p className="text-text" data-testid="order-gift-for">{t("gift.for", { name: isolate(order.gift_recipient_name) })}</p>}
       {view.requested && order.slot_start && order.slot_end && (
         <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.requested} where={view.requestedWhere} open={handoverOf(order).open} />
       )}
-      {view.proposal && <p className="text-fg-muted" data-testid="order-proposal-pending">{deadline ? t("proposal_until", { deadline }) : t("proposal_pending")}</p>}
+      {view.proposal && <p className="text-fg-muted" data-testid="order-proposal-pending">{uiNames(deadline ? t("proposal_until", { deadline }) : t("proposal_pending"))}</p>}
       {view.waiting && deadline && <p className="text-fg-muted">{t("waiting", { deadline })}</p>}
       <LateNote order={order} />
       {/* Sapir 29/12/2026: the page is cards of one width, by what she came for:
@@ -542,8 +622,11 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
             <p className="font-semibold text-text" data-testid="order-cant-come">{t("cant_come")}</p>
           )}
           {view.when && (
-            <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.when} address={order.pickup_address} open={handoverOf(order).open} />
+            <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.when} address={order.pickup_private_address || order.pickup_address} open={handoverOf(order).open} />
           )}
+          {/* MEH-4467: what she asked to change, right under the time it is about. */}
+          <ChangeRequestNote order={order} sentNow={state.asked} />
+          {/* MEH-4467 (Sapir 02/01/2027): a home business's own address replaces the town once she confirmed. */}
           {/* MEH-3593: the place's «הוראות איסוף», under the line that names it (the API sends none for an approximate place). */}
           {view.when === "when_pickup" && order.pickup_address && order.pickup_note && (
             <p className="text-fg-muted" data-testid="order-pickup-note">{t("pickup_note", { note: isolate(order.pickup_note) })}</p>
@@ -558,22 +641,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
           )}
           {/* One pair under the code, one width (Sapir 29/12/2026). Alone on a computer, a button keeps its own width. */}
           <ActionRow className="empty:hidden sm:w-full sm:[&>:only-child]:justify-self-start" data-testid="order-pickup-actions">
-            {/* MEH-4293: a parcel's day is when it leaves, not a meeting, so no calendar entry. */}
-            {view.when && !order.cant_come && order.slot_start && order.slot_end && order.fulfilment !== "shipping" && (
-              <AddToCalendarButton
-                testId="order-add-to-calendar"
-                slot={{
-                  uid: `order-${order.id}`,
-                  // MEH-4012: the agreed hour of a day order.
-                  start: handoverOf(order).start,
-                  end: handoverOf(order).end,
-                  title: t(view.when === "when_pickup" ? "calendar_pickup" : "calendar_delivery", { business_name: order.producer_name }),
-                  location: view.when === "when_pickup" ? order.pickup_address : null,
-                  // No URL on purpose: the page opens only with the #t= token, and a
-                  // calendar file is not a place to keep that secret.
-                }}
-              />
-            )}
+            {view.when && <HandoverCalendar order={order} when={view.when} />}
             {/* MEH-4467: someone else collects it: the code and the details, ready to send. Not in the
                 owner's practice: its code is made up. */}
             {!practice && <OrderSharePickup order={order} />}
@@ -585,23 +653,25 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
           <OrderPickupDay order={order} />
         </Card>
       )}
+      {view.tracking && <TrackingCard number={view.tracking} />}
       {view.proposal && (
         <Proposal order={order} busy={Boolean(state.busy)} onAccept={() => run(acceptChange)} onCancel={() => setState({ asking: true })} />
       )}
       {view.proposal && refused}
       <Card className="space-y-3" data-testid="order-summary">
-        <SectionHeading size="tool">{t("your_items")}</SectionHeading>
-        <Lines order={order} />
+        <div>
+          <SectionHeading size="tool">{t("your_items")}</SectionHeading>
+          {order.status !== "pending" && order.created_at && (
+            <p className="text-sm text-fg-muted" data-testid="order-placed">{t("placed", { day: dayLabel(order.created_at, locale) })}</p>
+          )}
+        </div>
+        <Lines order={order} priced={view.toPay && linesAddUp(order)} />
         {/* MEH-4467: what the business marked «נגמר» after she ordered. */}
         <OrderRemovedItems items={order.removed_items} />
         {view.toPay && <PriceParts order={order} />}
         {view.toPay && (
           <p className="border-t border-border pt-3 font-semibold text-text" data-testid="order-total">
-            {/* MEH-3974: until the business sets the final price, the amount is the most she pays. */}
-            {/* MEH-4467: once handed over the site cannot know it is still owed. */}
-            {t(order.status === "handed" ? "total_sum" : estimateKind(order.items) && (order.final_total_agorot ?? null) === null ? "to_pay_estimate" : "to_pay", {
-              total: shekelsText(toPayAgorot(order)),
-            })}
+            {t(totalWords(order), { total: shekelsText(toPayAgorot(order)) })}
           </p>
         )}
         {/* MEH-4199: the business's own prepay link, while the order is owed for
@@ -612,33 +682,43 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
         {/* MEH-4467: her name, the end of her phone and her note, while it is open. */}
         <OrderMyDetails order={order} />
         {/* Sapir 29/12: changing and cancelling sit with the order itself. */}
-        {!view.proposal && view.cancel === "cancel" && (
-          <CancelRow order={order} showUntil onCancel={() => setState({ asking: true })} onChange={canChangeOrder(order) ? () => setState({ changing: true }) : null} />
+        {!view.proposal && (view.cancel === "cancel" || order.can_ask_change) && (
+          <CancelRow
+            order={order}
+            showUntil={view.cancel === "cancel"}
+            onCancel={view.cancel === "cancel" ? () => setState({ asking: true }) : null}
+            onChange={view.cancel === "cancel" && canChangeOrder(order) ? () => setState({ changing: true }) : null}
+            onAsk={order.can_ask_change ? () => setState({ moving: true }) : null}
+          />
         )}
         {view.cancel === "too_late" && <p className="text-sm text-fg-muted">{t("too_late")}</p>}
       </Card>
       {/* MEH-3933: the weekly repeat this order belongs to, and its stop. */}
       <OrderRepeatBlock order={order} onChange={onChange} refOf={refOf} />
       {/* MEH-3755: the business page and its contact button. */}
-      <OrderBusinessLinks producerId={order.producer_id} updates={renderUpdates}>
+      <OrderBusinessLinks
+        producerId={order.producer_id}
+        updates={renderUpdates}
+        customerName={order.customer_name}
+        day={order.slot_start ? dayLabel(order.slot_start, locale) : null}
+      >
         {/* MEH-4118: the business first, then us — closed until she asks. */}
-        <OrderProblemHelp
-          producerId={order.producer_id}
-          customerName={order.customer_name}
-          day={order.slot_start ? dayLabel(order.slot_start, locale) : null}
-        />
+        <OrderProblemHelp producerId={order.producer_id} />
         {/* MEH-4467: how to cancel after receiving, in writing (Consumer Protection Law s.14ג(ב)).
             Once the business took the order; the confirmation email says the same words. */}
         {ORDER_TAKEN_STATUSES.includes(order.status) && (
-          <p className="text-sm text-fg-muted" data-testid="order-return-terms">{t("return_terms")}</p>
+          <p className="py-3 text-sm text-fg-muted" data-testid="order-return-terms">{t("return_terms")}</p>
         )}
         {/* MEH-4008: the seller's details again after the order — the link in the WhatsApp confirmation opens this page. */}
         {order.seller_id_number && (
-          <SellerDetails name={order.producer_name} number={order.seller_id_number} city={order.seller_city} address={order.seller_address} intro={null} className="text-sm text-fg-muted" testId="order-seller">
+          <SellerDetails name={order.producer_name} number={order.seller_id_number} city={order.seller_city} address={order.seller_address} intro={null} className="text-sm text-fg-muted" testId="order-seller" rowIcon={<IdentificationCard size={20} className="shrink-0 text-primary" aria-hidden="true" />}>
             <p>{tSeller("not_a_party")}</p>
           </SellerDetails>
         )}
       </OrderBusinessLinks>
+      {onItsWay && canOrderAgain(order) && (
+        <ActionRow data-testid="order-next"><OrderAgain order={order} primary={false} /></ActionRow>
+      )}
       {/* MEH-4871: next week's order, so after everything about this one: its
           lines, its sum and its business. */}
       <OrderShabbatReminder order={order} />
@@ -652,6 +732,17 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
           error={state.error ?? null}
           onClose={close}
           onConfirm={confirmChange}
+        />
+      )}
+      {state.moving && (
+        <AskChangeDialog
+          order={order}
+          refOf={refOf}
+          onClose={() => setState({})}
+          onDone={(next) => {
+            onChange(next);
+            setState({ asked: true });
+          }}
         />
       )}
       {state.asking && (
@@ -737,12 +828,15 @@ export default function OrderStatusClient({ orderId }) {
   // and a screen reader hears the new headline.
   const [news, setNews] = useState("");
   useOrderLive(ready ? order : null, () => ref.current, (fresh) => {
+    // MEH-4467: the business answered her request, or moved the order on without.
+    const answer = fresh.change_request?.status;
+    const answered = ["accepted", "declined"].includes(answer) && order.change_request?.status !== answer ? t(`ask_change.${answer}`) : "";
     if (fresh.status !== order.status) {
-      const said = t(statusView(fresh).headline);
+      const said = [t(statusView(fresh).headline).replace(/\.$/, ""), answered].filter(Boolean).join(". ");
       // MEH-4467: these headlines do not carry the whole message.
       const body = closedBodyKey(fresh);
       setNews(body ? `${said.replace(/\.$/, "")}. ${t(body)}` : said);
-    }
+    } else if (answered) setNews(answered);
     setOrder(fresh);
   });
 
@@ -758,9 +852,9 @@ export default function OrderStatusClient({ orderId }) {
       <div className="max-w-xl mx-auto px-4 py-8 space-y-6" data-testid="order-link-inactive">
         <PageTitle kind="tool">{t("title")}</PageTitle>
         <p className="leading-relaxed text-text">
-          {t.rich("link_inactive", {
+          {uiNames(t.rich("link_inactive", {
             orders: (chunks) => chunks, // the button under the text is the way there
-          })}
+          }))}
         </p>
         <MyOrdersButton />
       </div>

@@ -56,10 +56,10 @@ const LOOKS = {
 function PillButton({ look, href, testId, loading, children }) {
   if (href) {
     return (
-      <ExternalLink href={href} newTab className={`${buttonLook(look.button, "sm")} shrink-0 ${look.buttonFocus}`} data-testid={testId}>{children}</ExternalLink>
+      <ExternalLink href={href} newTab className={`${buttonLook(look.button, "sm")} shrink-0 max-w-[60%] ${look.buttonFocus}`} data-testid={testId}>{children}</ExternalLink>
     );
   }
-  return <Button type="submit" variant={look.button} size="sm" loading={loading} className={`shrink-0 ${look.buttonFocus}`} data-testid={testId}>{children}</Button>;
+  return <Button type="submit" variant={look.button} size="sm" loading={loading} className={`shrink-0 max-w-[60%] ${look.buttonFocus}`} data-testid={testId}>{children}</Button>;
 }
 
 /**

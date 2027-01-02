@@ -40,6 +40,7 @@ from typing import Any, Callable, Iterable
 
 from sqlalchemy import inspect as sa_inspect
 
+from app.delivery_promises import offer_free_from
 from app.services.dietary_scope_conflict import NON_VEGETARIAN_CATEGORY_SLUGS
 from app.services.store_condition import visits_by_arrangement
 
@@ -138,6 +139,7 @@ def _answered_delivery_fee(p: Any) -> bool:
     if (
         getattr(p, "delivery_fee", None) is not None
         or getattr(p, "free_delivery_above", None) is not None
+        or offer_free_from(getattr(p, "active_offer", None)) is not None
     ):
         return True
     zones = getattr(p, "delivery_zones", None) or []

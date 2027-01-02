@@ -47,8 +47,8 @@ integration tests: `tests/test_api.py`.
 7. **New test file that should not be one** — Diff adds a test file while an
    existing file already covers the same function, route or component, or a test
    whose failing state nothing in the product can reach. Name the existing file,
-   or the reason the state is unreachable (testing-specs.md «Three questions
-   before a new test file»).
+   or the reason the state is unreachable (testing-specs.md "Three questions
+   before a new test file").
 
 ---
 

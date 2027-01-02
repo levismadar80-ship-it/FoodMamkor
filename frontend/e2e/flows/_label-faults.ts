@@ -118,5 +118,5 @@ let ours: Set<string> | null = null;
 export async function readLabels(page: Page, scope: string | null = null): Promise<{ read: number; faults: string[] }> {
   const { read, faults } = await page.evaluate(labelFaults, scope);
   ours ??= new Set([he, en].flatMap(wordsIn));
-  return { read, faults: [...new Set(faults.map(({ words, what }) => `«${ours!.has(words) ? words : `${words.length} letters`}» ${what}`))] };
+  return { read, faults: [...new Set(faults.map(({ words, what }) => `"${ours!.has(words) ? words : `${words.length} letters`}" ${what}`))] };
 }

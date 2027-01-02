@@ -50,6 +50,8 @@ export const DIET_PAGE_MIN = 5;
  * their filters; MEH-1941 flipped these to `true`, so all five are backed today
  * — the flag stays because it is what a NEW slug must declare before it can be
  * served, and because the count gate still cannot detect an ignored param.
+ *
+ * @type {Array<{ slug: string, attribute: keyof typeof import("./producer-filters").GATED_AXIS_PREDICATES, filterParam: string, backed: boolean }>}
  */
 export const DIET_PAGES = [
   { slug: "vegan", attribute: "vegan", filterParam: "vegan", backed: true },

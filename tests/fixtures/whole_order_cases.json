@@ -1,0 +1,112 @@
+{
+  "_comment": "One whole order: what the products come to, the delivery, and whether it may be sent. Sums in agorot, the business's own terms in shekels as it types them. Read by tests/test_one_order_everywhere.py (the server's places) and frontend/__tests__/OneOrderEverywhere.test.jsx (the site's).",
+  "cases": [
+    {
+      "name": "picked up, a fixed price",
+      "qty": 2,
+      "goods": 5600,
+      "fee": 0
+    },
+    {
+      "name": "delivered, the fee is part of the sum",
+      "qty": 3,
+      "delivery": 30,
+      "goods": 8400,
+      "fee": 3000
+    },
+    {
+      "name": "delivered, exactly at the total for free delivery",
+      "qty": 4,
+      "price": 25,
+      "delivery": 30,
+      "free_from": 100,
+      "goods": 10000,
+      "fee": 0
+    },
+    {
+      "name": "delivered, a little under the total for free delivery",
+      "qty": 3,
+      "delivery": 30,
+      "free_from": 100,
+      "goods": 8400,
+      "fee": 3000
+    },
+    {
+      "name": "an offer frees the delivery sooner than the business's own total",
+      "qty": 4,
+      "delivery": 30,
+      "free_from": 200,
+      "offer_from": 100,
+      "goods": 11200,
+      "fee": 0
+    },
+    {
+      "name": "an offer with a higher total takes nothing away",
+      "qty": 4,
+      "delivery": 30,
+      "free_from": 100,
+      "offer_from": 200,
+      "goods": 11200,
+      "fee": 0
+    },
+    {
+      "name": "the city's own total comes before the business's",
+      "qty": 4,
+      "delivery": 30,
+      "free_from": 100,
+      "city_free_from": 250,
+      "goods": 11200,
+      "fee": 3000
+    },
+    {
+      "name": "a sale price",
+      "qty": 3,
+      "sale": 2000,
+      "delivery": 30,
+      "goods": 6000,
+      "fee": 3000
+    },
+    {
+      "name": "the sale brings the order under the total for free delivery",
+      "qty": 4,
+      "sale": 2000,
+      "delivery": 30,
+      "free_from": 100,
+      "goods": 8000,
+      "fee": 3000
+    },
+    {
+      "name": "three for a hundred",
+      "qty": 3,
+      "price": 40,
+      "three_for": 10000,
+      "delivery": 30,
+      "goods": 10000,
+      "fee": 3000
+    },
+    {
+      "name": "a sale price with agorot",
+      "qty": 3,
+      "sale": 1990,
+      "goods": 5970,
+      "fee": 0
+    },
+    {
+      "name": "under the site's minimum",
+      "qty": 3,
+      "site_minimum": 15000,
+      "goods": 8400,
+      "fee": 0,
+      "refused": "order_below_minimum"
+    },
+    {
+      "name": "the sale brings it under the site's minimum",
+      "qty": 3,
+      "sale": 2000,
+      "site_minimum": 8000,
+      "goods": 6000,
+      "fee": 0,
+      "refused": "order_below_minimum"
+    }
+  ]
+}

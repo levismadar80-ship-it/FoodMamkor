@@ -156,7 +156,7 @@ def test_the_message_says_what_the_list_says(monkeypatch, name):
     wrong = []
     for question, answer in MESSAGES[name].items():
         if isinstance(answer, str) and answer not in text:
-            wrong.append(f"{question}: «{answer}» is not in the message")
+            wrong.append(f"{question}: \"{answer}\" is not in the message")
         if isinstance(answer, Gap) and answer.words in text:
             wrong.append(f"{question}: the gap is closed, take it off the list")
     assert not wrong, f"{name}\n" + "\n".join(wrong) + f"\n---\n{text}"

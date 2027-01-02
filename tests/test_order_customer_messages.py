@@ -17,6 +17,7 @@ from app.services import (
     product_order_outbox,
     whatsapp_template_bodies,
 )
+from tests._test_order_messages__common import order_messages_on  # noqa: F401 — fixture
 from tests._test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     Shop,
     flag_on,
@@ -126,3 +127,24 @@ def test_a_buyer_account_is_refused(client, db, flag_on):
     user = make_user(db, email="buyer-msgs@example.com")
     res = client.get(URL, headers=auth_header(user))
     assert res.status_code == 403
+
+
+def test_once_they_are_on_the_new_messages_are_listed(client, db, flag_on, order_messages_on):  # noqa: F811
+    """MEH-4467: a changed order, a parcel, and a guest asked for a review."""
+    new = {"late", "items_removed", "edited", "shipped"}
+    shop = Shop(db, shipping_enabled=True, shipping_fee_agorot=0)
+    rows = client.get(URL, headers=shop.headers).json()["messages"]
+    texts = {r["kind"]: r["text"] for r in rows if r["channel"] == "whatsapp"}
+    assert new | {"review_request"} <= set(texts)
+    assert "יצאה לדרך" in texts["shipped"]
+    # A business that sends no parcels does not see that one.
+    rows = client.get(URL, headers=Shop(db).headers).json()["messages"]
+    assert new & {r["kind"] for r in rows} == new - {"shipped"}
+
+
+def test_off_none_of_them_is_listed(client, db, flag_on):
+    shop = Shop(db, shipping_enabled=True, shipping_fee_agorot=0)
+    rows = client.get(URL, headers=shop.headers).json()["messages"]
+    kinds = {(r["kind"], r["channel"]) for r in rows}
+    assert not {k for k, _ in kinds} & {"late", "items_removed", "edited", "shipped"}
+    assert ("review_request", "whatsapp") not in kinds

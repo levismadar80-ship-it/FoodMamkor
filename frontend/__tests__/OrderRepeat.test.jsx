@@ -69,12 +69,12 @@ beforeEach(() => vi.clearAllMocks());
 
 describe("the day and time it repeats on", () => {
   it("reads the Israel clock", () => {
-    expect(repeatWhen(FRIDAY_9, DAYS)).toEqual({ day: "שישי", time: "09:00" });
+    expect(repeatWhen(FRIDAY_9, DAYS)).toEqual({ day: "שישי", time: "09:00", hour: "set" });
   });
 
   it("an evening slot that is already the next day in Israel", () => {
     // Saturday 21/11 22:30 UTC = Sunday 00:30 in Israel.
-    expect(repeatWhen("2026-11-21T22:30:00Z", DAYS)).toEqual({ day: "ראשון", time: "00:30" });
+    expect(repeatWhen("2026-11-21T22:30:00Z", DAYS)).toEqual({ day: "ראשון", time: "00:30", hour: "set" });
   });
 });
 
@@ -111,7 +111,17 @@ describe("the order sheet", () => {
 
   it("open before a slot is picked: says it follows the slot", () => {
     wrap(<OrderSheetRepeat signedIn slot="" checked onChange={() => {}} />);
-    expect(screen.getByTestId("order-sheet-repeat-hint").textContent).toBe(he.order_repeat.sheet_hint_no_slot);
+    expect(screen.getByTestId("order-sheet-repeat-hint").textContent).toBe(
+      "אחרי שבוחרים מועד, אותה הזמנה תישלח שוב כל שבוע באותו יום ובאותה שעה.",
+    );
+  });
+
+  it("a business whose buyers pick a day: no hour, before or after the day is picked", () => {
+    const { unmount } = wrap(<OrderSheetRepeat signedIn dayOnly slot={FRIDAY_9} checked onChange={() => {}} />);
+    expect(screen.getByTestId("order-sheet-repeat-hint").textContent).toBe("כל יום שישי, במחיר של אותו שבוע. אפשר לעצור בכל רגע.");
+    unmount();
+    wrap(<OrderSheetRepeat signedIn dayOnly slot="" checked onChange={() => {}} />);
+    expect(screen.getByTestId("order-sheet-repeat-hint").textContent).toBe("אחרי שבוחרים מועד, אותה הזמנה תישלח שוב כל שבוע באותו יום.");
   });
 
   it("ticking it reports the change", () => {
@@ -239,6 +249,17 @@ describe("the buyer's status page", () => {
     await waitFor(() => expect(onChange).toHaveBeenCalled());
     expect(api.post).toHaveBeenCalledWith("/product-orders/status/repeat/stop", { token: TOKEN }, { _noAuth: true });
     expect(onChange.mock.calls[0][0].repeat).toBe("stopped");
+  });
+
+  it.each([
+    ["this week moved to Sunday: the day it repeats on", { slot_start: "2026-11-22T06:00:00Z", repeat_slot_start: FRIDAY_9 }, "כל יום שישי בשעה 09:00."],
+    ["the buyer picked a day: no hour, the agreed one included", { time_coordinated: true, handover_start: "2026-11-20T15:00:00Z", repeat_slot_start: FRIDAY_9 }, "כל יום שישי. ההזמנה"],
+  ])("%s, to the buyer and to the business", (_, over, said) => {
+    const { unmount } = show(order({ repeat: "active", ...over }));
+    expect(screen.getByTestId("order-repeat").textContent).toContain(said);
+    unmount();
+    wrap(<ul><OrderCard order={order({ repeat: "active", ...over })} onChanged={() => {}} /></ul>);
+    expect(screen.getByTestId("order-repeat-control").textContent).toContain(said);
   });
 
   it("a refused stop shows the Hebrew reason and stays on the question", async () => {

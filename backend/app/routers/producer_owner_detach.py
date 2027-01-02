@@ -145,7 +145,7 @@ def detach_owner(  # noqa: PLR0913 — six FastAPI-injected parameters, none dro
     # MEH-3326: the brand-post consent was the old owner's to give; it does
     # not pass to whoever takes the page next, and a queued post is cancelled.
     set_consent(db, producer, on=False, source="whatsapp_admin")
-    # MEH-4106: the page is ownerless again. On a draft, `_claimable` does not
+    # MEH-4106: the page is ownerless again. On a draft, `claimable` does not
     # read `claim_link_sent_at`, so an old /c/ code would hand it to whoever
     # still holds the link. A new owner gets a new link (or an invite). A
     # legacy /claim/<JWT> link cannot be expired here; it lives to its exp.

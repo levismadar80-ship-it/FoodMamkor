@@ -147,9 +147,9 @@ def tool_update_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     changes = validated.model_dump(mode="json", exclude_unset=True)
     tool = "update_event"
     args = {"event_id": str(event.id), **changes}
-    action = f"Change the event «{event.title}»"
+    action = f'Change the event "{event.title}"'
     if changes.get("is_active") is False:
-        action = f"Cancel the event «{event.title}» (people signed up are told)"
+        action = f'Cancel the event "{event.title}" (people signed up are told)'
     current = _event_views(db, [event])[0]
     if not _confirm_flag(arguments):
         row = dry_run(
@@ -218,7 +218,7 @@ def tool_create_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     db: Session = ctx.db
     producer = ctx.session.producer
     tool = "create_event"
-    action = f"Add the event «{validated.title}» to her page (no photo)"
+    action = f'Add the event "{validated.title}" to her page (no photo)'
     if validated.repeat_weekly_until:
         action += ", once a week until " + str(validated.repeat_weekly_until)
 

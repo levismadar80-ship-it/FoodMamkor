@@ -118,7 +118,7 @@ describe("«שעות» — one fact, one place (MEH-2803 guard 11)", () => {
     // what a closed row says; the details themselves say each range once.
     const details = screen.getByTestId("producer-hours");
     // Split so a red names the defect: the duplicate first, the structure second.
-    expect(occurrences(details.textContent, "7:00–14:00"), "«7:00–14:00» in the details").toBe(1);
+    expect(occurrences(details.textContent, "7:00–14:00"), "\"7:00–14:00\" in the details").toBe(1);
     expect(sets()).toHaveLength(1);
     expect(labelOf(sets()[0])).toBe(HOURS.label_both);
   });

@@ -58,6 +58,11 @@ describe("every page's link preview is whole", () => {
     expect(half).toEqual([]);
   });
 
+  it("every EXEMPT file still writes a half preview (an entry that no longer does is stale)", () => {
+    const stale = [...EXEMPT].filter((file) => { const source = sources.find((s) => s.file === file); return !source || !lacks(source); });
+    expect(stale, "delete these from EXEMPT").toEqual([]);
+  });
+
   it.each([["he", "https://mehamakor.co.il/group-buys"], ["en", "https://mehamakor.co.il/en/group-buys"]])("%s: linkPreview names the page and mirrors it on X", (locale, url) => {
     const { openGraph, twitter } = linkPreview({ title: "כותרת", description: "תיאור", path: "/group-buys", locale });
     expect(openGraph.url).toBe(url);

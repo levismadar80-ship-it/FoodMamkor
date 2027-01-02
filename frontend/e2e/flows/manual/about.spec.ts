@@ -3,6 +3,7 @@ import { test, expect, type Page } from "../_cloudinary-stub";
 import { expectSeen } from "../_seen";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
+import { asShown } from "../_as-shown";
 
 /**
  * Spec:     manual/about
@@ -253,7 +254,7 @@ test.describe("manual › /about (MEH-841)", () => {
     expect(await precedes(quote, table), "the quote must precede the table").toBe(true);
     const choosing = scope(page).getByRole("heading", { level: 2, name: ABOUT_HE.consumer.values.heading });
     await expect(choosing).toHaveCount(1);
-    expect(await precedes(section, choosing), "«how we choose» must follow the comparison").toBe(true);
+    expect(await precedes(section, choosing), "\"how we choose\" must follow the comparison").toBe(true);
 
     // The spine is gone: no list, no dots. Icons: exactly one per body cell,
     // every one hidden from assistive tech (MEH-2827).
@@ -301,7 +302,7 @@ test.describe("manual › /about (MEH-841)", () => {
       await expect(brand).toHaveText(COMPARE_HE[`${row}_brand`]);
       await expect(superCell).toHaveText(COMPARE_HE[`${row}_super`]);
       expect(((await brand.textContent()) ?? "").trim(), `brand ${i + 1}: no trailing period`).not.toMatch(/\.$/);
-      expect(((await superCell.textContent()) ?? "").trim(), `row ${i + 1}: no «בסופר» prefix`).not.toMatch(/^בסופר/);
+      expect(((await superCell.textContent()) ?? "").trim(), `row ${i + 1}: no "בסופר" prefix`).not.toMatch(/^בסופר/);
     }
   });
 
@@ -371,7 +372,7 @@ test.describe("manual › /about/process (MEH-534)", () => {
     expect(b.x + b.width).toBeLessThanOrEqual(vw);
     await noHorizontalOverflow(h1);
     expect(await computed(h1, "direction")).toBe("rtl");
-    await expect(hero).toContainText(PROCESS_HE.hero.sub);
+    await expect(hero).toContainText(asShown(PROCESS_HE.hero.sub));
   });
 
   // MT:MEH-534:3 — 4 steps: mobile vertical list, desktop 4 columns; one icon per step; the "מאומת is a separate step" aside below.
@@ -473,7 +474,8 @@ test.describe("manual › /about/process (MEH-534)", () => {
     await groupA.scrollIntoViewIfNeeded();
     await expect(groupA).toContainText(PROCESS_HE.matrix.groupA_title);
     // Said once for all of them (Sapir 29/12), not on every row.
-    await expect(groupA.getByText(PROCESS_HE.tier.verified, { exact: true })).toHaveCount(1);
+    // The description above names the tag in bold; the tag itself stands on the rule line.
+    await expect(groupA.getByTestId("process-matrix-a-rule").getByText(PROCESS_HE.tier.verified, { exact: true })).toHaveCount(1);
     await expect(groupA.getByText("מוצהר", { exact: true })).toHaveCount(0);
     await expect(groupA.getByText(PROCESS_HE.matrix.groupA_doc, { exact: true })).toHaveCount(1);
     const rows = groupA.getByTestId("process-matrix-row");

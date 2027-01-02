@@ -21,6 +21,7 @@ import BrandLoader from "@/components/BrandLoader";
 import Button from "@/components/ui/Button";
 import PasswordField from "@/components/ui/PasswordField";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { uiNames } from "@/components/ui/UiNames";
 
 export default function ResetPasswordClient() {
   const t = useTranslations();
@@ -193,7 +194,7 @@ function ResetPasswordForm() {
 
         {error && (
           <InlineMessage as="div" className="text-center">
-            <p>{error}</p>
+            <p>{uiNames(error)}</p>
             {isLinkError && (
               <Link
                 href="/forgot-password"

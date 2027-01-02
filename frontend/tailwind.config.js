@@ -99,8 +99,6 @@ const Z_INDEX = {
   "cookie-banner": "1100", // cookie banner
   // A sheet the visitor opened sits above the cookie banner, which otherwise
   // covers its last button until she answers.
-  "account-scrim": "1110", // AccountSheet overlay
-  "account-sheet": "1111", // AccountSheet panel
   "product-sheet": "1120", // public product sheet
   "alerts-sheet": "1150", // /favorites + business-page alerts sheet and scrim
   "minimap-fullscreen": "1150", // MiniMap fullscreen overlay

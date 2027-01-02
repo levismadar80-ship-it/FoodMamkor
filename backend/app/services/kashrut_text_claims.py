@@ -36,7 +36,7 @@ REPORTED_KEY = "kashrut_text_claims_reported"
 QUOTE_MAX = 60
 # Internal copy, to the admin only.
 LINE = (
-    "{business}: בטקסט של בית העסק כתוב «{quote}», ואין אצלנו תעודת כשרות בתוקף, "
+    '{business}: בטקסט של בית העסק כתוב "{quote}", ואין אצלנו תעודת כשרות בתוקף, '
     "אז המשפט לא מוצג באתר. לעדכון: {link}"
 )
 

@@ -96,6 +96,9 @@ def _group_buy_view(gb: GroupBuy) -> dict[str, Any]:
     for key in ("price_per_unit_regular", "price_per_unit_group"):
         if view[key] is not None:
             view[key] = float(view[key])
+    # MEH-4821: what a unit costs now. A group with a price by units, or one
+    # that closed at a final price, is no longer at price_per_unit_group.
+    view["price_per_unit_now"] = float(enriched["current_unit_price"])
     view["units_total"] = sum(c.quantity or 0 for c in gb.commits)
     view["outside_units"] = gb.outside_units or 0
     view["url"] = site_url(f"group-buys/{gb.id}")
@@ -187,7 +190,7 @@ def tool_create_group_buy(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
     producer = ctx.session.producer
     tool = "create_group_buy"
     action = (
-        f"Open the group buy «{validated.title}» on her page, until "
+        f'Open the group buy "{validated.title}" on her page, until '
         f"{validated.deadline.isoformat()}"
     )
 
@@ -245,10 +248,10 @@ def tool_create_group_buy(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
 
 _ACTIONS = {
     "cancelled": (
-        "Cancel the group buy «{title}» ({n} joined; each is emailed. "
+        'Cancel the group buy "{title}" ({n} joined; each is emailed. '
         "Mehamakor holds no money: you return it to anyone who already paid)"
     ),
-    "fulfilled": "Mark the group buy «{title}» as handed over ({n} joined)",
+    "fulfilled": 'Mark the group buy "{title}" as handed over ({n} joined)',
 }
 
 

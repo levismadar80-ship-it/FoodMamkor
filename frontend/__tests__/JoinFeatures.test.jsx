@@ -7,6 +7,7 @@ import JoinFeatures from "@/components/join/JoinFeatures";
 import { BUSINESS_FEATURE_GROUPS, countVisibleBusinessFeatures, visibleBusinessFeatures } from "@/lib/business-features";
 import { heFmt } from "./helpers/he-format";
 import PRODUCT_SHOTS from "@/lib/product-shots.json";
+import { shown } from "./helpers/shown-text";
 
 /**
  * MEH-2799 — the /join features section. Real he.json, so a copy edit moves
@@ -151,7 +152,7 @@ describe("panel", () => {
     for (const tile of tiles) {
       expect(tile.querySelector("svg"), `${tile.dataset.feature} icon`).toBeNull();
       expect(tile.textContent).toContain(BF.items[tile.dataset.feature].tile_title);
-      expect(tile.textContent).toContain(BF.items[tile.dataset.feature].tile_line);
+      expect(tile.textContent).toContain(shown(BF.items[tile.dataset.feature].tile_line));
     }
     const items = within(panel()).queryAllByTestId("join-check-item").map((li) => li.dataset.feature);
     expect(items).toEqual(visible.filter((f) => !f.tile).map((f) => f.id));

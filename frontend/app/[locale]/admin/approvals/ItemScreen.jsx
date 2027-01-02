@@ -14,6 +14,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import Button from "@/components/ui/Button";
+import { uiNames } from "@/components/ui/UiNames";
 import PageTitle from "@/components/ui/PageTitle";
 import { formatDate } from "@/lib/format-date";
 import { showToast } from "@/lib/toast";
@@ -185,7 +186,7 @@ export default function ItemScreen({ item, draft, setDraft, last, first, decide,
         <div className="my-4 rounded-md border border-warning-300 bg-warning-50 px-3.5 py-3" data-testid="approval-why">
           <p className="text-sm font-semibold">{t("why_heading")}</p>
           <p className="[overflow-wrap:anywhere]">
-            {t(`why.${item.why}`, { count: item.sheet?.length ?? 0, note: item.content?.ai_note ?? "" })}
+            {uiNames(t(`why.${item.why}`, { count: item.sheet?.length ?? 0, note: item.content?.ai_note ?? "" }))}
           </p>
         </div>
         <div className="pb-6"><ItemBody item={item} draft={draft} setDraft={setDraft} /></div>

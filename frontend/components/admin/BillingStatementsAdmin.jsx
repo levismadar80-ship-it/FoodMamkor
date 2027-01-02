@@ -45,6 +45,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import { MARKET } from "@/lib/site-region";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @typedef {import("zod").infer<typeof PageOut>} Page */
 /** @typedef {Page["reports"][number]} Report */
@@ -89,7 +90,7 @@ function WriteDialog({ title, body, textLabel, confirm, testId, maxLength, field
     <Dialog mobileSheet open onClose={onClose} dismissible={!sending} closeOnBackdrop={false} fallbackFocus={sectionTitle} labelledBy={titleId} size="sm" testId={testId}>
       <form onSubmit={send} noValidate>
         <Heading level={3} size={4} id={titleId}>{title}</Heading>
-        <p className="mt-2 text-sm text-text">{body}</p>
+        <p className="mt-2 text-sm text-text">{uiNames(body)}</p>
         {field && <div className="mt-4">{field}</div>}
         {/* The gap sits on a box round the field: a margin in its className
             lands on the control and parts it from its own label. */}

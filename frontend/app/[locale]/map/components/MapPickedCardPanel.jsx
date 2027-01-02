@@ -21,6 +21,7 @@ import { MapPin, X } from "@phosphor-icons/react";
 import Pressable from "@/components/ui/Pressable";
 import { pointNameParts } from "@/lib/pickup-point-name";
 import { useCityLabel } from "@/lib/place-names-context";
+import { useAssistantSubject } from "@/lib/assistant-subject";
 import MapPickedCardExtras, { MapPickedCardActions } from "./MapPickedCardExtras";  // MEH-4622
 import MapPickupPointPanel, { isPickupPoint } from "./MapPickupPointPanel";  // MEH-3756
 import MapRescueRow from "./MapRescueRow";  // MEH-3824
@@ -33,6 +34,8 @@ export default function MapPickedCardPanel({ producer, location = null, onClose 
   const t = useTranslations();
   // MEH-4467: the pickup days stand right below, in the panel, so the name leaves them out.
   const cityLabel = useCityLabel();
+  // MEH-4821: the header's assistant answers about the business picked here.
+  useAssistantSubject(producer?.id ? { kind: "business", id: String(producer.id), name: producer.name || "" } : null);
   const days = isPickupPoint(location) ? location.pickup_days : null;
   const locationLabel = location?.label ? cityLabel(pointNameParts(location, { days }).name) : null;
 

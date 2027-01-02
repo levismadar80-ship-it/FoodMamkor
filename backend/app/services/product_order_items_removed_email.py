@@ -10,12 +10,13 @@ Does NOT: send or commit: product_order_outbox does. Does NOT reach a guest,
           an answer: its «אושרה» lists what is left.
 Related:  app/services/product_order_sold_out.py (what came off) ·
           product_order_no_show_email.py (the same shape)
+          product_order_update_message.py (the WhatsApp that goes before it
+          once ORDER_UPDATES_LIVE is on, and owes this email while it is off)
 History:  MEH-4467 (creation, 27/12/2026)
 """
 
 from datetime import timedelta
 from types import SimpleNamespace
-from typing import Any, cast
 
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
@@ -83,8 +84,10 @@ def write_items_removed(
     name = facts.wa_param(str(producer.name))
     removed = [
         order_item_text(SimpleNamespace(options=None, **item), words, producer)
-        for item in cast("list[dict[str, Any]]", order.removed_items or [])
+        for item in facts.ran_out(order)
     ]
+    if order.removed_items and not removed:
+        return "nothing_removed"  # the business put it back before this went out
     guessed = order.final_total_agorot is None and any(
         line.price_is_estimate for line in order.items
     )

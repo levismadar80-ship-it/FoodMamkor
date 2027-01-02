@@ -41,6 +41,7 @@ import AccountDeleteCard from "@/components/AccountDeleteCard"; // MEH-3248
 import { PROVIDER_LABEL } from "@/components/IdentityReauth";
 import OwnerPasskeyCard, { useOwnerPasskeys } from "@/components/OwnerPasskeyCard"; // MEH-4467
 import ConnectedAiAppsCard, { useConnectedApps } from "@/components/ConnectedAiAppsCard"; // MEH-2109
+import DisplaySettingsCard from "@/components/DisplaySettingsCard";
 import CartReminderSetting from "@/components/CartReminderSetting"; // Refs MEH-4069
 import ButtonSpinner from "@/components/ui/ButtonSpinner";
 import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
@@ -55,6 +56,7 @@ import { typedDir } from "@/lib/typed-dir";
 import OptionalMark from "@/components/ui/OptionalMark";
 import SHARED from "@/lib/server-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
+import { uiNames } from "@/components/ui/UiNames";
 
 const WRONG_PASSWORD = 403;
 
@@ -184,6 +186,7 @@ function SettingsPageBody() {
       {tab === "profile" && (
         <div className="space-y-4">
           <ProfileTab />
+          <DisplaySettingsCard />
         </div>
       )}
       {tab === "emails" && (
@@ -413,7 +416,7 @@ export function ProfileTab() {
         {message && (
           <p className="text-sm text-primary flex items-center gap-1" role="status">
             <CheckCircle size={16} weight="fill" aria-hidden="true" />
-            {message}
+            {uiNames(message)}
           </p>
         )}
         {error && <InlineMessage>{error}</InlineMessage>}

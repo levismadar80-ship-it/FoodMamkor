@@ -76,6 +76,14 @@ describe("«קבלת עדכונים» on the order page (MEH-2526)", () => {
     expect(seen.props.at(-1).producerId).toBe(ID);
   });
 
+  it("comes last: after the contact button and the help with this order", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: contractRow(GetProducerProducersProducerIdGetResponse, { id: ID, name: NAME, slug: "honey-farm" }) });
+    show({ updates: renderUpdates, children: <p>help</p> });
+    const updates = await screen.findByTestId("producer-updates-button");
+    const help = screen.getByText("help");
+    expect(help.compareDocumentPosition(updates) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("opens the channel panel when the button asks, and closes it", async () => {
     vi.mocked(api.get).mockResolvedValue({ data: contractRow(GetProducerProducersProducerIdGetResponse, { id: ID, name: NAME, slug: "honey-farm" }) });
     show({ updates: renderUpdates });

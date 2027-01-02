@@ -103,7 +103,7 @@ def test_a_page_with_no_owner_tells_the_admin(client, db, outbox, monkeypatch):
     assert "מאפיית הדגמה" in subject
     assert "תמר כהן" in body and "tamar@example.com" in body and "לא מוכיח" in body
     assert f"/admin/producers/{biz.id}/edit?tab=owner" in body
-    assert "נמצא «הקישור לשיוך החשבון»" in body
+    assert "נמצא \"הקישור לשיוך החשבון\"" in body
     assert "/claim/" not in body  # no link that hands the page over
 
 

@@ -37,9 +37,9 @@ describe("order refusals in the buyer's language", () => {
   it.each([
     ["en", 1, "“Sourdough” must be ordered at least 1 day ahead. Please pick a later time or remove it from the order"],
     ["en", 3, "“Sourdough” must be ordered at least 3 days ahead. Please pick a later time or remove it from the order"],
-    ["he", 1, "את «Sourdough» צריך להזמין לפחות יום אחד מראש. צריך לבחור מועד מאוחר יותר או להסיר אותו מההזמנה"],
-    ["he", 2, "את «Sourdough» צריך להזמין לפחות יומיים מראש. צריך לבחור מועד מאוחר יותר או להסיר אותו מההזמנה"],
-    ["he", 3, "את «Sourdough» צריך להזמין לפחות 3 ימים מראש. צריך לבחור מועד מאוחר יותר או להסיר אותו מההזמנה"],
+    ["he", 1, "את \"Sourdough\" צריך להזמין לפחות יום אחד מראש. צריך לבחור מועד מאוחר יותר או להסיר אותו מההזמנה"],
+    ["he", 2, "את \"Sourdough\" צריך להזמין לפחות יומיים מראש. צריך לבחור מועד מאוחר יותר או להסיר אותו מההזמנה"],
+    ["he", 3, "את \"Sourdough\" צריך להזמין לפחות 3 ימים מראש. צריך לבחור מועד מאוחר יותר או להסיר אותו מההזמנה"],
   ])("%s: a product ordered ahead, %#", (...row) => {
     const [locale, days, text] = row;
     expect(say(locale, { code: "order_product_too_soon", message: "", params: { name: "Sourdough", days, ahead: "" } })).toBe(text);

@@ -279,6 +279,22 @@ def test_guard4_every_request_value_is_bounded():
     assert unbounded_values(_body_models()) == []
 
 
+def test_guard4_every_bounded_elsewhere_entry_is_still_needed():
+    """An entry whose field is gone, or that its schema now bounds by itself,
+    is stale (MEH-4821)."""
+    models = {m.__name__: m for m in _body_models()}
+
+    def needed(entry: str) -> bool:
+        name, _, field = entry.partition(".")
+        model = models.get(name)
+        return model is not None and field in model.model_fields and any(
+            _lets_through(model, field, value) for value in _SHAPES.values()
+        )
+
+    stale = sorted(e for e in _BOUNDED_ELSEWHERE if not needed(e))
+    assert not stale, f"_BOUNDED_ELSEWHERE entries no longer needed, delete: {stale}"
+
+
 # --------------------------------------------------------------------------
 # Guard 3 — every business-owned table is capped or exempt with a reason
 # --------------------------------------------------------------------------

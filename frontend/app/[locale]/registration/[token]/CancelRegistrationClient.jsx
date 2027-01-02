@@ -17,6 +17,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonBlock } from "@/components/Skeleton";
 import ActionRow from "@/components/ui/ActionRow";
 import StatusPage from "@/components/StatusPage";
+import RefundNote from "@/components/ui/RefundNote";
 import DeadEmailLink from "@/components/DeadEmailLink";
 import { WarningCircle } from "@phosphor-icons/react";
 import { eventWhen } from "@/lib/event-when";
@@ -190,6 +191,7 @@ export default function CancelRegistrationClient({ token }) {
         <p className="mt-1 text-fg-muted numeric" data-testid="registration-cancel-when">
           {when}
         </p>
+        {info.refund_from && <p className="mt-3 text-text"><RefundNote name={info.refund_from} testId="registration-refund-note" /></p>}
         {leftInterest && <p className="mt-3 text-fg-muted">{t("done_interest_body")}</p>}
       </StatusPage>
     );

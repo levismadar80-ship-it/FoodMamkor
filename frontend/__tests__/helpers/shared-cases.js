@@ -8,6 +8,7 @@ const ENDS_AT = "2027-01-02T00:00:00Z";
 
 export const priceCases = read("product_compare_price_cases.json");
 export const businessCases = read("business_now_cases.json");
+export const wholeOrderCases = read("whole_order_cases.json");
 
 /** The sale as services/product_sale.py public_sale sends it. */
 function saleOf({ price_min, sizes, sale, sale_percent: percent }) {

@@ -147,7 +147,7 @@ def test_sizes_are_added_changed_and_removed(setup):
     # The name alone finds the size she has, and what is not sent stays.
     second = {"product_id": s.pid, "sizes": [{"name": "גדול", "in_stock": False}]}
     preview, done = _do(s, "set_product_sizes", second)
-    assert "«קטן»" in preview["effect"]
+    assert "\"קטן\"" in preview["effect"]
     assert done["sizes"] == [{**big, "in_stock": False}]
     back = {"name": "גדול", "clear": ["per_day"]}
     _do(s, "set_product_sizes", {"product_id": s.pid, "sizes": [back]})
@@ -392,7 +392,7 @@ def test_a_renamed_size_says_which_add_on_price_it_drops(setup):
     assert "do nothing" not in preview["effect"]
     _do(s, "save_addon_group", {**SAUCES, "product_ids": [s.pid]})
     rename = {"product_id": s.pid, "sizes": [{"size_id": size_id, "name": "ענק"}]}
-    assert "«חריף» (גדול)" in _ok(s.call("set_product_sizes", rename))["effect"]
+    assert "\"חריף\" (גדול)" in _ok(s.call("set_product_sizes", rename))["effect"]
 
 
 def test_an_add_on_price_for_a_size_nobody_has_is_said(setup):

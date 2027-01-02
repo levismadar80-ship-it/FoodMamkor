@@ -18,6 +18,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { DeliveryCard } from "@/app/[locale]/producer/dashboard/edit/cards";
+import { shown } from "./helpers/shown-text";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
@@ -59,7 +60,7 @@ describe("DeliveryCard map-tag preview (MEH-2561)", () => {
   it("nothing declared → the hint alone, as her card says nothing (Sapir 26/12)", () => {
     renderCard({});
     expect(keys()).toEqual([]);
-    expect(screen.getByTestId("delivery-map-preview-hint").textContent).toBe(D.map_preview_arranged_hint);
+    expect(screen.getByTestId("delivery-map-preview-hint").textContent).toBe(shown(D.map_preview_arranged_hint));
     expect(screen.getByTestId("delivery-map-preview").textContent).not.toContain(D.map_preview_label);
   });
 

@@ -19,6 +19,7 @@ import { bagDay, fetchBusinessOffers, fetchOffer, pickupEnds } from "@/lib/rescu
 import useIsraelToday from "@/lib/use-israel-today";
 import { producerPath } from "@/lib/producer-path";
 import useMoreFromBusiness from "@/lib/use-more-from-business";
+import { bagSubject, useAssistantSubject } from "@/lib/assistant-subject"; // MEH-4821
 import useRescueReservation from "@/lib/use-rescue-reservation";
 
 import RescueOfferAction from "./RescueOfferAction";
@@ -79,6 +80,8 @@ export default function RescueOfferPage({ offerId }) {
   });
 
   const moreOffers = useMoreFromBusiness(offer?.producer?.id, offer?.id, fetchBusinessOffers);
+
+  useAssistantSubject(bagSubject(offer, offer?.item_name || t("offer_page.assistant_name", { business: offer?.producer?.name ?? "" })));
 
   const retry = () => {
     setFailed(false);

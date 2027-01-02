@@ -32,6 +32,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import RemovedRow, { useRemovedRow } from "@/components/ui/RemovedRow";
 import SHARED from "@/lib/server-constants.json";
 import { MARKET } from "@/lib/site-region";
+import { uiNames } from "@/components/ui/UiNames";
 
 // Backend MAX_DELIVERY_MONEY (schemas.py) / MAX_DELIVERY_ZONES (limits.py) / ZONE_NAME_MAX
 // (schemas/catalog.py), via lib/server-constants.json.
@@ -244,7 +245,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
                 onToggle={(d) => toggleDay(i, d)}
                 testid={`delivery-zone-${i}-day`}
               />
-              {i === daysHintAt && <p className="text-xs text-fg-muted mt-1">{t(sharedDays.length > 0 ? "zone_days_all_hint" : "zone_days_hint")}</p>}
+              {i === daysHintAt && <p className="text-xs text-fg-muted mt-1">{uiNames(t(sharedDays.length > 0 ? "zone_days_all_hint" : "zone_days_hint"))}</p>}
             </div>
             )}
             <ZoneMoney t={t} zone={z} index={i} onChange={(patch) => update(i, patch)} />

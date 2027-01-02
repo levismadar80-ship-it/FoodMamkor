@@ -33,6 +33,7 @@ const T = {
   sprout: { size: 120, ms: 1700, lift: -20, scale: 0.62, stepMs: 110, sway: 4, fanDeg: 31 },
   flower: { size: 116, ms: 1600, from: -20, to: -28, scale: 0.66, stepMs: 70 },
   fountain: { size: 160, ms: 1400, scale: 0.42, fanDeg: 35, speed: 120, rise: 170, riseStep: 25, gravity: 210, spinDeg: 140, steps: 8, fadeFrom: 0.55 },
+  mark: { ms: 620, stepMs: 90 },
   ring: { size: 130, ms: 1600, from: -22, to: -40, scale: 0.34, turnDeg: 150, stepMs: 40, fadeFrom: 0.6 },
 };
 // Order of the logo seeds across the sprout's fan, edges to middle: sand and
@@ -150,6 +151,29 @@ function ring(svg) {
 }
 
 const DRAW = { sprout, flower, fountain, ring };
+
+/**
+ * The logo mark that is already on the page opens where it stands, seed by
+ * seed from its centre, and stays. No second flower over it: the two together
+ * read as beads on a string (Sapir 28/12/2026).
+ * @param {Element | null | undefined} target what holds a components/brand/SeedMark
+ */
+export function openSeedMark(target) {
+  if (!target || !canAnimate()) return;
+  try {
+    target.querySelectorAll("[data-seed-mark] > g").forEach((seed, i) => {
+      const turn = `rotate(${SEED_ROTATIONS[i]}deg)`;
+      seed.animate([{ transform: `${turn} scale(0)` }, { transform: `${turn} scale(1)` }], {
+        duration: T.mark.ms,
+        delay: i * T.mark.stepMs,
+        easing: T.easeBack,
+        fill: "backwards",
+      });
+    });
+  } catch {
+    // Decoration only: the mark is already on the page, whole.
+  }
+}
 
 /** The heart itself gives a small jump. */
 function pop(target) {

@@ -26,8 +26,8 @@ import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
 import { useHydrated } from "@/lib/use-client-store";
-import LogoLockup from "@/components/brand/LogoLockup";
-import SeedMark from "@/components/brand/SeedMark";
+import SideSwitch, { TO_OWNER_SIDE, useCountOnAvatar } from "@/components/HeaderSideSwitch";
+import WaitingOrdersCount from "@/components/WaitingOrdersCountLazy";
 import DiscoverySearchBar, { SearchPillContent } from "@/components/DiscoverySearchBar";
 import { requestDiscoveryLocation, useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { asksForSearch, headerPartsOf, headerSearchLabels } from "@/lib/header-parts";
@@ -37,12 +37,14 @@ import "@/lib/use-back-closes"; // its popstate listener has to be added before 
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor, orderedForSurface } from "@/lib/nav-registry";
+import HeaderLogo from "@/components/HeaderLogo";
 import HeaderPageLinks from "@/components/HeaderPageLinks";
 import HeaderAccountButton from "@/components/HeaderAccountButton";
 import AssistantButton from "@/components/AssistantButton";
-import { FLOATING_ICON, FLOATING_PRESS } from "@/components/ui/FloatingShadow";
+import { FLOATING_PANEL } from "@/components/ui/floating-panel";
 import { openSiteChat } from "@/lib/business-chat";
 import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
+import { HEADER_TABS_SLOT } from "@/lib/owner-bar";
 import { hasBottomNav, isAdminRoute, isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
 import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import Avatar from "@/components/ui/Avatar";
@@ -70,9 +72,9 @@ const HeaderSearchSheet = dynamic(windowChunk(() => import("@/components/HeaderS
  * __tests__/NavRegistryParity.test.jsx compares the rendered link set against
  * the registry for every auth state.
  */
-// The page links beside the logo («גלו», «מפה») are the registry's `row` items in
-// REQUIRED_NAV order (Sapir 31/12; MEH-3080 had taken the row out on 11/12).
-// «אירועים», «הזדמנויות» and «אודות» are still the Footer's on desktop.
+// The page links beside the logo are the phone's own (lib/use-main-links.js;
+// Sapir 31/12 and 02/01/2027, MEH-3080 had taken the row out on 11/12).
+// «אודות» is still the Footer's on desktop.
 const HEADER_MENU_ORDER = [
   "producerDashboard",
   "staffOrders", // MEH-3526
@@ -109,14 +111,6 @@ let fetchedSearchSheet = null;
 function SearchSheet(props) {
   const [Sheet] = useState(() => fetchedSearchSheet ?? HeaderSearchSheet);
   return <Sheet {...props} />;
-}
-
-/** The phone's account button in the owner dashboard and the admin (MEH-4821). */
-function WorkAreaAccount({ user, authLoading, logout }) {
-  if (user) return <HeaderAccountButton user={user} logout={logout} />;
-  if (!authLoading) return null;
-  // Its place while /auth/me answers, so the search beside it does not shrink.
-  return <span aria-hidden="true" data-testid="header-account-slot" className="size-touch shrink-0 md:hidden" />;
 }
 
 /** The logo's side and the actions' side. @param {boolean} askBusiness @param {boolean} assistantOnDesktop */
@@ -238,8 +232,8 @@ export default function Header() {
     mobileSearchName,
     mobileSearchScope,
   } = headerSearchLabels(pathname, mobileToolbar, t, user);
-  const intent = useIntentPrefetch(); // MEH-3628
   const inWorkArea = isWorkArea(pathname);
+  const ownerBar = isOwnerDashboardRoute(pathname);
   // The assistant is here on every shopper page, at every width (Sapir 29/12:
   // one fixed place, nothing floating in a corner). On a phone home draws its
   // own, in the search row that docks here (HomeHero).
@@ -369,17 +363,8 @@ export default function Header() {
   // was removed from the Header — see the action-cluster comment below. The
   // server guard at auth.py:432 remains the authority for /register/producer.
 
-  const isHomepage = pathname === "/";
   // MEH-732: hide the guest login link on /login (locale-stripped pathname).
   const isLoginPage = pathname === "/login";
-
-  // MEH-900: same-route home click ("/" while already on "/") is a Next.js
-  // Link no-op — no navigation event, no scroll-restore — so the logo and
-  // «גלו» scroll to the top themselves.
-  const handleHomeClick = () => {
-    if (!isHomepage) return;
-    window.scrollTo({ top: 0, behavior: "auto" });
-  };
 
   // A page with a panel for «סינון» gets it in the search box, also without a city (a shop, MEH-4467).
   const barInBox = (hasDiscoveryArea || Boolean(mobileToolbar?.onOpen)) && !noShopperSearch;
@@ -493,7 +478,9 @@ export default function Header() {
             // The side columns are 1fr each (never narrower than their
             // content), so the centre stays centred; the search column has
             // min 0 and gives way first when text is enlarged (MEH-2522).
-            "md:grid md:grid-cols-[1fr_minmax(0,34rem)_1fr] md:grid-flow-row-dense md:gap-3 lg:gap-6 md:border-b",
+            // In the dashboard the sides differ in width, so the search takes what is left.
+            ownerBar ? "md:grid-cols-[auto_minmax(0,1fr)_auto]" : "md:grid-cols-[1fr_minmax(0,34rem)_1fr]",
+            "md:grid md:grid-flow-row-dense md:gap-3 lg:gap-6 md:border-b",
             // MEH-732 guardrail: animate background + shadow (+ the ink/border
             // cross-fade for AA legibility over the hero) — NOT padding (no
             // layout reflow on scroll) and never backdrop-filter.
@@ -520,7 +507,10 @@ export default function Header() {
             // inside this sticky header dropped the pill's logo, search and
             // tint for ~3 frames on Back while the blur kept painting (WebKit
             // bug 298709, seen in Sapir's 03/12 video). One surface for all.
-            "md:bg-background border-border md:py-3",
+            // No line under it from md either (MEH-4821), as on the phone: it cut the
+            // bar from the categories stuck below. The edge is .header-edge-fade in
+            // globals.css. The 1px stays, clear, so --chrome-top does not move.
+            "md:bg-background border-transparent md:py-3",
             // MEH-1072: WIDTH is now FIXED geometry (gap-8, end-cap px-6 since MEH-1103) at every
             // scroll position — supersedes MEH-899 width switching per Sapir
             // 09/07 + NAV-01. The rest-wide→compact snap (gap-14/px-11 →
@@ -540,36 +530,18 @@ export default function Header() {
             // was 48px outside the content, and further out on a wider screen.
             // /map has no column: the map fills the screen, and so does the bar.
             "gap-[8px] md:gap-8",
+            // One row in the owner's dashboard from xl: logo, tabs, search, the rest.
+            ownerBar ? "xl:flex xl:flex-wrap xl:gap-4" : "",
             pathname === "/map" ? "md:px-4" : "md:px-[max(1rem,calc((100%-80rem)/2+1rem))]",
           ].join(" ")}
         >
           {/* LOGO, and from md the page links beside it — start of the row
               (visual right in RTL), the grid's first column. */}
-          <div className={`flex shrink-0 items-center ${logoSide} md:justify-self-start`}>
-            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className={`group logo-glow shrink-0 inline-flex items-center min-h-touch w-touch justify-center lg:w-auto ${FLOATING_PRESS}`} data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
-              {/* MEH-4419 (small delight 11): hover / keyboard focus lights the
-                  seeds (.logo-glow, globals.css); data-cursor-plain keeps the
-                  custom cursor dot small here so it does not cover the glow. */}
-              {/* MEH-3412: the link carries the localized name (he «מהמקור — דף הבית»,
-                  en «Mehamakor — Home page», same key as the Footer), so the
-                  lockup is decorative. MEH-4380: the lockup follows the site
-                  language — on /he the seeds + «מהמקור» in Rubik 800, live
-                  text since MEH-3080; seeds + «Mehamakor» on /en. MEH-1103 size: 111×42. */}
-              {/* MEH-3200 (Sapir 12/12): on a phone the five-seed mark alone,
-                  32px — the 111×42 lockup took a third of the bar beside the
-                  search. The mark is the logo (never recoloured: the light
-                  set on cream, the on-dark set in dark mode); the link's
-                  aria-label still names the brand. The full lockup from lg:
-                  on a tablet the page links need its room (Sapir 31/12). */}
-              <span className={`inline-flex items-center justify-center lg:hidden ${FLOATING_ICON}`} data-testid="header-home-mobile-symbol">
-                <SeedMark size={32} className="theme-light-only" />
-                <SeedMark size={32} variant="dark" className="theme-dark-only" />
-              </span>
-              <span className="hidden lg:inline-flex items-center" data-testid="header-logo-lockup">
-                <LogoLockup locale={locale} width={111} height={42} />
-              </span>
-            </Link>
-            <HeaderPageLinks user={user} pathname={pathname} />
+          <div className={`flex items-center ${ownerBar ? "max-xl:shrink-0 xl:min-w-0" : `shrink-0 ${logoSide}`} md:justify-self-start`}>
+            <HeaderLogo ownerBar={ownerBar} pathname={pathname} />
+            {!ownerBar && <HeaderPageLinks user={user} pathname={pathname} />}
+            {/* The owner's tabs from xl (DashboardLayoutClient portals them in). */}
+            <div id={HEADER_TABS_SLOT} className="contents" />
           </div>
 
           {/* Desktop search (MEH-3080, Sapir 11/12: «לא מבינים שהחיפוש הוא
@@ -581,7 +553,7 @@ export default function Header() {
               HeaderSearchSheet. */}
           {/* With enlarged text the box takes a row of its own under the logo and
               the account: squeezed between them its buttons lay over each other. */}
-          <div className={`relative hidden min-w-0 items-center gap-2 md:flex ${barInBox ? BAR_ROW_IF_BIG_TEXT : ""}`}>
+          <div className={`relative hidden min-w-0 items-center gap-2 md:flex ${barInBox ? BAR_ROW_IF_BIG_TEXT : ""} ${ownerBar ? "w-full max-w-[34rem] justify-self-center xl:ms-auto xl:min-w-48 xl:max-w-64 xl:flex-1" : ""}`}>
           {/* On a list page and the map it is home's own bar, city · search ·
               «סינון» in one box (Sapir 26/12: one component on every page), so
               the page under it keeps only its categories. */}
@@ -604,7 +576,7 @@ export default function Header() {
               takes the rest of the row, for the search pill (MEH-3080). */}
           {/* With the assistant it is wider than the 8rem a work area reserves:
               the column takes the row's real width and the search gives way. */}
-          <div className={`flex flex-1 md:flex-none ${actionSide} md:justify-self-end md:col-start-3 min-w-0 justify-end items-center gap-[8px] md:gap-3 max-md:isolate`}>
+          <div className={`flex flex-1 md:flex-none ${ownerBar ? "" : actionSide} md:justify-self-end md:col-start-3 min-w-0 justify-end items-center gap-[8px] md:gap-3 max-md:isolate`}>
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
                 sheet); a signed-out visitor switches from the footer link.
@@ -645,8 +617,9 @@ export default function Header() {
                 owner dashboard and the admin have no bar either, but there the
                 phone shows the account, not a shopper's cart. On desktop the
                 cart is always here and the account follows it. */}
-            <HeaderCartLink className={cartLinkClass(pathname)} />
-            {inWorkArea && <WorkAreaAccount user={user} authLoading={authLoading} logout={logout} />}
+            {!ownerBar && <HeaderCartLink className={cartLinkClass(pathname)} />}
+            <SideSwitch ownerBar={ownerBar} user={user} />
+            {inWorkArea && <HeaderAccountButton user={user} authLoading={authLoading} logout={logout} />}
             {/* Phone admin: the panel's menu button is drawn here
                 (AdminLayoutClient), so there is one bar and not two. */}
             {inAdmin && <div id="admin-header-slot" className="flex md:hidden" />}
@@ -657,6 +630,7 @@ export default function Header() {
                 open={userMenuOpen}
                 setOpen={setUserMenuOpen}
                 menuRef={userMenuRef}
+                ownerBar={ownerBar}
               />
             ) : (
               // One guest entry, «כניסה», hidden on /login (MEH-732). /login
@@ -685,6 +659,9 @@ export default function Header() {
         </nav>
       </div>
     </header>
+    {/* The bar's soft edge from md (MEH-4821). Under every row that sticks below
+        the header (z-10 and up, later in the page). Home's photo meets the bar sharp. */}
+    {!fromHome && <div aria-hidden="true" data-header-edge="" className="header-edge-fade pointer-events-none sticky top-[var(--chrome-top,82px)] z-10 h-0 max-md:hidden" />}
     {/* Rendered only once opened, so its chunk is not fetched on load. */}
     {searchOpen && (
       <PageSearchSheet pathname={pathname} toolbar={mobileToolbar} homeSeed={homeSearchSeed}
@@ -802,7 +779,8 @@ const MENU_ITEM_SELECTOR = '[role="menuitem"], [role="menuitemradio"]';
 const MENU_ROW =
   "flex items-center gap-3 w-full min-h-[40px] px-2 text-start text-sm font-medium rounded-md hover:bg-background transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring";
 
-function UserMenu({ user, logout, open, setOpen, menuRef }) {
+function UserMenu({ user, logout, open, setOpen, menuRef, ownerBar }) {
+  const countHere = useCountOnAvatar(user, ownerBar);
   const nameId = useId();
   const t = useTranslations();
   const ordersOn = useMyOrdersNavGate(user);
@@ -982,6 +960,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
         {/* MEH-3069: the shared circle (photo or one initial). */}
         <Avatar src={user.avatar_url} name={user.name} size={34} decorative />
       </Pressable>
+      {countHere && <span className="pointer-events-none absolute -top-2 -end-2 z-10"><WaitingOrdersCount staff={user.role !== "producer"} /></span>}
 
       {open && (
         // MEH-4315 (Sapir 04/12): the same look as the phone AccountSheet —
@@ -990,7 +969,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
         // outside role="menu" so the menu holds only its items (APG).
         <div
           data-testid="user-menu-panel"
-          className="absolute top-11 bg-surface-card border border-border rounded-xl shadow-lg p-2 z-user-menu"
+          className={`absolute top-11 ${FLOATING_PANEL} p-2 z-user-menu`}
           // MEH-4503: the avatar sits at the inline END of the header (the left in
           // Hebrew), so the panel hangs from that edge and opens into the page.
           // insetInlineStart hung it from the avatar's right edge, so it opened
@@ -1019,10 +998,11 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
                   tabIndex={i === activeItem ? 0 : -1}
                   href={item.href}
                   onClick={() => setOpen(false)}
-                  className={MENU_ROW + " text-text"}
+                  className={TO_OWNER_SIDE.has(item.id) && !ownerBar ? buttonLook("outlined", "md") + " mt-1 mb-2 w-full whitespace-nowrap" : MENU_ROW + " text-text"}
                 >
                   <Icon size={20} weight="regular" className="text-primary shrink-0" aria-hidden="true" data-icon={item.id} />
                   {item.label}
+                  {TO_OWNER_SIDE.has(item.id) && countHere && <WaitingOrdersCount staff={user.role !== "producer"} />}
                 </Link>
               );
             })}

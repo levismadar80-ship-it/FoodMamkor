@@ -78,8 +78,8 @@ describe("overlay entrances", () => {
     ["the filter window", "lg:enter-popover", () => (
       <FilterSheet open onClose={() => {}} chips={[]} chipState={{}} onToggleChip={() => {}} onClearAll={() => {}} />
     )],
-    ["the city window", "sm:enter-dialog", () => <LocationModal open onClose={() => {}} onSelectCity={() => {}} />],
-  ])("%s, built by hand, rises on a phone and opens in place on a wide screen", (_name, wide, build) => {
+    ["the city window", "md:enter-dialog", () => <LocationModal open onClose={() => {}} onSelectCity={() => {}} />],
+  ])("%s rises on a phone and opens in place on a wide screen", (_name, wide, build) => {
     const spy = mobile(true);
     render(<NextIntlClientProvider locale="he" messages={he}>{build()}</NextIntlClientProvider>);
     expect(screen.getByRole("dialog")).toHaveClass("enter-sheet", wide);

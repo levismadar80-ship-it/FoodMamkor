@@ -16,6 +16,7 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn
 import api from "@/lib/api";
 import { lateChoices } from "@/lib/order-late";
 import OrderCard from "@/components/dashboard/orders/OrderCard";
+import { orderMessagesOn } from "./helpers/order-messages-on";
 
 const L = he.dashboard.producer.orders.late;
 // 10:00–11:00 in Israel (winter), on a day the clock below is before.
@@ -67,6 +68,9 @@ describe("the ready choices", () => {
   });
   it("count from now once it has passed, rounded up to five minutes", () => {
     expect(at("2030-01-07T08:21:00Z")).toEqual(["10:40", "10:55", "11:25"]);
+  });
+  it("keep the hour that was set on another day, however late it is now", () => {
+    expect(at("2030-01-06T18:00:00Z")).toEqual(["10:15", "10:30", "11:00"]);
   });
   it("leave out what would run past midnight, down to none", () => {
     const evening = { slot_start: "2030-01-07T20:30:00Z", slot_end: "2030-01-07T21:30:00Z" }; // 22:30–23:30
@@ -131,6 +135,21 @@ describe("the form", () => {
     const text = plain(screen.getByTestId("order-late-preview").textContent);
     expect(text).toContain("11:00–12:00");
     expect(text).toContain("10:00–11:00");
+  });
+
+  describe("with the messages on (MEH-4467)", () => {
+    orderMessagesOn();
+
+    it.each([["site", false], ["owner", true]])("an order of the %s: hers to send, %s", async (source, hers) => {
+      api.post.mockResolvedValue({ data: order({ ...LATER, source }) });
+      show({ source });
+      open();
+      choose(L.in_30);
+      fireEvent.click(save());
+      const text = (await screen.findByTestId("order-late-result")).textContent;
+      expect(text.includes(he.dashboard.producer.orders.site_tells)).toBe(!hers);
+      expect(Boolean(screen.queryByTestId("order-late-tell-whatsapp"))).toBe(hers);
+    });
   });
 
   it("no phone: the new hour, with no message to send", async () => {

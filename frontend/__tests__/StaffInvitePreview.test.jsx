@@ -97,7 +97,7 @@ describe("MEH-4137 the invite page names the invited address", () => {
     renderPage();
     const page = await screen.findByTestId("staff-invite-guest");
     expect(page).toHaveTextContent(he.staff_invite.guest);
-    expect(page).not.toHaveTextContent("«»");
+    expect(page).not.toHaveTextContent("\"\"");
   });
 
   it("a read that fails another way keeps the old text and the way in", async () => {

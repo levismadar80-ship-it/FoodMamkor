@@ -177,10 +177,10 @@ describe("AdminBillingPage (MEH-3182)", () => {
 
   it("no screen sentence uses the word «סף»: a new admin reads amounts, not jargon", () => {
     // The check itself sees the word when it is there.
-    expect(/(^|[\s«])ל?ה?סף([\s.,:»]|$)/.test("עברו את הסף החודש")).toBe(true);
+    expect(/(^|[\s"])ל?ה?סף([\s.,:"]|$)/.test("עברו את הסף החודש")).toBe(true);
     const withJargon = Object.entries(he.admin.billing).filter(([, text]) =>
       // The word on its own; «כסף» contains the letters and is fine.
-      /(^|[\s«])ל?ה?סף([\s.,:»]|$)/.test(text),
+      /(^|[\s"])ל?ה?סף([\s.,:"]|$)/.test(text),
     );
     expect(withJargon).toEqual([]);
   });

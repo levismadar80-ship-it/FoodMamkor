@@ -65,7 +65,7 @@ describe("MEH-1814 — locked post-submit success copy", () => {
     expect(S_HE.next).toBe(
       "כדי לשלוח לבדיקה משלימים בלוח הבקרה: מיקום או אזורי משלוח, איך הלקוחות מקבלים מכם (אם עוד לא מילאתם), תמונה של העסק, מוצר ראשון או סדנה, אימות מספר הוואטסאפ ואימות המייל.",
     );
-    expect(S_HE.cta).toBe("ללוח הבקרה");
+    expect(S_HE.cta).toBe("לניהול העסק");
   });
 
   it("English matches the locked strings verbatim", () => {

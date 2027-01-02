@@ -21,7 +21,7 @@ import { CAKE, CAKE_BUYERS, buyerFor, buyerOrder, type Buyer } from "./_persona-
  */
 
 const PRICE = "350";
-const NOTE = "עוגת שכבות שוקולד ותות, כיתוב «מזל טוב נועה»";
+const NOTE = "עוגת שכבות שוקולד ותות, כיתוב \"מזל טוב נועה\"";
 
 test.describe("a cake maker that takes custom requests (MEH-3962)", () => {
   // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's backend (env), never on the page

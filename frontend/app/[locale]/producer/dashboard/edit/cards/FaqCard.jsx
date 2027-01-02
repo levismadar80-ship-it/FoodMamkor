@@ -54,6 +54,7 @@ import FaqFromSite from "./FaqFromSite";
 import FaqStale from "./FaqStale";
 import ReadyQuestions from "./ReadyQuestions";
 import UnansweredTopics from "./UnansweredTopics";
+import { uiNames } from "@/components/ui/UiNames";
 
 const NEW = "new";
 
@@ -170,7 +171,7 @@ function FaqForm({ faq, topic = null, site = null, focusOnOpen, onSaved, onCance
       {error && (
         <InlineMessage size="xs" className="flex items-start gap-1.5" data-testid="faq-error">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0 mt-px" />
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
       <ActionRow>

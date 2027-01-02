@@ -11,6 +11,7 @@ import { NextIntlClientProvider, useTranslations } from "next-intl";
 import he from "../messages/he.json";
 import { announceDraft, readImportHash, toDraftFill } from "@/lib/extension-import";
 import useDraftImport from "@/components/admin/useDraftImport";
+import { shown } from "./helpers/shown-text";
 
 /** @type {any} */
 let R;
@@ -145,7 +146,7 @@ describe("useDraftImport on the edit page", () => {
     const spy = vi.spyOn(window, "postMessage").mockImplementation(() => {});
     window.history.replaceState(null, "", `/admin/producers/${ID_A}/edit${hashOf(IMPORT)}`);
     wrap({ id: ID_A, status: "draft", name: "מיכליש", phone: "", categories: [], admin_notes: "" });
-    expect(screen.getByTestId("extension-draft-banner").textContent).toBe(E.banner.replace("{source}", "אינסטגרם"));
+    expect(screen.getByTestId("extension-draft-banner").textContent).toBe(shown(E.banner.replace("{source}", "אינסטגרם")));
     const prefill = JSON.parse(screen.getByTestId("prefill").textContent || "null");
     expect(prefill).toMatchObject({ phone: "0521234567", category_ids: [20] });
     expect(prefill).not.toHaveProperty("name");
@@ -157,7 +158,7 @@ describe("useDraftImport on the edit page", () => {
     const spy = vi.spyOn(window, "postMessage").mockImplementation(() => {});
     window.history.replaceState(null, "", `/admin/producers/${ID_A}/edit${hashOf(IMPORT)}`);
     wrap({ id: ID_A, status: "approved", name: "חי", phone: "", logo_url: "https://res.cloudinary.com/x/logo.jpg" });
-    expect(screen.getByTestId("extension-draft-banner").textContent).toBe(E.not_draft);
+    expect(screen.getByTestId("extension-draft-banner").textContent).toBe(shown(E.not_draft));
     expect(screen.getByTestId("prefill").textContent).toBe("null");
     // A live page does not announce itself as a draft.
     expect(spy).not.toHaveBeenCalledWith(expect.objectContaining({ type: "mehamakor-ext:draft-open" }), expect.anything());
@@ -270,10 +271,10 @@ describe("useDraftImport — the profile picture as the logo (MEH-3611)", () => 
     answer();
     expect(screen.getByTestId("logo").textContent).toBe(JPEG);
     expect(screen.getByTestId("prefill").textContent).toBe("null");
-    expect(screen.getByTestId("extension-draft-banner").textContent).toBe(he.admin.producers.edit.import.logo_only);
+    expect(screen.getByTestId("extension-draft-banner").textContent).toBe(shown(he.admin.producers.edit.import.logo_only));
     // After «שמרו שינויים» the refetch brings logo_url; the notice keeps saying the logo was added.
     rerender(tree({ ...live, logo_url: "https://res.cloudinary.com/x/logo.jpg" }));
-    expect(screen.getByTestId("extension-draft-banner").textContent).toBe(he.admin.producers.edit.import.logo_only);
+    expect(screen.getByTestId("extension-draft-banner").textContent).toBe(shown(he.admin.producers.edit.import.logo_only));
     spy.mockRestore();
   });
 });

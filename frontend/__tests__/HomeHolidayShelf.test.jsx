@@ -185,11 +185,11 @@ describe("HomeHolidayShelf (MEH-3993)", () => {
 
   it.each([
     ["a negation with a prefix", "מאפים שאין בהם שמן זית", 0],
-    ["«מבלי»", "מבלי שמן זית", 0],
-    ["the phrase running into more letters («שמן זיתים»)", "עוגה עם שמן זיתים", 0],
-    ["a joined letter that is not a prefix («מ», like «מדבש»)", "ממשמן זית", 0],
+    ["\"מבלי\"", "מבלי שמן זית", 0],
+    ["the phrase running into more letters (\"שמן זיתים\")", "עוגה עם שמן זיתים", 0],
+    ["a joined letter that is not a prefix (\"מ\", like \"מדבש\")", "ממשמן זית", 0],
     ["a negation in the sentence before", "אנחנו ללא סוכר. שמן זית כתית מהגליל", 1],
-    ["«ה» prefix", "השמן זית שלנו", 1],
+    ["\"ה\" prefix", "השמן זית שלנו", 1],
   ])("%s → counts: %s", async (_label, description, extra) => {
     await mount({ rows: many(2), text: [producer(80, { name: "עסק", description }), NAMES_IT] });
     // NAMES_IT always fills one slot; the probe adds a fourth card only if it counts.

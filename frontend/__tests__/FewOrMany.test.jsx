@@ -50,6 +50,7 @@ const { default: ProducerSections } = await import("@/app/[locale]/producer/[id]
 const { default: OrderPrepList } = await import("@/components/dashboard/orders/OrderPrepList");
 const { DayChips } = await import("@/app/[locale]/producer/dashboard/orders/day/DaySheetClient");
 const { default: TagsCard } = await import("@/app/[locale]/producer/dashboard/edit/TagsCard");
+const { default: AddressAudienceField } = await import("@/components/dashboard/edit/AddressAudienceField");
 const { default: ExperienceWhenField } = await import("@/components/ExperienceWhenField");
 const { default: EventsClient } = await import("@/app/[locale]/events/EventsClient");
 const { default: GroupBuysClient } = await import("@/app/[locale]/group-buys/GroupBuysClient");
@@ -173,6 +174,13 @@ const LISTS = {
     items: () => all(`${id("experience-when-mode")} [role=radio]`),
     controls: {},
   },
+  "who sees a pickup address": {
+    files: ["components/dashboard/edit/AddressAudienceField.jsx"],
+    counts: [2], // a fixed question: always these two answers
+    draw: () => show(<AddressAudienceField value="confirmed" onChange={noop} />),
+    items: () => all(`${id("location-precision")} [role=radio]`),
+    controls: {},
+  },
   "diet questions about a business": {
     files: ["app/[locale]/producer/dashboard/edit/TagsCard.jsx"],
     counts: [3], // fixed questions: always three answers each
@@ -274,8 +282,8 @@ function problems({ controls }, n) {
 /**
  * Lists that still ask for a choice there is not, as «list × items: problem». Found in the
  * 31/12/2026 sweep and fixed under MEH-4821. Only shrinks: the PR that fixes one
- * deletes its line. A line whose list is already right does not fail, so the two
- * PRs can land in either order.
+ * deletes its line, in the same diff, because a line whose list is already right
+ * is stale and fails (MEH-4821: an exception nobody needs must not stay).
  */
 const KNOWN = new Set([
   'workshop dates × 1: select: registration-session',
@@ -299,7 +307,14 @@ describe.each(Object.entries(LISTS))("%s", (name, list) => {
     await waitFor(() => expect(absent()).toEqual([]));
     const found = problems(list, n).map((problem) => `${name} × ${n}: ${problem}`);
     expect(found.filter((line) => !KNOWN.has(line))).toEqual([]);
+    const stale = [...KNOWN].filter((line) => line.startsWith(`${name} × ${n}: `) && !found.includes(line));
+    expect(stale, "KNOWN lines this list no longer shows: delete them").toEqual([]);
   });
+});
+
+it("every KNOWN line names a list and a count this file draws (else it is stale)", () => {
+  const cases = Object.entries(LISTS).flatMap(([name, list]) => (list.counts ?? [0, 1, 3, 10]).map((n) => `${name} × ${n}: `));
+  expect([...KNOWN].filter((line) => !cases.some((prefix) => line.startsWith(prefix)))).toEqual([]);
 });
 
 describe("the detector itself", () => {

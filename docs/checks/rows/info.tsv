@@ -19,7 +19,6 @@ page	/about/process	look	2	passed	2026-12-24	948f267	project-files:audits/skills
 page	/about/why-local	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/accessibility	look	2	found	2026-12-24	948f267	project-files:audits/design-improvements/admin-info.md		
 page	/contact	look	2	found	2026-12-24	948f267	project-files:audits/design-improvements/admin-info.md		
-page	/dev/components	look	3	na					עמוד למפתחים, לא מוצג באתר החי
 page	/dev/viewport	look	3	na					עמוד למפתחים, לא מוצג באתר החי
 page	/dev/viewport-home	look	3	na					עמוד למפתחים, לא מוצג באתר החי
 page	/help	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		

@@ -123,7 +123,7 @@ def repeats(parts: list[tuple[str, str]]) -> list[str]:
         again = set(_pairs(second)) - _COMMON
         for pair in dict.fromkeys(_pairs(first)):
             if pair in again:
-                problems.append(f"«{pair}» is in the {one} and again in the {two}")
+                problems.append(f'"{pair}" is in the {one} and again in the {two}')
     return problems
 
 
@@ -138,9 +138,9 @@ def message_problems(
     if _ADDRESS.search(text):
         problems.append("an address in the text: put it on a button")
     for offer in _OFFER.findall(text):
-        problems.append(f"«{offer}» reads as an offer: say what happened to the order")
+        problems.append(f'"{offer}" reads as an offer: say what happened to the order')
     for empty in _EMPTY_NEWS.findall(f"{header}\n{text}"):
-        problems.append(f"«{empty}» says nothing: open with the news itself")
+        problems.append(f'"{empty}" says nothing: open with the news itself')
     for kind, value in [*parts, ("footer", footer)]:
         if len(value) > CAPS[kind]:
             problems.append(f"{kind} is {len(value)} long, the cap is {CAPS[kind]}")

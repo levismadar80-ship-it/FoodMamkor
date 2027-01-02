@@ -72,19 +72,18 @@ test("account sheet, signed out: every row", async ({ page }) => {
   await expectEveryControlPressable(await openAccountSheet(page));
 });
 
-// MEH-4821: the sheet stood 32px above the bar, and on /en it was mirrored.
+// MEH-4821: every phone sheet stands on the bottom edge; on /en this one was mirrored.
 for (const [path, dir] of [["/about", "rtl"], ["/en/about", "ltr"]]) {
-  test(`account sheet on ${path}: 8px above the bar, in the page's direction`, async ({ page }) => {
+  test(`account sheet on ${path}: on the bottom edge, in the page's direction`, async ({ page }) => {
     const sheet = await openAccountSheet(page, path);
     await expect(sheet).toHaveCSS("direction", dir);
-    const bar = page.getByTestId("bottom-nav");
-    // Polled: the sheet grows into place when it opens.
+    // Polled: the sheet slides into place when it opens.
     await expect
       .poll(async () => {
-        const [s, b] = [(await sheet.boundingBox())!, (await bar.boundingBox())!];
-        return Math.round(b.y - (s.y + s.height));
+        const s = (await sheet.boundingBox())!;
+        return Math.round(page.viewportSize()!.height - (s.y + s.height));
       })
-      .toBe(8);
+      .toBe(0);
   });
 }
 
@@ -127,7 +126,7 @@ for (const width of [390, 800, 1280]) {
   });
 }
 
-test("800px: a business page's contact bar and the home map button are clear of the banner", async ({ page, request }) => {
+test("800px: a business page's contact bar is clear of the banner", async ({ page, request }) => {
   await page.setViewportSize({ width: 800, height: 844 });
   const producer = await pickProducer(request, REQUIREMENTS.contactable);
   await page.goto(`/producer/${producer.id}`);
@@ -140,8 +139,4 @@ test("800px: a business page's contact bar and the home map button are clear of 
     await cta.click({ trial: true, timeout: 700 });
   }).toPass({ timeout: 20_000 });
   await expectAbove(cta, banner);
-
-  await page.goto("/");
-  await expect(banner).toBeVisible();
-  await expectAbove(page.locator("[data-floating-map]"), banner);
 });

@@ -17,14 +17,14 @@ import { useCallback, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 
-import AccountSheet from "@/components/AccountSheet";
+import AccountSheet from "@/components/AccountSheetLazy";
 import Avatar from "@/components/ui/Avatar";
 import Pressable from "@/components/ui/Pressable";
 
 /**
  * @param {{ user: { name: string, avatar_url?: string | null } & Record<string, any>, logout: () => void }} props
  */
-export default function HeaderAccountButton({ user, logout }) {
+function AccountButton({ user, logout }) {
   const t = useTranslations();
   const [open, setOpen] = useState(false);
   const nameId = useId();
@@ -50,4 +50,15 @@ export default function HeaderAccountButton({ user, logout }) {
       {open && createPortal(<AccountSheet open onClose={close} user={user} logout={logout} />, document.body)}
     </>
   );
+}
+
+/**
+ * The phone's account button in the owner dashboard and the admin (MEH-4821).
+ * @param {{ user: any, authLoading?: boolean, logout: () => void }} props
+ */
+export default function HeaderAccountButton({ user, authLoading = false, logout }) {
+  if (user) return <AccountButton user={user} logout={logout} />;
+  if (!authLoading) return null;
+  // Its place while /auth/me answers, so the search beside it does not shrink.
+  return <span aria-hidden="true" data-testid="header-account-slot" className="size-touch shrink-0 md:hidden" />;
 }

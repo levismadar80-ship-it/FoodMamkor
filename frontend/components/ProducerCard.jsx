@@ -148,6 +148,27 @@ function useBadgesThatFit(lineRef, earned, hasLead) {
 }
 
 /**
+ * The order total a card says delivery is free from.
+ * Sapir 26/12: under «משלוח חינם» a card stated only the fee for a business
+ * whose terms say free from an order total (the filter counts that, MEH-4074).
+ * The business's own threshold reaches the card too. MEH-4821: it already
+ * holds an offer counted in shekels (the lower of the two, as an order is
+ * charged), so the offer itself is read only for one in units, litres or kilos.
+ * Not when a delivery city sets a different total of its own: the card has
+ * no city, so it would promise a total that holds in none of them.
+ * @param {any} producer @param {any} today
+ */
+function cardFreeAbove(producer, today) {
+  const offer = freeDeliveryThreshold(producer.active_offer, today);
+  if (offer && offer.unit !== "ils") return offer;
+  const own = producer.free_delivery_above;
+  if (own == null || producer.delivery_fee === 0) return null;
+  const areas = producer.delivery_nationwide ? [] : (producer.delivery_areas ?? []);
+  const differs = areas.some((/** @type {any} */ area) => area?.free_delivery_above != null && area.free_delivery_above !== own);
+  return differs ? null : { value: own, unit: "ils" };
+}
+
+/**
  * MEH-4870: «הזמנה עד» on the holiday pages; no other list passes it.
  * @param {{ line: { text: string, closed: boolean } | null }} props
  */
@@ -166,19 +187,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // row instead of a chip. MEH-2744: that row then shows only the threshold.
   // MEH-3861: the same Israel day OfferBadge reads, so card and chip agree.
   const today = useIsraelToday();
-  const offerFreeAbove = freeDeliveryThreshold(producer.active_offer, today);
-  // Sapir 26/12: under «משלוח חינם» a card stated only the fee for a business
-  // whose terms say free from an order total (the filter counts that, MEH-4074).
-  // The business's own threshold now reaches the card too; an offer's wins.
-  // Not when a delivery city sets a different total of its own: the card has
-  // no city, so it would promise a total that holds in none of them.
-  const ownTotal = producer.free_delivery_above;
-  const areaTotals = producer.delivery_nationwide ? [] : (producer.delivery_areas ?? [])
-    .map((area) => area?.free_delivery_above)
-    .filter((total) => total != null && total !== ownTotal);
-  const ownFreeAbove = ownTotal != null && producer.delivery_fee !== 0 && areaTotals.length === 0
-    ? { value: ownTotal, unit: "ils" } : null;
-  const freeAbove = offerFreeAbove ?? ownFreeAbove;
+  const freeAbove = cardFreeAbove(producer, today);
   // Same namespace BadgeRow.jsx and KashrutBadgeStrip.jsx:115 use, so the
   // overflow rows read the identical `kashrut.badges.*.label` strings the
   // visible pills and the detail page read.

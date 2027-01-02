@@ -89,8 +89,7 @@ describe("MEH-2461 — organizer pages in the sitemap", () => {
 //   - one `GET /producers` with no limit/offset → "walks past 100" reds, because
 //     only the first page's 100 businesses reach the sitemap;
 //   - totalPages computed from 100 instead of 150 → "paginated index" reds;
-//   - an unbounded Promise.all over the recipes fan-out → "never exceeds 10"
-//     reds at a measured peak of 150;
+//   - a recipes read per business → "from one read" reds at 150;
 //   - returning [] instead of null when page 1 fails → "API down" reds, since
 //     a sitemap that lists zero businesses is not the same as one that omits
 //     the section.
@@ -99,28 +98,13 @@ describe("MEH-2787 — the sitemap lists every approved business", () => {
   const PAGE = 100;
 
   /** `total` businesses served as pages of 100, like the real endpoint. */
-  function mockCatalog(total, { recipesPerProducer = 0, onRecipeCall } = {}) {
+  function mockCatalog(total) {
     const all = Array.from({ length: total }, (_, i) => ({
       id: `id-${i}`,
       slug: `biz-${i}`,
     }));
     return vi.fn((url) => {
       const href = String(url);
-      if (href.includes("/recipes")) {
-        onRecipeCall?.();
-        return new Promise((resolve) =>
-          setTimeout(
-            () =>
-              resolve({
-                ok: true,
-                status: 200,
-                json: async () =>
-                  Array.from({ length: recipesPerProducer }, (_r, i) => ({ id: `r-${i}` })),
-              }),
-            0,
-          ),
-        );
-      }
       if (href.includes("/producers?")) {
         const offset = Number(new URL(href).searchParams.get("offset") || 0);
         return Promise.resolve({
@@ -171,62 +155,31 @@ describe("MEH-2787 — the sitemap lists every approved business", () => {
     expect(urls).toContain(`${BASE}/producers?page=6`);
   });
 
-  it("the recipes fan-out never exceeds 10 requests in flight", async () => {
-    let inFlight = 0;
-    let peak = 0;
-    const settle = [];
-    global.fetch = vi.fn((url) => {
-      const href = String(url);
-      if (href.includes("/recipes")) {
-        inFlight += 1;
-        peak = Math.max(peak, inFlight);
-        return new Promise((resolve) => {
-          settle.push(() => {
-            inFlight -= 1;
-            resolve({ ok: true, status: 200, json: async () => [] });
-          });
-          setTimeout(() => settle.pop()?.(), 0);
-        });
-      }
-      if (href.includes("/producers?")) {
-        const offset = Number(new URL(href).searchParams.get("offset") || 0);
-        const all = Array.from({ length: 150 }, (_x, i) => ({ id: `id-${i}`, slug: `biz-${i}` }));
-        return Promise.resolve({ ok: true, status: 200, json: async () => all.slice(offset, offset + PAGE) });
-      }
-      return Promise.resolve({ ok: true, status: 200, json: async () => [] });
-    });
-
-    await sitemap();
-    expect(peak).toBeGreaterThan(0); // control: the fan-out actually ran
-    expect(peak).toBeLessThanOrEqual(10);
+  it("MEH-4467: every recipe under its own business, from one read for any number of businesses", async () => {
+    const catalog = mockCatalog(150);
+    global.fetch = vi.fn((url) =>
+      String(url).endsWith("/recipes/public")
+        ? Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () => [{ id: "soup", producer_slug: "biz-0" }, { id: "jam", producer_slug: "biz-149" }],
+          })
+        : catalog(url),
+    );
+    const urls = (await sitemap()).map((e) => e.url);
+    expect(urls).toContain(`${BASE}/biz-0/recipes/soup`);
+    expect(urls).toContain(`${BASE}/biz-149/recipes/jam`);
+    expect(global.fetch.mock.calls.filter(([url]) => String(url).includes("/recipes"))).toHaveLength(1);
   });
 
-  it("keeps each business's recipes attached to that business (input order)", async () => {
-    global.fetch = vi.fn((url) => {
-      const href = String(url);
-      if (href.includes("/recipes")) {
-        const slug = href.match(/producers\/([^/]+)\/recipes/)[1];
-        // resolve out of order: later slugs finish first
-        const delay = slug === "biz-0" ? 5 : 0;
-        return new Promise((resolve) =>
-          setTimeout(
-            () => resolve({ ok: true, status: 200, json: async () => [{ id: `recipe-of-${slug}` }] }),
-            delay,
-          ),
-        );
-      }
-      if (href.includes("/producers?")) {
-        const offset = Number(new URL(href).searchParams.get("offset") || 0);
-        const all = [{ id: "a", slug: "biz-0" }, { id: "b", slug: "biz-1" }];
-        return Promise.resolve({ ok: true, status: 200, json: async () => all.slice(offset, offset + PAGE) });
-      }
-      return Promise.resolve({ ok: true, status: 200, json: async () => [] });
-    });
-
+  it("recipes unavailable: the businesses are still listed", async () => {
+    const catalog = mockCatalog(2);
+    global.fetch = vi.fn((url) =>
+      String(url).includes("/recipes") ? Promise.resolve({ ok: false, status: 404, json: async () => ({}) }) : catalog(url),
+    );
     const urls = (await sitemap()).map((e) => e.url);
-    expect(urls).toContain(`${BASE}/biz-0/recipes/recipe-of-biz-0`);
-    expect(urls).toContain(`${BASE}/biz-1/recipes/recipe-of-biz-1`);
-    expect(urls).not.toContain(`${BASE}/biz-0/recipes/recipe-of-biz-1`);
+    expect(urls).toContain(`${BASE}/biz-1`);
+    expect(urls.some((u) => u.includes("/recipes/"))).toBe(false);
   });
 
   it("API down on page 1 → no producer URLs, and the sitemap still builds", async () => {
@@ -266,9 +219,9 @@ describe("MEH-2787 — the sitemap lists every approved business", () => {
 // MEH-2790 — category x region landing pages in the sitemap.
 //
 // DISCRIMINATION:
-//   - list a sub-threshold cell  → "only passing cells" reds
-//   - drop the pruning           → "prunes before counting cells" reds
-//   - throw instead of fail-open → "API error" reds
+//   - list a sub-threshold cell        → "only passing pages" reds
+//   - count with a read per cell again  → "no read per cell" reds
+//   - throw instead of fail-open        → "API error" reds
 // ---------------------------------------------------------------------------
 describe("MEH-2790 — region landing pages in the sitemap", () => {
   const CATS = [
@@ -276,66 +229,40 @@ describe("MEH-2790 — region landing pages in the sitemap", () => {
     { id: 9, slug: "dairy", name: "גבינות" },
   ];
 
-  /** `totalFor(url)` decides each X-Total-Count; categories are served too. */
-  function mockCells(totalFor) {
+  const some = (n, category, city, extra = {}) =>
+    Array.from({ length: n }, (_x, i) => ({ id: `${category}-${city}-${i}`, categories: [{ id: category }], city, ...extra }));
+  const mockCatalog = (catalog) => {
     global.fetch = vi.fn((url) => {
-      const href = String(url);
-      if (href.includes("/categories")) {
-        return Promise.resolve({ ok: true, status: 200, json: async () => CATS });
-      }
-      if (href.includes("/producers?") && href.includes("cities=")) {
-        const total = totalFor(href);
-        return Promise.resolve({
-          ok: true,
-          status: 200,
-          headers: new Headers({ "x-total-count": String(total) }),
-          json: async () => [],
-        });
-      }
-      if (href.includes("/producers?") && href.includes("category=")) {
-        // the category prune call (no cities)
-        return Promise.resolve({
-          ok: true,
-          status: 200,
-          headers: new Headers({ "x-total-count": "50" }),
-          json: async () => [],
-        });
-      }
-      return Promise.resolve({
-        ok: true,
-        status: 200,
-        headers: new Headers({ "x-total-count": "0" }),
-        json: async () => [],
-      });
+      const body = String(url).includes("/categories") ? CATS : String(url).includes("/producers?sort=newest") ? catalog : [];
+      return Promise.resolve({ ok: true, status: 200, headers: new Headers({ "x-total-count": "0" }), json: async () => body });
     });
-  }
+  };
 
-  it("lists only cells that pass the threshold, in both locales", async () => {
-    // Three call shapes reach this mock, and they are NOT the same question:
-    //   cities only              → the region prune ("anything in Haifa?")
-    //   category only            → the category prune (handled in mockCells)
-    //   category + cities        → the cell itself
-    // The region prune must pass for haifa, or no haifa cell is ever counted.
-    mockCells((href) => {
-      const isHaifa = href.includes(encodeURIComponent("חיפה"));
-      if (!href.includes("category=")) return isHaifa ? 40 : 1; // region prune
-      return href.includes("category=7") && isHaifa ? 9 : 1; // the cell
-    });
+  it("lists only passing pages, in both locales; a branch in the region counts", async () => {
+    mockCatalog([
+      ...some(4, 7, "חיפה"),
+      ...some(1, 7, "תל אביב", { locations: [{ city: "חיפה" }] }),
+      ...some(4, 9, "חיפה"),
+    ]);
     const urls = (await sitemap()).map((e) => e.url);
-    expect(urls).toContain(`${BASE}/producers/bread/haifa`);
-    expect(urls).toContain(`${BASE}/en/producers/bread/haifa`);
-    // a sub-threshold cell must never be listed — it 404s
-    expect(urls).not.toContain(`${BASE}/producers/dairy/haifa`);
-    expect(urls).not.toContain(`${BASE}/producers/bread/north`);
+    for (const path of ["/producers/bread/haifa", "/producers/bread", "/producers/region/haifa"]) {
+      expect(urls).toContain(`${BASE}${path}`);
+      expect(urls).toContain(`${BASE}/en${path}`);
+    }
+    // under the threshold: these pages answer 404 and must not be listed
+    for (const path of ["/producers/dairy/haifa", "/producers/dairy", "/producers/bread/north", "/producers/region/north"]) {
+      expect(urls).not.toContain(`${BASE}${path}`);
+    }
   });
 
-  it("prunes on the same endpoint, never on /producers/cities", async () => {
-    mockCells(() => 0);
+  it("MEH-4467: no read per cell, region or category: more of them, same number of reads", async () => {
+    mockCatalog(some(6, 7, "חיפה"));
     await sitemap();
-    const calls = global.fetch.mock.calls.map((c) => String(c[0]));
-    // the ticket's prescribed prune is NOT an upper bound of this filter —
-    // /producers/cities groups by Producer.city and misses location rows.
-    expect(calls.some((u) => u.includes("/producers/cities"))).toBe(false);
+    const few = global.fetch.mock.calls.length;
+    mockCatalog([...some(6, 7, "חיפה"), ...some(6, 9, "חיפה"), ...some(6, 7, "רעננה"), ...some(6, 9, "תל אביב")]);
+    await sitemap();
+    expect(global.fetch.mock.calls).toHaveLength(few);
+    expect(global.fetch.mock.calls.filter(([url]) => /[?&](cities|category)=/.test(String(url)) && /limit=1&/.test(String(url)))).toEqual([]);
   });
 
   it("API error → no region entries, rest of the sitemap intact", async () => {
@@ -567,7 +494,7 @@ describe("a slow API: all the reads share one clock", () => {
 
   it.each([
     ["the second page of businesses", listing(100)],
-    ["the first recipes", (u) => u.endsWith("/recipes")],
+    ["the recipes", (u) => u.endsWith("/recipes/public")],
   ])("stuck on %s: the businesses already read are listed", async (_name, isSlow) => {
     const urls = await sitemapWhenSlow(isSlow);
     expect(urls).toContain(BASE);

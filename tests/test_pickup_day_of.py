@@ -20,7 +20,7 @@ from app.services import whatsapp
 from app.services import whatsapp_templates as wt
 from app.services.whatsapp_template_bodies import META_BODIES, META_BUTTONS
 from app.services.whatsapp_template_lint import lint
-from app.utils.clock import ISRAEL_TZ, utc_now
+from app.utils.clock import ISRAEL_TZ, israel_today
 
 from tests.test_meh3263_order_route import Shop
 from tests.test_meh3296_order_notifications import Wire, due_order, outcome_of
@@ -28,7 +28,7 @@ from tests.test_meh3296_order_notifications import Wire, due_order, outcome_of
 
 def _at(hour: int, minute: int = 0, days: int = 0) -> datetime:
     """An Israel wall-clock time on the pickup day (or days off it)."""
-    day = (utc_now().astimezone(ISRAEL_TZ) + timedelta(days=2 + days)).date()
+    day = israel_today() + timedelta(days=2 + days)
     return datetime.combine(day, time(hour, minute), ISRAEL_TZ)
 
 

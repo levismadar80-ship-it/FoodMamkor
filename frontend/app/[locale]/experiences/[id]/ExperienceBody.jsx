@@ -110,7 +110,7 @@ export default function ExperienceBody({ ex, hostBiz, today, canSignUp, interest
         <div className="bg-surface border border-border rounded-lg divide-y divide-border [&>section]:p-5" data-testid="experience-details">
           <HostTextChecklist title={t("included_title")} items={included} headingId="experience-included-title" testId="experience-included" />
           {showAllergens && (
-            <AllergenSection allergens={ex.allergens} headingId="experience-allergens-title" testId="experience-allergens" beforeSignup />
+            <AllergenSection declared={ex} headingId="experience-allergens-title" testId="experience-allergens" beforeSignup />
           )}
           <HostTextChecklist title={t("requirements_title")} items={bring} headingId="experience-bring-title" testId="experience-bring" />
         </div>

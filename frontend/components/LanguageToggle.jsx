@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { Fragment, Suspense } from "react";
+import { Fragment } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Globe } from "@phosphor-icons/react";
 import { LANGUAGES, LOCALES } from "@/i18n/languages";
@@ -25,8 +25,8 @@ import Pressable from "@/components/ui/Pressable";
  *           row — `variant="bare"`, a menu item, MEH-4315; it left the pill),
  *           frontend/components/Footer.jsx (utility row, every visitor —
  *           `variant="text"`, MEH-4317),
- *           frontend/components/AccountSheet.jsx (mobile menu row —
- *           `variant="bare"`). `variant="default"` (the round chip) has no
+ *           frontend/components/AccountSheet.jsx (phone sheet, a small
+ *           button — `variant="tile"`). `variant="default"` (the round chip) has no
  *           caller since MEH-4315.
  * History:  MEH-475 (creation, 2026-05-19; closes the language toggle
  *           UI deliverable of Wave 5);
@@ -52,15 +52,22 @@ import Pressable from "@/components/ui/Pressable";
  * button, to the other one. With more there is a button to each other language,
  * named in its own script. `to` asks for one language only.
  *
+ * No Suspense of its own: nothing here waits (MEH-3987 had one for
+ * useSearchParams, which left with MEH-4467), and one at the top of every page
+ * made React send it apart and reveal it later (e2e/flows/52).
+ *
+ * MEH-4821: variant="tile", the phone sheet's small button: the globe over the
+ * name of the language it leads to.
+ *
  * @param {{ variant?: string, className?: string, children?: import("react").ReactNode, role?: string, tabIndex?: number, onAfterToggle?: () => void, to?: import("@/i18n/languages").Locale }} props
  */
-function LanguageToggleInner({ to, ...props }) {
+export default function LanguageToggle({ to, ...props }) {
   const locale = useLocale();
   const others = to ? [to] : LOCALES.filter((l) => l !== locale);
   if (others.length === 1) return <SwitchTo {...props} next={others[0]} />;
   return others.map((l) => (
     <SwitchTo key={l} {...props} next={l}>
-      {props.variant === "text" ? null : <LanguageName code={l} />}
+      {props.variant === "text" || props.variant === "tile" ? null : <LanguageName code={l} />}
     </SwitchTo>
   ));
 }
@@ -97,8 +104,9 @@ function SwitchTo({ next, variant = "default", className = "", children, role, t
   // language, not an icon). The word is the accessible name, and its `lang`
   // lets a screen reader say it in that language's voice.
   const text = variant === "text";
+  const tile = variant === "tile";
   const bare = variant === "bare";
-  const shellCls = bare || text
+  const shellCls = bare || text || tile
     ? ""
     : "flex items-center justify-center w-9 h-9 rounded-full hover:bg-black/10 transition focus-visible:ring-2 focus-visible:ring-primary";
 
@@ -111,7 +119,7 @@ function SwitchTo({ next, variant = "default", className = "", children, role, t
       // MEH-4317: the text variant is named by its visible word (WCAG 2.5.3
       // label-in-name — a voice user says «English»), so no aria-label there.
       // The menu rows show their own words (`children`), so the same holds there.
-      aria-label={text || children ? undefined : t(`lang_switch_to_${next}`)}
+      aria-label={text || tile || children ? undefined : t(`lang_switch_to_${next}`)}
       data-testid="language-toggle"
       data-current-locale={locale}
       className={`${shellCls} ${className}`.trim()}
@@ -121,6 +129,7 @@ function SwitchTo({ next, variant = "default", className = "", children, role, t
       ) : (
         <Globe size={20} weight="regular" aria-hidden="true" />
       )}
+      {tile && <LanguageName code={next} />}
       {children}
     </Pressable>
   );
@@ -147,16 +156,5 @@ export function LanguageNames() {
         </Fragment>
       ))}
     </span>
-  );
-}
-
-// MEH-3987: `useSearchParams` needs a Suspense boundary under cacheComponents.
-// Since MEH-4315 the desktop header renders it only inside the open account
-// menu, so most pages no longer stream this boundary (spec 52 INLINE_PAGES).
-export default function LanguageToggle(props) {
-  return (
-    <Suspense fallback={null}>
-      <LanguageToggleInner {...props} />
-    </Suspense>
   );
 }

@@ -21,6 +21,7 @@ import { useTranslations } from "next-intl";
 import useImageUpload from "@/lib/image-upload";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PhotoField from "@/components/PhotoField";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * @param {{
@@ -54,7 +55,7 @@ export default function AdminProductImageButton({ productId, name, imageUrl = nu
       </span>
       {error && (
         <InlineMessage tone="error" data-testid="admin-product-image-error">
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
     </span>

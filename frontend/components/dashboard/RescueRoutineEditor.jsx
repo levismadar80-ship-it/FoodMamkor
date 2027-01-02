@@ -38,6 +38,7 @@ import { RESCUE_CANCEL_CUTOFFS, RESCUE_MAX_QTY } from "@/lib/rescue";
 import { draftProblem, draftBody, draftOf, placeOf, pointId, routineBody, savePlan } from "@/lib/rescue-routine";
 import { movedSeen, withSeen } from "@/lib/use-seen";
 import { MARKET } from "@/lib/site-region";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @typedef {{ text: string, error?: boolean, saved?: string, retry?: () => void } | null} Note saved: the line before a partial failure; retry: what «נסו שוב» does */
 
@@ -290,7 +291,7 @@ function RoutineFields({ draft, set, each }) {
       <div className="space-y-2">
         <p id={`${id}-days`} className="text-sm text-text font-medium">{t("days_label")}</p>
         <WeekdayChips labelledBy={`${id}-days`} value={draft.weekdays} onChange={setDays} testIdPrefix="rescue-schedule-day" />
-        {draft.weekdays === 0 && <p className="text-sm text-fg-muted" data-testid="rescue-schedule-none-picked">{t("none_picked")}</p>}
+        {draft.weekdays === 0 && <p className="text-sm text-fg-muted" data-testid="rescue-schedule-none-picked">{uiNames(t("none_picked"))}</p>}
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Input label={each ? t("qty_each") : tf("qty")} type="number" inputMode="numeric" min={1} max={RESCUE_MAX_QTY} value={draft.qty} onChange={(e) => set({ qty: e.target.value })} data-testid="rescue-schedule-qty" />

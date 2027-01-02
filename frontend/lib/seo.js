@@ -15,6 +15,7 @@
 // MEH-454 Phase 3: SITE_URL helper centralized in lib/env.js (Zod-validated
 // at build time). Re-exported here so existing consumers of @/lib/seo keep
 // working unchanged.
+import { distinctDeliveryTowns } from "./town-key.js";
 import { visitsByArrangement } from "./availability.js";
 import { closuresForGoogle } from "./google-closures.js";
 import { SITE_URL } from "./env";
@@ -43,6 +44,8 @@ import { parseNaiveUtc } from "./dates";
 import { buildItemListNode } from "./item-list-node.js";
 import { israelDay } from "./order-basics";
 import { groupBuyJoinState } from "./group-buy-join";
+import { hash } from "./brand-seeds";
+import { cardFacts } from "./og-producer-card";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { toE164Phone } from "./utils";
 import { runningSale, sizeAgorotNow, variantsOf } from "@/lib/product-variants";  // MEH-3617
@@ -54,6 +57,7 @@ import { formatDate } from "./format-date"; // MEH-4605
 import { formatTimeRange } from "./time-range"; // MEH-4605
 import { optimizeCloudinary, r2OgUrl } from "./cloudinary"; // MEH-4190: JSON-LD images and og:image from the R2 copies
 import { cityLabelFor } from "@/lib/city-label-server";
+import { deliversEverywhere } from "./featured-producer";
 export { SITE_URL };
 
 // HOT-006 (MEH-778): JSON-LD must declare the page's actual locale instead of
@@ -267,15 +271,14 @@ export function ogImage(url) {
 
 /**
  * MEH-3329: the branded link-preview card of a business page, or null when it
- * has no slug (the route is keyed by slug). `v` = updated_at in epoch seconds,
- * so an edited page gets a new URL and Facebook/WhatsApp caches cannot keep
- * the old card.
+ * has no slug (the route is keyed by slug). `v` = a number of what the card
+ * shows, so a changed card gets a new URL and Facebook/WhatsApp caches cannot
+ * keep the old one.
  */
 export function producerOgCardUrl(producer) {
   if (!producer?.slug) return null;
-  const ts = Date.parse(producer.updated_at || "");
-  const v = Number.isFinite(ts) ? `?v=${Math.floor(ts / 1000)}` : "";
-  return `/og/business/${encodeURIComponent(producer.slug)}.png${v}`;
+  const v = hash(Object.values(cardFacts(producer)).join("|"));
+  return `/og/business/${encodeURIComponent(producer.slug)}.png?v=${v}`;
 }
 
 /**
@@ -528,10 +531,9 @@ function productOffer(p) {
 /** MEH-3348: where a delivering business delivers — "Israel" when nationwide,
  *  else the distinct cities of its delivery_areas rows, else null. */
 function deliveryAreaServed(producer) {
-  if (producer.delivery_nationwide) return "Israel";
-  const cities = [
-    ...new Set((producer.delivery_areas || []).map((da) => da.city).filter(Boolean)),
-  ];
+  // MEH-4821: the field has no «except Eilat», so such a business claims nothing.
+  if (producer.delivery_nationwide) return deliversEverywhere(producer) ? "Israel" : null;
+  const cities = distinctDeliveryTowns(producer.delivery_areas);
   return cities.length > 0 ? cities : null;
 }
 
@@ -639,15 +641,14 @@ export function buildJsonLd(producer, locale = "he", activities = null, category
       addressCountry: "IL",
     };
   } else if (producer.delivery_nationwide) {
-    business.areaServed = "Israel";
+    const served = deliveryAreaServed(producer);
+    if (served) business.areaServed = served;
   } else {
     // MEH-904: derive areaServed from the delivery_areas relation (the only
     // path the registration writer populates — the flat
     // delivery_cities column is empty for any registration-created producer).
     // REUSES: frontend/components/MapProducerCard.jsx (MEH-902 reads pattern).
-    const deliveryCities = [...new Set(
-      (producer.delivery_areas || []).map((da) => da.city).filter(Boolean),
-    )];
+    const deliveryCities = distinctDeliveryTowns(producer.delivery_areas);
     if (deliveryCities.length > 0) business.areaServed = deliveryCities;
   }
   // MEH-3638: Google requires `address` on a LocalBusiness. A delivery-only

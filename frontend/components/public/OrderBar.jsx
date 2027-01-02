@@ -29,6 +29,7 @@ import { useManualOrder, usePreviewMode } from "@/lib/preview-mode";
 import { scrollBehavior } from "@/lib/reduced-motion";
 import { shekelsText } from "@/lib/product-orders";
 import { withReferralParams } from "@/lib/utils";
+import { FLOATING_PANEL } from "@/components/ui/floating-panel";
 import ExternalLink from "@/components/ui/ExternalLink";
 import { sideColumnBar } from "@/components/ui/side-card";
 import Button from "@/components/ui/Button";
@@ -69,7 +70,7 @@ export default function OrderBar({ producer, count, totalAgorot, minimumAgorot =
           total={totalAgorot}
           minimum={manual ? null : minimumAgorot}
           shortText={t("producer.detail.order_cart.min_short", { sum: formatAgorot((minimumAgorot ?? 0) - totalAgorot) })}
-          className="pointer-events-auto absolute inset-x-0 bottom-full mb-2 rounded-lg border border-border bg-surface px-4 py-2.5 shadow-lg"
+          className={`pointer-events-auto absolute inset-x-0 bottom-full mb-2 ${FLOATING_PANEL} px-4 py-2.5`}
         />
         <OpenOrderButton
           count={count}

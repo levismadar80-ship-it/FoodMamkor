@@ -23,6 +23,7 @@ import { AlertReachSchema } from "@/lib/api-responses";
 import { formatEventDate } from "@/lib/format-date";
 import { parseNaiveUtc } from "@/lib/dates";
 import { israelHhmm } from "@/lib/product-weekdays";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Outside an AuthProvider (unit tests that mount ProductsSection bare) the
@@ -77,7 +78,7 @@ function ReachLine({ kind }) {
     <p className="flex items-start gap-2 text-sm text-fg-muted" data-testid="alert-reach-line">
       <Bell size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
       <span>
-        {kind === "post" ? postLine(tPost, parsed.data) : productLine}
+        {uiNames(kind === "post" ? postLine(tPost, parsed.data) : productLine)}
         {kind === "post" && hearNow > 0 && heldUntil && (
           <span className="block mt-1" data-testid="alert-held-line">
             {tPost("rest")} {tPosts("alert_at", alertAtWords(heldUntil, locale))}

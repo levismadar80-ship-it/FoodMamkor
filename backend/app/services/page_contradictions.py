@@ -231,10 +231,10 @@ def page_contradictions(
 
 
 _ADMIN_TEXT: dict[Kind, str] = {
-    "price": "price_range says «{quote}», but «{product}» costs {price:g} ₪.",  # guard-ok: an admin note
-    "delivery_on": "The text says «{quote}», but offers_delivery is off.",
-    "delivery_off": "The text says «{quote}», but offers_delivery is on.",
-    "pickup": "The text says «{quote}», but the page has no pickup point or place.",
+    "price": 'price_range says "{quote}", but "{product}" costs {price:g} ₪.',  # guard-ok: an admin note
+    "delivery_on": 'The text says "{quote}", but offers_delivery is off.',
+    "delivery_off": 'The text says "{quote}", but offers_delivery is on.',
+    "pickup": 'The text says "{quote}", but the page has no pickup point or place.',
 }
 
 

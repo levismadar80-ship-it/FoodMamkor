@@ -10,6 +10,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import TagsCard from "@/app/[locale]/producer/dashboard/edit/TagsCard";
+import { shown } from "./helpers/shown-text";
 
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), put: vi.fn(), post: vi.fn() },
@@ -89,20 +90,20 @@ describe("gluten facility (MEH-3982)", () => {
   it.each([
     ["bread category, dedicated", { categories: [BREAD], gluten_free_facility: "dedicated" }, "לחמים ואפייה"],
     ["grains in the description, dedicated", { categories: [VEG], gluten_free_facility: "dedicated", description: "פירות, דגנים וקטניות" }, "דגנים"],
-    ["«מאפים ללא גלוטן», dedicated", { categories: [VEG], gluten_free_facility: "dedicated", description: "מאפים ללא גלוטן" }, null],
+    ["\"מאפים ללא גלוטן\", dedicated", { categories: [VEG], gluten_free_facility: "dedicated", description: "מאפים ללא גלוטן" }, null],
     ["bread category, shared", { categories: [BREAD], gluten_free_facility: "shared" }, null],
     ["no categories, dedicated", { categories: [], gluten_free_facility: "dedicated" }, null],
-    ["«ללא קמח»", { categories: [VEG], gluten_free_facility: "dedicated", description: "עוגיות ללא קמח" }, null],
-    ["«קמח כוסמין ללא גלוטן»", { categories: [VEG], gluten_free_facility: "dedicated", description: "קמח כוסמין ללא גלוטן" }, null],
-    ["«מאפים ללא-גלוטן»", { categories: [VEG], gluten_free_facility: "dedicated", description: "מאפים ללא-גלוטן" }, null],
-    ["«לחמניות»", { categories: [VEG], gluten_free_facility: "dedicated", description: "לחמניות טריות" }, "לחמניות"],
-    ["«מאפייה»", { categories: [VEG], gluten_free_facility: "dedicated", description: "מאפייה שכונתית" }, "מאפייה"],
+    ["\"ללא קמח\"", { categories: [VEG], gluten_free_facility: "dedicated", description: "עוגיות ללא קמח" }, null],
+    ["\"קמח כוסמין ללא גלוטן\"", { categories: [VEG], gluten_free_facility: "dedicated", description: "קמח כוסמין ללא גלוטן" }, null],
+    ["\"מאפים ללא-גלוטן\"", { categories: [VEG], gluten_free_facility: "dedicated", description: "מאפים ללא-גלוטן" }, null],
+    ["\"לחמניות\"", { categories: [VEG], gluten_free_facility: "dedicated", description: "לחמניות טריות" }, "לחמניות"],
+    ["\"מאפייה\"", { categories: [VEG], gluten_free_facility: "dedicated", description: "מאפייה שכונתית" }, "מאפייה"],
   ])("%s", (_label, profile, quoted) => {
     renderCard(profile);
     const warning = screen.queryByTestId("diet-conflict-gluten");
     expect(!!warning).toBe(quoted !== null);
     if (quoted) expect(warning.textContent).toContain(quoted);
-    expect(screen.getByTestId("diet-definition-gluten").textContent).toBe(D.definition_gluten);
+    expect(screen.getByTestId("diet-definition-gluten").textContent).toBe(shown(D.definition_gluten));
   });
 });
 

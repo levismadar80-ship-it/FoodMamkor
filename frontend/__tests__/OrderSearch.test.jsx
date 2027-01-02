@@ -76,8 +76,9 @@ describe("order search", () => {
   it("is labelled, and one character keeps the tabs and asks nothing", async () => {
     wrap(<OrdersBoard orders={five()} onChanged={vi.fn()} />);
     expect(screen.getByLabelText(T.label)).toBe(field());
-    // The live region is there before any search, and silent.
-    expect(screen.getByRole("status").textContent).toBe("");
+    // The live regions are there before any search, and silent: the search's
+    // own, and the board's for an order handed over (HandedMoment.jsx).
+    expect(screen.getAllByRole("status").map((el) => el.textContent)).toEqual(["", ""]);
     type("ד");
     expect(screen.getByTestId("orders-tab-confirmed")).toBeTruthy();
     expect(screen.queryByTestId("orders-search-results")).toBeNull();

@@ -185,7 +185,7 @@ export default async function ProducersIndexPage(props) {
     fetchPage(requestedPage),
     fetchRatingSortEnabled(),
     fetchCategoryRow(),
-    fetchChipGate(CATALOG_REVALIDATE_SECONDS),
+    fetchChipGate(),
   ]);
   // Review 15/12: ?category= must name real categories, or the list (0) and
   // the chips («כל הקטגוריות») disagree. A slug becomes its id, an unknown

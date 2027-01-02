@@ -83,6 +83,20 @@ describe("the page follows the order", () => {
     expect(screen.getByTestId("order-news").textContent).toBe(text.confirmed);
   });
 
+  it.each([
+    ["accepted", "confirmed", []],
+    ["declined", "confirmed", []],
+    ["declined", "ready", [text.ready]],
+  ])("a request to move that was %s, now %s: the page and a screen reader hear it (MEH-4467)", async (said, now, first) => {
+    const waiting = { status: "waiting", slot_start: null, slot_end: null, address: true };
+    answer({ status: "confirmed", change_request: waiting });
+    await mount();
+    answer({ status: now, change_request: { status: said } });
+    await wait();
+    expect(screen.getByTestId("order-news").textContent).toBe([...first, text.ask_change[said]].join(". "));
+    expect(screen.getByTestId("order-change-request")).toHaveTextContent(text.ask_change[said]);
+  });
+
   it("the same answer announces nothing", async () => {
     await mount();
     await wait();

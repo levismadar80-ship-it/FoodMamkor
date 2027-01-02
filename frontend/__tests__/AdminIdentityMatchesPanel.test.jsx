@@ -120,7 +120,7 @@ describe("AdminIdentityMatchesPanel", () => {
     renderPanel("approved");
     await check([mergeable]);
     fireEvent.click(await screen.findByRole("button", { name: T.merge }));
-    expect(screen.getByText(/שום דבר מ«פרמרים שירות» לא יעבור אליו/)).toBeTruthy();
+    expect(screen.getByText(/שום דבר מ"פרמרים שירות" לא יעבור אליו/)).toBeTruthy();
   });
 
   it("many: a refused match shows the server's reason and no button", async () => {

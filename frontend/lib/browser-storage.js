@@ -33,6 +33,7 @@ export const GOES_ON_SIGN_OUT = [
   "meh_cart_*",
   "meh_send_*", // the key of an order whose answer has not come (MEH-4467)
   "meh_order_again",
+  "mehamakor.signupLink.*", // the personal link of a waitlist email: it can cancel her sign-up (MEH-4821)
   "group_buy_draft_qty_*",
   "group_buy_draft_note_*",
   "review_draft_stars_*",
@@ -60,6 +61,7 @@ export const STAYS_ON_THE_DEVICE = [
   // A choice about this device, or this browser's own position on a page
   "theme",
   "meh_card_view", // two businesses in a row or one large card, on a phone (lib/card-view.js)
+  "meh_language_offer", // she closed the line that offers the page in her language (components/LanguageOffer.jsx)
   "cookieConsent",
   "mehamakor.orderRing",
   "mehamakor.orderPushOff",

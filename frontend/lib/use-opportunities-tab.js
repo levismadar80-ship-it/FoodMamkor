@@ -3,13 +3,13 @@
 
 /**
  * Module:   use-opportunities-tab
- * Purpose:  Whether «הזדמנויות» is in the phone's bottom bar. It joins once three
+ * Purpose:  Whether «הזדמנויות» is in the phone's bottom bar and the computer's header. It joins once three
  *           businesses have something open and then stays (Sapir 28/12/2026), so
  *           this is not a question about today's supply: the backend remembers.
  * Does NOT: decide where the tab leads (lib/hub-landing.js), nor count anything
  *           (backend/app/services/offer_supply.py).
  * Related:  lib/listing-supply.js getNavSupply (the server's read),
- *           components/BottomNav.jsx.
+ *           lib/use-main-links.js.
  * History:  MEH-4467 (creation).
  */
 import { useEffect, useState } from "react";

@@ -13,7 +13,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { fetchAllProducers } from "@/lib/all-producers";
-import { PRODUCERS_TAG } from "@/lib/producer-cache";
+import { PRODUCER_CACHE, PRODUCERS_TAG } from "@/lib/producer-cache";
 
 /** @returns {Promise<Awaited<ReturnType<typeof fetchAllProducers>> | null>} */
 export async function catalogForCache() {
@@ -22,7 +22,8 @@ export async function catalogForCache() {
   cacheTag(PRODUCERS_TAG);
   let producers = null;
   try {
-    producers = await fetchAllProducers();
+    // MEH-4467: the same stored answer as lib/catalog-counts.js, one heavy read for both.
+    producers = await fetchAllProducers({ cache: PRODUCER_CACHE });
   } catch {
     producers = null;
   }

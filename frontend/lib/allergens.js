@@ -17,6 +17,26 @@ export function allergensDeclared(product) {
   return known(product?.allergens) || known(product?.may_contain) || !!product?.no_allergens;
 }
 
+/**
+ * MEH-4821: the names behind «מכיל» or «עלול להכיל», in the canonical order the
+ * server sends, each with the owner's own words (MEH-3442: «גלוטן (כוסמין)»).
+ * Every place that draws a declaration lists its names here.
+ * @param {string[] | null | undefined} codes
+ * @param {{ gluten_detail?: string | null, nuts_detail?: string | null }} details
+ * @param {(code: string) => string} label
+ * @returns {string} "" when nothing known is listed
+ */
+export function allergenNames(codes, details, label) {
+  const words = { gluten: details.gluten_detail, tree_nuts: details.nuts_detail };
+  return (codes || [])
+    .filter((code) => ALLERGEN_CODES.includes(code))
+    .map((code) => {
+      const own = words[/** @type {keyof typeof words} */ (code)]?.trim();
+      return own ? `${label(code)} (${own})` : label(code);
+    })
+    .join(", ");
+}
+
 /** Toggle one code in a list, keeping canonical order. */
 export function toggleAllergen(list, code) {
   const set = new Set(list || []);

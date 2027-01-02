@@ -45,6 +45,7 @@ same	backend/app/schemas/menu_import.py DietLabel	1	stood before the check
 same	backend/app/schemas/menu_import.py UncertainField	1	stood before the check
 same	backend/app/schemas/producer_faqs.py status	1	stood before the check
 same	backend/app/schemas/product_order_buy.py BuyerAnswer	1	stood before the check
+near	backend/app/schemas/product_order_buy.py kind	1	what the page is told it may get: the WhatsApp kinds and the three emails shown beside them
 same	backend/app/schemas/product_order_payments.py PaymentMethod	1	stood before the check
 same	backend/app/schemas/rescue.py RescueOrderStatus	1	stood before the check
 same	backend/app/schemas/schemas.py PAYMENT_METHODS	1	stood before the check
@@ -138,6 +139,7 @@ near	frontend/app/[locale]/producer/dashboard/experiences/page.js STATUS_TONE	1	
 near	frontend/app/[locale]/producer/dashboard/tools/page.js LOCKED_LINE_KEY	1	stood before the check
 near	frontend/components/AlertPrefsPanel.jsx DEFAULT_PREFS	1	stood before the check
 same	frontend/components/ChipScrollRow.jsx events	1	stood before the check
+near	frontend/components/ContactChannelFields.jsx CONTACT_CHANNEL_FIELDS	1	the fields the owner fills; the page shows them, the assistant reads other ones
 near	frontend/components/ContactCtaVariants.jsx ICONS	1	stood before the check
 near	frontend/components/EventForm.jsx DEFAULTS	1	stood before the check
 near	frontend/components/ListingHubTabs.jsx HUB_TABS.value	1	stood before the check
@@ -160,7 +162,6 @@ near	frontend/lib/category-registry.js GROUP_LEGEND_SLUG	1	stood before the chec
 near	frontend/lib/category-taxonomy.js CATEGORY_GROUPS	1	stood before the check
 near	frontend/lib/channel-icons.js CHANNEL_ICONS	1	stood before the check
 near	frontend/lib/chat-knowledge.js PRICE_COPY	1	which price texts the assistant reads, in pairs
-near	frontend/lib/customer-message-steps.js MESSAGE_STEPS.key	1	stood before the check
 near	frontend/lib/dashboard-edit-anchors.js KEY_TO_ANCHOR	1	stood before the check
 near	frontend/lib/dashboard-edit-anchors.js KEY_TO_GROUP	1	stood before the check
 near	frontend/lib/diet-from-text.js DECLARED_AGAINST	1	stood before the check
@@ -176,6 +177,7 @@ near	frontend/lib/order-setup-draft.js NUMBERS	1	stood before the check
 near	frontend/lib/owner-pages.js OWNER_ANCHORS	1	stood before the check
 near	frontend/lib/page-fill.js METHOD_CHANNEL	1	stood before the check
 same	frontend/lib/page-md.js VALUES	1	stood before the check
+near	frontend/lib/page-subject.js CONTACT_FIELDS	1	which of a page's contact ways the assistant may name; not the form's fields
 near	frontend/lib/personal-match.js DIET_OPTIONS	1	stood before the check
 near	frontend/lib/photo-ideas.js GROUP_OF[0]	1	stood before the check
 near	frontend/lib/photo-rank.js costs[0]	1	stood before the check

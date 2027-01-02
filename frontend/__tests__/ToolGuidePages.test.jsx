@@ -99,7 +99,7 @@ describe.each(PAGES)("/join/$name", ({ Page, ns, testId, cta, faq }) => {
   it("every «quoted» name in the Hebrew copy is a label the site shows", () => {
     const { [ns]: _own, rescue_guide: _r, group_buys_guide: _g, ...rest } = he;
     const haystack = JSON.stringify(rest);
-    const quoted = [...JSON.stringify(he[ns]).matchAll(/«([^»]+)»/g)].map((m) => m[1]);
+    const quoted = [...JSON.stringify(he[ns]).matchAll(/\\"(.+?)\\"/g)].map((m) => m[1]);
     expect(quoted.length).toBeGreaterThan(3);
     for (const label of quoted) expect(haystack, label).toContain(label);
   });

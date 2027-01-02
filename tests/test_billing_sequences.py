@@ -115,7 +115,7 @@ def machine_for(db, monkeypatch, client, states):
                     agorot = round(float(subject.split()[-2].replace(",", "")) * 100)
                     self.told[month.id] = (day, agorot)
                     return
-            raise AssertionError(f"no month for «{subject}»")
+            raise AssertionError(f"no month for \"{subject}\"")
 
         def _debt(self, kind, agorot, day, email_id):
             if kind == BILL:

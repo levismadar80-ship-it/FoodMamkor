@@ -34,6 +34,7 @@ import { CALL_LINK_WHILE_LOADING_SCRIPT } from "@/lib/call-link-while-loading-in
 import { PREHYDRATION_TAP_SCRIPT } from "@/lib/prehydration-tap-inline";
 import { REVEAL_GATE_SCRIPT } from "@/lib/reveal-gate-inline";
 import { OLD_BROWSER_CLEAR_SCRIPT, OLD_BROWSER_MARK_SCRIPT } from "@/lib/old-browser-gate-inline";
+import LanguageOffer from "@/components/LanguageOffer";
 import OldBrowserNotice from "@/components/OldBrowserNotice";
 import PolicyNotice from "@/components/PolicyNotice";
 import PrehydrationInputReplay from "@/components/PrehydrationInputReplay";
@@ -54,6 +55,7 @@ import {
 } from "@/lib/i18n-seo";
 import { COLOR } from "@/lib/color-tokens";
 import { RENDER_TIME_META } from "@/lib/render-time";
+import { uiNamesJson } from "@/lib/ui-names-list";
 import { RenderTimeProvider } from "@/lib/use-israel-today";
 import { placeNamesFor } from "@/lib/city-label-server";
 import { getNavSupply } from "@/lib/listing-supply";
@@ -316,6 +318,9 @@ export default async function LocaleLayout({ children, params }) {
             this moment, so a page cached before midnight and opened after it
             hydrates cleanly and then moves to the visitor's day. */}
         <meta name={RENDER_TIME_META} content={renderedAt} />
+        {/* MEH-4467: which quoted words are names of buttons, for the texts a
+            browser draws (lib/ui-names-list.browser.js). Data, not a script. */}
+        <script id="ui-names" type="application/json" dangerouslySetInnerHTML={{ __html: uiNamesJson(locale) }} />
         {/* MEH-1831: the fonts.googleapis/gstatic preconnects and the Google
             Fonts stylesheet that used to sit here are gone — next/font serves
             every family from our own origin, so there is nothing left to
@@ -372,6 +377,7 @@ export default async function LocaleLayout({ children, params }) {
                 <MotionConfig reducedMotion="user">
                 {/* MEH-2109: no route loading.js any more, so this bar is the sign a click worked. */}
                 <NavigationProgress />
+                <LanguageOffer />
                 <Header />
                 {/* MEH-731: verify banner relocated out of the sticky <header>
                     to the top of <main> so the floating navbar pill stays pure

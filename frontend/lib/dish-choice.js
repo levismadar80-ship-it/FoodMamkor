@@ -112,6 +112,17 @@ export function firstMissing(groups, counts) {
 }
 
 /**
+ * How many picks the required groups still need, summed: a «בוחרים 2» group
+ * with one picked owes one. The add button counts these down (DoorDash's
+ * «1 required selection remaining», 27/12).
+ * @param {MenuGroup[]} groups
+ * @param {Counts} counts
+ */
+export function picksLeft(groups, counts) {
+  return groups.reduce((sum, group) => sum + Math.max(0, group.min_select - pickedIn(group, counts)), 0);
+}
+
+/**
  * The counts after one tap. A group of exactly one (radio) swaps; any other
  * group adds up to its maximum and each option up to max_per_option; a
  * negative step takes one away. A tap past a limit changes nothing.

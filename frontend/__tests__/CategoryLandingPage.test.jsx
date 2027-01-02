@@ -69,13 +69,23 @@ const ok = (body, total) => ({
 const fail = (status) => ({ ok: false, status, statusText: "Err", headers: { get: () => null }, json: async () => ({}) });
 const rows = (n) => Array.from({ length: n }, (_x, i) => ({ id: `p-${i}`, name: `עסק ${i}`, slug: `biz-${i}` }));
 
-/** categories → [CAKES, FRUIT, HONEY]; every listing → `total(url)` (a number or a raw response). */
-function route(total, cats = [CAKES, FRUIT, HONEY]) {
+/** `n` businesses of a catalog, in these categories and this town. */
+const inCatalog = (n, cats, city) => rows(n).map((row) => ({ ...row, categories: cats.map(({ id }) => ({ id })), city }));
+const isCatalog = (href) => href.includes("sort=newest&limit=100");
+
+/**
+ * categories → [CAKES, FRUIT, HONEY]; every read of /producers → `total(url)`
+ * (a number or a raw response). The catalog read answers with that many
+ * businesses, all in every category and in the Sharon, unless `catalog` says.
+ */
+function route(total, cats = [CAKES, FRUIT, HONEY], catalog = undefined) {
   serverFetch.mockImplementation((url) => {
     const href = String(url);
     if (href.includes("/categories")) return Promise.resolve(ok(cats));
+    if (isCatalog(href) && catalog) return Promise.resolve(Array.isArray(catalog) ? ok(catalog) : catalog);
     const t = total(href);
     if (t && typeof t === "object") return Promise.resolve(t);
+    if (isCatalog(href)) return Promise.resolve(ok(inCatalog(t, cats, "רעננה")));
     return Promise.resolve(ok(rows(Math.min(t, 24)), t));
   });
 }
@@ -155,16 +165,26 @@ describe("region page: the gate", () => {
 });
 
 describe("MEH-1754: a wobble is never a 404", () => {
+  it("category: throws when the catalog that gates it was not read, or is not a list", async () => {
+    for (const answer of [fail(503), ok({ detail: "x" })]) {
+      route(() => 8, undefined, answer);
+      const error = await CategoryLandingPage({ params: Promise.resolve(CAT_PARAMS) }).catch((e) => e);
+      expect(error).not.toBeInstanceOf(NotFoundError);
+      expect(error.status).toBe(502);
+    }
+  });
+
   for (const [name, Page, params] of [
     ["category", CategoryLandingPage, CAT_PARAMS],
     ["region", RegionOnlyLandingPage, REGION_PARAMS],
   ]) {
-    it(`${name}: throws on a 5xx and on an absent X-Total-Count`, async () => {
-      route(() => fail(503));
+    it(`${name}: throws when its own list is a 5xx or has no X-Total-Count`, async () => {
+      const whole = inCatalog(8, [CAKES], "רעננה");
+      route(() => fail(503), undefined, whole);
       const e1 = await Page({ params: Promise.resolve(params) }).catch((e) => e);
       expect(e1).not.toBeInstanceOf(NotFoundError);
       expect(e1.status).toBe(503);
-      route(() => ok([], undefined));
+      route(() => ok([], undefined), undefined, whole);
       const e2 = await Page({ params: Promise.resolve(params) }).catch((e) => e);
       expect(e2).not.toBeInstanceOf(NotFoundError);
       expect(e2.status).toBe(502);
@@ -173,37 +193,41 @@ describe("MEH-1754: a wobble is never a 404", () => {
 });
 
 describe("chips point only at pages that pass", () => {
+  // Cakes: 6 in the Sharon, 1 in Haifa. Fruit: 8, spread. Honey: 3.
+  const CATALOG = [
+    ...inCatalog(6, [CAKES], "רעננה"),
+    ...inCatalog(1, [CAKES], "חיפה"),
+    ...inCatalog(4, [FRUIT], "חיפה"),
+    ...inCatalog(4, [FRUIT], "תל אביב"),
+    ...inCatalog(3, [HONEY], "חיפה"),
+  ];
+
   it("category page: regions whose cell passes, categories whose national page passes", async () => {
-    // cakes nationally 10; cakes in the Sharon 6 (passes), elsewhere 1;
-    // fruit nationally 8 (passes), honey 3 (does not).
-    route((href) => {
-      if (href.includes("category=3") && href.includes(SHARON_TOWN)) return 6;
-      if (href.includes("category=3") && href.includes("cities=")) return 1;
-      if (href.includes("category=3")) return 10;
-      if (href.includes("category=7")) return 8;
-      return 3;
-    });
+    route(() => 7, undefined, CATALOG);
     const ui = await CategoryLandingPage({ params: Promise.resolve(CAT_PARAMS) });
     expect(chipLinks(ui, "category-chips-regions").map((l) => l.href)).toEqual(["/producers/cakes-desserts/sharon"]);
     // MEH-4615: the row ends with «כל הקטגוריות», a page that always answers 200.
     expect(chipLinks(ui, "category-chips-categories").map((l) => l.href)).toEqual(["/producers/fruit", "/categories"]);
   });
 
-  it("region page: its passing cells and the other passing regions; a sibling error drops the chip", async () => {
-    route((href) => {
-      if (href.includes("category=3")) return 5; // cakes in the Sharon
-      if (href.includes("category=")) return fail(500); // the other cells wobble
-      if (href.includes(encodeURIComponent("נתניה")) || href.includes(SHARON_TOWN)) return 8;
-      return 2;
-    });
+  it("region page: its passing cells and the other passing regions", async () => {
+    route(() => 6, undefined, CATALOG);
     const ui = await RegionOnlyLandingPage({ params: Promise.resolve(REGION_PARAMS) });
     expect(chipLinks(ui, "region-only-chips-categories").map((l) => l.href)).toEqual(["/producers/cakes-desserts/sharon"]);
-    expect(chipLinks(ui, "region-only-chips-regions").every((l) => l.href.startsWith("/producers/region/"))).toBe(true);
-    expect(chipLinks(ui, "region-only-chips-regions").map((l) => l.key)).not.toContain("sharon");
+    // Haifa has 8; Tel Aviv has 4, one under the gate.
+    expect(chipLinks(ui, "region-only-chips-regions").map((l) => l.href)).toEqual(["/producers/region/haifa"]);
+  });
+
+  it("region page: an unread catalog drops the chips, the page still renders", async () => {
+    route(() => 8, undefined, fail(500));
+    const ui = await RegionOnlyLandingPage({ params: Promise.resolve(REGION_PARAMS) });
+    expect(chipLinks(ui, "region-only-chips-categories")).toEqual([]);
+    expect(chipLinks(ui, "region-only-chips-regions")).toEqual([]);
+    expect(ui.props.items).toHaveLength(8);
   });
 
   it("region page: a failed category list drops only the category chips, the page still renders", async () => {
-    route((href) => (href.includes(encodeURIComponent("נתניה")) || href.includes(SHARON_TOWN) ? 8 : 2));
+    route(() => 8, undefined, CATALOG);
     const base = serverFetch.getMockImplementation();
     serverFetch.mockImplementation((url) =>
       String(url).includes("/categories") ? Promise.resolve(fail(503)) : base(url),

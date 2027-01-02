@@ -4,7 +4,7 @@ The unified category icon family in
 [`frontend/components/icons/CategoryIcons.jsx`](../../components/icons/CategoryIcons.jsx)
 (with `Hive`, `OliveOil` and the Tabler line shell in
 [`frontend/components/icons/FoodGlyphs.jsx`](../../components/icons/FoodGlyphs.jsx),
-shared with the «בעונה» badge since MEH-4356) combines three open-source sources. Every vendored glyph's path data is copied
+shared with the "בעונה" badge since MEH-4356) combines three open-source sources. Every vendored glyph's path data is copied
 verbatim (only the stroke width is normalized to the Phosphor line weight —
 MEH-683 V4); no path geometry is altered. This file carries the required
 attribution and full license texts.
@@ -193,7 +193,7 @@ is not required by Google for these assets, and no endorsement is implied.
   legally required; this entry is kept for the audit trail (MEH-683 V3).
 - **Form vendored:** reproduced as line paths on the icon family's 24 grid and
   stroke-normalized (V4) — see `OliveOil` in `components/icons/FoodGlyphs.jsx` (moved
-  there from `CategoryIcons.jsx` by MEH-4356 so the «בעונה» badge can share it). The vector
+  there from `CategoryIcons.jsx` by MEH-4356 so the "בעונה" badge can share it). The vector
   source could not reach the CC sandbox (host blocked, MEH-397 + proxy 403), so
   the CC0 design was redrawn rather than byte-copied. CC0 permits this.
 

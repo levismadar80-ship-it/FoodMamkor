@@ -445,6 +445,8 @@ test.describe("owner invite", () => {
       password: OWNER_PASSWORD,
       declaration_accepted: true,
       terms_accepted: true,
+      // MEH-4821: left unticked, so nothing of hers may be posted.
+      social_consent: false,
     });
     await expect(page.getByTestId("owner-invite-error")).toHaveText(ACCEPT_NO_CODE.detail, {
       timeout: 15_000,

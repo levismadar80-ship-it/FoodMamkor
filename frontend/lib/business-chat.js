@@ -34,12 +34,18 @@ const REPLAY_MS = 10_000;
  * @typedef {{ id: string, values?: Record<string, string> }} BusinessPrompt
  * @typedef {{ id: string, name: string, prompts: BusinessPrompt[], ask?: string, handoff?: import("@/lib/business-chat-handoff").BusinessHandoff | null }} BusinessChatTarget
  */
+/** What a chat is about: a business has no `kind` (MEH-3489); anything else a
+ * page declared does (MEH-4821, lib/assistant-subject.js).
+ * @typedef {{ kind?: string, id: string, name: string, prompts?: BusinessPrompt[], ask?: string, contact?: Record<string, any>, handoff?: import("@/lib/business-chat-handoff").BusinessHandoff | null }} ChatTarget */
+/** One key per subject; null is the whole site. @param {ChatTarget | null} target */
+export const chatTargetKey = (target) => (target ? `${target.kind || "business"}:${target.id}` : "site");
+
 /** business: null = the chat about the whole site.
- * @type {{ business: BusinessChatTarget | null, ask?: string, at: number } | null} */
+ * @type {{ business: ChatTarget | null, ask?: string, at: number } | null} */
 let pending = null;
 
 /** @param {{ id: string, name: string, prompts?: BusinessPrompt[], ask?: string, handoff?: import("@/lib/business-chat-handoff").BusinessHandoff | null }} business
- * @param {"page" | "header" | "search"} [from] where it was opened, for the count (never which business) */
+ * @param {"page" | "header" | "search" | "chat"} [from] where it was opened, for the count (never which business) */
 export function openBusinessChat(business, from = "page") {
   if (typeof window === "undefined" || !business?.id) return;
   trackEvent("assistant_opened", { from, about: "business" });
@@ -50,6 +56,21 @@ export function openBusinessChat(business, from = "page") {
   const detail = { id: business.id, name: business.name || "", prompts, ask, handoff };
   pending = { business: detail, at: Date.now() };
   window.dispatchEvent(new CustomEvent(BUSINESS_CHAT_EVENT, { detail }));
+}
+
+/**
+ * Opens the assistant about what the page declared (MEH-4821).
+ * @param {import("@/lib/assistant-subject").AssistantSubject} subject
+ * @param {"header" | "chat"} from chat = the button inside an open chat about something else
+ */
+export function openSubjectChat(subject, from) {
+  if (subject.kind === "business") {
+    openBusinessChat(subject, /** @type {any} */ (from));
+    return;
+  }
+  trackEvent("assistant_opened", { from, about: subject.kind });
+  pending = { business: subject, at: Date.now() };
+  window.dispatchEvent(new CustomEvent(BUSINESS_CHAT_EVENT, { detail: subject }));
 }
 
 /**
@@ -70,7 +91,7 @@ export function openSiteChat(from, ask) {
 /**
  * Calls `onOpen({ id, name, prompts })` each time a page asks for the business
  * chat, and `onOpenSite(ask)` each time something asks for the site chat.
- * @param {(business: BusinessChatTarget) => void} onOpen
+ * @param {(target: ChatTarget) => void} onOpen
  * @param {(ask?: string) => void} onOpenSite
  */
 export function useBusinessChatRequest(onOpen, onOpenSite) {

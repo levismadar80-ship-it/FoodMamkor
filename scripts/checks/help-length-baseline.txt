@@ -62,7 +62,6 @@ cart_reminder_unsubscribe.success_body	16
 claim.admin.body	17
 claim.claimed.body	15
 claim.has_business.body	26
-claim.invalid.body	16
 dashboard.producer.availability.intro	19
 dashboard.producer.billing.notice_lead	20
 dashboard.producer.billing.receipts.intro	19

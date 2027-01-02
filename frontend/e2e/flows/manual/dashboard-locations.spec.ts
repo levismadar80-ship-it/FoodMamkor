@@ -164,7 +164,7 @@ async function startAdding(page: Page, city: string): Promise<void> {
   const cityBox = form(page).getByTestId("location-city-field").getByRole("combobox");
   await cityBox.fill(city);
   const option = page.getByRole("option", { name: city, exact: true });
-  await expect(option, `control: «${city}» never appeared in the city list`).toBeVisible();
+  await expect(option, `control: "${city}" never appeared in the city list`).toBeVisible();
   await option.click();
 }
 
@@ -307,7 +307,7 @@ test.describe("locations editor — dragging the pin", () => {
     expect(body.lng! - 35.0817).toBeLessThan(0.01);
     expect(32.9278 - body.lat!).toBeGreaterThan(0.0005);
     expect(32.9278 - body.lat!).toBeLessThan(0.01);
-    expect(body.location_precision).toBe("exact");
+    expect(body.location_precision).toBe("approximate");
   });
 
   test("while the lookup is still running, leaving the address field takes its «…» away", async ({ page }) => {

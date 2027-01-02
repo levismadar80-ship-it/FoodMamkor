@@ -29,7 +29,7 @@ exactly one of the three maps below, or the guard test fails:
 
 COVERED: dict[str, str] = {
     "events": "איפה רואים שווקים ואירועים?",
-    "multi_locations": "«דוכן שוק»",
+    "multi_locations": '"דוכן שוק"',
     "primary_cta": "איך יוצרים קשר עם בית עסק?",
     "discovery": "איך מוצאים בתי עסק קרובים",
     "social_signup": "Google/Apple",
@@ -41,14 +41,14 @@ COVERED: dict[str, str] = {
     "recipes": "**איפה יש מתכונים?**",
     "offer": "**יש הטבות?**",
     "delivery_areas": "**יש משלוחים?**",
-    "delivery_checker": "«בדיקת משלוח לפי עיר»",
+    "delivery_checker": '"בדיקת משלוח לפי עיר"',
     "waitlist": "אפשר להצטרף לרשימת המתנה ולקבל מייל",
     "save_share": "**איך שומרים בית עסק ומקבלים עדכונים?**",
     "follower_updates": "אפשר גם לבחור שם לקבל עדכונים",
     "reviews_contacted": "**מי יכול לכתוב ביקורת?**",
-    "verified_badge": "«מאומת» אומר שמישהי מהצוות בדקה",
-    "kashrut_verified": "«כשרות מאומתת» אומר",
-    "reservist_diet_tags": "«עסק של מילואימניקים»",
+    "verified_badge": '"מאומת" אומר שמישהי מהצוות בדקה',
+    "kashrut_verified": '"כשרות מאומתת" אומר',
+    "reservist_diet_tags": '"עסק של מילואימניקים"',
     "hours": "**מתי בית עסק פתוח?**",
     "vacation_mode": "כשבית עסק בחופשה",
 }

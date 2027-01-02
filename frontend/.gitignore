@@ -65,3 +65,6 @@ lib/generated/
 # MEH-4467: made at install by scripts/postinstall.mjs from the installed
 # libraries, so it follows every library change by itself.
 public/third-party-licenses.txt
+
+# What `npm run storybook:build` writes
+/storybook-static/

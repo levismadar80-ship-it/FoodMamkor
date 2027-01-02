@@ -20,7 +20,7 @@ from typing import Any
 
 from sqlalchemy import ColumnElement, and_, func, or_, select
 
-from app.data.cities import city_variants
+from app.data.cities import places_within
 from app.models import Producer, ProducerLocation
 from app.models.product_orders import ProducerOrderSettings
 
@@ -69,7 +69,7 @@ def visits_by_arrangement(producer: Any) -> bool:
 def walk_in_store_condition(cities: list[str] | None = None) -> ColumnElement[bool]:
     """MEH-4222: the store arm of «איסוף עצמי». With `cities` (a delivery city
     or the map's city) the store must be in one of them — by Producer.city or
-    by its primary location's city, each in any spelling city_variants knows
+    by its primary location's city, each in any spelling places_within knows
     (the same matching as listing_delivery_filters._city_matches)."""
     store = on_site_condition()
     return and_(store, _main_address_in(cities)) if cities else store
@@ -97,7 +97,7 @@ def _main_address_in(cities: list[str]) -> ColumnElement[bool]:
     """Producer.city or the primary location's city is one of `cities`."""
 
     def in_cities(column: Any) -> ColumnElement[bool]:
-        return or_(*[func.lower(column).in_(city_variants(c)) for c in cities])
+        return or_(*[func.lower(column).in_(places_within(c)) for c in cities])
 
     primary_in_city = Producer.locations.any(
         and_(ProducerLocation.is_primary.is_(True), in_cities(ProducerLocation.city))

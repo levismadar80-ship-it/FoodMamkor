@@ -82,7 +82,7 @@ const FILLED_FROM = {
   "components/RegistrationCta.jsx": "account",
   "components/ReportInfoModal.jsx": "account",
   "components/ReviewReportMenu.jsx": "account",
-  "components/auth/SignInAgainForm.jsx": "none: nobody is signed in; «שכחתי סיסמה» opens a new tab, which memory does not reach",
+  "components/auth/SignInAgainForm.jsx": "none: nobody is signed in; \"שכחתי סיסמה\" opens a new tab, which memory does not reach",
   "components/public/OrderSheetChoices.jsx": "account",
   "components/public/OrderSheetPhone.jsx": "account",
 };

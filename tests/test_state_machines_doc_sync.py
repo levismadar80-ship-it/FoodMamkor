@@ -49,7 +49,7 @@ def test_every_status_column_has_a_row_in_the_doc():
     missing = sorted(status_columns_in_models() - status_columns_in_doc())
     assert missing == [], (
         "Status columns with no row in docs/STATE_MACHINES.md "
-        f"«Every status column»: {missing}"
+        f"\"Every status column\": {missing}"
     )
 
 

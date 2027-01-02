@@ -216,7 +216,7 @@ for (const [device, width, height] of [["phone", 390, 844], ["desktop", 1280, 90
         await expect(page.getByTestId("empty-page-strip-card"), "the row of businesses that take orders").toHaveCount(3);
         await expect(page.getByTestId("recent-strip-loading")).toHaveCount(0);
         expect((await repeatedCardChecks(page)).out.map((f) => f.detail)).toEqual([]);
-        await expect(page.getByTestId("recent-strip-card"), "«צפית לאחרונה»: what is left, from three up").toHaveCount(left);
+        await expect(page.getByTestId("recent-strip-card"), "\"צפית לאחרונה\": what is left, from three up").toHaveCount(left);
       });
     }
   });

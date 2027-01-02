@@ -35,6 +35,7 @@ from pydantic import ValidationError
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.constants import SIGNUP_ACTIVE_STATUSES
 from app.models import Experience, Producer
 from app.models.events import Registration
 from app.models.rescue import (
@@ -191,15 +192,16 @@ def _history(db: Session, column: Any, item_id: uuid.UUID, email: str) -> list[i
 
 def _already_signed_up(
     db: Session, column: Any, item_id: uuid.UUID, form: RegistrationCreate
-) -> str | None:
+) -> tuple[str | None, int]:
+    """Where she stands already, and for how many people."""
     scope = sessions_svc.scope(form.session_date, form.session_time)
     row = waitlist.active_row(db, column, item_id, str(form.email), *scope)
     if row is None or waitlist.missed_offer(row):
         # MEH-4467 (19): she missed the place she was offered. On the site
         # the form puts her back in line; here her yes does the same, rather
         # than an answer that says she is waiting for an offer already used.
-        return None
-    return str(row.status)
+        return None, 0
+    return str(row.status), int(row.party_size or 1)
 
 
 def _kept_language(
@@ -327,7 +329,24 @@ def _check_room(  # noqa: PLR0913 — what the site's sign-up would refuse
             raise ToolInputError("The host's interest list is full.")
 
 
-def _booked(status: str, url: str, *, again: bool) -> dict[str, Any]:
+def _booked(
+    status: str, url: str, *, again: bool, stands: int = 0, asked: int | None = None
+) -> dict[str, Any]:
+    """`stands`: how many people her earlier sign-up is for; `asked`: how many
+    she says now, None when the app gave no number. A second sign-up from here
+    changes nothing (the site's own form does), so a new number is said, with
+    where to change it."""
+    before = "She was signed up already"
+    if stands:
+        before += f", party size {stands}"
+    done = "nothing new was done"
+    if stands and asked is not None and asked != stands:
+        done += f", and the new number ({asked}) was not saved"
+        if status in SIGNUP_ACTIVE_STATUSES:  # MEH-4821
+            done += (
+                "; to change it she sends the sign-up form on the page again, with"
+                " the same email and phone and the new number"
+            )
     what, mail = {
         "registered": (
             "Her place is booked.",
@@ -347,11 +366,7 @@ def _booked(status: str, url: str, *, again: bool) -> dict[str, Any]:
         "already_signed_up": again,
         "outcome": status,
         "url": url,
-        "next_step": (
-            f"{what} {mail}"
-            if not again
-            else f"She was signed up already; nothing new was done. {what}"
-        ),
+        "next_step": (f"{what} {mail}" if not again else f"{before}; {done}. {what}"),
     }
 
 
@@ -368,9 +383,11 @@ def tool_sign_up_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     event_id = _item_id(arguments, "event_id")
     form = _form(ctx, arguments)
     url = site_url(f"events/{event_id}")
-    earlier = _already_signed_up(db, Registration.event_id, event_id, form)
+    earlier, stands = _already_signed_up(db, Registration.event_id, event_id, form)
     if earlier == "registered":
-        return _booked(earlier, url, again=True)
+        return _booked(
+            earlier, url, again=True, stands=stands, asked=arguments.get("party_size")
+        )
 
     def preview() -> dict[str, Any]:
         event = _event_for_signup(db, event_id)
@@ -393,7 +410,9 @@ def tool_sign_up_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 
     shown: dict[str, Any] = _guarded(db, preview)
     if earlier == "waitlisted" and shown.get("outcome") == "waitlisted":
-        return _booked(earlier, url, again=True)
+        return _booked(
+            earlier, url, again=True, stands=stands, asked=arguments.get("party_size")
+        )
     if not _bool_arg(arguments, "confirm") or "confirm_token" not in shown:
         return shown
     return _confirm_signup(
@@ -439,15 +458,23 @@ def tool_sign_up_experience(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
     if found is not None and not sessions_svc.has_sessions(found):
         # The site's sign-up ignores a date here; the preview must too.
         form = form.model_copy(update={"session_date": None, "session_time": None})
-    if (
-        found is not None
-        and interest.takes_interest(found)
-        and interest._waiting_row(db, found, str(form.email)) is not None
-    ):
-        return _booked("interested", url, again=True)
-    earlier = _already_signed_up(db, Registration.experience_id, experience_id, form)
+    if found is not None and interest.takes_interest(found):
+        waiting = interest._waiting_row(db, found, str(form.email))
+        if waiting is not None:
+            return _booked(
+                "interested",
+                url,
+                again=True,
+                stands=int(waiting.party_size or 0),
+                asked=arguments.get("party_size"),
+            )
+    earlier, stands = _already_signed_up(
+        db, Registration.experience_id, experience_id, form
+    )
     if earlier == "registered":
-        return _booked(earlier, url, again=True)
+        return _booked(
+            earlier, url, again=True, stands=stands, asked=arguments.get("party_size")
+        )
 
     def preview() -> dict[str, Any]:
         ex = _experience_for_signup(db, experience_id)
@@ -482,7 +509,9 @@ def tool_sign_up_experience(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
 
     shown: dict[str, Any] = _guarded(db, preview)
     if earlier == "waitlisted" and shown.get("outcome") == "waitlisted":
-        return _booked(earlier, url, again=True)
+        return _booked(
+            earlier, url, again=True, stands=stands, asked=arguments.get("party_size")
+        )
     if not _bool_arg(arguments, "confirm") or "confirm_token" not in shown:
         return shown
     return _confirm_signup(
@@ -685,7 +714,7 @@ def _reserved(ctx: Any, offer_id: uuid.UUID, *, again: bool) -> dict[str, Any]:
         "url": site_url(f"rescue/{offer_id}"),
         "next_step": (
             "Tell her the 4-digit pickup code; she says it at the counter. The "
-            "details are in her email, and she cancels under «ההזמנות שלי». "
+            'details are in her email, and she cancels under "ההזמנות שלי". '
             "If the business asks for payment before pickup, the payment link "
             "is there too."
         ),

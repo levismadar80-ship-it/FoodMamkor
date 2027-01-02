@@ -14,7 +14,7 @@ full. Held here, by behaviour:
 from __future__ import annotations
 
 import json
-from datetime import time, timedelta
+from datetime import datetime, time, timedelta
 from pathlib import Path
 
 import pytest
@@ -75,7 +75,7 @@ def test_leads_carry_status_he(client, db, token):
 
 def test_timestamps_are_israel_time_with_an_offset(client, db, token):
     p = make_producer(db, status="pending")
-    p.created_at = utc_now().replace(hour=22, minute=30, tzinfo=None)
+    p.created_at = datetime(2026, 7, 1, 22, 30)
     p.submitted_for_review_at = p.created_at
     db.commit()
     queue = _out(client, token, "list_pending_businesses")

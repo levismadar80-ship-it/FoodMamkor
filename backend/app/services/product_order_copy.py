@@ -333,6 +333,9 @@ ITEM_VARIANT = " · {variant}"
 # MEH-4572: «2 × פיצה · בלי בצל, 2 × גבינה» — the picks after the size.
 ITEM_OPTIONS = " · {options}"
 ITEM_OPTION_QTY = "{qty} × {name}"
+# MEH-4073: the buyer's note on one dish, last, in the words the order page and
+# the owner's order card show under the line (he.json order_status.line_note).
+ITEM_NOTE = " · הערה: {note}"
 
 # Subject and opening line per way an order closes without a hand-over. The
 # subject names the business; the line says «בית העסק» with a singular verb,
@@ -470,6 +473,64 @@ ITEMS_REMOVED_BODY = (
 )
 ITEMS_REMOVED_TOTAL = "הסכום החדש: {approx}{total}" + _SUM + "."
 ITEMS_REMOVED_UP_TO = "עד "
+# How the order history starts an edit that moved only the final price.
+PRICE_CHANGED_NOTE = "המחיר הסופי שונה:"
+# MEH-4467 (Sapir 29/12/2026): what goes in «העדכון: …» of the WhatsApp
+# product_order_updated_v1, one sentence per kind of change.
+ORDER_UPDATE_LATE = (
+    "השעה החדשה היא {starts} עד {ends}, במקום {was_starts} עד {was_ends}"
+)
+ORDER_UPDATE_REMOVED = "אזל והוסר מההזמנה: {items}"
+ORDER_UPDATE_ITEMS = "רשימת המוצרים השתנתה"
+ORDER_UPDATE_PRICE = "המחיר הסופי השתנה"
+ORDER_UPDATE_ANSWERED = {
+    True: "בית העסק אישר את השינוי שביקשתם",
+    False: "בית העסק לא יכול לשנות את ההזמנה. היא נשארת כמו שהייתה",
+}
+# «הסכום החדש», never «לתשלום»: part of it may have been paid already.
+ORDER_UPDATE_TOTAL = ". הסכום החדש: {approx}{total}" + _SUM
+EDITED_TOTAL_LINE = "הסכום החדש: {total} " + MARKET.currency_symbol + "\n"
+# The same by email, when that WhatsApp cannot reach the buyer.
+EDITED_SUBJECT = ITEMS_REMOVED_SUBJECT
+EDITED_BODY = {
+    "items": (
+        "רשימת המוצרים בהזמנה שלכם מ{business_name} השתנתה.\n"
+        "{facts}{cancel}לפרטי ההזמנה: {link}"
+    ),
+    "price": (
+        "המחיר הסופי של ההזמנה שלכם מ{business_name} השתנה.\n"
+        "{facts}{cancel}לפרטי ההזמנה: {link}"
+    ),
+}
+# MEH-4467 (Sapir 29/12/2026): the buyer asked to move an order the business had
+# confirmed. The parts of the request, for the WhatsApp and the email.
+ASKED_DAY = "לעבור ל{day}"
+ASKED_ADDRESS = "למסור בכתובת אחרת באותו יישוב"
+ASKED_SHIP_ADDRESS = "לשלוח לכתובת אחרת באותו יישוב"
+CHANGE_ASKED_SUBJECT = "בקשה לשנות הזמנה"
+CHANGE_ASKED_BODY = (
+    "התקבלה בקשה לשנות הזמנה שכבר אישרתם.\n"
+    "שם הלקוח: {customer}\n"
+    "ההזמנה: {order}\n"
+    "הבקשה: {request}\n"
+    "{address}"
+    "ההזמנה נשארת כמו שהיא עד שתענו.\n"
+    "לפרטי ההזמנה: {link}"
+)
+CHANGE_ASKED_ADDRESS_LINE = "הכתובת החדשה: {address}\n"
+# And the answer by email, when the WhatsApp cannot reach the buyer.
+ANSWERED_SUBJECT = {
+    True: "השינוי בהזמנה שלכם מ{business_name} אושר",
+    False: "ההזמנה שלכם מ{business_name} נשארת כמו שהייתה",
+}
+ANSWERED_BODY = "{update}.\n{facts}{cancel}לפרטי ההזמנה: {link}"
+# MEH-4467 (Sapir 29/12/2026): the business sent the parcel.
+SHIPPED_SUBJECT = "החבילה מ{business_name} יצאה לדרך"
+SHIPPED_BODY = (
+    "החבילה שלכם מבית העסק {business_name} יצאה לדרך.\n{tracking}\nלפרטי ההזמנה: {link}"
+)
+SHIPPED_TRACKING = "מספר מעקב: {number}"
+SHIPPED_NO_TRACKING = "אם בית העסק ירשום מספר מעקב, הוא יופיע בעמוד ההזמנה."
 
 
 def item_line_text(
@@ -509,14 +570,19 @@ def _option_label(option: dict[str, Any]) -> str:
     return ITEM_OPTION_QTY.format(qty=qty, name=name) if qty > 1 else name
 
 
-def order_item_text(item: Any, words: Any = None, seller: Any = None) -> str:
+def order_item_text(
+    item: Any, words: Any = None, seller: Any = None, *, with_note: bool = False
+) -> str:
     """One ordered item as text, without its price: «2 × פיצה · גדולה · בלי
     בצל». `item` is a ProductOrderItem. Every message, list and calendar that
     writes an order's items as text calls this, so none of them can leave out
     the size or the add-ons (tests/test_order_item_text.py checks it).
     `seller` is the business, given when a customer reads the text: a line
     keeps the name as the owner wrote it, and she gets it without a kashrut
-    claim no current certificate backs (MEH-2572)."""
+    claim no current certificate backs (MEH-2572).
+    `with_note` adds the buyer's note on the dish: only for an email to her or
+    to the business. The calendar link carries no note, and an AI app gets one
+    only through «פרטי לקוחות» (docs/MCP.md «Customer details»)."""
     written = item.name if seller is None else public_item_name(seller, item.name)
     name = _no_links(str(written))
     line = item_line_text(int(item.qty), name, item.price_unit, words)
@@ -525,4 +591,7 @@ def order_item_text(item: Any, words: Any = None, seller: Any = None) -> str:
     if item.options:  # MEH-4572
         names = ", ".join(_option_label(o) for o in item.options)
         line += ITEM_OPTIONS.format(options=names)
+    note = _no_links(str(item.note or "")) if with_note else ""
+    if note:  # MEH-4073: «בלי כוסברה»
+        line += (words or _HEBREW).ITEM_NOTE.format(note=note)
     return line

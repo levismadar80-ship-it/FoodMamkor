@@ -89,7 +89,7 @@ ProductGroupsIn	groups,seen	internal	-	the list, and the form
 ProductGroupIn	id,icon,name	text	-	a heading on the page
 ProductGroupIn	hours	held	tests/test_meh4572_group_hours.py::test_an_order_outside_the_hours_is_refused_and_inside_goes_through	
 GroupHoursIn	start,end	held	tests/test_meh4572_group_hours.py::test_an_order_outside_the_hours_is_refused_and_inside_goes_through	
-ProducerLocationUpdate	address,city,is_primary,kind,label,lat,lng,location_precision,phone,pickup_note,place_features	text	-	where it is; the order names the place
+ProducerLocationUpdate	address,city,is_primary,kind,label,lat,lng,location_precision,phone,pickup_note,place_features,private_pickup_address	text	-	where it is; the order names the place
 ProducerLocationUpdate	opening_hours	text	-	when the place is open; orders follow the order windows
 ProducerLocationUpdate	seen	internal	-	the form
 ProducerLocationUpdate	order_cutoff_day,order_cutoff_time	held	tests/test_order_cutoffs.py::test_a_point_closes_at_its_own_cutoff_and_the_other_point_does_not	

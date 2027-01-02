@@ -21,6 +21,7 @@
 import { useTranslations } from "next-intl";
 import { ArrowLeft } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
+import { uiNames } from "@/components/ui/UiNames";
 
 const PRESENCE_CHECK_PATH = "/join/check";
 // The calculator's own heading id (PricingCalculator.jsx), so the link lands on it.
@@ -49,7 +50,7 @@ export default function JoinFreeTools() {
             >
               <span className="font-semibold text-text mb-1">{t(`${key}_title`)}</span>
               {/* On a phone the two cards sit side by side; the tool page a tap opens explains itself. */}
-              <span className="hidden sm:block text-sm text-text/85 leading-relaxed mb-3">{t(`${key}_text`)}</span>
+              <span className="hidden sm:block text-sm text-text/85 leading-relaxed mb-3">{uiNames(t(`${key}_text`))}</span>
               <span className="mt-auto pt-2 sm:pt-0 inline-flex items-center gap-2 text-sm font-semibold text-primary group-hover:underline">
                 {t(`${key}_link`)}
                 <ArrowLeft size={16} aria-hidden="true" className="ltr:rotate-180" />

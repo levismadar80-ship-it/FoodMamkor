@@ -34,6 +34,8 @@ const OTHER_SECRET_LINKS = [
   "/p/some-farm?rt=abc",
   "/register/producer?prefill=abc",
   "/order/handover#t=abc",
+  "/events/5#t=abcdefghijklmnopqrst",
+  "/en/experiences/5#t=abcdefghijklmnopqrst",
   "/login?redirect=%2Fdraft-preview%2Fabc123def456",
   "/login?redirect=%2Freset-password%3Ftoken%3Dabc",
 ];

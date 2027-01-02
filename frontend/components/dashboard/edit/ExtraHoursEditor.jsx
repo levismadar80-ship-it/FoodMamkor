@@ -42,6 +42,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 import Select from "@/components/ui/Select";
 import LocationHoursField from "@/components/dashboard/edit/LocationHoursField";
+import { uiNames } from "@/components/ui/UiNames";
 
 const LINK_CLASS = "inline-flex items-center gap-1 min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-sm font-medium text-primary text-link";
 
@@ -272,7 +273,7 @@ export default function ExtraHoursEditor({ profile, onSave, saveUrl = "/producer
       {error && (
         <InlineMessage size="xs" className="flex items-center gap-1.5">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
       {saved && !error && (

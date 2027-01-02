@@ -701,7 +701,7 @@ def test_a_complete_draft_is_told_that_only_the_submit_is_left(db, sent_log):
     [entry] = sent_log
     subject, body = entry[1], entry[2]
     assert subject == "נשאר רק לשלוח את החנות לבדיקה"
-    assert "מילאתם את כל פרטי החובה של «חוות הניסוי», אבל החנות עוד לא נשלחה" in body
+    assert "מילאתם את כל פרטי החובה של \"חוות הניסוי\", אבל החנות עוד לא נשלחה" in body
     assert "/producer/dashboard" in body
     assert "נשאר להשלים" not in body
 

@@ -98,6 +98,10 @@ class RegistrationCreate(BaseModel):
     session_time: time | None = None
     # MEH-4467: an allergy, a child who comes along. Only the business reads it.
     note: str | None = Field(None, max_length=SIGNUP_NOTE_MAX)
+    # MEH-4821: the token of the link in her own waitlist email. It says the
+    # sign-up is hers, also from a new phone. A wrong one is no error: an error
+    # would tell a stranger that the address is on the list.
+    link_token: str | None = Field(None, max_length=64)
 
     @field_validator("note")
     @classmethod
@@ -181,6 +185,9 @@ class RegistrationCancelInfoOut(BaseModel):
     # MEH-4467: she is on the waitlist and was already sent «a spot opened»,
     # which is sent once. The page must not promise that email again.
     waitlist_offered: bool = False
+    # MEH-4821: she just cancelled a place that costs money: whom to ask about
+    # it, as her email says. None when there is nothing to return.
+    refund_from: str | None = None
 
 
 class ExperienceSessionIn(BaseModel):

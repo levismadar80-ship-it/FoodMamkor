@@ -29,7 +29,7 @@ import Breadcrumb from "@/components/Breadcrumb";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch"; // MEH-977: timeout + transient-retry
 import { urlForLocalePath } from "@/lib/i18n-seo";
-import { landingMetadata } from "@/lib/landing-listing";
+import { landingMetadata, siblingCounts } from "@/lib/landing-listing";
 import { buildDietPageJsonLd, serializeJsonLd } from "@/lib/seo";
 import {
   BACKED_DIET_PAGES,
@@ -45,6 +45,7 @@ import { producerPath } from "@/lib/producer-path";
 import PageTitle from "@/components/ui/PageTitle";
 import { topCategoryList } from "@/lib/top-categories"; // MEH-4459
 import { LISTING_PAGE_SIZE } from "@/lib/listing-page-size";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * MEH-4459: the meta description names the categories most common among the
@@ -155,34 +156,14 @@ async function resolveDietPage(slug) {
  * cell that itself passes the gate — a chip to a sub-threshold page is a link
  * to a 404, which §B calls out explicitly.
  *
- * Fails OPEN (chip omitted) when a sibling's count can't be read: losing one
+ * Fails OPEN (chips omitted) when the catalog can't be read: losing one
  * internal link is a cosmetic degradation, whereas throwing would 500 this
- * page over an unrelated sibling's wobble. Distinct from the page's own fetch
- * above, which must throw — there the answer IS the page.
+ * page over an unrelated sibling. Distinct from the page's own fetch above,
+ * which must throw — there the answer IS the page.
  */
 async function fetchServableSiblings(currentSlug) {
-  const others = BACKED_DIET_PAGES.filter((p) => p.slug !== currentSlug);
-  const counts = await Promise.all(
-    others.map((p) =>
-      fetchDietProducers(p.filterParam, 1)
-        .then((r) => r.total)
-        // MEH-1944: the fail-open is deliberate and UNCHANGED — 0 still drops
-        // the chip. What was missing is any trace of it. A silent `catch`
-        // here means that if sibling counts start failing, the chip row simply
-        // empties and looks like a legitimately thin catalog; there is no
-        // symptom to notice and nothing to search for. That is the silent-except
-        // class `.claude/rules/` documents, and the cheapest exit from it is a
-        // line naming WHICH sibling failed.
-        .catch((err) => {
-          console.warn(
-            `[diet-page] sibling count failed for filterParam=${p.filterParam} — chip omitted (fail-open):`,
-            err,
-          );
-          return 0;
-        }),
-    ),
-  );
-  return others.filter((_, i) => counts[i] >= DIET_PAGE_MIN);
+  const counts = await siblingCounts();
+  return BACKED_DIET_PAGES.filter((p) => p.slug !== currentSlug && counts.diet(/** @type {any} */ (p.attribute)) >= DIET_PAGE_MIN);
 }
 
 export async function generateMetadata({ params }) {
@@ -288,13 +269,13 @@ export default async function DietLandingPage({ params }) {
         current={{ label, href: "/producers", removeLabel: tRoot("map.filter.aria.remove", { label }) }}
         links={siblings.map((s) => ({ key: s.slug, href: dietPagePath(s.slug), label: dietPageLabel(s, tRoot) }))}
       />
-      <BusinessListBar mapHref={`/map?${entry.filterParam}=true`} noFloatingMap className="mt-3"
+      <BusinessListBar mapHref={`/map?${entry.filterParam}=true`} className="mt-3"
         sort={items.length > 1 && <LandingSort filterQuery={`${entry.filterParam}=1`} ratingEnabled={ratingEnabled} />}>
         <PageTitle kind="count" data-testid="diet-count-line">
           {t("count_line", { count: total, products: t(`pages.${entry.attribute}.products`) })}
         </PageTitle>
       </BusinessListBar>
-      <p className="mt-1 max-w-read text-sm text-fg-muted">{intro}</p>
+      <p className="mt-2 max-w-read text-sm text-fg-muted">{intro}</p>
 
       <BusinessListHeading />
       <BusinessCardGrid className="mt-3 md:mt-8">
@@ -346,7 +327,7 @@ export default async function DietLandingPage({ params }) {
           {faq.map((f, i) => (
             <div key={i}>
               <dt className="font-semibold text-fg">{f.question}</dt>
-              <dd className="mt-1 max-w-read leading-relaxed text-fg-muted">{f.answer}</dd>
+              <dd className="mt-1 max-w-read leading-relaxed text-fg-muted">{uiNames(f.answer)}</dd>
             </div>
           ))}
         </dl>

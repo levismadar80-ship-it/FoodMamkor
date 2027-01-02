@@ -43,6 +43,7 @@ PUT	/producers/me/products/{_}/group	scanner-miss	frontend/components/ProductOrg
 PUT	/producers/me/product-groups/assign	scanner-miss	frontend/components/ProductOrganizer.jsx
 POST	/producers/me/product-groups/suggest	scanner-miss	frontend/components/ProductGroupSuggest.jsx
 GET	/organizers	scanner-miss	frontend/app/sitemap.js
+GET	/recipes/public	scanner-miss	frontend/app/sitemap.js
 #
 # --- outside callers
 # The golden E2E (staging smoke) asks each admin queue directly.
@@ -109,3 +110,5 @@ POST	/experiences/{_}/registrations	scanner-miss	frontend/components/Registratio
 PUT	/admin/producers/{_}/product-groups	scanner-miss	frontend/components/ProductOrganizer.jsx
 # called by pages opened before the site moved to POST; LEGACY(2027-02-28) in auth.py
 GET	/auth/verify-email	unused	MEH-4467
+# the same, for the owner link; LEGACY(2027-02-28) in producer_owner_invite.py
+GET	/auth/owner-invite/{_}	unused	MEH-4821

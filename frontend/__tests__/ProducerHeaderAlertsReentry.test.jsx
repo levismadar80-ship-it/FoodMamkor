@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 /**
@@ -204,37 +204,49 @@ describe("ProducerHeader — single AlertPrefsPanel mount (MEH-1693)", () => {
 });
 
 /**
- * MEH-2770 — the panel floats instead of sitting in the page flow. Sapir picked
- * option א׳ (bell menu on desktop, sheet on mobile). What is pinned here:
- * the wrapper is out of flow on BOTH viewports (fixed below lg, absolute at
- * lg+), a scrim exists only while open, and the floating panel has the way
- * out an in-flow one never needed: Esc and an outside tap close it, a tap
- * inside does not.
+ * MEH-2770, MEH-4821 — the panel never sits in the page flow. On a phone it is
+ * the site's one bottom sheet, over a dimmed page; from lg a panel under the
+ * bell. Both have the way out an in-flow one never needed: Esc and a press
+ * outside close it, a press inside does not.
  */
+const atWidth = (wide) =>
+  vi.spyOn(window, "matchMedia").mockImplementation((query) => /** @type {any} */ ({
+    matches: /min-width: 1024px/.test(query) && wide,
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+
 describe("ProducerHeader — floating AlertPrefsPanel (MEH-2770)", () => {
   beforeEach(() => {
     mockUser = { id: "u-1" };
     mockFavorited = true;
     favListeners.clear();
+    atWidth(true);
   });
+  afterEach(() => vi.restoreAllMocks());
 
-  it("the wrapper is out of flow on mobile (fixed) and desktop (lg:absolute)", async () => {
+  it("from lg it hangs under the bell, out of the flow, with no scrim", async () => {
     renderHeader({ alertsOpen: true });
     const wrap = await screen.findByTestId("alerts-reentry-panel");
-    const cls = wrap.className.split(/\s+/);
-    expect(cls).toContain("fixed");
-    expect(cls).toContain("lg:absolute");
-    expect(cls).toContain("lg:w-80");
-    // the old in-flow spacer is gone
-    expect(cls).not.toContain("mt-3");
+    expect(wrap).toHaveClass("absolute", "w-80");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("scrim renders only while open (mobile only)", async () => {
-    const { rerender } = renderHeader({ alertsOpen: true });
-    const scrim = await screen.findByTestId("alerts-panel-scrim");
-    expect(scrim.className.split(/\s+/)).toContain("lg:hidden");
+  it("on a phone it is the site's sheet, only while open, and a press on the dimmed page closes it", async () => {
+    atWidth(false);
+    const onCloseAlerts = vi.fn();
+    const { rerender } = renderHeader({ alertsOpen: true, onCloseAlerts });
+    const sheet = await screen.findByRole("dialog");
+    expect(sheet).toHaveAttribute("data-testid", "alerts-reentry-panel");
+    expect(screen.getByTestId("dialog-sheet-handle")).toBeInTheDocument();
+    onCloseAlerts.mockClear();
+    fireEvent.click(screen.getByTestId("alert-prefs-panel"));
+    expect(onCloseAlerts).not.toHaveBeenCalled();
+    fireEvent.click(sheet.parentElement);
+    expect(onCloseAlerts).toHaveBeenCalledTimes(1);
     rerender(<ProducerHeader producer={producer} primaryCategory={null} hasImages alertsOpen={false} />);
-    expect(screen.queryByTestId("alerts-panel-scrim")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("Escape closes the panel", async () => {

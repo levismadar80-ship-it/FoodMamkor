@@ -7,9 +7,9 @@ Purpose:  MEH-4553 — one admin table of how much demand reaches each live
 Touches:  reads producers, users, and (through producer_insights) the page-view
           and click tables. No writes.
 Does NOT: count anything itself. Every number comes from
-          producer_insights.metric_count / metric_count_between, the same
-          functions the owner's «תובנות» screen and the weekly summary email
-          use, so the admin and the owner never see two numbers for one week.
+          producer_insights, from the same metric definitions the owner's
+          «תובנות» screen and the weekly summary email use, so the admin and
+          the owner never see two numbers for one week.
 Related:  backend/app/services/producer_insights.py ·
           backend/app/routers/admin_extra.py `get_liquidity` ·
           frontend/components/admin/AdminLiquidity.jsx.
@@ -17,13 +17,15 @@ Related:  backend/app/services/producer_insights.py ·
 
 from __future__ import annotations
 
+from collections import Counter
 from datetime import datetime, timedelta
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy.orm import Session
 
 from app.models import Producer, User
-from app.services.producer_insights import metric_count, metric_count_between
+from app.services.producer_insights import metric_counts_by_business
 from app.services.producer_listing import is_business
 from app.utils.clock import utc_now
 
@@ -31,21 +33,22 @@ WINDOW_DAYS = 7
 CONTACT_METRICS: tuple[str, ...] = ("whatsapp_clicks", "contact_clicks")
 
 
-def _business_counts(db: Session, pid: Any, now: datetime) -> dict[str, int]:
-    """This week and the week before, for views and contacts."""
-    prev_span = (
-        now - timedelta(days=2 * WINDOW_DAYS),
-        now - timedelta(days=WINDOW_DAYS),
-    )
+def _counts_by_business(db: Session, now: datetime) -> dict[str, Counter[UUID]]:
+    """This week and the week before, for views and contacts, per business."""
+    week = now - timedelta(days=WINDOW_DAYS)
+    before = now - timedelta(days=2 * WINDOW_DAYS)
+
+    def total(metrics: tuple[str, ...], *span: datetime) -> Counter[UUID]:
+        counts: Counter[UUID] = Counter()
+        for metric in metrics:
+            counts.update(metric_counts_by_business(db, metric, *span))
+        return counts
+
     return {
-        "views": metric_count(db, pid, "profile_views", WINDOW_DAYS, now),
-        "views_prev": metric_count_between(db, pid, "profile_views", prev_span),
-        "contacts": sum(
-            metric_count(db, pid, m, WINDOW_DAYS, now) for m in CONTACT_METRICS
-        ),
-        "contacts_prev": sum(
-            metric_count_between(db, pid, m, prev_span) for m in CONTACT_METRICS
-        ),
+        "views": total(("profile_views",), week),
+        "views_prev": total(("profile_views",), before, week),
+        "contacts": total(CONTACT_METRICS, week),
+        "contacts_prev": total(CONTACT_METRICS, before, week),
     }
 
 
@@ -67,7 +70,8 @@ def build_liquidity(db: Session, now: datetime | None = None) -> dict[str, Any]:
         .distinct()
         .all()
     }
-    rows = []
+    counts = _counts_by_business(db, now)
+    rows: list[dict[str, Any]] = []
     for pid, name, slug, city in businesses:
         rows.append(
             {
@@ -76,7 +80,7 @@ def build_liquidity(db: Session, now: datetime | None = None) -> dict[str, Any]:
                 "slug": slug,
                 "city": city or "",
                 "has_owner": pid in owned,
-                **_business_counts(db, pid, now),
+                **{column: by_business[pid] for column, by_business in counts.items()},
             }
         )
     rows.sort(key=lambda r: (r["contacts"], r["views"], r["name"] or ""))

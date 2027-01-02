@@ -189,7 +189,7 @@ class TestTriggers:
             "send_welcome_email",
         ):
             monkeypatch.setattr(
-                f"app.routers.producer_claim.{name}", lambda *a, **k: None
+                f"app.services.draft_claimed_sends.{name}", lambda *a, **k: None
             )
         target = make_producer(db, name="יעד", category=bakery_cat)
         author = make_user(db, email="claimer@example.com")

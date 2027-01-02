@@ -31,7 +31,9 @@ from tests._test_meh3263_order_route__common import (  # noqa: F401 — fixture
     flag_on,
     stored_order,
 )
+from tests._test_order_messages__common import order_messages_on  # noqa: F401 — fixture
 from tests.conftest import auth_header, make_user
+from tests.test_meh3296_order_notifications import Wire
 from tests.test_producer_staff import _staff, mails  # noqa: F401 — fixture
 
 
@@ -277,3 +279,19 @@ def test_a_block_reaches_every_order_that_is_not_over(
     order = _order(db, shop, user_id=buyer.id, slot_start=start, slot_end=end, **over)
     found = [o.id for o in _open_orders_query(db, buyer)]
     assert found == ([order.id] if reached else [])
+
+
+def test_once_it_is_on_a_guest_reads_both_hours_by_whatsapp(  # noqa: PLR0913
+    client, db, flag_on, monkeypatch, order_messages_on  # noqa: F811
+):
+    """ORDER_UPDATES_LIVE (MEH-4467)."""
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    order = _order(db, shop, user_id=None, idempotency_key="late-guest")
+    assert _late(client, order, "10:30", shop.headers).status_code == 200
+    db.expire_all()
+    outbox.dispatch_due(db)
+    ((_, template, _),) = wire.wa
+    assert template.name == "product_order_updated_v1"
+    assert template.update == "השעה החדשה היא 10:30 עד 11:30, במקום 10:00 עד 11:00"
+    assert wire.mail == []

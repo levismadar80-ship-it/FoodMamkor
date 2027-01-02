@@ -87,7 +87,7 @@ OWNER_PAGE_DOCS: dict[str, Docs] = {
         "availability_state": (
             "accepting_orders, or a pause/vacation state shown on the page."
         ),
-        "vacation_until": "Date she is back (YYYY-MM-DD); null on a pause = «סגור זמנית» (temporarily closed).",
+        "vacation_until": 'Date she is back (YYYY-MM-DD); null on a pause = "סגור זמנית" (temporarily closed).',
         "opening_hours": "Opening hours as she wrote them (Hebrew free text); null = not stated.",
         **_ORDER_WINDOW,
         "special_hours": ("Dates with their own order hours (holidays). Empty = none."),
@@ -130,7 +130,10 @@ _ORDER_CUSTOMER_NAME = (
 _SOLD_OUT_ORDER: Docs = {
     "id": "The order, for get_order.",
     "status_text": "Its status, in Hebrew words.",
+    "fulfilment": "pickup, delivery, or shipping (a parcel: only its day counts, no hour).",
     "slot_start": "Pickup or delivery time, Israel time.",
+    "time_coordinated": "True: a day order; until agreed_start is set only the day is known.",
+    "agreed_start": "The hand-over hour agreed, Israel time; it replaces slot_start. Null until set.",
     "customer_name": _ORDER_CUSTOMER_NAME,
     "items": "What is in it, in words.",
     "total": "Its total.",
@@ -152,7 +155,7 @@ _PAGE_STATE: Docs = {
 }
 _AVAILABILITY: Docs = {
     "state": "accepting_orders, or on_vacation (a break shown on the page).",
-    "vacation_until": "Date she is back (YYYY-MM-DD); null on a pause = «סגור זמנית» (temporarily closed).",
+    "vacation_until": 'Date she is back (YYYY-MM-DD); null on a pause = "סגור זמנית" (temporarily closed).',
 }
 
 
@@ -309,6 +312,7 @@ _GROUP_BUY: Docs = {
     "unit": "The unit (e.g. ק״ג, יחידה); null if not set.",
     "price_per_unit_regular": "Her regular price per unit, in shekels.",
     "price_per_unit_group": "The group price per unit, in shekels.",
+    "price_per_unit_now": "What a unit costs now: lower than the group price once enough units were ordered, and the final price after joining closed.",
     "min_participants": "How many must join for it to go ahead.",
     "max_participants": "Most people who can join; null for no limit.",
     "max_units": "Most units in all; null for no limit.",
@@ -638,7 +642,7 @@ OUTPUT_DOCS.update(
             },
             "bag_ratings.contents": "How many buyers ticked each kind of food as in the bag.",
             **{
-                f"bag_ratings.contents.{tag}": f"Buyers who ticked «{tag}»."
+                f"bag_ratings.contents.{tag}": f'Buyers who ticked "{tag}".'
                 for tag in RESCUE_CONTENT_TAGS
             },
             "dashboard_url": "Where she manages her rescue bags herself.",
@@ -781,6 +785,7 @@ OUTPUT_DOCS.update(
                 "effect": "What it does beyond the mark, and who is told. Tell her.",
                 "will_apply.note": "Her reason for the cancel, shown to the customer.",
                 "will_apply.pickup_code": "The code the customer said.",
+                "will_apply.tracking_number": "The parcel's tracking number, as it will be saved.",
             }
         ),
         "sold_out_for_day": {
@@ -915,6 +920,7 @@ OUTPUT_DOCS.update(
             **_both("sizes[].", _SIZE),
             "sizes": "Its sizes as saved.",
             **_under("sizes[].", _SIZE),
+            "note": "Something she should know before she says yes.",
         },
         "list_addon_groups": {
             "addon_groups": "Her add-on groups, in order.",
@@ -1264,7 +1270,7 @@ OUTPUT_DOCS["get_month_summary"] = {
     "received_by_method[].payments": "How many payments.",
     "received_by_method[].total": "Their sum.",
     "cost": "Her cost, only of orders where she entered it. null: she entered none.",
-    "left": "What she earned after that cost, only of those orders. In Hebrew: «כמה הרווחתם אחרי עלות המוצרים», not «נשאר». null: no cost entered.",
+    "left": 'What she earned after that cost, only of those orders. In Hebrew: "כמה הרווחתם אחרי עלות המוצרים", not "נשאר". null: no cost entered.',
     "orders_without_cost": "Orders missing from cost and left because a product has no cost. Say so when it is not 0.",
     "top_products": "Up to five products that brought the most money.",
     "top_products[].name": "The product.",

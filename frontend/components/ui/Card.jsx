@@ -46,3 +46,6 @@ const Card = forwardRef(/** @param {any} props @param {any} ref */ function Card
 });
 
 export default Card;
+
+// The stories draw every key, so a new look shows up there by itself.
+export { PADDING as CARD_PADDINGS, TONE as CARD_TONES };

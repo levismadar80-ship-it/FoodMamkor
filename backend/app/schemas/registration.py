@@ -544,7 +544,7 @@ class ProducerRegister(_StorableText):
         if not has_location_way(self):
             raise ValueError(LOCATION_MODE_MESSAGE)
         if self.by_arrangement and not self.has_physical_location:
-            raise ValueError("«בתיאום מראש» מסמנים רק כשיש מקום שהלקוחות מגיעים אליו")
+            raise ValueError('"בתיאום מראש" מסמנים רק כשיש מקום שהלקוחות מגיעים אליו')
         if self.delivery_nationwide and len(self.delivery_cities) > 0:
             raise ValueError("לא ניתן לבחור גם משלוחים לכל הארץ וגם ערים ספציפיות")
         if self.delivery_nationwide and not self.offers_delivery:
@@ -900,6 +900,9 @@ class OwnerInvitePublicOut(BaseModel):
     # through `/producers/*` before she accepts. Holding the link is the only
     # way to see it.
     preview: ProducerClaimPreviewOut | None = None
+    # MEH-4821: «draft» still goes to the admin's approval, «hidden» is
+    # published by accepting, «live» only changes hands.
+    state: Literal["draft", "hidden", "live"] = "live"
 
 
 class OwnerInviteAccept(BaseModel):
@@ -939,6 +942,8 @@ class OwnerInviteAccept(BaseModel):
     # MEH-3137: the grower line, apart from the licensing declaration. Optional:
     # only a grower category needs it, and the handler checks that.
     farmer_declaration_accepted: bool = False
+    # MEH-4821: the same optional box the claim and the registration carry.
+    social_consent: bool = False
 
     @field_validator("terms_accepted")
     @classmethod

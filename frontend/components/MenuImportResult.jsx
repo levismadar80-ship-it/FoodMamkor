@@ -17,6 +17,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * @typedef {{ created: number, updated: number, skipped: number, sheetUrl?: string | null,
@@ -47,7 +48,7 @@ export default function MenuImportResult({ done, onOpenDelivery = null, onConnec
       <p className="text-sm font-semibold text-text">{lines.length ? lines.join(" ") : t("done_none")}</p>
       {done.delivery.length > 0 && (
         <>
-          <p className="text-sm text-fg-muted">{t(onOpenDelivery ? "delivery_ready" : "delivery_where")}</p>
+          <p className="text-sm text-fg-muted">{uiNames(t(onOpenDelivery ? "delivery_ready" : "delivery_where"))}</p>
           {onOpenDelivery && (
             <Button type="button" variant="outlined" size="sm" onClick={onOpenDelivery}>{t("delivery_cta")}</Button>
           )}

@@ -8,8 +8,8 @@
  *           the page is already narrowed to, when the page has handed them over.
  *           On the map it is the current page, filled, so the search beside it
  *           keeps its width from page to page.
- * Does NOT: appear from md up (the list has its own floating map button there,
- *           DiscoveryMapLink.jsx).
+ * Does NOT: appear from md up («מפה» is in the header there,
+ *           HeaderPageLinks.jsx).
  * Related:  components/Header.jsx and app/[locale]/home/HomeHero.jsx (where it
  *           was drawn) · components/AssistantButton.jsx (the same shape beside
  *           it) · components/BottomNav.jsx (had the map tab until this).

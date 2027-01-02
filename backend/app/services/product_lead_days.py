@@ -46,7 +46,7 @@ def too_soon_detail(name: str, days: int) -> dict[str, Any]:
     ahead = "יום אחד" if days == 1 else ("יומיים" if days == 2 else f"{days} ימים")
     return api_error_detail(
         "order_product_too_soon",
-        "את «{name}» צריך להזמין לפחות {ahead} מראש. "
+        'את "{name}" צריך להזמין לפחות {ahead} מראש. '
         "צריך לבחור מועד מאוחר יותר או להסיר אותו מההזמנה",
         name=name,
         days=days,
@@ -166,6 +166,9 @@ def site_order_page(db: Session, producer_id: Any) -> dict[str, Any]:
         "point_days": order_places.point_days(db, producer_id),
         "delivery_hours": order_places.delivery_hour_days(db, producer_id),
         "site_order_days": site_order_days(db, producer_id),
+        "site_minimum_agorot": db.query(ProducerOrderSettings.min_order_agorot)
+        .filter(ProducerOrderSettings.producer_id == producer_id)
+        .scalar(),
     }
 
 

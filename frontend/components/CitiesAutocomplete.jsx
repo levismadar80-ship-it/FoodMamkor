@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { useCityLabel } from "@/lib/place-names-context";
 import api from "@/lib/api";
 import { REGIONS } from "@/data/regions";
+import { FLOATING_PANEL } from "@/components/ui/floating-panel";
 import InlineMessage from "@/components/ui/InlineMessage";
 import MarkedText from "@/components/ui/MarkedText";
 import { errorMessage } from "@/lib/errors";
@@ -441,7 +442,7 @@ export default function CitiesAutocomplete({
           // cite this value as evidence of a repaired bug. The measurement is
           // runnable rather than recited here, because file:line citations rot
           // and it does not: qa-meh2102-dropdown-vs-map.mjs [deleted probe, docs/media-archive.md].
-          className="absolute z-autocomplete start-0 end-0 mt-1 max-h-48 overflow-y-auto bg-surface border border-border rounded-md shadow-lg text-sm"
+          className={`absolute z-autocomplete start-0 end-0 mt-1 max-h-48 overflow-y-auto ${FLOATING_PANEL} text-sm`}
         >
           {suggestions.map((city, i) => (
             <li

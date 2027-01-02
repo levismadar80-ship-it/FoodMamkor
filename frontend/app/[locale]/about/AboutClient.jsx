@@ -24,6 +24,7 @@ import { Link as LocaleLink } from "@/i18n/navigation";
 import Image from "next/image";
 import { useState } from "react";
 import { ArrowLeft, Check, Minus } from "@phosphor-icons/react";
+import MenuRow from "@/components/ui/MenuRow";
 import DiscoverNearbyLink from "@/components/about/DiscoverNearbyLink";
 import { useTranslations } from "next-intl";
 import { optimizeCloudinary } from "@/lib/cloudinary";
@@ -37,6 +38,7 @@ import WhatYouCanDo from "@/components/about/WhatYouCanDo";
 import { DUO_FRONT, DUO_REAR } from "@/lib/about-duo";
 import { buttonLook } from "@/components/ui/Button";
 import { contactPageHref } from "@/lib/contact-topics";
+import { uiNames } from "@/components/ui/UiNames";
 
 // MEH-1130: the editorial image layer. Raw asset URLs — every transform is
 // applied by optimizeCloudinary at the call site, never baked into the string
@@ -107,14 +109,7 @@ function ExitLink({ href, testId, children, spacing = "mt-8" }) {
 function CloseLink({ href, testId, children }) {
   return (
     <li>
-      <LocaleLink
-        href={href}
-        data-testid={testId}
-        className="flex items-center justify-between gap-3 min-h-touch py-3 font-body-md font-semibold text-text hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-      >
-        {children}
-        <ArrowLeft size={18} aria-hidden="true" className="shrink-0 text-text-muted ltr:rotate-180" />
-      </LocaleLink>
+      <MenuRow href={href} data-testid={testId}>{children}</MenuRow>
     </li>
   );
 }
@@ -280,7 +275,8 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
               rounded corners render (collapse would merge them away). The
               icons are aria-hidden: the copy carries the meaning, and the
               <table>/<th>/<td> semantics are unchanged. */}
-          <table className="w-full table-fixed border-separate border-spacing-0">
+          {/* Large text: a long word breaks inside its column; «At the supermarket» at 200% widened the whole phone page by 29px (MEH-4821). */}
+          <table className="w-full table-fixed border-separate border-spacing-0 hyphens-auto [overflow-wrap:anywhere]">
             <colgroup>
               <col style={{ width: "58%" }} />
               <col style={{ width: "42%" }} />
@@ -377,7 +373,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
                   </span>
                 </li>
               </ul>
-              <p>{t("values.licence")}</p>
+              <p>{uiNames(t("values.licence"))}</p>
               <p>{t("values.not_for_sale")}</p>
             </div>
           </div>

@@ -16,7 +16,7 @@
 import { useTranslations } from "next-intl";
 
 import OrderRepeatStop from "@/components/OrderRepeatStop";
-import { repeatWhen, stopRepeatAsBuyer } from "@/lib/order-repeat";
+import { orderRepeatWhen, stopRepeatAsBuyer } from "@/lib/order-repeat";
 import Card from "@/components/ui/Card";
 
 /** @param {{ order: any, onChange: (order: any) => void, refOf: () => object }} props */
@@ -29,7 +29,7 @@ export default function OrderRepeatBlock({ order, onChange, refOf }) {
   }
   return (
     <Card className="space-y-3" data-testid="order-repeat">
-      <p className="text-sm text-text">{t("status_active", repeatWhen(order.slot_start, tDays("days_long")))}</p>
+      <p className="text-sm text-text">{t("status_active", orderRepeatWhen(order, tDays("days_long")))}</p>
       <OrderRepeatStop onStop={() => stopRepeatAsBuyer(refOf())} onDone={onChange} />
     </Card>
   );

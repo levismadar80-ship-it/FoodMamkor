@@ -10,6 +10,7 @@
  * History:  MEH-4467 (15/12/2026, Sapir: «לא כדאי לעצב את זה יותר יפה ומסודר?»).
  */
 import { CheckCircle } from "@phosphor-icons/react";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @param {{ title: string, body: string }} props */
 export default function AutoConfirmNote({ title, body }) {
@@ -21,7 +22,7 @@ export default function AutoConfirmNote({ title, body }) {
       <CheckCircle aria-hidden="true" weight="fill" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
       <p className="text-xs leading-relaxed text-text">
         <span className="font-semibold text-primary">{title}</span>
-        <span className="block">{body}</span>
+        <span className="block">{uiNames(body)}</span>
       </p>
     </div>
   );

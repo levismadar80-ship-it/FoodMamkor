@@ -199,7 +199,7 @@ PAYMENT_TOOLS: list[dict[str, Any]] = [
         "description": (
             "She received money for one order, all of it or a part (a deposit, "
             "the balance): write it on the order. When the payments cover the "
-            "order it is marked paid. For «paid» with no amount use "
+            'order it is marked paid. For "paid" with no amount use '
             "update_order_status. When names are hidden or two orders fit, "
             "ask her for the time or total; never guess the order. Preview first, then confirm with the token."
         ),

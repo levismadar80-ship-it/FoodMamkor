@@ -26,6 +26,7 @@ POST /producers/me/locations	is_primary	as: make_primary
 POST /producers/me/locations	lat	no: the street, the pin and whether the page shows them are set together with the dashboard's address search (MEH-829)
 POST /producers/me/locations	lng	no: the street, the pin and whether the page shows them are set together with the dashboard's address search (MEH-829)
 POST /producers/me/locations	location_precision	no: the street, the pin and whether the page shows them are set together with the dashboard's address search (MEH-829)
+POST /producers/me/locations	private_pickup_address	no: a home address for confirmed buyers only, written in the dashboard; a street never goes to an agent (MEH-4467, #8113)
 POST /producers/me/product-orders/bulk	order_ids	todo: «ready» on several orders at once
 POST /producers/me/product-orders/{order_id}/decline	sold_out_option_ids	todo: mark what ran out while declining
 POST /producers/me/product-orders/{order_id}/decline	sold_out_product_ids	todo: mark what ran out while declining
@@ -62,6 +63,7 @@ PUT /producers/me/locations/{location_id}	is_primary	as: make_primary
 PUT /producers/me/locations/{location_id}	lat	no: the street, the pin and whether the page shows them are set together with the dashboard's address search (MEH-829)
 PUT /producers/me/locations/{location_id}	lng	no: the street, the pin and whether the page shows them are set together with the dashboard's address search (MEH-829)
 PUT /producers/me/locations/{location_id}	location_precision	no: the street, the pin and whether the page shows them are set together with the dashboard's address search (MEH-829)
+PUT /producers/me/locations/{location_id}	private_pickup_address	no: a home address for confirmed buyers only, written in the dashboard; a street never goes to an agent (MEH-4467, #8113)
 PUT /producers/me/order-settings	min_order_agorot	as: min_order_ils
 PUT /producers/me/order-settings	shipping_enabled	todo: shipping by courier
 PUT /producers/me/order-settings	shipping_fee_agorot	todo: shipping by courier

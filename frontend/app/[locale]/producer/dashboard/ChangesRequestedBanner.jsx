@@ -29,6 +29,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
 import Button, { buttonLook } from "@/components/ui/Button";
 import OwnerStatusCard from "@/components/producer/OwnerStatusCard";
+import { uiNames } from "@/components/ui/UiNames";
 
 export default function ChangesRequestedBanner({ profile }) {
   const t = useTranslations("dashboard.producer.changes_requested");
@@ -119,7 +120,7 @@ export default function ChangesRequestedBanner({ profile }) {
       {status === "error" && errorMsg && (
         <InlineMessage size="sm" className="flex items-center gap-1.5">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-          {errorMsg}
+          {uiNames(errorMsg)}
         </InlineMessage>
       )}
     </OwnerStatusCard>

@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from app.models.models import User
 from app.models.product_orders import ProductOrderEvent
 from app.services.product_order_late import LATE_NOTE
+from app.services.product_order_moved import MOVED_NOTE
 from app.services.product_order_views import _aware
 
 # A runaway order cannot return an unbounded list; a real one has < 10 moves.
@@ -45,9 +46,14 @@ def order_history(db: Session, order_id: Any) -> list[dict[str, Any]]:
             "at": _aware(event.created_at),
             # 26/12/2026: a change of the order's lines keeps its status; the
             # note says what changed (services/product_order_edit.py).
-            "edit_note": event.note if event.from_status == event.to_status else None,
+            # «moved» already names whose wish it was, so the note does not again.
+            "edit_note": str(event.note or "").removeprefix(MOVED_NOTE).strip() or None
+            if event.from_status == event.to_status
+            else None,
             "late": event.from_status == event.to_status
             and str(event.note or "").startswith(LATE_NOTE),
+            "moved": event.from_status == event.to_status
+            and str(event.note or "").startswith(MOVED_NOTE),
         }
         for event, name in rows
     ]

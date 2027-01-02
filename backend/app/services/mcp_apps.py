@@ -69,7 +69,7 @@ LABEL_KEYS = {
     "open_line": "producer.detail.order_cart.open_line",
     "sold_out": "restock.sold_out",
     "min_order": "group_buys.delivery.min_order",
-    "map": "producers.title.map_link",
+    "map": "nav.map",
 }
 LABELS: dict[str, Any] = {
     "delivery": "משלוח",
@@ -108,7 +108,7 @@ LABELS: dict[str, Any] = {
     "open_line": "אפשר להזמין באתר",
     "sold_out": "אזל כרגע",
     "min_order": "מינימום",
-    "map": "הצגה במפה",
+    "map": "מפה",
 }
 
 # The host's sandbox blocks every origin not listed here. Images are our R2

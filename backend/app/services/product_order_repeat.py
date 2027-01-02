@@ -560,10 +560,18 @@ def _is_test(db: Session, producer: Producer | None) -> bool:
     return bool(producer is not None and producer.is_test)
 
 
-def _when(start: datetime, words: ModuleType = hebrew) -> str:
+def _day_only(db: Session, producer_id: Any) -> bool:
+    """A business whose buyers pick a day: the slot's hour is a placeholder."""
+    row = db.get(ProducerOrderSettings, producer_id)
+    return bool(row is not None and row.time_mode == "day")
+
+
+def _when(start: datetime, day_only: bool, words: ModuleType = hebrew) -> str:
     from app.services.product_order_facts import _hhmm
 
     day = _repeat_day(start, words)
+    if day_only:
+        return day.rstrip(",")
     return str(words.DEADLINE.format(day=day, time=_hhmm(start)))
 
 
@@ -613,6 +621,7 @@ def _mail_skipped(
     producer = db.get(Producer, repeat.producer_id)
     name = producer.name if producer is not None else ""
     left = SKIP_LIMIT - int(repeat.skipped_in_row)
+    day_only = _day_only(db, repeat.producer_id)
     enqueue_email(
         db,
         "order_repeat_skipped_business",
@@ -622,7 +631,7 @@ def _mail_skipped(
             subject=f"ההזמנה הקבועה של {_customer_line(repeat)} "
             f"ל{_repeat_day(start)} לא נוצרה",
         ),
-        f"ההזמנה הקבועה של {_customer_line(repeat)} ל{_when(start)} לא נוצרה.\n"
+        f"ההזמנה הקבועה של {_customer_line(repeat)} ל{_when(start, day_only)} לא נוצרה.\n"
         f"הסיבה: {reason}\n\n{_warning(hebrew, left)}\n\n"
         f"לכל ההזמנות: {business_link()}",
         test_cause=_is_test(db, producer),
@@ -636,7 +645,7 @@ def _mail_skipped(
                 business_name=name, day=_repeat_day(start, words)
             ),
             words.REPEAT_SKIPPED_BODY.format(
-                when=_when(start, words),
+                when=_when(start, day_only, words),
                 reason=_why_skipped(words, reason),
                 warning=_warning(words, left),
                 link=link,
@@ -775,7 +784,7 @@ def _reason(exc: HTTPException) -> str:
 def _moved_onto(db: Session, repeat: ProductOrderRepeat, start: datetime) -> str | None:
     """An earlier week's order that the two sides moved onto the day of `start`
     is that week's order (MEH-4467). "made" when there is one; "waiting" while
-    a proposal to move one there is still open; None when there is neither."""
+    a proposal or a request to move one there is open; None when neither."""
     day = start.astimezone(ISRAEL_TZ).date()
     lo = datetime.combine(day, time(0), ISRAEL_TZ).astimezone(UTC)
     hi = datetime.combine(day + timedelta(days=1), time(0), ISRAEL_TZ).astimezone(UTC)
@@ -787,12 +796,16 @@ def _moved_onto(db: Session, repeat: ProductOrderRepeat, start: datetime) -> str
     )
     if on_day.first() is not None:
         return "made"
-    proposed = mine.filter(
-        ProductOrder.status == "change_proposed",
-        ProductOrder.proposed_slot_start >= lo,
-        ProductOrder.proposed_slot_start < hi,
+    asked, proposed = ProductOrder.asked_slot_start, ProductOrder.proposed_slot_start
+    open_move = mine.filter(
+        or_(
+            and_(
+                ProductOrder.status == "change_proposed", proposed >= lo, proposed < hi
+            ),
+            and_(ProductOrder.status == "confirmed", asked >= lo, asked < hi),
+        )
     )
-    return "waiting" if proposed.first() is not None else None
+    return "waiting" if open_move.first() is not None else None
 
 
 def _make_week(db: Session, repeat_id: Any, start: datetime) -> str:

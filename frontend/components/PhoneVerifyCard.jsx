@@ -16,6 +16,7 @@ import Link from "@/components/ui/Link";
 import { sameIlPhone } from "@/lib/order-sheet";
 import { localMobile } from "@/lib/phone";
 import { useLatestRef } from "@/lib/use-latest-ref";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * PhoneVerifyCard — producer-facing WhatsApp OTP flow.
@@ -200,7 +201,7 @@ function CardHeading({ variant, title, description, bare, codeSent }) {
       {/* MEH-2926: «נשלח קוד» only once a code has actually gone out. Before
           the tap the line says what the tap will do. */}
       {!reverify && !(codeSent && !userFlow) && (
-        <p className={`${bare ? "text-sm" : "text-xs"} text-fg-muted mb-3`}>{userFlow ? description : t("description")}</p>
+        <p className={`${bare ? "text-sm" : "text-xs"} text-fg-muted mb-3`}>{userFlow ? description : uiNames(t("description"))}</p>
       )}
     </>
   );
@@ -436,7 +437,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
 
       {error && (
         <InlineMessage size="xs" className="font-medium mt-3">
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
 

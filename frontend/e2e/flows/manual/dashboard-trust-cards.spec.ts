@@ -3,6 +3,7 @@ import { signInAs } from "../_real-session";
 import { clickSaveAfterEdit } from "../_save-after-edit";
 import { layoutSettled } from "../_layout-settled";
 import { LICENSE_REQUIRED_CATEGORIES, PRODUCER_LICENSE_REGEX } from "../../../lib/license-required-categories";
+import { asShown } from "../_as-shown";
 
 // MEH-3446: the dashboard layout reads order-settings (lib/use-orders-tab.js).
 // Unstubbed, it reaches Railway staging on a staging push, where ordering is on,
@@ -168,7 +169,7 @@ const saveBtn = (page: Page, anchor: string) => body(page, anchor).getByRole("bu
 test.describe("licence card", () => {
   const field = (page: Page) => body(page, "license").getByLabel("מספר רישיון ייצור (משרד הבריאות)");
   const WARNING = "מספר רישיון ייצור הוא 7-10 ספרות";
-  const HINT = "קטגוריה שבחרתם דורשת בדרך כלל רישיון ייצור. אפשר להצטרף גם בלעדיו. אם המספר יעבור את הבדיקה שלנו, העסק יקבל תג «מאומת».";
+  const HINT = "קטגוריה שבחרתם דורשת בדרך כלל רישיון ייצור. אפשר להצטרף גם בלעדיו. אם המספר יעבור את הבדיקה שלנו, העסק יקבל תג \"מאומת\".";
 
   // MT:MEH-1258:1 — a valid number saves, confirms, and re-seeds after a reload.
   test("a 7-10 digit number saves, confirms, and comes back after a reload", async ({ page }) => {
@@ -209,14 +210,14 @@ test.describe("licence card", () => {
     expect(LICENSE_REQUIRED_CATEGORIES, "control: the code's list must not contain the plain fixture category").not.toContain(PLAIN_CAT);
     await stubEdit(page);
     await openAt(page, "license");
-    await expect(body(page, "license").getByText(HINT)).toHaveCount(0);
+    await expect(body(page, "license").getByText(asShown(HINT))).toHaveCount(0);
 
     // No unrouteAll: the newest matching route runs first, so the second stubEdit wins.
     // unrouteAll also dropped the fixture's email-status stub; its 401 ended the fake
     // session at random (flaky on #6226, 10/12; same cause as dashboard-edit-cards).
     await stubEdit(page, { profile: { ...BASE, categories: [{ id: 3, name: REQUIRED_CAT }] } });
     await openAt(page, "license");
-    await expect(body(page, "license").getByText(HINT)).toBeVisible();
+    await expect(body(page, "license").getByText(asShown(HINT))).toBeVisible();
   });
 
   // MT:MEH-1258:4 — a server 422 renders inline, not as a vanishing toast.
@@ -415,7 +416,7 @@ test.describe("business-name card", () => {
     await openAt(page, "business-name");
     const pending = page.getByTestId("name-change-pending");
     await expect(pending).toContainText("בקשה לשינוי שם ממתינה לאישור");
-    await expect(pending).toContainText("ביקשתם לשנות את השם ל«מאפיית שקד ובנות»");
+    await expect(pending).toContainText("ביקשתם לשנות את השם ל\"מאפיית שקד ובנות\"");
     await expect(page.getByTestId("name-change-form")).toHaveCount(0);
     await expect(page.getByTestId("name-change-current")).toHaveText(BASE.name);
   });

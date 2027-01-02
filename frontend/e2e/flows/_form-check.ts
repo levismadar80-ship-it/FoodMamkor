@@ -166,12 +166,12 @@ class FormOnPage extends StepsOnPage {
   async signInAgain(token: string, typed: Map<Locator, string>): Promise<string[]> {
     // The ended session stays ended until she is in: renewed, its cookie would no longer fit the token given back below.
     const cover = this.page.getByTestId("sign-in-again");
-    if (!(await cover.waitFor({ timeout: ANSWER_MS }).then(() => true, () => false))) return ["the whole form: «sign in again» did not open"];
+    if (!(await cover.waitFor({ timeout: ANSWER_MS }).then(() => true, () => false))) return ["the whole form: \"sign in again\" did not open"];
     await this.page.route("**/api/auth/login", (route) => route.fulfill({ json: { access_token: token, token_type: "bearer" } }), { times: 1 });
     await cover.locator("#again-email").fill("form-check@example.com");
     await cover.locator("#again-password").fill("form-check");
     await cover.getByTestId("again-submit").click();
-    if (!(await cover.waitFor({ state: "detached", timeout: ANSWER_MS }).then(() => true, () => false))) return [`the whole form: «sign in again» did not close: ${(await cover.innerText().catch(() => "")).replace(/\s+/g, " ")}`];
+    if (!(await cover.waitFor({ state: "detached", timeout: ANSWER_MS }).then(() => true, () => false))) return [`the whole form: "sign in again" did not close: ${(await cover.innerText().catch(() => "")).replace(/\s+/g, " ")}`];
     this.failing = false;
     return this.page.evaluate(inPage.missing, [...typed.values()].filter(Boolean));
   }
@@ -191,7 +191,7 @@ class FormOnPage extends StepsOnPage {
       await this.step(step);
       await expect.poll(this.reads, { message: `${this.path}: every read is answered` }).toEqual([]);
     }
-    await expect(await this.button(this.entry.send), `the send button «${this.entry.send}» is on the page`).toBeVisible();
+    await expect(await this.button(this.entry.send), `the send button "${this.entry.send}" is on the page`).toBeVisible();
   }
 
   /** The page with the photo field on it; there may be no send button there. */
@@ -471,7 +471,7 @@ export async function givePhotos(page: Page, entry: UploadEntry, path: string): 
 
 export function photoFaults({ wrong, failed, offline, works, shown }: PhotoRounds): string[] {
   const rounds = [["a file that is not a photo", wrong], ["the server failed", failed], ["no network", offline]] as const;
-  const quiet = rounds.filter(([, r]) => !r.said).map(([name, r]) => `${name}: nothing announced; new on the screen: «${r.silent}»`);
+  const quiet = rounds.filter(([, r]) => !r.said).map(([name, r]) => `${name}: nothing announced; new on the screen: "${r.silent}"`);
   const foreign = rounds.filter(([, r]) => r.said && !/[א-ת]/.test(r.said)).map(([name, r]) => `${name}: the message is not in Hebrew: ${r.said}`);
   const accepted = wrong.writes.some((w) => / 2\d\d$/.test(w)) ? [`a file that is not a photo was accepted (${wrong.writes.join(", ")})`] : [];
   const notSent = failed.writes.length === 0 ? ["the photo was not sent"] : [];
@@ -518,7 +518,7 @@ export async function sendFourWays(page: Page, entry: FormEntry, path: string): 
 /** What is wrong with the rounds, one line each; an empty list is a good form. */
 export function faults(entry: FormEntry, { empty, mistakes, offline, ended, failed, saved }: Rounds): string[] {
   const out: string[] = [];
-  const told = (r: Round) => r.said ?? `nothing announced${r.silent ? `; on the screen only: «${r.silent}»` : ", nothing new on the screen"}`;
+  const told = (r: Round) => r.said ?? `nothing announced${r.silent ? `; on the screen only: "${r.silent}"` : ", nothing new on the screen"}`;
   const wrote = (r: Round) => r.writes.some((w) => / 2\d\d$/.test(w));
   // Sent in two parts, one of them refused: it was not saved, and the message says so.
   const refused = (r: Round) => r.writes.some((w) => / 4\d\d$/.test(w));
@@ -532,7 +532,7 @@ export function faults(entry: FormEntry, { empty, mistakes, offline, ended, fail
   for (const [name, round] of Object.entries({ empty, mistakes, offline, ended, failed, saved })) {
     // «Request failed with status code 500»: the site speaks Hebrew.
     if (round.said && !/[א-ת]/.test(round.said) && !/^(moved to|the browser:)/.test(round.said)) out.push(`${name}: the message is not in Hebrew: ${round.said}`);
-    if (round.said && /אסימון|Not authenticated/.test(round.said)) out.push(`${name}: a programmer's word for «sign in again»: ${round.said}`);
+    if (round.said && /אסימון|Not authenticated/.test(round.said)) out.push(`${name}: a programmer's word for "sign in again": ${round.said}`);
   }
   if (entry.noWrite) {
     if (!saved.said) out.push(`filled in: ${told(saved)}`);

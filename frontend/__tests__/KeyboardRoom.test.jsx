@@ -79,13 +79,11 @@ describe("a window while the phone's keyboard is open", () => {
 // A new window drawn by hand gets the same room, or says why it needs none.
 describe("every full-screen window", () => {
   const NOTHING_TO_TYPE = {
-    "components/AccountSheet.jsx": "links",
     "components/FilterSheet.jsx": "choices",
     "components/Lightbox.jsx": "photos",
     "components/VideoChip.jsx": "a video",
     "components/public/ProductSheet.jsx": "choices",
     "components/ui/Popover.jsx": "a short explanation",
-    "app/[locale]/producer/[id]/components/ProducerHeader.jsx": "choices",
     "components/HeaderSearchSheet.jsx": "its one field is the top row",
     "components/auth/SignInAgain.jsx": "one long page that scrolls",
     "components/MiniMap.jsx": "a map, with its own box",

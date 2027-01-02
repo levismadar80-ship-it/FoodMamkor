@@ -91,7 +91,7 @@ def recipient_problems(recipients: list[list[str]], page: str) -> tuple[list[str
             for name in names.split("|"):
                 if name not in page:
                     problems.append(
-                        f"{rid}: «{name}» is not in the privacy texts (frontend/messages/he.json → privacy). "
+                        f"{rid}: \"{name}\" is not in the privacy texts (frontend/messages/he.json → privacy). "
                         f"Name it on /privacy (copy approved by Sapir), or mark the row pending:<card>"
                     )
         elif re.fullmatch(r"(pending|off):MEH-\d+", status):
@@ -157,12 +157,12 @@ def test_a_stale_marker_row_fails():
 
 def test_a_named_recipient_missing_from_the_page_fails():
     got, _, _ = recipient_problems([["openai", "named", "OpenAI", "assistant"]], PAGE)
-    assert len(got) == 1 and got[0].startswith("openai: «OpenAI» is not in the privacy texts")
+    assert len(got) == 1 and got[0].startswith("openai: \"OpenAI\" is not in the privacy texts")
 
 
 def test_every_name_of_a_recipient_must_appear():
     got, _, _ = recipient_problems([["infra", "named", "Cloudinary|Railway", "hosting"]], PAGE)
-    assert len(got) == 1 and "«Railway»" in got[0]
+    assert len(got) == 1 and "\"Railway\"" in got[0]
 
 
 def test_a_pending_recipient_needs_a_card_and_is_counted():

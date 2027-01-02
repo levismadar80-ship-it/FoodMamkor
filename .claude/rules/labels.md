@@ -81,7 +81,7 @@ vegan: {
 ```
 
 The words are NOT in code (MEH-2748): `filter_axes.<key>.label` / `.subtext` in
-`messages/{he,en}.json` («מתאים לטבעונים» / «עסקים עם מוצרים טבעוניים בקטלוג»,
+`messages/{he,en}.json` ("מתאים לטבעונים" / "עסקים עם מוצרים טבעוניים בקטלוג",
 both LOCKED). A renderer passes each chip through `useChipCopy()`
 (`lib/use-chip-copy.js`), which adds `label` / `subtext`, so `chip.label` is still a
 plain string at the render site and every chip carries scope + evidence.
@@ -131,8 +131,8 @@ before it ships, in the card and the PR body. ✱ = a machine holds it.
    must match (`tests/test_meh4354_badge_registry.py` in pytest, and
    `BadgeCodeRegistrySync.test.js` in vitest, so a frontend-only PR runs it too).
 5. **Does it tell businesses apart?** Nearly every business would hold it →
-   no badge (MEH-1846); in one list: DESIGN.md «Status pills». No business would → wait until one needs it.
-6. **Is any word or claim off-limits?** Nutrition, «אורגני», health claims are
+   no badge (MEH-1846); in one list: DESIGN.md "Status pills". No business would → wait until one needs it.
+6. **Is any word or claim off-limits?** Nutrition, "אורגני", health claims are
    checked against the standard or the law (MEH-2047, MEH-1259); the brand's
    forbidden words apply.
 7. **Does the card label fit, and did Sapir approve the words?** ✱ Card label
@@ -140,7 +140,7 @@ before it ships, in the card and the PR body. ✱ = a machine holds it.
    by MEH-4339, PR #5904); copy word for word (workflow rule 22). A filter waits for ≥ 5
    businesses holding the badge.
 8. **Does its icon match its category?** ✱ A badge that names a category
-   (`in_season_oil` → «שמנים») shows that category's glyph, never a new one
+   (`in_season_oil` → "שמנים") shows that category's glyph, never a new one
    (Sapir 06/12, MEH-4356); `BadgeCategoryGlyph.test.jsx` holds it. A
    certificate badge keeps the certificate seal.
 
@@ -159,7 +159,7 @@ propose a filter. Sapir decides each.
 An indicator stands in for content it doesn't show (`+4`, `…`, a bare number,
 an initialism). A `title` attribute does not count (invisible on touch); the
 disclosure works by tap. A counter beside copy that already explains it
-(«3 מוצרים בקטלוג») needs no popover. Worked case: `badge-overflow` `+N` on
+("3 מוצרים בקטלוג") needs no popover. Worked case: `badge-overflow` `+N` on
 ProducerCard is a `<button>` in `ui/Popover` (MEH-1547); as a static `<span>`
 it was a dead end.
 

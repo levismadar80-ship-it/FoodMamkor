@@ -9,6 +9,7 @@ import { HELP_GROUPS, HELP_TOPICS, topicMatches } from "./topics";
 import Input from "@/components/ui/Input";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * /admin/help — «איך עושים…» (MEH-2591; replaces the MEH-21 handbook).
@@ -150,7 +151,7 @@ function Topic({ topic, open, onToggle, openScreenLabel }) {
             {topic.steps.map((step, i) => (
               // Static copy list: the index is a stable key, and two identical
               // steps in one topic would collide on the text.
-              <li key={i}>{step}</li>
+              <li key={i}>{uiNames(step)}</li>
             ))}
           </List>
           <Link

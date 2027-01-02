@@ -57,7 +57,7 @@ vi.mock("@/components/LoginPromptModal", () => ({
 import api from "@/lib/api";
 import { isFavorited, resetFavoritesCache } from "@/lib/favorites-cache";
 import ProducerUpdatesButton from "@/components/ProducerUpdatesButton";
-import { QUIET_ROW_CTA } from "@/components/quiet-row-button";
+import { LIST_ROW } from "@/components/quiet-row-button";
 import { nextCall, untilCalled } from "./helpers/next-call";
 
 const ALERTS_URL = `/users/me/favorites/${PID}/alerts`;
@@ -411,10 +411,10 @@ describe("MEH-2526 · ProducerUpdatesButton", () => {
 });
 
 describe("MEH-2562 · variants", () => {
-  it("row (the order page): the same look as the contact button above it", () => {
+  it("row (the order page): the look of the card's other rows", () => {
     renderButton({ variant: "row" });
     const btn = screen.getByTestId("producer-updates-button");
-    for (const c of QUIET_ROW_CTA.split(" ")) expect(btn.classList.contains(c)).toBe(true);
+    for (const c of LIST_ROW.split(" ")) expect(btn.classList.contains(c)).toBe(true);
     expect(btn.textContent).toBe("קבלת עדכונים");
   });
 

@@ -216,8 +216,8 @@ TWIN_LEFT_TO_GET_BUSINESS = {
     },
     "PRODUCT": {
         "detail kept to the full answer": (
-            "ingredients min_order_qty multi_buy order_qty_step packaging_stamp "
-            "qty_discounts source_producer storage_info"
+            "ingredients min_order_qty order_qty_step packaging_stamp "
+            "source_producer storage_info"
         ),
     },
     "AREA": {},

@@ -52,7 +52,7 @@ describe("card badge labels fit one line at 375 (MEH-4339)", () => {
     it(`${locale}: every card label is ≤ ${LIMIT[locale]} characters`, () => {
       const tooLong = labels
         .filter(([, text]) => [...text].length > LIMIT[locale])
-        .map(([k, text]) => `${k}: «${text}» (${[...text].length})`);
+        .map(([k, text]) => `${k}: "${text}" (${[...text].length})`);
       expect(tooLong, "add a short_label for these (shown on cards only)").toEqual([]);
     });
   }

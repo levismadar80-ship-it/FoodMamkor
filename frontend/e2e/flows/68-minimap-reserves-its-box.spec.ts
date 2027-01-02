@@ -105,7 +105,7 @@ test("the business page's late parts fill reserved boxes: the fine print and the
       band: document.querySelectorAll('[data-testid="other-businesses"]').length,
       // The height of every part above, so a failure names the part that grew.
       parts: [...document.querySelectorAll("main section, main nav, main p, main [data-testid]")].map(
-        (el) => `${el.getAttribute("data-testid") ?? el.id ?? ""} «${(el.textContent ?? "").slice(0, 40)}» ${Math.round(el.getBoundingClientRect().height)}px`,
+        (el) => `${el.getAttribute("data-testid") ?? el.id ?? ""} "${(el.textContent ?? "").slice(0, 40)}" ${Math.round(el.getBoundingClientRect().height)}px`,
       ),
     }), FINE_PRINT);
   // The gate opens in `finally`, so a failure before `before` never leaves
@@ -151,7 +151,7 @@ test("the business page's late parts fill reserved boxes: the fine print and the
 
   expect(after.scrollY, "the scroll position moved: scroll anchoring is not off, the run measures nothing").toBe(before.scrollY);
   expect(after.finePrint, `something that arrived after the paint moved the fine print ${after.finePrint - before.finePrint}px. Parts whose height or text changed:\n${grew}`).toBe(before.finePrint);
-  expect(after.band, "the «other businesses» band arrived after the paint").toBe(before.band);
+  expect(after.band, "the \"other businesses\" band arrived after the paint").toBe(before.band);
   expect(after.footer, `something that arrived after the paint moved the footer ${after.footer - before.footer}px. Parts whose height or text changed:\n${grew}`).toBe(before.footer);
   await settle();
 });

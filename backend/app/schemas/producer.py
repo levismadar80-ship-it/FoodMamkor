@@ -498,7 +498,7 @@ class ProducerAdminCreate(PageDetailsMixin):
         if not has_location_way(self):  # MEH-4467
             raise ValueError(LOCATION_MODE_MESSAGE)
         if self.by_arrangement and not self.has_physical_location:
-            raise ValueError("«בתיאום מראש» מסמנים רק כשיש מקום שהלקוחות מגיעים אליו")
+            raise ValueError('"בתיאום מראש" מסמנים רק כשיש מקום שהלקוחות מגיעים אליו')
         # MEH-903 A: XOR now guards delivery_area_cities (the delivery_areas store)
         # instead of the legacy delivery_cities column — same nationwide-XOR-cities
         # semantic, only the field source changed.
@@ -961,7 +961,7 @@ class ProducerUpdate(PageDetailsMixin, SeenMixin):
                 "null is not allowed; omit the field to leave it unchanged"
             )
         if self.by_arrangement and hp is False:
-            raise ValueError("«בתיאום מראש» מסמנים רק כשיש מקום שהלקוחות מגיעים אליו")
+            raise ValueError('"בתיאום מראש" מסמנים רק כשיש מקום שהלקוחות מגיעים אליו')
         # MEH-2447: explicit null would hit the NOT NULL column as a 500.
         if "by_arrangement" in self.model_fields_set and self.by_arrangement is None:
             raise invalid_value(

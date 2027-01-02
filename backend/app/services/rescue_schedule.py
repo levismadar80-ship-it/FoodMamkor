@@ -336,7 +336,7 @@ def check_skip_range(start: date, end: date, today: date) -> None:
     business with no point gets the same answer)."""
     if start < today + timedelta(days=HOLIDAY_FIRST_DAY):
         raise ValueError(
-            "על היום ועל מחר מדלגים במסך «סלי הפתעה». כאן בוחרים ימים ממחרתיים והלאה"
+            'על היום ועל מחר מדלגים במסך "סלי הפתעה". כאן בוחרים ימים ממחרתיים והלאה'
         )
     if end > today + timedelta(days=HOLIDAY_DAYS_AHEAD):
         raise ValueError("אפשר לקבוע חג או חופשה עד ארבעה חודשים קדימה")

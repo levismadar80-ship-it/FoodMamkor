@@ -4,8 +4,8 @@
 /**
  * Module:   OwnerAssistant
  * Purpose:  The dashboard assistant's entry: one «עוזרת» button, in the
- *           dashboard's tab row from sm and in the site header on a phone
- *           (seven names did not fit the row at 390), and the panel it opens. Keeps the conversation while the owner moves
+ *           dashboard's tab row from sm, and in the site header on a phone
+ *           (seven names did not fit the row at 390) and from xl (one bar), and the panel it opens. Keeps the conversation while the owner moves
  *           between screens and for a week in this browser, tells the server
  *           which screen she is on, and opens on a question when a screen
  *           asks it to (openOwnerAssistant).
@@ -34,13 +34,14 @@ import Pressable from "@/components/ui/Pressable";
 import OwnerAssistantPanel from "@/components/owner-assistant/OwnerAssistantPanel";
 import { ownerSectionFor } from "@/lib/owner-pages";
 import { useAuth } from "@/lib/auth-context";
+import { ONE_BAR } from "@/lib/owner-bar";
 import { trackEvent } from "@/lib/analytics";
 import { useMediaQuery } from "@/lib/use-client-store";
 import { useOpenOwnerAssistant } from "@/lib/owner-page-updated";
 import { clearOwnerChat, loadOwnerChat, saveOwnerChat } from "@/lib/owner-assistant-store";
 
 const OPEN_ID = "owner-assistant-open";
-// The empty place Header.jsx keeps beside the cart.
+// The empty place Header.jsx keeps beside the account.
 const HEADER_SLOT = "header-owner-tools";
 /** @typedef {import("./OwnerAssistantPanel").OwnerMessage} Msg */
 const EMPTY = /** @type {Msg[]} */ ([]);
@@ -63,9 +64,12 @@ export default function OwnerAssistant({ className = "" }) {
     setChat((c) => ({ owner: userId, messages: update(c.owner === userId ? c.messages : EMPTY) }));
   }, [userId]);
   const [mounted, setMounted] = useState(false);
+  const oneBar = useMediaQuery(ONE_BAR);
+  const wide = useMediaQuery("(min-width: 640px)");
   // Asked as Tailwind asks `sm:`, so a width of 639.5 has a button too.
-  const phone = useMediaQuery("(min-width: 640px)") === false;
-  const slot = mounted && phone ? document.getElementById(HEADER_SLOT) : null;
+  // In the header on a phone, and from xl, where the dashboard has one bar.
+  const inRow = wide !== false && oneBar !== true;
+  const slot = mounted && !inRow ? document.getElementById(HEADER_SLOT) : null;
   const loadedFor = useRef(/** @type {unknown} */ (undefined));
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- portal target and browser storage exist only after mount (hydration)
@@ -129,7 +133,7 @@ export default function OwnerAssistant({ className = "" }) {
           aria-expanded={open}
           data-testid={OPEN_ID}
           // max-sm:hidden: a phone never paints it in the row before the header place is found.
-          className={`max-sm:hidden shrink-0 inline-flex items-center justify-center gap-1 md:gap-1.5 lg:gap-2 min-w-touch px-1 md:px-2.5 lg:px-4 py-3 !text-sm font-medium !text-fg-muted hover:!text-text ${className}`}
+          className={`max-sm:hidden xl:hidden shrink-0 inline-flex items-center justify-center gap-1 md:gap-1.5 lg:gap-2 min-w-touch px-1 md:px-2.5 lg:px-4 py-3 !text-sm font-medium !text-fg-muted hover:!text-text ${className}`}
         >
           <Sparkle size={18} aria-hidden="true" />
           <span>{word}</span>

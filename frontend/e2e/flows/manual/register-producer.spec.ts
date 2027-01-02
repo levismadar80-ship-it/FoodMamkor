@@ -107,7 +107,7 @@ test.describe("/register/producer — MANUAL_TESTING conversion (MEH-1249 chunk 
     await expect(city.getByRole("listbox")).toBeVisible();
     const options = city.getByRole("option");
     const count = await options.count();
-    expect(count, `«${CITY_QUERY}» matched no city in the static list`).toBeGreaterThan(0);
+    expect(count, `"${CITY_QUERY}" matched no city in the static list`).toBeGreaterThan(0);
     for (const text of await options.allTextContents()) {
       expect(text, "every suggestion must contain the typed query").toContain(CITY_QUERY);
     }

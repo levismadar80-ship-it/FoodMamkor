@@ -10,6 +10,7 @@ import { NextIntlClientProvider, createTranslator } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import MenuImport from "@/components/MenuImport";
+import { shown } from "./helpers/shown-text";
 
 const W = he.screenshot_import.ways;
 
@@ -245,7 +246,7 @@ describe("MenuImport — review findings (18/11)", () => {
     mount(0);
     await upload([row("א", "0.50"), row("ב", "40.00", { price_max: "20.00" })]);
     const problems = screen.getAllByTestId("menu-row-problem").map((p) => p.textContent);
-    expect(problems).toEqual([P.errors.price_min_too_low, P.errors.price_max_below_min]);
+    expect(problems).toEqual([P.errors.price_min_too_low, P.errors.price_max_below_min].map(shown));
     expect(screen.getByRole("button", { name: icu("publish", 2) })).toBeDisabled();
   });
 

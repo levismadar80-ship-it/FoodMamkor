@@ -15,7 +15,7 @@ export const SIGN_IN_CLAIMS = {
     ],
   },
   "guides.delivery_days.body.s18.i1": {
-    sha: "7e3a4d7b28b6",
+    sha: "8aeee83fda5c",
     claims: [
       { says: "the point is asked first, then its times", check: "vitest:__tests__/OrderSheetPlace.test.jsx::asks for the point first, and shows no time until one is picked" },
       { says: "a city shows the fee of its area", check: "pytest:tests/test_meh3484_delivery_zones.py::test_the_public_page_shows_each_citys_days_zone_and_threshold" },

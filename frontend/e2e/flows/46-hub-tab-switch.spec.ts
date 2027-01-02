@@ -248,7 +248,7 @@ test.describe("/events with its one row fixed", () => {
     await trigger.click();
     const sheet = page.locator("#filter-sheet-panel");
     await expect(sheet.getByTestId("events-sheet-refinements")).toBeVisible();
-    await expect(sheet.getByRole("combobox"), "«סינון» has no city field").toHaveCount(0);
+    await expect(sheet.getByRole("combobox"), "\"סינון\" has no city field").toHaveCount(0);
     await sheet.press("Escape");
     await expect(sheet).toHaveCount(0);
     await expect(trigger).toBeFocused();

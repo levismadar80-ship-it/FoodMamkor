@@ -505,6 +505,16 @@ ${TRAILER}: #2970, #2972, #2973, #2974"
       real_base="$candidate"; break
     fi
   done
+  # A CI checkout holds one commit and no branch. By its id, and without writing
+  # FETCH_HEAD or a ref: other guards run beside this one and read both. Git's
+  # own lock can be taken for a moment, hence the tries.
+  if [ -z "$real_base" ] && probe="$(git ls-remote origin refs/heads/staging 2>/dev/null | cut -f1)" && [ -n "$probe" ]; then
+    for _ in 1 2 3; do
+      git fetch --no-tags --quiet --no-write-fetch-head --depth=50 origin "$probe" 2>/dev/null &&
+        { real_base="$probe"; break; }
+      sleep 1
+    done
+  fi
   if [ -z "$real_base" ]; then
     echo "   [XX] no staging/main ref in this clone — the real-corpus case could not"
     echo "        run, so the synthetic cases above stand unanchored (MEH-1909)."

@@ -50,8 +50,8 @@ def has_location_way(row: Any) -> bool:
 # MEH-1943: names the two checkboxes as DeliveryCard and the admin form label
 # them (dashboard.producer.delivery.{delivery_nationwide,offers_delivery}).
 NATIONWIDE_REQUIRES_DELIVERY_MESSAGE = (
-    "«משלוחים לכל הארץ» מסומן, אבל «משלוחים» לא. "
-    "סמנו «משלוחים», או בטלו את «משלוחים לכל הארץ»."
+    '"משלוחים לכל הארץ" מסומן, אבל "משלוחים" לא. '
+    'סמנו "משלוחים", או בטלו את "משלוחים לכל הארץ".'
 )
 PARTNER_STORES_DETAIL = f"אפשר לרשום עד {MAX_PARTNER_STORES} חנויות"
 # Two letters, not the three of other free text (MEH-555): «AM» is a store.

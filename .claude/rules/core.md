@@ -10,7 +10,7 @@
 4. **Merging:** never without green CI, and the rule-5a review where one is owed; never past a
    DO-NOT-MERGE marker; never while staging is red (the PR that fixes it is the
    exception: `ci-and-merge.md` rules 39, 41). Staging → main is Sapir's.
-5. **A checkbox or «done» is a fact you can cite** (rule 33). A test that passed
+5. **A checkbox or "done" is a fact you can cite** (rule 33). A test that passed
    only on retry is fixed at the root the same day by whoever saw it, with a card;
    more retries, a longer timeout or a skip is not a fix (`testing.md`).
 6. **Two failed attempts:** raise the effort or model once, then stop and describe.

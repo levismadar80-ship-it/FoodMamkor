@@ -16,6 +16,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { Receipt, CalendarCheck, UsersThree, Basket, WhatsappLogo } from "@phosphor-icons/react/ssr";
 import PageTitle from "@/components/ui/PageTitle";
+import { uiNames } from "@/components/ui/UiNames";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import { rescueBagsEnabled } from "@/lib/rescue";
@@ -79,7 +80,7 @@ export default async function CancelPage({ params }) {
                   <p className={BODY}>
                     {where}
                     <br />
-                    {t("press", { button })}
+                    {uiNames(t("press", { button }))}
                   </p>
                 </div>
               </li>

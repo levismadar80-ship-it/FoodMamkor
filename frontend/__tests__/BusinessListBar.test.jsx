@@ -81,20 +81,14 @@ describe("the choice of view", () => {
   });
 });
 
-describe("the floating map button", () => {
-  it("is on wide screens alone: a phone has «מפה» in the line and in the bottom bar", () => {
-    show(<BusinessListBar mapHref="/map?category=bread" mapTestId="pill" />);
-    expect(screen.getByTestId("pill")).toHaveClass("hidden", "md:inline-flex");
-    expect(screen.getByTestId("pill")).toHaveAttribute("href", "/map?category=bread");
-  });
-
-  it("is not added where the page had none", () => {
-    show(<BusinessListBar mapHref="/map" mapTestId="pill" noFloatingMap />);
-    expect(screen.queryByTestId("pill")).toBeNull();
+describe("the map of this list", () => {
+  it("is «מפה» in the site's bar alone: the line draws no link of its own (Sapir 02/01/2027, it was there twice)", () => {
+    show(<BusinessListBar mapHref="/map?category=bread">34</BusinessListBar>);
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
 });
 
-describe("«מפה» in the bottom bar", () => {
+describe("«מפה» in the site's bar", () => {
   it("opens the map of the list on screen, and the plain map once there is none", () => {
     const Tab = () => <i data-testid="tab">{useListMap() ?? "none"}</i>;
     const page = (bar) => <NextIntlClientProvider locale="he" messages={he}><Tab />{bar}</NextIntlClientProvider>;

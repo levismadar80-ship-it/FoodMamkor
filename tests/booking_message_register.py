@@ -103,12 +103,15 @@ MESSAGES: dict[str, dict[str, Answer]] = {
     "waiting_again": {
         "why": "כבר ברשימת ההמתנה", "money": NO_MONEY, "next": "כדי לשנות את מספר האנשים",
         "until": DATE, "details": "/events/"},
+    "waiting_link": {
+        "why": "ברשימת ההמתנה, ועכשיו יש מקום", "money": No("the sign-up page says it"),
+        "next": "פתחו את הקישור האישי", "until": No("the place is not held for her"), "details": "/events/"},
     "owner_new_registration": {
         "why": "הרשמה חדשה", "money": No("the business set the price"), "next": No("she is on its list"),
         "until": DATE, "details": DASHBOARD},
     "owner_signup_cancelled": {
-        "why": "ביטול הרשמה", "money": "צריך להחזיר", "next": "צריך להחזיר",
-        "until": Gap("a business with several dates does not read which one", DATE), "details": DASHBOARD},
+        "why": "ביטול הרשמה", "money": "ההחזר הוא באחריותכם", "next": "ההחזר הוא באחריותכם",
+        "until": DATE, "details": DASHBOARD},
     "owner_new_interest": {
         "why": "מתעניין חדש", "money": No("there is no date yet"), "next": No("she is on its list"),
         "until": No("there is no date yet"), "details": DASHBOARD},

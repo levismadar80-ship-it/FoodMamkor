@@ -75,7 +75,7 @@ for (const [answer, empty] of [["no business", true], ["businesses", false]] as 
       const chipTop = (await chips.nth(1).boundingBox())?.y;
       const mapBox = await map.boundingBox();
       const barTop = (await bar.boundingBox())?.y;
-      expect(mapBox, "«map» has no box while the list loads").not.toBeNull();
+      expect(mapBox, "\"map\" has no box while the list loads").not.toBeNull();
       const box = mapBox!;
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
@@ -83,7 +83,7 @@ for (const [answer, empty] of [["no business", true], ["businesses", false]] as 
       await expect(skeleton).toHaveCount(0);
 
       // The bar, not the link: a pressed link shrinks a little, which is not a move.
-      expect.soft((await bar.boundingBox())?.y, "«map» moved when the answer arrived").toBeCloseTo(barTop ?? NaN, 0);
+      expect.soft((await bar.boundingBox())?.y, "\"map\" moved when the answer arrived").toBeCloseTo(barTop ?? NaN, 0);
       expect.soft((await chips.nth(1).boundingBox())?.y, "the categories moved when the answer arrived").toBeCloseTo(chipTop ?? NaN, 0);
       await page.mouse.up();
       await expect(page.locator('[data-discovery-chrome-route="/map"]')).toBeAttached();

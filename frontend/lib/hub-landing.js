@@ -1,12 +1,12 @@
 // @ts-check
 /**
  * Module:   hub-landing
- * Purpose:  Where «הזדמנויות» in the phone's bottom bar leads. The hub is four
+ * Purpose:  Where «הזדמנויות» in the two bars leads. The hub is four
  *           routes under one tab row (ListingHubTabs); a link that always
  *           opened one of them showed an empty page whenever the supply was in
  *           another (MEH-2975).
  * Touches:  nothing — a pure function of the four supply-gate answers the
- *           caller already holds (BottomNav.jsx).
+ *           caller already holds (use-main-links.js).
  * Does NOT: decide whether the tab exists (lib/use-opportunities-tab.js), and
  *           does not fetch.
  * Related:  components/ListingHubTabs.jsx (HUB_TABS — the same order).

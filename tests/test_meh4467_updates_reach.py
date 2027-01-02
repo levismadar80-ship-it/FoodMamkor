@@ -981,3 +981,30 @@ def test_an_update_whose_first_line_is_only_emoji_still_goes_out(db, shop, monke
     fire_alerts(db, producer.id, "new_post", posts_svc._alert_content(producer, post))
     (template,) = out
     assert template.update_line == "עדכון חדש ממאפיית השבוע"
+
+
+@pytest.mark.parametrize(
+    ("stop_button", "name"),
+    [(False, "favorite_alert_he_v1"), (True, "favorite_alert_he_v2")],
+)
+def test_the_whatsapp_line_of_an_update_is_the_one_on_the_page(  # noqa: PLR0913
+    client, db, shop, monkeypatch, stop_button, name
+):
+    producer, headers = shop
+    _follower(db, producer, push=False, whatsapp=True)
+    templates = []
+    monkeypatch.setattr(alert_sends, "FAVORITE_STOP_LIVE", stop_button)
+    monkeypatch.setattr(
+        alert_sends,
+        "send_template",
+        lambda _to, template, **_: templates.append(template) or True,
+    )
+    body = "ביום שישי פתוחים עד 13:00, לחם שיפון ב־28 ₪\nפרטים בהמשך"
+    made = client.post("/producers/me/posts", json={"body": body}, headers=headers)
+    assert made.status_code == 201, made.text
+    page = client.get(f"/producers/{producer.id}")
+    assert page.status_code == 200, page.text
+    (post,) = page.json()["posts"]
+    (said,) = templates
+    assert (said.name, said.producer_name) == (name, page.json()["name"])
+    assert said.update_line == post["body"].splitlines()[0]

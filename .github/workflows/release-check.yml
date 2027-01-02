@@ -7,6 +7,11 @@ name: Release check
 # scripts/release/release_check.py; it opens or closes one issue and never
 # rolls anything back. A red run means there is no answer (Sentry refused the
 # token or sent nothing); the script opens one issue for that too.
+#
+# MEH-4821: the second job publishes a release that was merged to main and has
+# no tag or GitHub Release yet, and opens the back-merge PR
+# (scripts/release/register_release.py). It merges nothing. It runs from
+# staging, the default branch, never from a pull request.
 
 "on":
   schedule:
@@ -38,3 +43,35 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: python3 scripts/release/release_check.py
+
+  register:
+    name: Publish a merged release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write  # the tag and the GitHub Release
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: staging  # also when it is started by hand from another branch
+          persist-credentials: true  # the script fetches main, staging and the tags
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: scripts/release
+      # The app's token, not GITHUB_TOKEN: a PR opened with that one starts no
+      # CI. Without it the release is still published and the run says what failed.
+      - name: Token
+        id: token
+        continue-on-error: true
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.VRT_BOT_APP_ID }}
+          private-key: ${{ secrets.VRT_BOT_PRIVATE_KEY }}
+          permission-contents: read
+          permission-pull-requests: write
+      - name: Publish what is missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BACK_MERGE_TOKEN: ${{ steps.token.outputs.token }}
+        run: python3 scripts/release/register_release.py

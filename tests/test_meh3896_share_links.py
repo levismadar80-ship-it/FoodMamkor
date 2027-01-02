@@ -39,15 +39,15 @@ CLAIM_INVALID = "הקישור לא תקין או שפג תוקפו. אפשר ל�
 def _quiet_side_effects(monkeypatch):
     calls = []
     for name in (
-        "notify_producer_registered",
-        "score_producer",
-        "notify_admin_draft_claimed",
-        "send_welcome_email",
-        "notify_admin_claim_link_requested",
+        "services.draft_claimed_sends.notify_producer_registered",
+        "services.draft_claimed_sends.score_producer",
+        "services.draft_claimed_sends.notify_admin_draft_claimed",
+        "services.draft_claimed_sends.send_welcome_email",
+        "routers.producer_claim.notify_admin_claim_link_requested",
     ):
         monkeypatch.setattr(
-            f"app.routers.producer_claim.{name}",
-            lambda *a, _n=name, **k: calls.append(_n),
+            f"app.{name}",
+            lambda *a, _n=name.rsplit(".", 1)[1], **k: calls.append(_n),
         )
     # The new-link cooldown is a module-level dict; start every test clean.
     monkeypatch.setattr("app.routers.producer_claim._new_link_last_notice", {})

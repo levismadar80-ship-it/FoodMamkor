@@ -9,3 +9,4 @@ codeql.yml	schedule		8	סריקת אבטחה של הקוד
 post-deploy-checks.yml	schedule		8	בדיקות על האתר החי
 recurring-checks.yml	schedule	Random requests to the API	8	בקשות אקראיות לשרת
 recurring-checks.yml	schedule	Passive scan of the live site	8	כותרות אבטחה ועוגיות באתר החי
+recurring-checks.yml	schedule	The live site says the same thing everywhere	2	עובדות על בית עסק אמיתי זהות בכל מקום באתר החי

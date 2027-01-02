@@ -4,6 +4,7 @@ import { LOAD_MORE_CAP } from "@/lib/use-home-page";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 import HomeFilterPanel from "@/app/[locale]/home/HomeFilterPanel";
 import { showReal } from "./helpers/real-dynamic";
+import { HeaderLinks, mapLink } from "./helpers/header-links";
 
 // MEH-1174 — homepage discovery seam:
 //  A) (removed in MEH-2394 with the coach-mark tour)
@@ -100,28 +101,21 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
   });
 
   // Sapir 12/12: the heading is not shown on screen, in either variant; it
-  // stays an h2 for screen readers, and the map link is the row's only
-  // visible item.
+  // stays an h2 for screen readers.
   it.each([
     ["no category", noCategory],
     ["one category", withCategory],
-  ])("the h2 is screen-reader only (%s); the map link is not", (_label, filters) => {
+  ])("the h2 is screen-reader only (%s)", (_label, filters) => {
     render(<HomeProducersGrid {...baseProps} filters={filters} />);
     expect(screen.getByRole("heading", { level: 2 }).className.split(/\s+/)).toContain("sr-only");
-    expect(screen.getByTestId("home-map-link").className).not.toMatch(/(^|\s)sr-only(\s|$)/);
   });
 
-  it("desktop gets the floating map only; on a phone the map is in the bottom bar, not above the list", () => {
-    render(<HomeProducersGrid {...baseProps} filters={noCategory} />);
-    // Sapir 15/12 (decision card): from md up the map floats at the bottom
-    // centre, as on /producers; no toolbar row holds a lone «מפה» pill.
+  it("the map is «מפה» in the site's bar; the list draws none of its own", () => {
+    render(<HomeProducersGrid {...baseProps} filters={noCategory} />, { wrapper: HeaderLinks("/") });
     expect(screen.getByTestId("home-results-toolbar")).toHaveClass("md:hidden");
-    // Sapir 31/12: it was there twice.
-    expect(screen.queryByTestId("list-view-map")).toBeNull();
-    expect(screen.getByTestId("home-map-link")).toHaveAttribute("data-floating-map");
-    expect(screen.getByTestId("home-map-link")).toHaveClass("hidden", "md:inline-flex");
-    expect(screen.getByTestId("home-map-link")).toHaveAttribute("href", "/map");
-    expect(screen.queryByTestId("home-map-link-phone")).toBeNull();
+    // Sapir 31/12 on a phone and 02/01/2027 on a computer: it was there twice.
+    expect(screen.getAllByRole("link").filter((link) => link.getAttribute("href")?.startsWith("/map"))).toEqual([mapLink()]);
+    expect(mapLink()).toHaveAttribute("href", "/map");
     // Sapir 15/12: the shelf
     // ends with «כל הקטגוריות» instead of a row of two pills.
     expect(screen.queryByTestId("home-map-link-inline")).toBeNull();
@@ -131,8 +125,8 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
   });
 
   it("does not transfer a location the map cannot reproduce", () => {
-    render(<HomeProducersGrid {...baseProps} filters={withCategory} geoActive />);
-    const href = new URL(screen.getByTestId("home-map-link").getAttribute("href"), "https://fixture.invalid");
+    render(<HomeProducersGrid {...baseProps} filters={withCategory} geoActive />, { wrapper: HeaderLinks("/") });
+    const href = new URL(mapLink().getAttribute("href"), "https://fixture.invalid");
     expect(href.pathname).toBe("/map");
     expect(href.searchParams.has("city")).toBe(false);
     expect(href.searchParams.has("lat")).toBe(false);
@@ -216,23 +210,19 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
 
   it("offers the scoped map with the selected city, category and weekday", () => {
     const selected = { ...baseProps, filters: withCategory, cityActive: "חיפה" };
-    const { rerender } = render(<HomeProducersGrid {...selected} />);
-    const link = screen.getByTestId("home-map-link");
+    const { rerender } = render(<HomeProducersGrid {...selected} />, { wrapper: HeaderLinks("/") });
+    const link = mapLink();
     const q = new URL(link.getAttribute("href"), "https://local.example").searchParams;
     expect(q.get("city")).toBe("חיפה");
     expect(q.get("city_intent")).toBe("delivery");
     expect(q.getAll("category_group")).toContain("dairy");
     expect(link).toHaveAccessibleName("nav.map");
-    expect(link).toHaveAccessibleDescription("home.producers.scoped_map_link");
-    expect(link).toHaveTextContent("nav.map");
     rerender(<HomeProducersGrid {...selected} daysActive={["שישי"]} />);
     expect(link).toHaveAccessibleName("nav.map");
-    expect(link).toHaveAccessibleDescription("home.producers.scoped_map_link");
-    expect(link).toHaveTextContent("nav.map");
     expect(new URL(link.getAttribute("href"), "https://local.example").searchParams.getAll("delivery_days")).toEqual(["שישי"]);
   });
 
-  it("puts useful controls before photos; the map floats outside the results toolbar", () => {
+  it("puts useful controls before photos", () => {
     render(<HomeProducersGrid {...baseProps} filters={noCategory} />);
     const filter = screen.getByTestId("home-filter-row");
     expect(within(filter).getAllByRole("button")).toHaveLength(2);
@@ -240,7 +230,6 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     const toolbar = screen.getByTestId("home-results-toolbar");
     expect(filter.compareDocumentPosition(photos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(photos.compareDocumentPosition(toolbar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(toolbar).not.toContainElement(screen.getByTestId("home-map-link"));
   });
 
   // Sapir 11/12: the heading no longer names the category (it broke onto two

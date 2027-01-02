@@ -76,7 +76,7 @@ const pair = () => [
 ];
 const notices = () => screen.queryAllByTestId("draft-twin");
 
-const QUESTION = "להעביר את הטיוטה «מאפיית ארז» לחשבון של «ארז אופה בבית»?";
+const QUESTION = "להעביר את הטיוטה \"מאפיית ארז\" לחשבון של \"ארז אופה בבית\"?";
 
 async function openAndConfirm(notice) {
   fireEvent.click(within(notice).getByRole("button", { name: T.merge }));
@@ -130,7 +130,7 @@ describe("DraftTwinNotice", () => {
     const twin = { ...TWIN, draft_name: "מאפיית ארז", target_name: "מאפיית ארז" };
     renderTable([row(DRAFT_ID, "מאפיית ארז", "draft", twin), row(OWNED_ID, "מאפיית ארז", "pending", twin)]);
     fireEvent.click(within(notices()[0]).getByRole("button", { name: T.merge }));
-    const dialog = screen.getByRole("dialog", { name: "להעביר את הטיוטה לחשבון של «מאפיית ארז»?" });
+    const dialog = screen.getByRole("dialog", { name: "להעביר את הטיוטה לחשבון של \"מאפיית ארז\"?" });
     expect(dialog.textContent?.match(/מאפיית ארז/g)).toHaveLength(1);
   });
 

@@ -19,13 +19,13 @@ describe("AdminSiteOrders", () => {
   it("0 orders: says none were sent, and shows no list", () => {
     renderCard(zero);
     expect(screen.getByText("לא נשלחו הזמנות ב-30 הימים האחרונים.")).toBeTruthy();
-    expect(screen.queryByText("נמסרו ללקוח")).toBeNull();
+    expect(screen.queryByText("נמסרו או נשלחו ללקוח")).toBeNull();
   });
 
   it("1 order: the total in the singular, and where it stands", () => {
     renderCard({ ...zero, total: 1, businesses: 1, handed: 1 });
     expect(screen.getByText("הזמנה אחת לבית עסק אחד")).toBeTruthy();
-    expect(screen.getByText("נמסרו ללקוח").nextSibling.textContent).toBe("1");
+    expect(screen.getByText("נמסרו או נשלחו ללקוח").nextSibling.textContent).toBe("1");
     expect(screen.queryByText(/דרך סוכן AI/)).toBeNull();
   });
 

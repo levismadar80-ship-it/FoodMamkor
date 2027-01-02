@@ -210,15 +210,13 @@ describe("MEH-1754 failure semantics — a wobble is never a 404", () => {
 });
 
 describe("chips never point at a 404", () => {
+  const inHaifa = (n, category) => rows(n).map((row) => ({ ...row, city: "חיפה", categories: [{ id: category.id }] }));
+  const isCatalog = (href) => href.includes("sort=newest&limit=100");
+
   it("omits a sibling whose own cell is under the threshold", async () => {
-    // haifa passes; every other region returns 1. The dairy sibling passes.
-    route({
-      cellTotal: (href) => {
-        if (href.includes("category=9")) return 50;
-        return href.includes(encodeURIComponent("חיפה")) ? 50 : 1;
-      },
-      items: rows(5),
-    });
+    // Bread is only in Haifa, so no other region has a bread page. Dairy passes there.
+    const catalog = [...inHaifa(5, BREAD), ...inHaifa(5, DAIRY)];
+    route({ cellTotal: (href) => (isCatalog(href) ? listing(10, catalog) : 50), items: rows(5) });
     const ui = await RegionLandingPage({ params: Promise.resolve(PARAMS) });
     const json = JSON.stringify(ui);
     // the same-category row (other regions) is gone; the same-region row stays
@@ -226,18 +224,8 @@ describe("chips never point at a 404", () => {
     expect(json).toContain("region-chips-same-region");
   });
 
-  it("fails OPEN on a sibling error — chip dropped, page still renders", async () => {
-    let first = true;
-    route({
-      cellTotal: () => {
-        if (first) {
-          first = false;
-          return 50; // the page's own cell
-        }
-        return serverError(500); // every sibling
-      },
-      items: rows(5),
-    });
+  it("fails OPEN on an unread catalog — chips dropped, page still renders", async () => {
+    route({ cellTotal: (href) => (isCatalog(href) ? serverError(500) : 50), items: rows(5) });
     const ui = await RegionLandingPage({ params: Promise.resolve(PARAMS) });
     expect(ui).toBeTruthy();
     const json = JSON.stringify(ui);

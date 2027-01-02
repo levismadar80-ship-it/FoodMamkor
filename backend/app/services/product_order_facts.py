@@ -12,9 +12,10 @@ Related:  app/services/product_order_outbox.py, order_destination_outbox.py,
 History:  MEH-4467 (moved out of product_order_outbox, unchanged)
 """
 
+from collections import Counter
 from datetime import datetime
 from types import ModuleType
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy.orm import Session
 
@@ -31,7 +32,7 @@ from app.services.product_order_copy import (
     _no_links,
     order_item_text,
 )
-from app.services.product_order_handover import agreed_end, agreed_start
+from app.services.product_order_handover import agreed_end, agreed_start, hour_agreed
 from app.services.product_order_paid import to_pay_agorot
 from app.utils.clock import ISRAEL_TZ
 from app.utils.money import shekels_text
@@ -136,8 +137,25 @@ def _hhmm(at: object) -> str:
     return _local(at).strftime("%H:%M")
 
 
+def ran_out(order: ProductOrder) -> list[dict[str, Any]]:
+    """What came off because it ran out and is still off: what the business put
+    back by editing the order is on it again, and one loaf of three put back
+    leaves two off (MEH-4821)."""
+    back: Counter[tuple[Any, Any]] = Counter()
+    for line in order.items:
+        back[(line.name, line.variant_name)] += line.qty
+    off = []
+    for item in cast("list[dict[str, Any]]", order.removed_items or []):
+        key = (item["name"], item.get("variant_name"))
+        returned = min(back[key], item["qty"])
+        back[key] -= returned
+        if item["qty"] > returned:
+            off.append({**item, "qty": item["qty"] - returned})
+    return off
+
+
 def _coordinating(order: ProductOrder) -> bool:
-    return bool(order.time_coordinated) and order.handover_start is None
+    return bool(order.time_coordinated) and not hour_agreed(order)
 
 
 def _shipping(order: ProductOrder) -> bool:
@@ -199,7 +217,8 @@ def items_block(
     has neither. `seller` as in order_item_text, for a buyer's message."""
     lines = []
     for item in order.items:
-        line = order_item_text(item, words, seller) + words.ITEM_PRICE.format(
+        text = order_item_text(item, words, seller, with_note=True)
+        line = text + words.ITEM_PRICE.format(
             approx=words.ITEM_APPROX if item.price_is_estimate else "",
             price=shekels_text(product_multi_buy.line_total_agorot(item)),
         )
@@ -212,9 +231,16 @@ def pickup_facts(db: Session, order: ProductOrder, words: ModuleType = hebrew) -
     """MEH-3593: order_facts with the place and its «הוראות איסוף», and for
     a live pickup order the number to say."""
     # import cycle
-    from app.services.product_order_views import _picks_up, order_pickup_note
+    from app.services.product_order_views import (
+        _picks_up,
+        order_pickup_note,
+        order_private_pickup_address,
+    )
 
-    place = pickup_place(db, order)
+    # MEH-4467 (Sapir's card 02/01/2027): a home business's own address in
+    # place of the town, once she confirmed; emails only, never WhatsApp.
+    private = order_private_pickup_address(db, order)
+    place = private or pickup_place(db, order)
     note = order_pickup_note(db, order) if place else None
     # MEH-4467: the number she says at the counter, so she need not open the
     # order page there. First: it is what she looks for when she arrives.
@@ -231,6 +257,7 @@ def order_facts(
     place: str | None = None,
     note: str | None = None,
     words: ModuleType = hebrew,
+    total_line: str | None = None,
 ) -> str:
     """The order as one fact per line: day, hour, pickup or delivery, the
     pickup address when `place` is given, the items, the sum. A fact the order
@@ -248,7 +275,9 @@ def order_facts(
     # No sum once the business marked the order paid (MEH-3962 lets it from
     # «אושרה» on): «לתשלום» would ask for money already taken.
     total = (
-        words.TOTAL_LINE.format(total=shekels_text(to_pay_agorot(order)))
+        (total_line or words.TOTAL_LINE).format(
+            total=shekels_text(to_pay_agorot(order))
+        )
         if order.paid_at is None
         else ""
     )

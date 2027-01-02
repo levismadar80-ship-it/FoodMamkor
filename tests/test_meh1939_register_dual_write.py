@@ -87,7 +87,7 @@ class TestUpgradeBranch:
         loc = rows[0]
         assert loc.kind == "branch"
         assert loc.is_primary is True
-        assert loc.location_precision == "exact"
+        assert loc.location_precision == "approximate"
         assert loc.city == GEOCODED["city"]
         assert loc.address == GEOCODED["address"]
         assert loc.lat == GEOCODED["lat"]

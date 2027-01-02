@@ -22,6 +22,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Link as LocaleLink } from "@/i18n/navigation";
 import { Receipt } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
@@ -114,6 +115,9 @@ function PunchCards({ orders }) {
   );
 }
 
+/** Approved only: before that no order could have come in. @param {any} user */
+const isOpenShop = (user) => user?.producer_status === "approved" && user.producer_kind !== "organizer";
+
 export default function MyOrdersClient() {
   const t = useTranslations("my_orders");
   const tRoot = useTranslations();
@@ -138,6 +142,7 @@ export default function MyOrdersClient() {
   const allFailed = state?.failed === SOURCES.length;
   const now = useNow();
   const merged = state && !allFailed ? mergeMyOrders(state.lists, { now, today: israelToday(now) }) : null;
+  const sellsHere = isOpenShop(user);
   const empty = merged && merged.active.length === 0 && merged.past.length === 0;
 
   if (!authLoading && !user && authUnreachable) return <AuthUnreachableState />;
@@ -146,9 +151,17 @@ export default function MyOrdersClient() {
     <div className="max-w-3xl mx-auto px-4 py-8" data-testid="my-orders">
       {/* MEH-3691: a business account reads «הקניות שלי». Held invisible (same
           height) until the account is known, so the title never flips. */}
-      <PageTitle kind="tool" className={`mb-6${authLoading ? " invisible" : ""}`}>
+      <PageTitle kind="tool" className={`${sellsHere ? "mb-2" : "mb-6"}${authLoading ? " invisible" : ""}`}>
         {t(user?.producer_id ? "title_business" : "title")}
       </PageTitle>
+      {/* An owner who looks here for an order she received (Sapir 02/01/2027). */}
+      {sellsHere && (
+        <p className="mb-6 text-sm text-fg-muted">
+          {t.rich("received_elsewhere", {
+            link: (text) => <LocaleLink href="/producer/dashboard/orders" className="tap-area font-medium text-primary underline">{text}</LocaleLink>,
+          })}
+        </p>
+      )}
       {allFailed || (empty && state.failed > 0) ? (
         <div data-testid="my-orders-error" className="space-y-3">
           <InlineMessage>{t("load_error")}</InlineMessage>

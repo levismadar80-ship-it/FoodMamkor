@@ -14,8 +14,7 @@
  * History:  29/11/2026 (creation). Refs MEH-3429.
  */
 import { useTranslations } from "next-intl";
-import { Forward } from "@/components/producer/ToolGroupCard";
-import { Link } from "@/i18n/navigation";
+import MenuRow from "@/components/ui/MenuRow";
 import DisclosureRow from "@/components/ui/DisclosureRow";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
@@ -44,17 +43,9 @@ export default function OwnerGuidesCard({ isOrganizer = false }) {
           <ul className="border-t border-border">
             {group.rows.map((row) => (
               <li key={row.key} className="border-b border-border last:border-b-0">
-                <Link
-                  href={row.href}
-                  data-testid={`owner-guide-${row.key}`}
-                  className="flex items-center justify-between gap-3 py-3 min-h-touch hover:text-primary focus-ring"
-                >
-                  <span className="min-w-0">
-                    <span className="block font-semibold">{t(`rows.${row.key}`)}</span>
-                    <span className="block text-sm text-fg-muted">{t("minutes", { minutes: row.readMinutes })}</span>
-                  </span>
-                  <Forward />
-                </Link>
+                <MenuRow href={row.href} data-testid={`owner-guide-${row.key}`} sub={t("minutes", { minutes: row.readMinutes })}>
+                  {t(`rows.${row.key}`)}
+                </MenuRow>
               </li>
             ))}
           </ul>

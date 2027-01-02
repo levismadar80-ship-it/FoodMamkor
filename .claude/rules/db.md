@@ -46,7 +46,7 @@ or `backend/app/auth.py`:
 Model↔migration drift is caught by `alembic check` (MEH-836).
 A new revision is linted by squawk (`scripts/ci/squawk-new-revisions.sh`) and
 waits at most 5 s for a lock; the CREATE INDEX CONCURRENTLY recipe and the
-`# squawk-ok:` waiver are in docs/MIGRATIONS.md «נעילות» (MEH-4275).
+`# squawk-ok:` waiver are in docs/MIGRATIONS.md "נעילות" (MEH-4275).
 It also runs forward, back and forward again on a copy of staging
 (`scripts/ci/migration-timing.sh`); the merge queue waits for both (MEH-4467).
 A new or dropped table needs no workflow edit: the CI step compares the
@@ -54,7 +54,7 @@ migrated table set with `Base.metadata` (`scripts/ci/schema_tables.py`,
 MEH-4428; `EXPECTED_TABLES` is retired). CC may write
 revision files under `backend/alembic/versions/**`; apply is automatic on boot.
 
-**What waits for Sapir (24/12/2026, on a card: «רק מחיקה או שינוי של מידע»):**
+**What waits for Sapir (24/12/2026, on a card: "רק מחיקה או שינוי של מידע"):**
 
 - **An addition does not wait for her:** a new table, a nullable column or one
   with a default, an index, a constraint on new rows. It merges when both checks
@@ -73,4 +73,4 @@ revision files under `backend/alembic/versions/**`; apply is automatic on boot.
 
 ## Architectural smell — two parallel mechanisms
 
-See [workflow.md](./workflow.md) → «Architectural smell detection» Smell #1.
+See [workflow.md](./workflow.md) → "Architectural smell detection" Smell #1.

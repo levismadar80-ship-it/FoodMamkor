@@ -34,7 +34,7 @@ SECTIONS: Final[tuple[tuple[str, str, str, str], ...]] = (
         _D,
         "סקירה",
         "המסך הראשי. רשימת הצעדים שנשארו עד ששולחים את העסק לבדיקה, אימות "
-        "מספר הוואטסאפ בקוד ואימות המייל, הכפתור «שליחה לבדיקה», מצב הזמינות "
+        'מספר הוואטסאפ בקוד ואימות המייל, הכפתור "שליחה לבדיקה", מצב הזמינות '
         "היום, ואחרי האישור גם מספרי הצפיות והפניות.",
     ),
     (
@@ -44,8 +44,8 @@ SECTIONS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "כל מה שמופיע בחנות שלכם: תמונות ולוגו, תיאור העסק, קטגוריות, "
         "מיקומים ונקודות איסוף, מוצרים עם מחירים, שעות פתיחה ושעות להזמנות, "
         "משלוחים, דרכי יצירת קשר, תגים (טבעוני, ללא גלוטן, מילואימניקים), "
-        "רישיון עסק, כשרות, «מאחורי העסק» ושאלות נפוצות. כשהחנות שלכם עוד ריקה יש "
-        "בראשה «ספרו לנו על העסק» שממלא שדות מטקסט, וקריאת תפריט מתמונה "
+        'רישיון עסק, כשרות, "מאחורי העסק" ושאלות נפוצות. כשהחנות שלכם עוד ריקה יש '
+        'בראשה "ספרו לנו על העסק" שממלא שדות מטקסט, וקריאת תפריט מתמונה '
         "שמוסיפה מוצרים.",
     ),
     (
@@ -126,16 +126,16 @@ RESCUE_KEY: Final = "rescue"
 NOT_A_SECTION: Final[dict[str, str]] = {
     f"{_D}/billing": "opens only while a written billing notice runs, and none is "
     "sent yet (MEH-3180); when notices open it becomes a section",
-    f"{_D}/events/new": "a form inside «אירועים»",
-    f"{_D}/experiences/new": "a form inside «הסדנאות והחוויות שלי»",
-    f"{_D}/orders/preview": "a preview inside «הזמנות»",
-    f"{_D}/orders/day": "a print view inside «הזמנות» (MEH-4201, one order day)",
-    f"{_D}/orders/new": "a form inside «הזמנות» (MEH-4200, the owner adds an order)",
-    f"{_D}/orders/practice": "a practice order inside «הזמנות» (MEH-4882)",
+    f"{_D}/events/new": 'a form inside "אירועים"',
+    f"{_D}/experiences/new": 'a form inside "הסדנאות והחוויות שלי"',
+    f"{_D}/orders/preview": 'a preview inside "הזמנות"',
+    f"{_D}/orders/day": 'a print view inside "הזמנות" (MEH-4201, one order day)',
+    f"{_D}/orders/new": 'a form inside "הזמנות" (MEH-4200, the owner adds an order)',
+    f"{_D}/orders/practice": 'a practice order inside "הזמנות" (MEH-4882)',
     f"{_D}/preview": "the owner's own page preview, reached from the tabs",
-    f"{_D}/qr-card": "a print view inside «שיתוף החנות שלכם»",
-    f"{_D}/rescue/counter-card": "a print view inside «סלי הפתעה»",
-    f"{_D}/rescue/schedule": "a form inside «סלי הפתעה»",
+    f"{_D}/qr-card": 'a print view inside "שיתוף החנות שלכם"',
+    f"{_D}/rescue/counter-card": 'a print view inside "סלי הפתעה"',
+    f"{_D}/rescue/schedule": 'a form inside "סלי הפתעה"',
 }
 
 # Edit-page cards the assistant may link to: (anchor, Hebrew name). Every
@@ -163,8 +163,8 @@ EDIT_ANCHORS: Final[tuple[tuple[str, str], ...]] = (
 )
 # The other cards, each with the reason it has no line above (MEH-4821).
 NOT_LINKED: Final[dict[str, str]] = {
-    "order-window": "a section inside «שעות»",
-    "special-hours": "a section inside «שעות»",
+    "order-window": 'a section inside "שעות"',
+    "special-hours": 'a section inside "שעות"',
     "organizer-city": "shown only to an organizer, who is not a business",
 }
 

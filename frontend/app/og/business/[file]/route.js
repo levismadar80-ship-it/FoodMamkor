@@ -4,7 +4,7 @@
  * Purpose:  GET /og/business/<slug>.png — the branded link-preview image of a
  *           business page with no photo (MEH-3329): a typographic card, ~50KB
  *           PNG, under WhatsApp's 300KB. lib/seo.js points og:image here
- *           with `?v=<updated_at>`, so an edited page gets a new URL and
+ *           with a `?v=` of what the card shows, so a changed card gets a new URL and
  *           Facebook's cache cannot serve the old card.
  * Touches:  GET /producers/by-slug/{slug} (backend).
  * Does NOT: decide which URL the page advertises (lib/seo.js), or lay out the
@@ -19,14 +19,13 @@ import * as Sentry from "@sentry/nextjs";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
 import { isSlugShaped, decodeSlugParam } from "@/lib/slug";
-import { producerCard } from "@/lib/og-producer-card";
+import { cardFacts, producerCard } from "@/lib/og-producer-card";
+import { PRODUCER_CACHE } from "@/lib/producer-cache";
 import { ogFallback as fallback, ogPngResponse } from "@/lib/og-route";
 
 async function getProducer(slug) {
   if (!isSlugShaped(slug)) return null;
-  const res = await serverFetch(`${API_URL}/producers/by-slug/${encodeURIComponent(slug)}`, {
-    next: { revalidate: 3600 },
-  });
+  const res = await serverFetch(`${API_URL}/producers/by-slug/${encodeURIComponent(slug)}`, PRODUCER_CACHE);
   return res.ok ? res.json() : null;
 }
 
@@ -40,9 +39,7 @@ export async function GET(request, ctx) {
     if (!producer?.name || producer.noindex) return fallback(request);
     return await ogPngResponse((mark) =>
       producerCard({
-        name: producer.name,
-        type: producer.categories?.[0]?.name || "",
-        city: producer.city || "",
+        ...cardFacts(producer),
         // Photo template parked: a photo card is ~690KB as PNG, over WhatsApp's
         // 300KB, and needs a JPEG encoder (see MEH-3329 PR). Only the
         // typographic card ships; a business with a photo keeps its photo.

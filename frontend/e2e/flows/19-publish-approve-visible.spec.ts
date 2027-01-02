@@ -88,7 +88,7 @@ test.describe("Publish → approve → visible (MEH-216 critical path)", () => {
       // The owner's dashboard knows it too, with the one link to her page.
       await dashboard.goto("/producer/dashboard");
       await expect(dashboard.getByTestId("producer-overview")).toHaveAttribute("data-state-approved", "true", { timeout: 20_000 });
-      await expect(dashboard.getByTestId("dashboard-view-page")).toHaveAttribute("href", new RegExp(`/producer/${business.id}$`));
+      await expect(dashboard.getByTestId("overview-view-page")).toHaveAttribute("href", new RegExp(`/producer/${business.id}$`));
     } finally {
       await closeBusiness(admin, business);
       await admin.dispose();

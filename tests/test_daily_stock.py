@@ -399,7 +399,7 @@ def test_new_order_email_names_what_sold_out(client, db, flag_on, sent):
     assert res.status_code == 201, res.text
     order = db.query(ProductOrder).one()
     line = outbox.sold_out_line(db, order)
-    assert "«חלה»" in line and "כבר אזל" in line
+    assert "\"חלה\"" in line and "כבר אזל" in line
 
 
 def test_new_order_email_says_nothing_while_units_are_left(client, db, flag_on, sent):
@@ -651,7 +651,7 @@ def test_the_sent_new_order_email_carries_the_sold_out_line(db, monkeypatch):
     owe_now(db, order, "new_order", "email")
     outbox.dispatch_due(db)
     (mail,) = wire.mail
-    assert "כבר אזל: «חלה»" in mail[2]
+    assert "כבר אזל: \"חלה\"" in mail[2]
 
 
 # --- «הוכן» on a line of the prep list (MEH-4821) ---------------------------------

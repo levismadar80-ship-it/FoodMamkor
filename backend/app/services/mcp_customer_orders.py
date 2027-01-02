@@ -79,6 +79,7 @@ from app.services.product_order_create import (
 )
 from app.services.product_order_copy import order_item_text
 from app.services.product_order_paid import to_pay_agorot
+from app.services.product_order_parcel import PARCEL_LEFT_TEXT, is_parcel
 from app.services.product_order_quote import quote_order
 from app.services.product_order_state import Actor
 from app.services.product_order_views import (
@@ -130,6 +131,13 @@ STATUS_HE = {
 }
 
 
+def _status_text(order: Any) -> str:
+    status = str(order.status)
+    if status == "handed" and is_parcel(order):
+        return PARCEL_LEFT_TEXT
+    return STATUS_HE.get(status, status)
+
+
 def _need(ctx: Any, scope: str) -> None:
     if not ctx.session.has_scope(scope):
         raise ToolInputError(
@@ -158,7 +166,8 @@ def _order_out(
         "status": order.status,
         "status_he": "בוטלה כי השינוי שבית העסק הציע לא אושר בזמן"
         if view.get("lapsed_proposal")
-        else STATUS_HE.get(str(order.status), str(order.status)),
+        else _status_text(order),
+        "tracking_number": view["tracking_number"],  # a parcel that left
         "fulfilment": order.fulfilment,
         "slot_start": _iso_time(view["slot_start"]),
         "slot_end": _iso_time(view["slot_end"]),
@@ -184,6 +193,8 @@ def _order_out(
         ],
         "total": _shekels(total),
         "total_agorot": total,
+        "goods": _shekels(total - fee),
+        "goods_agorot": total - fee,
         "delivery_fee": _shekels(view["delivery_fee_agorot"]),
         "delivery_fee_agorot": view["delivery_fee_agorot"],
         # MEH-4620: the business's own pay-ahead link, as her orders page shows.
@@ -523,7 +534,7 @@ def _send_preview(ctx: Any, cart: dict[str, Any]) -> dict[str, Any]:
             "phone). When time_coordinated is true she picked a day only: the "
             "business sets the hour when it confirms. Payment is to "
             "the business, not on Mehamakor. Tell her that who sells, with "
-            "the business number, is under «פרטי המוכר» in the order form on "
+            'the business number, is under "פרטי המוכר" in the order form on '
             "the business page (url in get_order_menu). Every check sending runs has "
             "passed; only a change in the meantime (stock sold, the slot "
             "filled) can still refuse it. Only if she says yes, "
@@ -743,7 +754,7 @@ def _cancel_refusal(
         return None
     return (
         f"This order cannot be cancelled here now (its status: "
-        f"{STATUS_HE.get(str(order.status), order.status)}; or it is past the "
+        f"{_status_text(order)}; or it is past the "
         "business's cancellation time). Tell her to contact the business."
     )
 

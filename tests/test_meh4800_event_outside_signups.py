@@ -77,7 +77,8 @@ def test_a_lower_count_offers_the_place_to_the_waitlist(client, db, offers):
     assert offers == []
     _put(client, owner, ev, participants_count=5)
     assert [to for to, _ in offers] == ["w1@example.com"]
-    assert offers[0][1].endswith(f"/events/{ev.id}")
+    # MEH-4821: the offer carries her own link, the page's address and her token.
+    assert offers[0][1].split("#t=")[0].endswith(f"/events/{ev.id}")
     # Raising it, or saving the same number, offers nothing.
     _put(client, owner, ev, participants_count=5)
     _put(client, owner, ev, participants_count=6)

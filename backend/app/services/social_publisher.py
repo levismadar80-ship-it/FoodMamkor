@@ -44,6 +44,7 @@ from app.models.social_posts import STORY_TAG, SocialPost
 from app.services.hebrew_calendar import is_rest_day
 from app.services.rescue_emails import israel_date
 from app.services.job_heartbeat import cron_monitor_config, heartbeat
+from app.services.whatsapp import GRAPH_BASE
 
 log = logging.getLogger(__name__)
 
@@ -53,8 +54,8 @@ PUBLISH_CRON = "*/15 12-14 * * *"
 PUBLISH_TZ = MARKET.time_zone
 JOB_ID = "meh_3327_social_publish_noon"
 
-# v26.0 is current (Meta, 29/07/2026); each version lives about two years.
-GRAPH = "https://graph.facebook.com/v26.0"
+# MEH-4467: the one Graph version of the backend, set in whatsapp.py.
+GRAPH = GRAPH_BASE
 # Not secrets: the ids of our own accounts (docs/ACCESS.md).
 IG_USER_ID = "17841427777150370"  # @meha_makor
 FB_PAGE_ID = "1088677131001002"  # «מהמקור»

@@ -52,6 +52,7 @@ describe("one contact form — link targets", () => {
     ["app/[locale]/about/badges/BadgesExplainer.jsx", '"self-declared": contactPageHref("correction")'],
     // MEH-3122: the dead-link screen builds this action once and shows it as
     // primary or secondary; the target is the same.
+    ["app/[locale]/claim/DeadOwnerLink.jsx", 'const contact = useContactUs("business");'],
     ["app/[locale]/claim/ClaimClient.jsx", 'const contact = useContactUs("business");'],
     ["app/[locale]/about/for-businesses/guides/page.js", '<ContactUsLink topic="business">'],
     ["app/[locale]/error.js", "<ContactUsLink />"],

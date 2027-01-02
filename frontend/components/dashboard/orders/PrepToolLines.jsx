@@ -27,6 +27,7 @@ import { RESCUE_PATH, groupBuyHref } from "@/lib/owner-tool-items"; // one home 
 import { pickupWindow } from "@/lib/rescue";
 import { isPrepDone } from "@/lib/daily-stock-owner";
 import PrepDone, { PrepAdded } from "./PrepDone"; // MEH-4821
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @param {{ day: { group_buys?: any[], bags?: any[] } | null | undefined }} props */
 export function hasToolLines({ day }) {
@@ -44,7 +45,7 @@ function ToolLine({ href, testId, className, lead, text, flush }) {
   const t = useTranslations("dashboard.producer.orders.prep");
   return (
     <li className={className} data-testid={testId}>
-      {lead}
+      {uiNames(lead)}
       {href ? (
         <Link href={href} className="group flex flex-wrap min-h-touch md:min-h-8 print:min-h-0 flex-1 basis-40 min-w-0 items-center justify-between gap-x-3 focus-ring rounded-sm" data-testid="orders-prep-tool-link">
           <span className="flex-1 basis-24 min-w-0 text-text group-hover:underline">{text}</span>

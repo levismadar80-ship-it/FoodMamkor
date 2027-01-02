@@ -23,6 +23,7 @@ import EmailAddress from "@/components/ui/EmailAddress";
 import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
 import MissingCount from "./MissingCount";
 import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * One required consent row, with its message under it.
@@ -43,7 +44,7 @@ function RequiredConsent({ id, error, children, ...box }) {
       >
         {children}
       </Checkbox>
-      {error && <p id={`${id}-error`} className="ps-7 mt-1 text-xs text-error text-start">{error}</p>}
+      {error && <p id={`${id}-error`} className="ps-7 mt-1 text-xs text-error text-start">{uiNames(error)}</p>}
     </div>
   );
 }

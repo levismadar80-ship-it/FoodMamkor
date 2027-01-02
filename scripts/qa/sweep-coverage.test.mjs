@@ -36,9 +36,9 @@ test("a visit covers its route, locale and query ignored; static beats dynamic",
 });
 
 test("a skip needs a reason and a real route", () => {
-  assert.equal(uncovered(routes, "skip /dev/components").errors.length, 1);
+  assert.equal(uncovered(routes, "skip /dev/viewport").errors.length, 1);
   assert.equal(uncovered(routes, "skip /nope -- x").errors.length, 1);
-  assert.ok(!uncovered(routes, "skip /dev/components -- dev page").missing.includes("/dev/components"));
+  assert.ok(!uncovered(routes, "skip /dev/viewport -- dev page").missing.includes("/dev/viewport"));
 });
 
 test("route patterns", () => {

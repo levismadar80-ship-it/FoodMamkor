@@ -22,6 +22,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import ProductVariantsField from "@/components/dashboard/ProductVariantsField";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * @param {{
@@ -55,7 +56,7 @@ export default function AdminProductSizesButton({ product, onSaved }) {
         aria-label={`${text}: ${name}`}
         onClick={() => setOpen((o) => !o)}
       >
-        {text}
+        {uiNames(text)}
       </Button>
       <div id={editorId} className="basis-full" hidden={!open} data-testid="admin-product-sizes-editor">
         <ProductVariantsField productId={productId} variants={variants} onSaved={onSaved} />

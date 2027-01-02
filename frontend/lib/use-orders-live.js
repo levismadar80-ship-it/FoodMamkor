@@ -5,8 +5,9 @@
  * Module:   lib/use-orders-live
  * Purpose:  Keep an open «הזמנות» tab current (MEH-3964): once a minute while
  *           the tab is visible, and once when it comes back into view, read
- *           the pending orders (one request); reload the board only when that
- *           set changed, then tell the layout (ORDERS_CHANGED_EVENT) so the
+ *           what waits for an answer (new orders and requests to move one, in
+ *           one request); reload the board only when that set changed, then
+ *           tell the layout (ORDERS_CHANGED_EVENT) so the
  *           tab badge and the «(N) » title prefix (use-dashboard-title) follow.
  *           With the ring on (MEH-4651) it also plays a chime once when the
  *           reload holds a pending order the board did not know, and keeps
@@ -30,11 +31,19 @@ function pendingIds(orders) {
   return new Set(orders.filter((o) => o.status === "pending").map((o) => o.id));
 }
 
+/** A second request on the same order is a new thing to answer. @param {any} order */
+const waitKey = (order) => (order.change_request ? `${order.id} ${order.change_request.asked_at}` : order.id);
+
+/** @param {any[]} orders */
+function waitingKeys(orders) {
+  return new Set(orders.filter((o) => o.status === "pending" || o.change_request).map(waitKey));
+}
+
 /** Changed = a different count, or an id on the first page the board lacks.
  * A count over one page (50) still compares right, without reading it all.
  * @param {{ total: number, orders: any[] }} page @param {Set<string | number>} known */
 function changed(page, known) {
-  return page.total !== known.size || page.orders.some((o) => !known.has(o.id));
+  return page.total !== known.size || page.orders.some((o) => !known.has(waitKey(o)));
 }
 
 /**
@@ -54,7 +63,7 @@ export default function useOrdersLive(orders, onFresh) {
   }, [onFresh]);
   useEffect(() => {
     epoch.current += 1;
-    known.current = orders === null ? new Set() : pendingIds(orders);
+    known.current = orders === null ? new Set() : waitingKeys(orders);
   }, [orders]);
 
   useEffect(() => {

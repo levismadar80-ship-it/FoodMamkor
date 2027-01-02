@@ -4,6 +4,7 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { sitePageLabel, splitNamedLinks, splitSiteLinks } from "@/lib/site-pages";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * ChatMessageText — an assistant answer with its site paths as links.
@@ -34,7 +35,7 @@ export default function ChatMessageText({ text, links = [] }) {
             {"key" in part ? t(sitePageLabel(part.key)) : part.label}
           </Link>
         ) : (
-          <span key={i}>{part.value}</span>
+          <span key={i}>{uiNames(part.value)}</span>
         ),
       )}
     </>

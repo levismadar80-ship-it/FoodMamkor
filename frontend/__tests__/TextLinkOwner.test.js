@@ -14,7 +14,7 @@ const HAND_DRAWN = /\b(?:underline-offset-|decoration-(?:\[|\d|primary|current|f
 describe("the underline of a text link", () => {
   it("is drawn only by .text-link", () => {
     const own = sourceFiles().filter(({ src }) => HAND_DRAWN.test(src)).map(({ file }) => file);
-    expect(own, "use className=\"text-link\" (DESIGN.md «Link treatment»)").toEqual([]);
+    expect(own, "use className=\"text-link\" (DESIGN.md \"Link treatment\")").toEqual([]);
   });
   it("exists in globals.css", () => {
     const css = fs.readFileSync(path.resolve(__dirname, "../app/globals.css"), "utf8");

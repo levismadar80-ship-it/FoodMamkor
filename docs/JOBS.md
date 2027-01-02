@@ -71,6 +71,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `meh_4467_delivery_waitlist_daily` | `run_delivery_waitlist_catchup` | cron `20 10 * * *` (`WAITLIST_CATCHUP_TZ`) | תמיד | delivery-waitlist-daily | backend/app/services/delivery_waitlist.py · register_delivery_waitlist_catchup | MEH-4467: daily at 10:20 Israel. |
 | `meh_4467_held_post_alerts` | `run_held_post_alerts` | cron `0,30 8-11 * * *` (`ISRAEL_TZ`) | תמיד | held-post-alerts-morning | backend/app/services/producer_posts.py · register_held_post_alerts | Send the alerts of updates posted at night, on Shabbat or a holiday. |
 | `meh_4467_order_check` | `run_order_check` | cron `40 * * * *` (`ORDER_CHECK_TZ`) | `is_production() and product_orders_enabled()` (app.services.outbound_guard.is_production, app.services.product_order_guards.product_orders_enabled) | order-check-hourly | backend/app/services/product_order_practice.py · register_order_check | Add the job on the live site while on-site ordering is on. |
+| `meh_4467_people_count_alert` | `run_people_count_check` | cron `20 9 * * mon` (`COUNT_TZ`) | `is_production()` (app.services.outbound_guard.is_production) | people-count-weekly | backend/app/services/people_count_alert.py · register_people_count_check | The weekly job. |
 | `meh_4467_staff_invite_expiry_daily` | `run_staff_invite_expiry_job` | cron `30 9 * * *` (`STAFF_INVITE_EXPIRY_TZ`) | תמיד | staff-invite-expiry-daily | backend/app/services/staff_invite_expiry.py · register_staff_invite_expiry | MEH-4467: tell the owner that an invite to her staff lapsed unanswered. |
 | `meh_4821_sheet_daily` | `run_sheet_daily_job` | cron `50 9 * * *` (`SHEET_DAILY_TZ`) | תמיד | sheet-daily | backend/app/services/catalog_daily.py · register_sheet_daily | MEH-4821: read every connected Google Sheet once a day. |
 | `meh_509_pr2b_after_hours_watchdog` | `_run_watchdog_job` | כל 5 minutes | `settings.watchdog_enabled` (app.config.settings) | auto-reply-watchdog | backend/app/startup.py · register_scheduler_jobs | MEH-509 PR2b: 5-min after-hours watchdog tick. |
@@ -96,7 +97,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `recurring-checks.yml` | Recurring checks | `13 8 * * 0` | AI golden set on staging, Sunday 10:13 Israel (winter) |
 | `recurring-checks.yml` | Recurring checks | `17 22 3 * *` | monthly mutation run (about 2 hours), the 4th, 00:17 Israel (winter) |
 | `recurring-checks.yml` | Recurring checks | `37 1 * * 6` | functions that do the same job in other words, Saturday 03:37 Israel (winter), up to 5 hours the first time |
-| `recurring-checks.yml` | Recurring checks | `17 5 * * *` | daily: green PRs to staging that are not in the merge queue, 07:17 Israel (winter) |
+| `recurring-checks.yml` | Recurring checks | `17 5 * * *` | daily: green PRs to staging that are not in the merge queue + the live site compared with itself, 07:17 Israel (winter) |
 | `recurring-checks.yml` | Recurring checks | `37 3 * * 2` | random requests to the API + passive scan of the live site, Tuesday 05:37 Israel (winter) |
 | `release-check.yml` | Release check | `37 * * * *` | — |
 | `stale-pr-runs.yml` | Reclaim stale PR checks | `23 * * * *` | — |

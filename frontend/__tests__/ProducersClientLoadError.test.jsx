@@ -88,6 +88,11 @@ const rows = (n, from = 0) => Array.from({ length: n }, (_, i) => ({ id: `p${fro
 const page = (data, total = data.length) => Promise.resolve({ data, headers: { "x-total-count": String(total) } });
 const tooMany = () => Promise.reject(Object.assign(new Error("429"), { response: { status: 429 } }));
 
+/** A request for the list. «סינון» asks the same address for its numbers when the
+ *  browser is idle (use-facet-counts.js), so on a slow machine that one came in the
+ *  middle of a test and was counted as the list's. */
+const isList = (url, cfg) => url === "/producers" && !!cfg?.params && !cfg.params.facets;
+
 /** What GET /producers answers next; every other route answers with nothing. */
 let answer;
 let ioCallback;
@@ -107,14 +112,14 @@ beforeEach(() => {
   clearUserLocation();
   answer = () => page([]);
   apiGet.mockReset();
-  apiGet.mockImplementation((url, cfg) => (url === "/producers" && cfg?.params ? answer() : page([])));
+  apiGet.mockImplementation((url, cfg) => (isList(url, cfg) ? answer() : page([])));
 });
 
 const PROPS = { initialItems: rows(24), initialTotal: 48, initialPage: 1, totalPages: 2, perPage: 24, ratingSortEnabled: true };
 const EMPTY_STATES = ["producers-filter-empty", "producers-catalog-empty"];
 const expectNoEmptyState = () => EMPTY_STATES.forEach((id) => expect(screen.queryByTestId(id)).toBeNull());
 const cards = () => screen.queryAllByTestId("card").length;
-const listCalls = () => apiGet.mock.calls.filter(([url, cfg]) => url === "/producers" && cfg?.params).length;
+const listCalls = () => apiGet.mock.calls.filter(([url, cfg]) => isList(url, cfg)).length;
 
 describe("ProducersClient: a failed list request", () => {
   it("filtered list: error and retry, not «no results»; the retry loads the list", async () => {
@@ -190,7 +195,7 @@ describe("ProducersClient: a failed list request", () => {
     fireEvent.click(screen.getByTestId("producers-more-error-retry"));
     await waitFor(() => expect(cards()).toBe(48));
     expect(screen.queryByTestId("producers-more-error")).toBeNull();
-    expect(apiGet.mock.calls.filter(([url, cfg]) => url === "/producers" && cfg?.params).at(-1)[1].params.offset).toBe(24);
+    expect(apiGet.mock.calls.filter(([url, cfg]) => isList(url, cfg)).at(-1)[1].params.offset).toBe(24);
   });
 
   // The error unmounts the list, so the list that returns has a new sentinel.

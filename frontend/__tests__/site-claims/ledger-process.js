@@ -18,7 +18,7 @@ export const PROCESS_CLAIMS = {
   "process.steps.badge_aside_body": {
     sha: "ed505c0869e5",
     claims: [
-      { says: "«מאומת» is granted by an admin, on a licence, exemption or cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "\"מאומת\" is granted by an admin, on a licence, exemption or cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
       { says: "a business that showed none is approved without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
       { says: "and it is public without it", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
     ],
@@ -27,31 +27,31 @@ export const PROCESS_CLAIMS = {
     sha: "24d9521079dd",
     claims: [
       { says: "the process is personal: every business waits for an admin's approval", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
-      { says: "«כתבו לנו» opens the contact page", check: "vitest:__tests__/AboutProcessMatrix.test.jsx::«כתבו לנו» under the table opens the contact page" },
+      { says: "\"כתבו לנו\" opens the contact page", check: "vitest:__tests__/AboutProcessMatrix.test.jsx::«כתבו לנו» under the table opens the contact page" },
     ],
   },
   "process.matrix.groupB_doc": {
     sha: "2ab24dfe16ec",
     claims: [
-      { says: "a document that was checked grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "a document that was checked grants \"מאומת\"", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
     ],
   },
   "process.matrix.docB.permit": {
     sha: "0535dfba915a",
     claims: [
-      { says: "a licence or an exemption, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "a licence or an exemption, once checked, grants \"מאומת\"", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
     ],
   },
   "process.matrix.docB.local": {
     sha: "473fed38a264",
     claims: [
-      { says: "an exemption, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "an exemption, once checked, grants \"מאומת\"", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
     ],
   },
   "process.matrix.docB.cosmetics": {
     sha: "f4aade662ad7",
     claims: [
-      { says: "a cosmetics registration, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "a cosmetics registration, once checked, grants \"מאומת\"", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
     ],
   },
   "process.matrix.docB.none": {

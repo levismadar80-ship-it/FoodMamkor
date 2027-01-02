@@ -16,7 +16,7 @@ import {
   gatedAxisCounts,
   visibleAxisChips,
 } from "@/lib/producer-filters";
-import { visibleMapToggleChips } from "@/lib/map-chips";
+import { SERVICE_CHIP_KEYS, visibleMapToggleChips } from "@/lib/map-chips";
 
 const vegan = (n) => Array.from({ length: n }, (_, i) => ({ id: `v${i}`, has_vegan_products: true }));
 const plain = (n) => Array.from({ length: n }, (_, i) => ({ id: `p${i}` }));
@@ -152,5 +152,14 @@ describe("visibleMapToggleChips while the mount fetch is in flight (MEH-4109)", 
     const counts = gatedAxisCounts([{ id: "s", takes_site_orders: true }]);
     const got = keysOf(visibleMapToggleChips({ catalogSnapshot: plain(3), snapshotPending: false, pendingCounts: counts }));
     expect(got).not.toContain("site_orders");
+  });
+
+  // The KNOWN row of e2e/flows/57-first-frame-controls.spec.ts (MEH-4821). Once
+  // no service chip moves here, delete that row and this test.
+  it("of the service chips only site_orders can move between the first frame and the browser's answer", () => {
+    const pendingCounts = gatedAxisCounts([{ id: "s", takes_site_orders: true }]);
+    const first = mapKeys(pendingCounts);
+    const settled = keysOf(visibleMapToggleChips({ catalogSnapshot: plain(3), snapshotPending: false, pendingCounts }));
+    expect(SERVICE_CHIP_KEYS.filter((key) => first.includes(key) !== settled.includes(key))).toEqual(["site_orders"]);
   });
 });

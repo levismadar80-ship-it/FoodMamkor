@@ -12,6 +12,7 @@
  * future move of the header token cannot silently desync this test from the
  * ledger it encodes (.claude/rules/rtl.md § Map z-index tokens).
  */
+import { FLOATING_PANEL } from "@/components/ui/floating-panel";
 import fs from "node:fs";
 import path from "node:path";
 import { useState } from "react";
@@ -123,18 +124,8 @@ describe("AddressSearch suggestion list — stacking (MEH-2093 chunk A)", () => 
     // The map-less consumers (EventForm, ExperienceForm, admin ProducerForm) share
     // this exact element; asserting the non-z classes here asserts it for them too.
     const nonZ = el.className.split(/\s+/).filter((c) => !/^z-/.test(c));
-    expect(nonZ).toEqual([
-      "absolute",
-      "mt-1",
-      "w-full",
-      "bg-surface",
-      "border",
-      "border-border",
-      "rounded-sm",
-      "shadow-lg",
-      "max-h-72",
-      "overflow-auto",
-    ]);
+    // The look is ui/floating-panel, the same for every box that opens over the page (MEH-4821).
+    expect(nonZ).toEqual(["absolute", "mt-1", "w-full", ...FLOATING_PANEL.split(" "), "max-h-72", "overflow-auto"]);
     // exactly one z utility, never two competing ones
     expect(el.className.split(/\s+/).filter((c) => /^z-/.test(c))).toHaveLength(1);
   });

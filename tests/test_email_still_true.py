@@ -76,7 +76,8 @@ NO_CHECK = {
         order_buyer_cant_come order_change_accepted order_buyer_thanks
         order_expired order_change_unanswered order_change order_received
         order_confirmed order_ready order_closed order_no_show
-        order_items_removed""",
+        order_items_removed order_late order_edited order_shipped
+        order_change_asked order_answered""",
     "true on its day only: email_outbox.SAME_DAY_KINDS": "owner_orders_tomorrow",
     "to the admin": """
         admin_report admin_new_business admin_business_ready

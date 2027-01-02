@@ -121,7 +121,7 @@ cover.querySelector("button").onclick = async () => { await ask("/api/auth/login
 
 const SELF: [Fault, RegExp | null][] = [
   ["none", null],
-  ["quiet", /^empty: nothing announced; on the screen only: «כתבו הודעה»$/],
+  ["quiet", /^empty: nothing announced; on the screen only: "כתבו הודעה"$/],
   ["saves anything", /^empty: it was saved/],
   ["locked", /^empty: the send button is locked and does not say why$/],
   ["loses the text", /^the server failed: what was typed is gone/],

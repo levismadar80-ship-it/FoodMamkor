@@ -23,6 +23,8 @@ import { serverFetch } from "@/lib/server-fetch";
 import { fetchRatingSortEnabled } from "@/lib/rating-sort-source";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { slimCardList } from "@/lib/delivery-fee";
+import { catalogLengthComplete } from "@/lib/catalog-complete";
+import { isRatingSortEnabled } from "@/lib/rating-gate";
 import { catalogChipGate } from "@/lib/catalog-chip-gate";
 import { API_URL } from "@/lib/env";
 import { fetchWhatsOnSeed } from "@/lib/whats-on-ssr";
@@ -161,9 +163,18 @@ async function fetchFirstPaint() {
       return false;
     }
   };
+  // MEH-4467: the catalog is read once. The holiday shelf and the rating gate
+  // take their answer from it, not from a second and a third list beside it:
+  // the server builds lists one at a time, so each one more delays them all.
+  const catalogRead = get("/producers");
+  const categoriesRead = get("/categories");
+  const isWhole = (rows) => Array.isArray(rows) && catalogLengthComplete(rows.length, totals["/producers"]);
+  const sharedReads = Promise.all([catalogRead, categoriesRead]).then(([catalog, categoryRows]) => ({
+    catalog, categories: categoryRows, whole: isWhole(catalog),
+  }));
   const [producers, categories, inSeason, friday, stats, whatsOn, holidayShelf, seasonalRecipes, fridayOverride, ratingEnabled] = await Promise.all([
-    get("/producers"),
-    get("/categories"),
+    catalogRead,
+    categoriesRead,
     get("/producers?in_season=true"),
     get(`/producers?delivery_day=${encodeURIComponent(DELIVERY_DAYS[5])}&page_size=12`),
     getStats(),
@@ -171,12 +182,12 @@ async function fetchFirstPaint() {
     fetchWhatsOnSeed(),
     // 05/12 (MEH-4110 pattern): the holiday shelf's businesses, so it is in the first HTML
     // and never pushes «מה קורה» down after the page painted.
-    fetchHolidayShelfSeed(),
+    fetchHolidayShelfSeed(sharedReads),
     // MEH-4447: «מתכונים מהעונה», in the first HTML like the strip above it.
     get("/recipes/in-season"),
     getFridayOverride(),
     // MEH-4821: whether «מיון» above the list offers the rating.
-    fetchRatingSortEnabled(HOME_CACHE),
+    catalogRead.then((rows) => (isWhole(rows) ? isRatingSortEnabled(rows) : rows && fetchRatingSortEnabled())),
   ]);
   // MEH-3891: the cards need only the distinct delivery fees, not every city
   // (one business with 191 cities put this page over the byte budget).

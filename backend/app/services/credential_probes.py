@@ -16,7 +16,8 @@ Related:  backend/app/routers/health.py (/health/places, /health/ai: same
           .github/workflows/uptime.yml (the cron that calls the routes).
 History:  MEH-4132 (creation, 01/12/2026: the staging WhatsApp token expired
           and was found by hand; nothing asked Meta or Resend on a schedule);
-          MEH-4467 (30/12/2026: says when Meta moved us to another version).
+          MEH-4467 (30/12/2026: says when Meta moved us to another version;
+          01/01/2027: asks whatsapp.GRAPH_VERSION, no longer the env var).
 """
 
 from __future__ import annotations
@@ -30,6 +31,7 @@ import httpx
 
 from app.config import settings
 from app.services.outbound_guard import is_production
+from app.services.whatsapp import GRAPH_BASE, GRAPH_VERSION
 
 log = logging.getLogger(__name__)
 
@@ -91,7 +93,7 @@ def whatsapp_probe() -> Result:
     token = settings.whatsapp_access_token
     if not (phone_id and token):
         return _not_configured()
-    url = f"https://graph.facebook.com/{settings.whatsapp_api_version}/{phone_id}"
+    url = f"{GRAPH_BASE}/{phone_id}"
     try:
         resp = httpx.get(
             url,
@@ -105,11 +107,11 @@ def whatsapp_probe() -> Result:
     error = body.get("error")
     if 200 <= resp.status_code < 300 and not isinstance(error, dict) and body.get("id"):
         served = resp.headers.get(GRAPH_VERSION_HEADER)
-        if served and served != settings.whatsapp_api_version:
+        if served and served != GRAPH_VERSION:
             return 200, {
                 "status": "ok",
                 "code": VERSION_MOVED,
-                "asked": settings.whatsapp_api_version,
+                "asked": GRAPH_VERSION,
                 "served": served,
             }
         return 200, {"status": "ok"}
@@ -194,7 +196,7 @@ def report(name: str, body: dict[str, Any]) -> None:
             scope.set_tag("credential_probe_code", code)
             scope.fingerprint = ["credential-health", name, code]
             if code == VERSION_MOVED:
-                text = f"{name}: Meta retired {body['asked']} and answers with {body['served']}"
+                text = f"{name}: we ask Graph {body['asked']} and Meta answers with {body['served']}"
             else:
                 text = f"{name} credentials are not working: {code}"
             sentry_sdk.capture_message(text, level="error")

@@ -42,7 +42,7 @@ vi.mock("next-intl/server", () => ({
 
 const MANY = 40;
 const called = (n) => `פריט-${n}-`;
-const business = (n) => ({ id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`, name: called(n), slug: `row-${n}` });
+const business = (n) => ({ id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`, name: called(n), slug: `row-${n}`, categories: [{ id: CATEGORY.id }] });
 const event = (n) => ({ id: `e-${n}`, title: called(n), event_date: "2026-12-20", city: "חיפה", owner_kind: "organizer", owner_slug: "gelem" });
 const list = (n, row) => Array.from({ length: n }, (_x, i) => row(i + 1));
 const CATEGORY = { id: 3, slug: "cakes-desserts", name: "עוגות וקינוחים" };

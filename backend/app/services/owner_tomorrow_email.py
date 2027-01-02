@@ -102,7 +102,10 @@ def _buyer_first_name(order: ProductOrder) -> str:
 
 
 def _order_items_text(order: ProductOrder) -> str:
-    return ", ".join(order_item_text(i) for i in order.items) or "בקשה אישית"
+    return (
+        ", ".join(order_item_text(i, with_note=True) for i in order.items)
+        or "בקשה אישית"
+    )
 
 
 def build_tomorrow_email(

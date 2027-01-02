@@ -50,8 +50,9 @@ const MAX_SHARE_PCT = 90;
  * «2.5» (one decimal mark) and «1,234» / «1,234.5» (comma thousands). Spaces
  * are ignored.
  * @param {unknown} raw
+ * @param {number} [maxDecimals] Limit for money fields. Calculations allow more precision.
  */
-export function parseCostInput(raw) {
+export function parseCostInput(raw, maxDecimals = Number.POSITIVE_INFINITY) {
   const s = String(raw ?? "").replace(/\s/g, "");
   if (s === "") return 0;
   // Split on commas instead of one big regex: a nested-quantifier regex here
@@ -63,6 +64,9 @@ export function parseCostInput(raw) {
   else if (parts.length > 1) return NaN;
   const dots = norm.split(".").length - 1;
   if (dots > 1 || !/^[\d.]+$/.test(norm) || !/\d/.test(norm)) return NaN;
+  // Check before conversion: Number can round a long fraction or express
+  // it as 1e-7, losing the precision the owner actually entered.
+  if ((norm.split(".")[1] || "").length > maxDecimals) return NaN;
   return Number(norm);
 }
 

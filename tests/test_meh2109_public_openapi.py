@@ -2,7 +2,6 @@
 https://mehamakor.co.il/openapi.json. It describes the public catalog reads and
 nothing else, and every schema it names is in it."""
 
-
 from app.routers.public_openapi import PUBLIC_GET_PATHS, build_public_spec
 
 
@@ -85,7 +84,9 @@ def test_an_unknown_path_in_the_allowlist_is_skipped_not_invented():
 
 def test_handler_docstrings_are_not_published(client):
     full = client.get("/openapi.json").json()
-    described = [p for p, item in full["paths"].items() if "description" in item.get("get", {})]
+    described = [
+        p for p, item in full["paths"].items() if "description" in item.get("get", {})
+    ]
     assert described, "control: no route in the full spec has a description"
     public = build_public_spec(full)
     assert all("description" not in item["get"] for item in public["paths"].values())
@@ -94,8 +95,28 @@ def test_handler_docstrings_are_not_published(client):
 def test_no_owner_only_field_reaches_the_public_schemas(client):
     public = build_public_spec(client.get("/openapi.json").json())
     fields = {
-        f for schema in public["components"]["schemas"].values()
+        f
+        for schema in public["components"]["schemas"].values()
         for f in schema.get("properties", {})
     }
     assert "id" in fields, "control: the walk found no properties at all"
-    assert not fields & {"email", "owner_id", "password_hash", "user_id", "street_address"}
+    assert not fields & {
+        "email",
+        "owner_id",
+        "password_hash",
+        "user_id",
+        "street_address",
+    }
+
+
+def test_the_spec_never_builds_the_whole_schema_in_the_server(client, monkeypatch):
+    """MEH-4467: seconds of CPU on the first call, right after a deploy, while
+    every other request waited."""
+    from app.routers import public_openapi
+
+    def refused():
+        raise AssertionError("app.openapi() was called while serving")
+
+    monkeypatch.setattr(client.app, "openapi", refused)
+    public_openapi._public_spec.cache_clear()
+    assert _spec(client)["paths"]

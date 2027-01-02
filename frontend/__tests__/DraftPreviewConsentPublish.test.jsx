@@ -22,6 +22,7 @@ import DraftPreviewLinkPanel from "@/components/admin/DraftPreviewLinkPanel";
 import PublishWithConsentPanel from "@/components/admin/PublishWithConsentPanel";
 import DraftPreviewClient from "@/app/[locale]/draft-preview/[token]/DraftPreviewClient";
 import EditProducerPage from "@/app/[locale]/admin/producers/[id]/edit/page";
+import { shown } from "./helpers/shown-text";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -291,7 +292,7 @@ describe("DraftPreviewClient — what the business opens", () => {
     const about = await screen.findByTestId("draft-preview-about");
     expect(about).toHaveTextContent(D.about.title);
     expect(about).toHaveTextContent(D.about.body);
-    expect(about).toHaveTextContent(D.about.approve);
+    expect(about).toHaveTextContent(shown(D.about.approve));
     expect(screen.getByRole("link", { name: D.about.who })).toHaveAttribute("href", expect.stringMatching(/\/about$/));
     expect(screen.getByRole("link", { name: he.join.how.eyebrow })).toHaveAttribute("href", expect.stringMatching(/\/join$/));
   });

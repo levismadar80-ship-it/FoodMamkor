@@ -8,6 +8,7 @@ business — shown on the product sheet as «לפי הצהרת בית העסק»
 """
 
 from collections.abc import Iterable
+from typing import Any
 
 ALLERGEN_CODES: tuple[str, ...] = (
     "gluten",
@@ -91,3 +92,21 @@ def detail_if_declared(
     if code in (allergens or ()) or code in (may_contain or ()):
         return detail
     return None
+
+
+DECLARATION_FIELDS: tuple[str, ...] = (
+    "allergens",
+    "may_contain",
+    "gluten_detail",
+    "nuts_detail",
+    "no_allergens",
+)
+
+
+def declaration_of(product: Any) -> dict[str, Any]:
+    """MEH-4821: everything the business declared about a product's allergens.
+    Whoever shows a product's allergens takes all of it: «מכיל» without «עלול
+    להכיל» reads as a full answer. None = nothing declared."""
+    if product is None:
+        return dict.fromkeys(DECLARATION_FIELDS) | {"no_allergens": False}
+    return {field: getattr(product, field) for field in DECLARATION_FIELDS}

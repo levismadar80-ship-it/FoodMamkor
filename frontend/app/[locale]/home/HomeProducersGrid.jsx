@@ -33,7 +33,7 @@ import HomeLocationControl from "./HomeLocationControl";
 import { FollowsCardView } from "@/lib/card-view";
 import HomeSeasonalNow, { seasonRowOf } from "./HomeSeasonalNow";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
-import { cityMatchKey } from "@/lib/city-key";
+import { findByTown, townKey } from "@/lib/town-key";
 // MEH-2767: visibleAxisChips is the one chip gate home, /producers and /map
 // share (it replaced MEH-1934's visibleGatedDietKeys + MEH-2131's open-now
 // call here). CHIPS_CONFIG is shared with /producers, so a chip added there
@@ -79,14 +79,16 @@ const SEASON_ROW_AFTER = 8;
  * An empty array means the opposite: rows exist, but every `delivery_day` is
  * null, which is a real "by arrangement" answer.
  *
- * The town is compared as the server's filter compares it (cityMatchKey): a
- * row saved as «בנימינה» is the town of «בנימינה-גבעת עדה».
+ * The town is compared as the server's filter compares it (findByTown): a
+ * row saved as «בנימינה» is the town of «בנימינה-גבעת עדה», and «יפו» is
+ * reached by the row of «תל אביב-יפו».
  */
 function deliveryDaysForCity(producer, city) {
   if (!city) return null;
-  const target = cityMatchKey(city);
-  const rows = (producer?.delivery_areas || []).filter((row) => cityMatchKey(row?.city) === target);
-  if (rows.length === 0) return null;
+  const areas = producer?.delivery_areas || [];
+  const reaching = findByTown(areas, (row) => row?.city, city);
+  if (!reaching) return null;
+  const rows = areas.filter((row) => townKey(row?.city) === townKey(reaching.city));
   // MEH-3484: a city delivered on several days carries them all.
   const days = [
     ...new Set(
@@ -337,7 +339,6 @@ export function HomeProducersGrid({
   const scopedMapHref = `/map${producersToMapQuery({
     chips, categoryKeys: [...categoryRow.activeKeys], scope: transferableScope,
   })}`;
-  const mapKeepsScope = scopedMapHref !== "/map";
   const unifiedMobile = useMobileDiscoveryToolbar({
     route: "/", filterLabel: t("filters.button"), scopeLabel: mobileScope, open: Boolean(filterSheetOpen),
     locationLabel: cityLabel(cityActive) || (geoActive ? t("home.location.near_me") : null),
@@ -590,7 +591,7 @@ export function HomeProducersGrid({
             data-home-category-overlay=""
             data-shown={showCompactCategories ? "true" : "false"}
             inert={!showCompactCategories}
-            className="floating-fade-under absolute inset-x-0 bottom-0 bg-background py-1">
+            className="floating-fade-under floating-fade-under-md absolute inset-x-0 bottom-0 bg-background py-1">
             <p className="sr-only">{t("producers.filters.category_label")}</p>
             <ChipScrollRow variant="category" data-chip-gate="visibleCategories" chips={categoryChips}
               activeKeys={categoryRow.activeKeys} onChipClick={selectCompactCategory} className="px-4" />
@@ -600,16 +601,16 @@ export function HomeProducersGrid({
 
       {/* How many, and on a phone how to look at them (BusinessListBar.jsx). From
           md up the count shows only on a narrowed list, «מיון» stands there as on
-          /producers (Sapir 31/12), and the map is the same floating pill (Sapir
-          15/12, one map pattern on every list).
+          /producers (Sapir 31/12), and the map is «מפה» in the site's bar.
           The whole bar waits with the list, not only the count: left empty, its
-          margin (and md:min-h-11) pushed the skeleton down. */}
+          margin (and md:min-h-11) pushed the skeleton down. On a phone it takes
+          back part of the category row's own margin: since the two controls are
+          one drawn pill, the whole of it made the pill touch the names above
+          and the first card below (Sapir 02/01/2027). */}
       <BusinessListBar
         mapHref={scopedMapHref}
-        mapLabel={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")}
-        mapTestId="home-map-link"
         attrs={{ "data-home-filter-hide": "" }}
-        className={`max-md:-mt-5 md:mb-2 ${holdResultCount || canSort ? "md:min-h-11" : "md:hidden"}`}
+        className={`max-md:-mt-2 mb-2 ${holdResultCount || canSort ? "md:min-h-11" : "md:hidden"}`}
         data-testid="home-results-toolbar"
         sort={canSort && <LandingSort filterQuery={scopedListHref.split("?")[1] ?? ""} ratingEnabled={ratingEnabled} />}
       >

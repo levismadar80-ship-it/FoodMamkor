@@ -18,6 +18,7 @@ import { useTranslations } from "next-intl";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import Select from "@/components/ui/Select";
 import { PAIRS_MAX } from "@/lib/product-pairs";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** Customers can be offered it: open for ordering, and one tap adds it. @param {any} p */
 const shown = (p) => p.is_orderable && p.can_pair;
@@ -92,7 +93,7 @@ export default function ProductPairsField({ product, products, busy, onSave }) {
           })}
         </ul>
       )}
-      <p id={`${id}-hint`} className="text-xs text-fg-muted">{t("pairs_hint", { max: PAIRS_MAX })}</p>
+      <p id={`${id}-hint`} className="text-xs text-fg-muted">{uiNames(t("pairs_hint", { max: PAIRS_MAX }))}</p>
     </div>
   );
 }

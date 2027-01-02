@@ -71,7 +71,7 @@ describe("home page refresh clock", () => {
   });
 
   // A page built while the backend was down is replaced after a minute, not ten.
-  it.each(["/stats", "/categories", "/events/upcoming", "/recipes/in-season", "sort=rating", `/producers/${business.id}`])(
+  it.each(["/stats", "/categories", "/events/upcoming", "/recipes/in-season", "in_season=true", `/producers/${business.id}`])(
     "a failed %s read shortens the clock to a minute",
     async (failing) => {
       answer(failing);

@@ -309,11 +309,11 @@ class Presser {
       await again.evaluate((open) => open[0]?.click());
       const fresh = (await read()).filter((found) => !this.known.has(plain(found)));
       // A window still sliding in is past the edge for a moment: only what stays counts.
-      if (fresh.length > 0) await this.page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
+      if (fresh.length > 0) await this.page.waitForFunction(() => document.getAnimations().every((a) => a.timeline !== document.timeline || a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
       const stays = fresh.length > 0 ? new Set((await read()).map(plain)) : new Set<string>();
       for (const found of fresh.filter((f) => stays.has(plain(f)))) {
         this.known.add(plain(found));
-        if (opener !== null) this.report.unfit.push(`«${opener}» opened: ${found}`);
+        if (opener !== null) this.report.unfit.push(`"${opener}" opened: ${found}`);
       }
       if (opener !== null) this.report.measured += 1;
       await scaleText(this.page, "");
@@ -331,11 +331,11 @@ class Presser {
     try {
       const first = await read();
       if (first.length === 0) return;
-      await this.page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
+      await this.page.waitForFunction(() => document.getAnimations().every((a) => a.timeline !== document.timeline || a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
       const stays = await read();
       for (const fault of first.filter((f) => stays.includes(f) && !this.known.has(f))) {
         this.known.add(fault);
-        this.report.faults.push(`«${opener}» opened: ${fault}`);
+        this.report.faults.push(`"${opener}" opened: ${fault}`);
       }
     } catch (error) {
       if (!/context was destroyed|navigation/i.test(String(error))) throw error;
@@ -346,7 +346,7 @@ class Presser {
     for (const write of new Set(this.sent)) {
       this.report.writes.push(write);
       const times = this.sent.filter((w) => w === write).length;
-      if (times > 1) this.report.doubled.push(`«${name}» sent ${times}×: ${write}`);
+      if (times > 1) this.report.doubled.push(`"${name}" sent ${times}×: ${write}`);
     }
   }
 }

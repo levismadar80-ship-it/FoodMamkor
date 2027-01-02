@@ -46,14 +46,14 @@ describe("BlockUserConfirm (MEH-3375)", () => {
     renderWith({ business_name: null, open_bookings: 0, own_orders: 0, own_repeats: 0 });
     expect(await screen.findByText(/לא תהיה אפשרות להיכנס לחשבון/)).toBeTruthy();
     expect(screen.queryByTestId("block-confirm-bookings")).toBeNull();
-    expect(screen.queryByText(/«הפעל»/)).toBeNull();
+    expect(screen.queryByText("הפעל")).toBeNull();
   });
 
   it("a business with no open bookings", async () => {
     renderWith({ business_name: "מאפיית הגליל", open_bookings: 0, own_orders: 0, own_repeats: 0 });
-    expect(await screen.findByText(/בית העסק «מאפיית הגליל» יוסתר מהאתר/)).toBeTruthy();
+    expect(await screen.findByText(/בית העסק "מאפיית הגליל" יוסתר מהאתר/)).toBeTruthy();
     expect(screen.getByTestId("block-confirm-bookings").textContent).toBe("אין בו הזמנות פתוחות.");
-    expect(screen.getByText(/«הפעל»/)).toBeTruthy();
+    expect(screen.getByText("הפעל").tagName).toBe("STRONG");
   });
 
   it("one open booking", async () => {

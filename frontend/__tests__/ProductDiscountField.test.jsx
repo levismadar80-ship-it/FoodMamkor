@@ -152,6 +152,8 @@ describe("what is left for the business", () => {
     expect(await text("discount-loss")).toBe(price === "13" ? t.nothing_left : "במחיר הזה אתם מפסידים 3 ₪ על כל יחידה");
     api.put.mockResolvedValue({ data: product() });
     fireEvent.click(screen.getByTestId("product-sale-save"));
+    // A third of the price is also asked about (MEH-4821).
+    if (price === "10") fireEvent.click(await screen.findByTestId("price-jump-yes"));
     await waitFor(() => expect(api.put).toHaveBeenCalled());
   });
 

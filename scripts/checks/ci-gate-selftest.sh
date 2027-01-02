@@ -168,6 +168,12 @@ if ! { [ $C_OLD -eq 0 ] && [ $C_NEW -eq 0 ]; }; then
   echo "  REGRESSION: a healthy PR must stay GREEN under both predicates." >&2; PASS=0
 fi
 
+# The scenarios above run a copy of the functions. These run the workflow's own.
+. "$REPO_ROOT/scripts/checks/lib/gate-functions.sh"
+if ! gate_matrix_bites "$WF" || ! gate_matrix "$WF"; then
+  echo "  REGRESSION: the gate's own functions in the workflow let through, or refuse, the wrong job result." >&2; PASS=0
+fi
+
 if [ $PASS -eq 1 ]; then
   echo "  SELF-TEST PASS — the change discriminates exactly scenario A."
   if [ $APPLIED -eq 0 ]; then
