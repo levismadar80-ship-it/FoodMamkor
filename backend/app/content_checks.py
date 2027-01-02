@@ -54,6 +54,7 @@ NOT_CONTENT_FIELDS = frozenset(
         "recovery_code",
         "claim_code",
         "review_token",
+        "link_token",  # MEH-4821: the personal sign-up link
         "prefill_token",
         "push_subscription",
         "google_place_id",
