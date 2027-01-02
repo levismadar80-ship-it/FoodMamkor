@@ -372,6 +372,12 @@ def _photo_product(product: Product, now: datetime) -> dict[str, Any]:
         "contains_alcohol": product.contains_alcohol,
         "is_vegan": product.is_vegan,
         "is_vegetarian": product.is_vegetarian,
+        "is_gluten_free": product.is_gluten_free,
+        "is_lactose_free": product.is_lactose_free,
+        "is_no_added_sugar": product.is_no_added_sugar,
+        "allergens": product.allergens,
+        "may_contain": product.may_contain,
+        "no_allergens": bool(product.no_allergens),
         "price_min": product.price_min,  # guard-ok: the sale is beside it
         "price_max": product.price_max,  # guard-ok: the sale is beside it
         "price_unit": product.price_unit,

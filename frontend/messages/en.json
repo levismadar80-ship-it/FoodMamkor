@@ -6806,6 +6806,11 @@
       "kept_here": "Kept only in this browser.",
       "remove": "Remove: {title}",
       "not_kept": "Not kept: your browser does not allow it."
+    },
+    "share": {
+      "intro": "I liked these on Mehamakor. What do you think?",
+      "more": "{count, plural, one {and one more on my list} other {and # more on my list}}",
+      "try": "You can choose here too:"
     }
   },
   "favorites": {

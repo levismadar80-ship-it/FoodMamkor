@@ -16,7 +16,7 @@
  */
 import { notifyClientStore } from "@/lib/use-client-store";
 
-export const LIKED_CARDS_KEY = "liked_cards";
+const LIKED_CARDS_KEY = "liked_cards";
 export const LIKED_CARDS_MAX = 50;
 
 /** @param {unknown} value */

@@ -142,6 +142,26 @@ def test_each_business_says_who_sells_and_each_product_has_its_id(client, db):
     assert row["products"][0]["contains_alcohol"] is True
 
 
+def test_what_the_personal_match_orders_by_is_what_the_owner_declared(client, db):
+    shop = make_producer(db, name="מאפיית הבוקר")
+    _product(
+        db,
+        shop,
+        "עוגת טחינה",
+        position=1,
+        is_lactose_free=True,
+        allergens=["sesame"],
+        may_contain=["peanuts"],
+    )
+    _product(db, shop, "לחם", position=2)
+    [row] = client.get("/search/card-products").json()
+    cake, bread = row["products"]
+    assert cake["is_lactose_free"] is True
+    assert (cake["allergens"], cake["may_contain"]) == (["sesame"], ["peanuts"])
+    # «לא ציין» stays apart from «אין».
+    assert (bread["allergens"], bread["no_allergens"]) == (None, False)
+
+
 def test_a_town_keeps_who_is_there_and_who_delivers_there(client, db):
     here = make_producer(db, name="כאן", city="באר שבע")
     delivers = make_producer(

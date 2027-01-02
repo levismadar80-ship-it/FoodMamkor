@@ -117,5 +117,8 @@ export default function usePersonalMatch({ noMatchText, enabled = true } = {}) {
     trackEvent("personal_match_clear");
   }, []);
 
-  return { profile, open, setOpen, apply, clear, matchIds, matched };
+  // False only while the answers' businesses are on their way.
+  const settled = !profile || answer.raw === raw;
+
+  return { profile, open, setOpen, apply, clear, matchIds, matched, settled };
 }

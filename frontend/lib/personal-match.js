@@ -8,7 +8,7 @@
  * Does NOT: hide a business (re-order only); decide what an allergen-free
  *           product is (the server's allergen_free param, MEH-4360, reading
  *           natural_search.allergen_free_product); render (PersonalMatchSheet.jsx).
- * Related:  components/ProducersClient.jsx (the caller),
+ * Related:  components/ProducersClient.jsx and components/surprise/SurpriseDeck.jsx (the callers),
  *           backend/app/routers/producers.py `allergen_free`.
  * History:  MEH-4360 (creation, Sapir approved the copy 6/12 and placement A).
  */
@@ -18,7 +18,8 @@ import SHARED from "@/lib/server-constants.json";
 export const STORAGE_KEY = "personal_match_v1";
 
 /**
- * The quiz shows only once the catalogue has this many published businesses
+ * On /producers the quiz shows only once the catalogue has this many published
+ * businesses; on the swipe page /surprise it is open to all (Sapir 02/01/2027)
  * (Sapir 7/12: with too few businesses the answers have little to re-order).
  * The server sends the count with the page, so the chip is in or out of the
  * first frame and never pops in.

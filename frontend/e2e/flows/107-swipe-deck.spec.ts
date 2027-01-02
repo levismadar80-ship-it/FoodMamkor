@@ -11,7 +11,8 @@ import { fingerDrag } from "./_real-touch";
  *     drag goes back, and none of them opens the link under the finger.
  *  2. A finger that goes up on a card scrolls the page and swipes nothing.
  *  3. What was kept is there after a reload, and the card's link opens the shop.
- *  4. Home leads to it, and nothing on the phone goes wider than the screen.
+ *  4. «התאמה אישית» puts what fits first and hides nothing.
+ *  5. Home leads to it, and nothing on the phone goes wider than the screen.
  * The lists are given here: the real ones are shuffled and change by the hour.
  */
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -102,6 +103,18 @@ test("an open group buy comes second with its last day, a closed one does not co
   await expect(top(page)).toContainText("ארגז ירקות 5");
   await expect(top(page)).toContainText(/\d\d\.\d\d/);
   await expect(top(page).getByTestId("deck-open")).toHaveAttribute("href", /\/group-buys\//);
+});
+
+test("the answers of the quiz deal what fits first, and every card stays", async ({ page }) => {
+  await page.route(/\/api\/producers\/?\?.*vegan=true/, (route) => route.fulfill({ json: [{ id: uuid(4) }] }));
+  await open(page);
+  await page.getByTestId("surprise-match").click();
+  const quiz = page.getByTestId("personal-match-sheet");
+  await quiz.getByRole("radio", { name: "טבעוני" }).click();
+  await quiz.getByTestId("personal-match-apply").click();
+  await expect(quiz).toBeHidden();
+  await expect(top(page)).toContainText(NAMES[3]);
+  await expect(place(page)).toHaveText(/^1\D+6$/);
 });
 
 test("home leads here", async ({ page }) => {

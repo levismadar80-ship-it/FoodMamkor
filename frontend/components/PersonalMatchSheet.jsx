@@ -5,7 +5,7 @@
  * Module:   PersonalMatchSheet
  * Purpose:  The «התאמה אישית» quiz: four short questions (diet, allergy,
  *           settlement, delivery or pickup) whose answers re-order /producers
- *           so the matching businesses come first. Copy approved word for word
+ *           and the cards of /surprise, so what matches comes first. Copy approved word for word
  *           by Sapir 6/12/2026.
  * Does NOT: store or fetch (lib/personal-match.js and ProducersClient.jsx do);
  *           give nutrition advice; hide a business.

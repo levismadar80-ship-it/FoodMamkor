@@ -4,21 +4,44 @@
 /**
  * Module:   LikedCards
  * Purpose:  The «אהבתי» list under the swipe: what this browser kept, each row
- *           opening its page, with a way to take it off.
+ *           opening its page, with a way to take it off, and one button that
+ *           sends the list in WhatsApp (she picks there who gets it).
  * States:   0 = nothing at all (the deck above says what to do) · 1 · many.
- * Related:  lib/liked-cards.js.
+ * Related:  lib/liked-cards.js, lib/liked-share-text.js.
  * History:  02/01/2027 (creation).
  */
-import { useTranslations } from "next-intl";
-import { X } from "@phosphor-icons/react";
+import { useLocale, useTranslations } from "next-intl";
+import { WhatsappLogo, X } from "@phosphor-icons/react";
 import BusinessLink from "@/components/BusinessLink";
+import Button from "@/components/ui/Button";
 import DotFacts from "@/components/ui/DotFacts";
 import IconButton from "@/components/ui/IconButton";
 import ProductThumb from "@/components/ui/ProductThumb";
 import SectionHeading from "@/components/ui/SectionHeading";
+import { routing } from "@/i18n/routing";
+import { trackEvent } from "@/lib/analytics";
+import { likedShareText } from "@/lib/liked-share-text";
 import { useCityLabel } from "@/lib/place-names-context";
+import { getWhatsAppHref } from "@/lib/utils";
 
 const THUMB_PX = 56;
+
+/** @param {{ cards: import("@/lib/liked-cards").LikedCard[] }} props */
+function SendList({ cards }) {
+  const t = useTranslations("surprise.share");
+  const tShare = useTranslations("share_page");
+  const locale = useLocale();
+  const send = () => {
+    const base = `${window.location.origin}${locale === routing.defaultLocale ? "" : `/${locale}`}`;
+    window.open(getWhatsAppHref("", likedShareText(cards, base, t)), "_blank", "noopener,noreferrer");
+    trackEvent("surprise_shared", { cards: cards.length });
+  };
+  return (
+    <Button variant="outlined" size="sm" className="mt-4" onClick={send} leadingIcon={<WhatsappLogo size={18} aria-hidden="true" />} data-testid="liked-send">
+      {tShare("whatsapp")}
+    </Button>
+  );
+}
 
 /** @param {{ cards: import("@/lib/liked-cards").LikedCard[], onOpen: (type: string) => void, onRemove: (key: string) => void }} props */
 export default function LikedCards({ cards, onOpen, onRemove }) {
@@ -45,6 +68,7 @@ export default function LikedCards({ cards, onOpen, onRemove }) {
           </li>
         ))}
       </ul>
+      <SendList cards={cards} />
     </section>
   );
 }

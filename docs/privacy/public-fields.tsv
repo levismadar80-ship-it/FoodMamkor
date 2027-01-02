@@ -25,6 +25,7 @@ BuyerOrderOut.seller_id_number	the seller's number, for the buyer of this order;
 BuyerOrderOut.seller_address	the address the owner typed for «פרטי המוכר» (never the one saved on the shop); for the buyer of this order; the order's own token is the key
 BuyerOrderOut.whatsapp_off	a yes or no on the buyer's own order, to the holder of the order's token: our messages are stopped, so the answer shows on this page
 CardProductOut.name	not a person: a product, size, option or category
+CardProductsOut.producer_name	the business's own public name, as on its page
 CategoryHit.name	not a person: a product, size, option or category
 CategoryOut.name	not a person: a product, size, option or category
 CategoryRequestOut.admin_notes	always empty in this answer: the request was just made; the admin reads and writes it

@@ -124,7 +124,7 @@ const DatedSchema = z.object({
   sessions: z.array(z.object({ spots_left: z.number().nullish() })).nullish(),
   // experiences
   price_per_person: Price,
-  host: z.object({ producer_name: Text, name: Text }).nullish(),
+  host: z.object({ producer_id: Id.nullish(), producer_name: Text, name: Text }).nullish(),
 });
 const GroupBuySchema = z.object({
   id: Id,
@@ -223,6 +223,7 @@ export const WHATS_ON_SOURCES = Object.freeze([
       plate: row.host?.producer_name || row.host?.name || null,
       city: row.city || null,
       seedId: row.id,
+      sellerId: row.host?.producer_id ?? null,
       price: positive(row.price_per_person),
       priceOnRequest: Boolean(row.price_on_request), // MEH-4423
       full: noPlacesLeft(row),

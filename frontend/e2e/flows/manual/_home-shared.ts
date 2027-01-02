@@ -989,6 +989,7 @@ const ALLOWED_BETWEEN = [
   "home-whats-on", "home-whats-on-sentinel",
   "home-featured",
   "home-open-cart", "home-open-cart-room", // the unsent cart, MEH-4069
+  "home-surprise", // ADR-046 row 4a, «הפתיעו אותי» (Sapir 02/01/2027)
 ];
 
 export function strangersBetweenGridAndMap(page: Page): Promise<string[]> {

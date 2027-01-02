@@ -395,7 +395,7 @@ export const ROUTE_NAMESPACES = {
     "trust",
     "whats_this",
   ],
-  "surprise": ["common", "events", "home", "experiences", "price_unit", "product_price", "product_variants", "surprise"],
+  "surprise": ["common", "events", "filters", "home", "experiences", "map", "price_unit", "product_price", "product_variants", "surprise"],
   "unsubscribe/cart-reminders": ["cart_reminder_unsubscribe", "weekly_summary_unsubscribe"],
   "unsubscribe/order-copies": ["order_copies_unsubscribe", "weekly_summary_unsubscribe"],
   "unsubscribe/weekly": ["weekly_summary_unsubscribe"],
@@ -615,6 +615,9 @@ export const ROUTE_KEEPS = {
   },
   surprise: {
     experiences: ["detail"],
+    // The quiz «התאמה אישית» (PersonalMatchSheet) brings the next two.
+    filters: ["sheet"],
+    map: ["producer_card"],
     home: ["producers", "whats_on"],
   },
   producers: {

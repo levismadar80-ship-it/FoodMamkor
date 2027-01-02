@@ -19,7 +19,7 @@ function show(cards = CARDS) {
   const onUndo = vi.fn();
   render(
     <SwipeDeck pileClass="h-80" cards={cards} labels={labels} onSwipe={onSwipe} onUndo={onUndo} done={<p>the end</p>}
-      renderCard={(card) => <a href="/x">{card.title}</a>} />,
+      renderCard={(card) => <span role="link" tabIndex={0}>{card.title}</span>} />,
   );
   return { onSwipe, onUndo };
 }

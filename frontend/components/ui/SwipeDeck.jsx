@@ -23,8 +23,8 @@
  * Related:  components/surprise/SurpriseDeck.jsx (the first user).
  * History:  02/01/2027 (creation, Sapir: one swipe for every kind).
  */
-import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
 import { ArrowCounterClockwise, HeartStraight, X } from "@phosphor-icons/react";
 import IconButton from "@/components/ui/IconButton";
 
@@ -74,6 +74,16 @@ function PileCard({ depth, name, from, onBack, stamps, onRelease, children }) {
   const passed = useTransform(x, [-DECIDE_PX, -FLICK_PX], [1, 0]);
   const dragged = useRef(false);
   const top = depth === 0;
+  // Once for one «undo»: onBack forgets the side, so a page shown again by Back
+  // replays nothing. A card still on its way out is only turned round.
+  const enter = useEffectEvent(() => {
+    if (!from) return;
+    onBack();
+    if (calm) return;
+    x.set(from === "right" ? AWAY_PX : -AWAY_PX);
+    animate(x, 0, { duration: LEAVE_S, ease: "easeOut" });
+  });
+  useLayoutEffect(() => enter(), []);
   return (
     <motion.div
       role="group"
@@ -83,8 +93,7 @@ function PileCard({ depth, name, from, onBack, stamps, onRelease, children }) {
       data-testid={top ? "swipe-card" : undefined}
       className={`absolute inset-0 select-none ${top ? "cursor-grab active:cursor-grabbing" : ""}`}
       style={{ x, rotate, zIndex: PILE - depth }}
-      initial={from ? { x: from === "right" ? AWAY_PX : -AWAY_PX, opacity: 0 } : false} // guard-ok: only after «undo», and onBack clears it, so Back to a kept page replays nothing
-      onAnimationComplete={from ? onBack : undefined}
+      initial={false}
       // x and opacity too: «undo» can call a card back while it is still leaving.
       animate={{ x: 0, opacity: 1, scale: 1 - depth * STEP_SCALE, y: depth * STEP_PX }}
       variants={leave}

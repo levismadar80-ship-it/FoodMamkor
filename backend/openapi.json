@@ -7543,6 +7543,20 @@
       "CardProductOut": {
         "description": "A product shown on a photo of its business's large card. The price\nfields are the product row's, so the card words a price as the page does.",
         "properties": {
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergens"
+          },
           "contains_alcohol": {
             "default": false,
             "title": "Contains Alcohol",
@@ -7557,6 +7571,21 @@
             "title": "Image Url",
             "type": "string"
           },
+          "is_gluten_free": {
+            "default": false,
+            "title": "Is Gluten Free",
+            "type": "boolean"
+          },
+          "is_lactose_free": {
+            "default": false,
+            "title": "Is Lactose Free",
+            "type": "boolean"
+          },
+          "is_no_added_sugar": {
+            "default": false,
+            "title": "Is No Added Sugar",
+            "type": "boolean"
+          },
           "is_vegan": {
             "default": false,
             "title": "Is Vegan",
@@ -7567,9 +7596,28 @@
             "title": "Is Vegetarian",
             "type": "boolean"
           },
+          "may_contain": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "May Contain"
+          },
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "no_allergens": {
+            "default": false,
+            "title": "No Allergens",
+            "type": "boolean"
           },
           "price_max": {
             "anyOf": [

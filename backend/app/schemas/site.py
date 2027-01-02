@@ -242,6 +242,15 @@ class CardProductOut(BaseModel):
     # sentence about the kitchen beside them, and a card has no room for it.
     is_vegan: bool = False
     is_vegetarian: bool = False
+    # Never said on a card: they only order the swipe cards by the answers of
+    # «התאמה אישית» (02/01/2027), and a product that declares an allergen she
+    # answered goes last. NULL lists are «לא ציין», as on the product row.
+    is_gluten_free: bool = False
+    is_lactose_free: bool = False
+    is_no_added_sugar: bool = False
+    allergens: list[str] | None = None
+    may_contain: list[str] | None = None
+    no_allergens: bool = False
     price_min: Decimal | None = None
     price_max: Decimal | None = None
     price_unit: str | None = None

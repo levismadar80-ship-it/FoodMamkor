@@ -20,6 +20,7 @@
  * @property {string | null} who  the business, when the title is not its name
  * @property {string | null} city
  * @property {string} business   what the per-business cap counts
+ * @property {string | null} [sellerId] the business's id, for «התאמה אישית»
  * @property {Date | null} [endsAt] after it the card is worth nothing
  * @property {any} [product]     a product's own price fields (ProductPrice)
  * @property {any} [entry]       an offer's row (useOfferWords)
@@ -56,6 +57,7 @@ function productItems(row) {
       who: row.producer_name,
       city: row.producer_city ?? null,
       business: String(row.producer_id),
+      sellerId: String(row.producer_id),
       product,
     }));
 }
@@ -64,7 +66,7 @@ function productItems(row) {
 function offerItem(entry) {
   const { key, type, title, href, image, who, city, endsAt } = entry;
   // A bag's row is titled with its business, which is who sells it too.
-  return { key, type, title, href, image, who, city, endsAt, business: who ?? title, entry };
+  return { key, type, title, href, image, who, city, endsAt, business: who ?? title, sellerId: String(entry.sellerId ?? entry.seedId), entry };
 }
 
 /** Random order that leaves the list it was given alone (Fisher–Yates).
@@ -114,29 +116,57 @@ function takeCapped(items, max, taken) {
   return out;
 }
 
-/** What she has not seen first, and in each part the one that ends first.
- * @param {DeckItem[]} offers @param {ReadonlySet<string>} seen */
-function endingFirst(offers, seen) {
-  const end = (/** @type {DeckItem} */ item) => item.endsAt?.getTime() ?? Number.MAX_SAFE_INTEGER;
-  return [...offers].sort((one, other) => Number(seen.has(one.key)) - Number(seen.has(other.key)) || end(one) - end(other));
+/** @typedef {{ diet: string, allergens: string[], sellers: ReadonlySet<string> }} Match the answers, and the businesses they fit */
+
+/** Whether the product's owner marked it for the diet she chose.
+ * @param {any} product @param {string} diet */
+function fitsDiet(product, diet) {
+  if (!diet) return true;
+  if (diet === "vegetarian") return product.is_vegetarian || product.is_vegan;
+  return product[`is_${diet}`] === true;
 }
+
+/** How near a card is to the answers of «התאמה אישית»: 0 its owner declares the
+ * product itself fits all of them, 1 its business has one that does, 2 neither,
+ * 3 the product declares an allergen she named. It only orders: nothing is
+ * hidden, and no card says it is safe (an empty list is «לא ציין»).
+ * @param {DeckItem} item @param {Match | null} match */
+function matchRank(item, match) {
+  if (!match) return 0;
+  const { product, sellerId } = item;
+  const declared = [...(product?.allergens ?? []), ...(product?.may_contain ?? [])];
+  if (match.allergens.some((code) => declared.includes(code))) return 3;
+  if (!sellerId || !match.sellers.has(sellerId)) return 2;
+  const told = match.allergens.length === 0 || Boolean(product?.no_allergens || product?.allergens);
+  return product && told && fitsDiet(product, match.diet) ? 0 : 1;
+}
+
+/** When a card's offer ends; the rest never do. @param {DeckItem} item */
+const endOf = (item) => item.endsAt?.getTime() ?? Number.MAX_SAFE_INTEGER;
 
 /**
  * One round: what was not seen on this visit first, then what was passed over.
  * What she liked is in her list already and does not come back.
  * A surprise is what she does not know yet, so a business she opened lately
  * (`known`) waits behind the others; and the offer that ends first comes first.
+ * With answers of «התאמה אישית», what fits them comes first among the cards
+ * she has not seen, so a round never goes back to the same few.
  * @param {DeckItem[]} pool
- * @param {{ seen: ReadonlySet<string>, liked: ReadonlySet<string>, known?: ReadonlySet<string> }} already
+ * @param {{ seen: ReadonlySet<string>, liked: ReadonlySet<string>, known?: ReadonlySet<string>, match?: Match | null }} already
  * @returns {DeckItem[]}
  */
-export function dealRound(pool, { seen, liked, known = new Set() }) {
+export function dealRound(pool, { seen, liked, known = new Set(), match = null }) {
   const left = pool.filter((item) => !liked.has(item.key));
-  const later = (/** @type {DeckItem} */ item) => (seen.has(item.key) ? 2 : 0) + (known.has(item.business) ? 1 : 0);
-  const ordered = [...left].sort((one, other) => later(one) - later(other));
+  const rank = (/** @type {DeckItem} */ item) => [Number(seen.has(item.key)), matchRank(item, match), Number(known.has(item.business)), endOf(item)];
+  const ordered = left.map((item) => ({ item, rank: rank(item) }))
+    .sort((one, other) => {
+      const at = one.rank.findIndex((value, index) => value !== other.rank[index]);
+      return at === -1 ? 0 : one.rank[at] - other.rank[at];
+    })
+    .map(({ item }) => item);
   /** @type {Map<string, number>} */
   const taken = new Map();
-  const offers = takeCapped(endingFirst(ordered.filter((item) => item.type !== "product"), seen), OFFERS_PER_ROUND, taken);
+  const offers = takeCapped(ordered.filter((item) => item.type !== "product"), OFFERS_PER_ROUND, taken);
   const round = takeCapped(ordered.filter((item) => item.type === "product"), ROUND_SIZE - offers.length, taken);
   for (const [index, offer] of offers.entries()) round.splice(1 + index * OFFER_EVERY, 0, offer);
   return round;

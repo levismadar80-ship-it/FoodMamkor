@@ -34,7 +34,8 @@ export default function DeckCardFace({ item, onOpen }) {
   const cityLabel = useCityLabel();
   const { entry, product } = item;
   const few = entry && words.few(entry);
-  const [diet] = productDietKeys(product);
+  // Only these two: the others need a sentence beside them (docs/features/surprise.md).
+  const diet = productDietKeys(product).find((key) => key === "vegan" || key === "vegetarian");
   const price = product ? <ProductPrice product={product} /> : words.price(entry);
   return (
     <div className={`${CARD_SURFACE} flex h-full flex-col border border-border`}>

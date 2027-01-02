@@ -14,6 +14,7 @@
  * History:  02/01/2027 (creation; plan approved by Sapir the same day).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import Button, { buttonLook } from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
@@ -38,6 +39,10 @@ import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useSeededState } from "@/lib/use-seeded-state";
 // eslint-disable-next-line structural/saved-city-render -- the line that names the city has its room from the first paint, and the cards wait for their read anyway
 import { useUserCityInRender } from "@/lib/use-user-city";
+import usePersonalMatch from "@/lib/use-personal-match";
+import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
+
+const PersonalMatchSheet = dynamic(windowChunk(() => import("@/components/PersonalMatchSheet"), "PersonalMatchSheet"), { ssr: false, loading: WindowLoading });
 
 // EmptyState is not fully typed: its destructured props read as required.
 const Empty = /** @type {any} */ (EmptyState);
@@ -95,74 +100,125 @@ function RoundOver({ few, onAgain, onEverywhere }) {
   );
 }
 
-export default function SurpriseDeck() {
+/** No card to deal: everything is kept already, or there is nothing open.
+ * @param {{ kept: boolean, inCity: boolean, onEverywhere: () => void }} props */
+function NoCards({ kept, inCity, onEverywhere }) {
   const t = useTranslations("surprise");
   const tHome = useTranslations("home.producers");
-  const savedCity = useUserCityInRender();
+  return (
+    <Empty headingLevel={2} title={kept ? t("empty.all_kept") : t("empty.title")}
+      action={inCity
+        ? <Button variant="outlined" onClick={onEverywhere}>{t("place.whole_country")}</Button>
+        : <Link href="/producers" className={buttonLook("outlined", "md")}>{tHome("all_businesses")}</Link>} />
+  );
+}
+
+/** One round after another, for her town or the whole country.
+ * @param {string | null} savedCity @param {import("@/lib/liked-cards").LikedCard[]} liked
+ * @param {ReturnType<typeof usePersonalMatch>} match */
+function useRounds(savedCity, liked, match) {
   const hydrated = useHydrated();
   const [everywhere, setEverywhere] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [round, setRound] = useState(0);
   const [seen, setSeen] = useState(/** @type {ReadonlySet<string>} */ (new Set()));
-  const liked = useLikedCards();
   const city = everywhere ? null : savedCity;
   const key = hydrated ? `${city ?? ""}|${attempt}` : null;
   const { data: pool, error, loading } = useKeyedRead(key, () => readDeck(city));
-  const ready = !loading && !error && pool !== null;
+  const ready = !loading && !error && pool !== null && match.settled;
   // Dealt once for each round: coming Back reads the lists again, and the card
   // she left on must not turn into another one.
-  const dealt = ready ? `${key}|${round}` : "";
+  // New answers of «התאמה אישית» are a new round.
+  const { profile, matchIds } = match;
+  const dealt = ready ? `${key}|${round}|${JSON.stringify(profile)}` : "";
   const [cards] = useSeededState(dealt, () =>
-    ready ? dealRound(pool, { seen, liked: new Set(liked.map((card) => card.key)), known: new Set(getRecentlyViewedIds()) }) : []);
-  useCountVisit(cards.length, Boolean(city));
+    ready ? dealRound(pool, {
+      seen,
+      liked: new Set(liked.map((card) => card.key)),
+      known: new Set(getRecentlyViewedIds()),
+      match: profile && { diet: profile.diet, allergens: profile.allergens, sellers: matchIds },
+    }) : []);
+  const again = () => setRound((count) => count + 1);
+  return {
+    cards, city, dealt, error, everywhere, ready, again,
+    retry: () => setAttempt((count) => count + 1),
+    see: (/** @type {string} */ card) => setSeen((keys) => new Set(keys).add(card)),
+    look: (/** @type {boolean} */ next) => { setEverywhere(next); again(); },
+  };
+}
+
+/** @param {string} from @param {string} kind */
+const opened = (from, kind) => trackEvent("surprise_opened", { from, kind });
+
+/** The pile itself, and what stands in its place while there is none.
+ * @param {{ rounds: ReturnType<typeof useRounds>, kept: boolean }} props */
+function Round({ rounds, kept }) {
+  const t = useTranslations("surprise");
+  const { cards, city, dealt, error, ready, again, retry, see, look } = rounds;
+  if (error) return <ListLoadError message={t("load_failed")} onRetry={retry} testId="surprise-error" />;
+  if (!ready) return <SkeletonBlock watch className={`mx-auto w-full max-w-sm rounded-xl ${PILE}`} />;
+  if (cards.length === 0) return <NoCards kept={kept} inCity={Boolean(city)} onEverywhere={() => look(true)} />;
 
   /** @type {import("react").ComponentProps<typeof SwipeDeck>["onSwipe"]} */
   const onSwipe = (card, direction, place) => {
     const item = /** @type {import("@/lib/surprise-deck").DeckItem} */ (card);
-    setSeen((keys) => new Set(keys).add(item.key));
+    see(item.key);
     trackEvent("surprise_swiped", { direction, kind: item.type, place });
     if (direction === "right" && !addLikedCard(item)) showToast.error(t("liked.not_kept"));
   };
-  /** @param {string} from @param {string} kind */
-  const opened = (from, kind) => trackEvent("surprise_opened", { from, kind });
-  /** @param {boolean} next */
-  const look = (next) => { setEverywhere(next); setRound((count) => count + 1); };
+  return (
+    <SwipeDeck
+      key={dealt}
+      pileClass={PILE}
+      cards={cards}
+      renderCard={(item) => <DeckCardFace item={item} onOpen={() => opened("card", item.type)} />}
+      onSwipe={onSwipe}
+      onUndo={(item, direction) => { if (direction === "right") removeLikedCard(item.key); }}
+      done={<RoundOver few={Boolean(city) && cards.length < FEW_CARDS} onAgain={again} onEverywhere={() => look(true)} />}
+      labels={{
+        deck: t("deck.label"),
+        pass: t("deck.pass"),
+        keep: t("deck.keep"),
+        undo: t("deck.undo"),
+        place: (place, of) => t("deck.place", { place, of }),
+        said: (direction, title) => t(`deck.said_${direction}`, { title }),
+      }}
+    />
+  );
+}
 
+/** «התאמה אישית»: the four questions of /producers, here from the first day
+ * (Sapir 02/01/2027; the list of businesses waits for 100 of them).
+ * @param {{ match: ReturnType<typeof usePersonalMatch> }} props */
+function MatchEntry({ match }) {
+  const t = useTranslations("producers.personal_match");
+  return (
+    <div className="mt-2 text-center">
+      <Button variant="outlined" size="sm" onClick={() => match.setOpen(true)} aria-haspopup="dialog" data-testid="surprise-match">
+        {match.profile ? t("edit") : t("entry")}
+      </Button>
+      {match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
+    </div>
+  );
+}
+
+export default function SurpriseDeck() {
+  const t = useTranslations("surprise");
+  const tMatch = useTranslations("producers.personal_match");
+  const match = usePersonalMatch({ noMatchText: tMatch("no_match") });
+  const savedCity = useUserCityInRender();
+  const liked = useLikedCards();
+  const rounds = useRounds(savedCity, liked, match);
+  useCountVisit(rounds.cards.length, Boolean(rounds.city));
   return (
     <div className="mx-auto max-w-7xl overflow-x-clip px-4 pt-4 pb-6" data-testid="surprise-page">
       <header className="mb-3 text-center">
         <PageTitle kind="tool">{t("title")}</PageTitle>
         <p className="mt-1 text-base text-fg-muted">{t("lead")}</p>
       </header>
-      {error ? (
-        <ListLoadError message={t("load_failed")} onRetry={() => setAttempt((count) => count + 1)} testId="surprise-error" />
-      ) : !ready ? (
-        <SkeletonBlock watch className={`mx-auto w-full max-w-sm rounded-xl ${PILE}`} />
-      ) : cards.length === 0 ? (
-        <Empty headingLevel={2} title={liked.length > 0 ? t("empty.all_kept") : t("empty.title")}
-          action={city
-            ? <Button variant="outlined" onClick={() => look(true)}>{t("place.whole_country")}</Button>
-            : <Link href="/producers" className={buttonLook("outlined", "md")}>{tHome("all_businesses")}</Link>} />
-      ) : (
-        <SwipeDeck
-          key={dealt}
-          pileClass={PILE}
-          cards={cards}
-          renderCard={(item) => <DeckCardFace item={item} onOpen={() => opened("card", item.type)} />}
-          onSwipe={onSwipe}
-          onUndo={(item, direction) => { if (direction === "right") removeLikedCard(item.key); }}
-          done={<RoundOver few={Boolean(city) && cards.length < FEW_CARDS} onAgain={() => setRound((count) => count + 1)} onEverywhere={() => look(true)} />}
-          labels={{
-            deck: t("deck.label"),
-            pass: t("deck.pass"),
-            keep: t("deck.keep"),
-            undo: t("deck.undo"),
-            place: (place, of) => t("deck.place", { place, of }),
-            said: (direction, title) => t(`deck.said_${direction}`, { title }),
-          }}
-        />
-      )}
-      <PlaceLine city={savedCity} everywhere={everywhere} onChange={look} />
+      <Round rounds={rounds} kept={liked.length > 0} />
+      <MatchEntry match={match} />
+      <PlaceLine city={savedCity} everywhere={rounds.everywhere} onChange={rounds.look} />
       <LikedCards cards={liked} onOpen={(kind) => opened("liked", kind)} onRemove={removeLikedCard} />
     </div>
   );
