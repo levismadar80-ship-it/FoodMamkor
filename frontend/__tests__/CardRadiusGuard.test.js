@@ -22,7 +22,6 @@ const traverse = traverseMod.default || traverseMod;
 const ROOT = path.resolve(__dirname, "..");
 // The products thread (MEH-3021) owns these two; lift when it lands.
 const EXEMPT = new Set([
-  "components/public/ProductSheet.jsx",
   // MEH-4467: the order page's row buttons (xl, as the main contact button), not a panel.
   "components/quiet-row-button.js",
 ]);

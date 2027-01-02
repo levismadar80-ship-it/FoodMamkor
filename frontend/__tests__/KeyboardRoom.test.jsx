@@ -84,7 +84,6 @@ describe("every full-screen window", () => {
     "components/VideoChip.jsx": "a video",
     "components/public/ProductSheet.jsx": "choices",
     "components/ui/Popover.jsx": "a short explanation",
-    "app/[locale]/producer/[id]/components/ProducerHeader.jsx": "choices",
     "components/HeaderSearchSheet.jsx": "its one field is the top row",
     "components/auth/SignInAgain.jsx": "one long page that scrolls",
     "components/MiniMap.jsx": "a map, with its own box",

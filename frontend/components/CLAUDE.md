@@ -41,7 +41,8 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Discovery bar chip, its pinned row | `ui/discovery-chip.js` | — |
 | Sticky side column | `ui/side-card.js` | — |
 | Box of a discovery card (business, group buy, offer); not on /map | `ui/cardSurface.js` | — |
-| Window; on a phone `mobileSheet` (focus trap: `hooks/useDialogFocus.js`) | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
+| Window; on a phone `mobileSheet` | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
+| Phone frame alone, 5 windows | `ui/phone-sheet.jsx` | `DialogContractGuard` |
 | Menu row (icon, count, caret), its list | `ui/MenuRow.jsx` | `AccountSheet` |
 | Small square tile | `ui/tile-look.js` | — |
 | Top of a window (title, X); `centered` for a short one | `ui/WindowHead.jsx` | `HandPlacedClose` |
