@@ -31130,7 +31130,7 @@
             "title": "Lng"
           },
           "location_precision": {
-            "default": "exact",
+            "default": "approximate",
             "enum": [
               "exact",
               "approximate"

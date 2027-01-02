@@ -600,7 +600,8 @@ class ProducerLocationCreate(BaseModel):
     opening_hours: str | None = Field(None, max_length=OPENING_HOURS_MAX)
     phone: PhoneNumberField | None = None
     is_primary: bool = False
-    location_precision: _LOCATION_PRECISION = "exact"
+    # Exact only when the caller says so: the address may be a home.
+    location_precision: _LOCATION_PRECISION = "approximate"
     # MEH-3512: see ProducerLocationOut.
     pickup_days: DeliveryDaysField = None
     order_cutoff_day: str | None = None

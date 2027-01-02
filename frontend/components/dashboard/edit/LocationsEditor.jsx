@@ -137,7 +137,9 @@ const EMPTY_FORM = {
   private_pickup_address: "", // MEH-4467
   // MEH-4478: what a visitor finds here.
   place_features: [],
-  location_precision: "exact",
+  // A new point is an area until the owner picks «מדויק»: an address may be a
+  // home, and picking it from the list says nothing about publishing it.
+  location_precision: "approximate",
   is_primary: false,
   // MEH-3512
   pickup_days: [],
@@ -739,27 +741,11 @@ function LocationForm({
   const cityId = `${fieldId}-city`;
   const addressId = `${fieldId}-address`;
 
-  // MEH-1936 — precision is auto-derived from HOW the location was entered, but
-  // only until the owner touches the select herself. Without this flag the
-  // derivation would silently overwrite a deliberate manual choice on the next
-  // keystroke, which is the same class of bug as a form that "helpfully" resets
-  // a field the user just set. Seeded false on both create and edit: the
-  // derivation fires on owner ACTIONS (pick an address, type a city), never on
-  // mount, so an existing row's saved precision is never rewritten by opening
-  // the editor.
-  const [precisionTouched, setPrecisionTouched] = useState(false);
-  const derivePrecision = (f, next) => (precisionTouched ? f.location_precision : next);
-  // A new point, picked from the list or dragged. A row saved as «משוער» may be
-  // a home: its new point must not publish the exact place. She changes «דיוק»
-  // herself.
-  const pointPrecision = (f) =>
-    initial.location_precision === "approximate" ? f.location_precision : derivePrecision(f, "exact");
-
   // MEH-2144 — progressive disclosure (Google Business Profile pattern: ask
   // WHERE first, details after). Eight fields at once is the heaviest moment in
   // the dashboard and it lands on a brand-new owner adding her first location.
   //
-  // Seeded OPEN when the row already carries any of the four values, for the
+  // Seeded OPEN when the row already carries any of these values, for the
   // same reason MEH-1563 seeds the coordinates disclosure open: editing must
   // never hide something the owner previously set. Seeded via useState so a
   // re-render cannot reopen a section she just closed.
@@ -771,7 +757,7 @@ function LocationForm({
           (initial.pickup_note || "").trim() ||
           // MEH-3790: hours are not in this form on the owner page.
           (showHours && (initial.opening_hours || "").trim()),
-      ) || (initial.location_precision || "exact") !== "exact"
+      )
         // MEH-4544: a pickup point is known by its name; keep it in view.
         || initial.kind === "pickup",
   );
@@ -866,7 +852,6 @@ function LocationForm({
       // The picked point's own town, for the confirmation LABEL only — it is
       // what the pin actually sits in, which is not always what `city` says.
       address_city: picked.city || "",
-      location_precision: pointPrecision(f),
     }));
   };
 
@@ -881,12 +866,7 @@ function LocationForm({
     const lat = pos.lat.toFixed(6);
     const lng = pos.lng.toFixed(6);
     setDrag({ lat, lng, mapKey });
-    setForm((f) => ({
-      ...f,
-      lat,
-      lng,
-      location_precision: pointPrecision(f),
-    }));
+    setForm((f) => ({ ...f, lat, lng }));
   };
 
   /** @param {string} v @param {{ known?: boolean }} [meta] */
@@ -900,11 +880,6 @@ function LocationForm({
       ...f,
       city: v,
       ...(point ? { lat: point.lat ?? "", lng: point.lng ?? "", address_city: "" } : {}),
-      // A town with no street address is an area, not a point. Only downgrade
-      // while the address field is genuinely empty, so this can never undo the
-      // "exact" a successful pick just set.
-      location_precision:
-        f.address.trim() === "" ? derivePrecision(f, "approximate") : f.location_precision,
     }));
   };
 
@@ -959,7 +934,6 @@ function LocationForm({
   // flat "shown in navigation" line promised a surface the customer never sees
   // (MEH-1539 standard, principle 2). Reads `form.location_precision`, so it
   // re-renders live as the owner switches the select — no save round-trip.
-  // REUSES: the per-option `precision_helper` mechanism two fields above.
   const placeHint = tForm(
     form.location_precision === "approximate"
       ? "place_hint_approximate"
@@ -994,8 +968,8 @@ function LocationForm({
           at 375px (108px usable) while the example placeholders measure
           125–186px, so four of five were cut mid-example — `למשל: 050-1234567`
           rendered as `של: 050-1234567`, losing the word that marks it as an
-          example. The same squeeze wrapped `kind_helper` to 5 lines and
-          `precision_helper` to 4. Full width fixes both at once; `sm:` and up
+          example. The same squeeze wrapped `kind_helper` to 5 lines.
+          Full width fixes both at once; `sm:` and up
           is unchanged. */}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div className="sm:col-span-2">
@@ -1071,7 +1045,6 @@ function LocationForm({
             // The line above the map (AddressState) already says it.
             hideNoResultsHint
           />
-          <span className="mt-1 block text-xs text-fg-muted">{placeHint}</span>
         </div>
       </div>
 
@@ -1099,6 +1072,19 @@ function LocationForm({
         name={form.label || form.address || form.city}
       />
 
+      {/* What the customers see of this place. In view and not under «more
+          details»: nothing is published as exact without this choice. */}
+      <div className="space-y-1.5 text-xs">
+        <PillChoice
+          label={tForm("precision_label")}
+          value={form.location_precision}
+          options={["approximate", "exact"].map((v) => ({ value: v, label: tForm(`precision_${v}`) }))}
+          onChange={(next) => setForm((f) => ({ ...f, location_precision: next }))}
+          testId="location-precision"
+        />
+        <p className="text-fg-muted">{placeHint}</p>
+      </div>
+
       {/* MEH-3512: a pickup point / market stand states its days up front —
           they are what a customer plans around, so not behind the disclosure. */}
       {form.kind !== "branch" && (
@@ -1111,7 +1097,7 @@ function LocationForm({
         />
       )}
 
-      {/* MEH-2144 — "פרטים נוספים": תווית · טלפון · שעות · דיוק.
+      {/* MEH-2144 — "פרטים נוספים": תווית · טלפון · שעות.
           Google Business Profile asks WHERE first and details after; eight
           fields at once is the heaviest moment in the dashboard and it lands on
           a brand-new owner adding her first location.
@@ -1174,26 +1160,6 @@ function LocationForm({
               kind={form.kind}
             />
           )}
-          <div className="space-y-1.5">
-            <PillChoice
-              label={tForm("precision_label")}
-              value={form.location_precision}
-              options={["exact", "approximate"].map((v) => ({ value: v, label: tForm(`precision_${v}`) }))}
-              // MEH-1936: the manual choice stays authoritative. One deliberate
-              // change here and the auto-derivation stops writing to this field
-              // for the rest of the form's life. Unchanged by MEH-2144 — the
-              // field moved, its behaviour did not.
-              onChange={(next) => {
-                setPrecisionTouched(true);
-                setForm((f) => ({ ...f, location_precision: next }));
-              }}
-              testId="location-precision"
-            />
-            <p className="text-xs text-fg-muted">{tForm("precision_helper")}</p>
-            {form.location_precision === "approximate" && (
-              <PrivatePickupAddressField value={form.private_pickup_address} onChange={set("private_pickup_address")} />
-            )}
-          </div>
           {/* MEH-2144: hidden when the business has NO locations yet. The
               server forces the first row primary regardless
               (producer_me.py `create_my_location`: `if existing_count == 0`),

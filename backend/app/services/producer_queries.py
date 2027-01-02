@@ -673,7 +673,7 @@ def persist_registration_delivery_areas(
 
 
 def create_primary_branch_location(
-    db: Session, producer: Producer
+    db: Session, producer: Producer, *, exact: bool = False
 ) -> ProducerLocation | None:
     """MEH-1939 (MEH-1938 chunk 1) — the registration half of the dual-write.
 
@@ -708,12 +708,13 @@ def create_primary_branch_location(
     both asking for (`.claude/rules/code-execution.md:53-55`). Callers must
     have flushed — `producer.id` is read here.
 
+    The point is an area (`approximate`) whatever the address: it may be a
+    home, and only the locations editor asks. `exact=True` is for the demo
+    shops, whose places are invented and public.
+
     # DO NOT add a backfill for existing producers here — that is chunk 2, and
     # it is an Alembic data migration, not application code.
     """
-    # Coordinates on a signup payload come from AddressSearch's geocode
-    # (MEH-1808), so when they are present the point is a real street-level fix.
-    precision = "exact"
     if producer.lat is None or producer.lng is None:
         # MEH-2480: a town with no street address used to produce NO row, which
         # left «שליחה לבדיקה» locked whenever the address provider was down
@@ -735,7 +736,7 @@ def create_primary_branch_location(
         if centroid is None:
             return None
         producer.lat, producer.lng = centroid
-        precision = "approximate"
+        exact = False
 
     location = ProducerLocation(
         producer_id=producer.id,
@@ -745,7 +746,7 @@ def create_primary_branch_location(
         address=producer.address,
         lat=producer.lat,
         lng=producer.lng,
-        location_precision=precision,
+        location_precision="exact" if exact else "approximate",
     )
     db.add(location)
     return location
@@ -859,8 +860,8 @@ def upsert_primary_branch_location(
        drift this epic exists to remove.
 
     `location_precision` is set only on creation (by the helper above, to
-    "exact"). An existing row keeps whatever it has: the owner may have
-    downgraded it to "approximate" deliberately, and an admin editing
+    "approximate"). An existing row keeps whatever it has: the owner may have
+    chosen either one deliberately, and an admin editing
     coordinates is not a statement about precision.
 
     `city` and `address` ARE re-mirrored, because coordinates that move
