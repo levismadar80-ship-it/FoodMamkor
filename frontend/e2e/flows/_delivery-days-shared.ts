@@ -14,6 +14,7 @@
 import fs from "node:fs";
 import { request, type Browser, type BrowserContext } from "@playwright/test";
 import { test, expect, type Page } from "./_cloudinary-stub";
+import { layoutSettled } from "./_layout-settled";
 import { fixturePath } from "../auth-fixture";
 import { loginFailureMessage, withRateLimitRetry } from "../login-retry";
 
@@ -59,11 +60,19 @@ export function israelDayPlus(n: number): string {
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 }
 
-/** Pick one calendar day in the order sheet's day row. */
+/**
+ * Pick one calendar day in the order sheet's day row, and prove the pick landed
+ * (as _pick-city.ts does for a town). A tap lost while the sheet is still
+ * opening leaves the row on its first day and says nothing: the order then goes
+ * out for the next 24 hours, past the cancel window, and a spec fails much later
+ * on a cancel button that is rightly not there (57-order-journey, MEH-4821).
+ */
 export async function pickDay(sheet: ReturnType<Page["getByTestId"]>, day: string) {
   const pill = sheet.getByTestId("order-sheet-day").locator(`[data-value="${day}"]`);
   await expect(pill).toBeVisible({ timeout: 15_000 });
+  await layoutSettled(pill);
   await pill.click();
+  await expect(pill, `the pick of ${day} must land`).toHaveAttribute("aria-checked", "true");
 }
 
 /**
