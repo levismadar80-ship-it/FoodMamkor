@@ -256,7 +256,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
       data-testid="owner-assistant-panel"
       data-clarity-mask="true"
       style={keyboard?.panel}
-      className={`${PHONE_SHEET} print:hidden fixed z-chat inset-x-0 bottom-0 md:inset-x-auto md:end-6 md:bottom-6 md:w-[400px] max-h-[85vh] md:max-h-[min(640px,85vh)] flex flex-col md:bg-background md:border md:border-border md:shadow-lg md:rounded-lg overflow-hidden`}
+      className={`${PHONE_SHEET} print:hidden fixed z-chat inset-x-0 bottom-0 md:inset-x-auto md:end-6 md:bottom-6 md:w-[400px] max-h-[85vh] md:max-h-[min(640px,85vh)] flex flex-col md:bg-surface-floating md:border md:border-border md:shadow-lg md:rounded-md overflow-hidden`}
     >
       <SheetHandle drag={dragHandle} testId="owner-assistant-handle" className="pt-3 pb-3" />
       <div className="bg-primary text-white px-4 py-1.5 flex items-center justify-between gap-2">
