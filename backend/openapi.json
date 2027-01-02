@@ -13026,6 +13026,17 @@
             ],
             "title": "Name"
           },
+          "price_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Unit"
+          },
           "qty": {
             "title": "Qty",
             "type": "integer"

@@ -231,6 +231,7 @@ def orders_export(
                         "name": line.name,
                         "variant_name": line.variant_name,
                         "qty": int(line.qty),
+                        "price_unit": line.price_unit,
                     }
                     for line in order.items
                 ],

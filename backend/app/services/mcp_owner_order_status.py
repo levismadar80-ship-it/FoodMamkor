@@ -220,7 +220,17 @@ def _order_effect(order: ProductOrder, verdict: str) -> str:
     return "The product comes off it and the total goes down. The customer is not told."
 
 
-_BRIEF = ("id", "status_text", "slot_start", "customer_name", "items", "total")
+_BRIEF = (
+    "id",
+    "status_text",
+    "fulfilment",
+    "slot_start",
+    "time_coordinated",
+    "agreed_start",
+    "customer_name",
+    "items",
+    "total",
+)
 
 
 def _brief(order: ProductOrder) -> dict[str, Any]:

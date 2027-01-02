@@ -14,7 +14,7 @@ History:  MEH-4467 (moved out of product_order_outbox, unchanged)
 
 from datetime import datetime
 from types import ModuleType
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy.orm import Session
 
@@ -31,7 +31,7 @@ from app.services.product_order_copy import (
     _no_links,
     order_item_text,
 )
-from app.services.product_order_handover import agreed_end, agreed_start
+from app.services.product_order_handover import agreed_end, agreed_start, hour_agreed
 from app.services.product_order_paid import to_pay_agorot
 from app.utils.clock import ISRAEL_TZ
 from app.utils.money import shekels_text
@@ -136,8 +136,16 @@ def _hhmm(at: object) -> str:
     return _local(at).strftime("%H:%M")
 
 
+def ran_out(order: ProductOrder) -> list[dict[str, Any]]:
+    """What came off because it ran out and is still off: a product the
+    business put back by editing the order is on it again (MEH-4821)."""
+    back = {(line.name, line.variant_name) for line in order.items}
+    gone = cast("list[dict[str, Any]]", order.removed_items or [])
+    return [i for i in gone if (i["name"], i.get("variant_name")) not in back]
+
+
 def _coordinating(order: ProductOrder) -> bool:
-    return bool(order.time_coordinated) and order.handover_start is None
+    return bool(order.time_coordinated) and not hour_agreed(order)
 
 
 def _shipping(order: ProductOrder) -> bool:

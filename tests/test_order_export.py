@@ -48,7 +48,7 @@ def test_a_year_holds_every_order_with_what_became_of_it(client, db, flag_on):
     assert body["orders"][0]["paid_agorot"] == 3500
     assert body["orders"][1]["paid_agorot"] == 0
     assert body["orders"][0]["items"] == [
-        {"name": "עוגיות", "variant_name": None, "qty": 2}
+        {"name": "עוגיות", "variant_name": None, "qty": 2, "price_unit": "unit"}
     ]
     assert [p["paid_on"] for p in body["payments"]] == ["2026-01-01", "2026-02-03"]
 
@@ -209,8 +209,8 @@ def test_joins_and_bags_sit_among_the_orders_by_day(client, db, flag_on):
     ]
     join, bag = rows[0], rows[1]
     assert (join["total_agorot"], bag["total_agorot"]) == (2 * 9000, 2 * 1500)
-    assert join["items"] == [{"name": "קמח מלא", "variant_name": None, "qty": 2}]
-    assert bag["items"] == [{"name": None, "variant_name": None, "qty": 2}]
+    assert join["items"] == [{"name": "קמח מלא", "variant_name": None, "qty": 2, "price_unit": None}]
+    assert bag["items"] == [{"name": None, "variant_name": None, "qty": 2, "price_unit": None}]
     assert join["ordered_on"] == "2026-10-01"
     # What was paid is not known here: never a zero.
     assert join["paid_agorot"] is None and bag["paid_agorot"] is None

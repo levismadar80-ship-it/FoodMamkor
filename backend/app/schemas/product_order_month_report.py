@@ -59,6 +59,8 @@ class ExportItemOut(BaseModel):
     name: str | None
     variant_name: str | None
     qty: int
+    # "100g" makes qty a count of 100-gram portions. None: a join or a bag.
+    price_unit: str | None = None
 
 
 class ExportOrderOut(BaseModel):

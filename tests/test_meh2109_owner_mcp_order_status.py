@@ -315,6 +315,17 @@ def test_a_closed_order_says_who_tells_the_customer(client, db, flag_on):  # noq
     assert preview["not_shown"] == 0
 
 
+def test_a_day_order_in_the_sold_out_list_says_its_hour_is_open(client, db, flag_on):  # noqa: F811
+    """MEH-4821: its slot_start is the start of a day, not an hour to say."""
+    shop, token = _shop_and_token(client, db)
+    order = _order(
+        db, shop, "pending", [_line(shop.bread, BREAD)], time_coordinated=True
+    )
+    args = {"product_id": str(shop.bread.id), "day": _day(order)}
+    ((listed),) = _ok(_call(client, token, "sold_out_for_day", args))["orders"]
+    assert (listed["time_coordinated"], listed["agreed_start"]) == (True, None)
+
+
 def test_sold_out_locks_the_business_and_signs_the_log(
     client,
     db,

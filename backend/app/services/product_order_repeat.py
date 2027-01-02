@@ -563,7 +563,7 @@ def _is_test(db: Session, producer: Producer | None) -> bool:
 def _day_only(db: Session, producer_id: Any) -> bool:
     """A business whose buyers pick a day: the slot's hour is a placeholder."""
     row = db.get(ProducerOrderSettings, producer_id)
-    return row is not None and row.time_mode == "day"
+    return bool(row is not None and row.time_mode == "day")
 
 
 def _when(start: datetime, day_only: bool, words: ModuleType = hebrew) -> str:

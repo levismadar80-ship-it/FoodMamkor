@@ -25,6 +25,8 @@ from fastapi import HTTPException
 
 from app.models.product_orders import ProducerOrderSettings, ProductOrder
 from app.services import product_order_handover as handover_service
+from app.services import mcp_owner_orders
+from app.services import product_order_business_text as business_text
 from app.services import product_order_facts as facts
 from app.services import product_order_outbox as outbox
 from app.services.order_date_filter import producer_ids_open_on
@@ -34,6 +36,7 @@ from app.services.product_order_slots import (
     horizon_days,
     israel_weekday,
 )
+from app.services.product_order_state import SYSTEM, apply_transition
 from app.utils.clock import ISRAEL_TZ, israel_today
 from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     Shop,
@@ -411,6 +414,50 @@ def test_a_day_order_proposal_carries_the_hour_it_is_confirmed_for(
     starts = datetime.fromisoformat(done["handover_start"]).astimezone(ISRAEL_TZ)
     slot = datetime.fromisoformat(done["slot_start"]).astimezone(ISRAEL_TZ)
     assert (starts.time(), starts.date()) == (time(17), slot.date())
+
+
+@pytest.mark.parametrize("ends", ["cancelled", "expired", "accepted"])
+def test_an_offered_hour_counts_only_once_she_accepts_it(
+    client, db, flag_on, sent, ends
+):
+    """MEH-4821: another day is offered with its hour. Until she says yes, and
+    for good if she never does, the order says its own day and no hour."""
+    shop = _day_shop(db)
+    created = send(client, shop, sent).json()
+    ref = {"token": created["status_token"]}
+    days = [
+        s["start"]
+        for s in client.get(f"/producers/{shop.id}/order-menu").json()["slots"]
+        if s["fulfilment"] == "pickup" and s["start"][:10] > created["slot_start"][:10]
+    ]
+    res = client.post(
+        f"/producers/me/product-orders/{created['id']}/propose-change",
+        json={"slot_start": days[2], "note": "יום אחר", "handover_from": "17:00"},
+        headers=shop.headers,
+    )
+    assert res.status_code == 200, res.text
+    order = db.query(ProductOrder).one()
+    db.refresh(order)
+    assert "שעה: בתיאום" in facts.order_facts(order)
+    assert "17:00" not in facts.order_facts(order)
+    offered = mcp_owner_orders._order_detail(order)
+    assert offered["agreed_start"] is None
+    assert "T17:00" in offered["proposal"]["slot_start"]
+    if ends == "accepted":
+        client.post("/product-orders/status/accept-change", json=ref)
+        db.refresh(order)
+        assert "17:00–18:00" in facts.order_facts(order)
+        return
+    if ends == "cancelled":
+        client.post("/product-orders/status/cancel", json=ref)
+    else:
+        apply_transition(db, order, "expired", SYSTEM)
+        db.commit()
+    db.refresh(order)
+    assert order.status == ends
+    assert (order.handover_start, order.handover_end) == (None, None)
+    assert "17:00" not in facts.order_facts(order)
+    assert "17:00" not in business_text.buyer_cancelled(order, None, 0)[2]
 
 
 # --- messages -----------------------------------------------------------------

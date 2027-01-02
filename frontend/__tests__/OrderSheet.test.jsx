@@ -462,6 +462,13 @@ describe("OrderSheet", () => {
     expect(document.body.textContent).not.toContain("אפשר לבטל עד");
   });
 
+  it("promises no cancel time on a day order that is days ahead (MEH-4821)", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
+    renderSheet({ [BREAD]: 1 }, { id: PRODUCER }, () => {}, { ...MENU, time_mode: "day", cancel_cutoff_hours: 24, slots: [slotIn(5 * DAY_MS)] });
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(false));
+    expect(document.body.textContent).not.toContain("אפשר לבטל עד");
+  });
+
   it("picks the only slot for her, and waits for a tap when there are several", async () => {
     // The slots are on 20/11/2026: freeze the day, or their cancel time is past.
     vi.useFakeTimers({ toFake: ["Date"] });

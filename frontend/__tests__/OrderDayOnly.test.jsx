@@ -155,6 +155,15 @@ describe("an order's time", () => {
     expect(handoverOf({ ...ORDER, time_coordinated: false }).open).toBe(false);
   });
 
+  it("an hour that is only offered is not the order's hour", () => {
+    const offered = { ...ORDER, status: "change_proposed", handover_start: "2026-12-16T15:00:00Z", handover_end: "2026-12-16T16:00:00Z", proposal: { slot_start: "2026-12-16T06:00:00Z", slot_end: "2026-12-16T18:00:00Z", total_agorot: null, note: null } };
+    expect(handoverOf(offered)).toEqual({ start: ORDER.slot_start, end: ORDER.slot_end, open: true });
+    wrap(<OrderCard order={offered} onChanged={() => {}} />);
+    expect(screen.getByTestId("order-slot")).toHaveTextContent("השעה בתיאום");
+    expect(screen.getByTestId("order-slot")).not.toHaveTextContent("17:00");
+    expect(screen.getByTestId("order-proposed")).toHaveTextContent("17:00");
+  });
+
   it("the owner's card says so", () => {
     wrap(<OrderCard order={ORDER} onChanged={() => {}} />);
     expect(screen.getByTestId("order-slot")).toHaveTextContent("השעה בתיאום");
@@ -192,6 +201,14 @@ describe("after the review (MEH-4012)", () => {
     const [url, body] = api.post.mock.calls[0];
     expect(url).toMatch(/\/propose-change$/);
     expect(body).toMatchObject({ handover_from: "17:00", total_agorot: 4000 });
+  });
+
+  it("a parcel's other days are days, with no hours (MEH-4821)", () => {
+    const parcel = { ...ORDER, time_coordinated: false, fulfilment: "shipping" };
+    wrap(<ProposeDialog order={parcel} slots={DAY_SLOTS.map((s) => ({ ...s, fulfilment: "shipping" }))} onClose={() => {}} onDone={() => {}} />);
+    const options = [...document.querySelectorAll("option")].map((o) => o.textContent);
+    expect(options.length).toBeGreaterThan(1);
+    expect(options.some((text) => /\d\d:\d\d/.test(text))).toBe(false);
   });
 
   // MEH-4467: a sum she typed was sent as «no new sum» when it could not be

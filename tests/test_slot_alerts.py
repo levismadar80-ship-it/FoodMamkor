@@ -258,3 +258,25 @@ def test_the_email_names_the_time_the_order_form_offers(client, db, flag_on, sen
     text = re.sub(r"https?://\S+", "", f"{mail.subject}\n{mail.body}")
     assert f"{start.day}.{start.month}, {start:%H:%M}–{end:%H:%M}" in text
     assert re.findall(r"\d{1,2}:\d\d", text) == [f"{start:%H:%M}", f"{end:%H:%M}"]
+
+
+def test_a_day_business_email_names_the_day_and_no_hour(client, db, flag_on, sent):
+    """MEH-4821: buyers pick a day there; its 08:00–20:00 span is no hour."""
+    shop, full = _full_shop(client, db, sent)
+    assert _ask(client, shop, full, _buyer(db)).status_code == 204
+    row = db.query(ProducerOrderSettings).filter_by(producer_id=shop.producer.id).one()
+    row.time_mode = "day"
+    db.commit()
+    waiting = _rows(db)[0]
+    day = next(
+        s
+        for s in alerts.menu_state(db, shop.producer, utc_now())[0]
+        if s.fulfilment == "pickup"
+    )
+    waiting.slot_start, waiting.slot_end = day.start, day.end
+    db.commit()
+    assert alerts.notify_freed(db) == 1
+    body = _owed(db)[0].body
+    local = day.start.astimezone(ISRAEL_TZ) if day.start.tzinfo else alerts._slot_local(day.start)
+    assert f"{local.day}.{local.month}, איסוף" in body
+    assert not re.search(r"\d\d:\d\d", body)

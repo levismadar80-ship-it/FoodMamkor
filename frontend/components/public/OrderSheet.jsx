@@ -452,7 +452,10 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     set(switchGift(form, next, readUserCity()));
   };
   const toPickup = () => pickWay("pickup");
-  const deadline = slot ? cancelDeadline(slot, menu.cancel_cutoff_hours) : null;
+  // MEH-4821: a day order's cutoff runs from the hour still to be agreed, so
+  // there is no moment to promise yet (the server's cancel_until says none too).
+  const hourLater = menu.time_mode === "day" && !shipping;
+  const deadline = slot && !hourLater ? cancelDeadline(slot, menu.cancel_cutoff_hours) : null;
   // MEH-4010: none of the times suits her. The note opens with an opener; the
   // order still needs a slot (letting it go without one is MEH-4012).
   const askOtherTime = () => {
@@ -563,7 +566,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         )}
         {!noTimes && <>
         <OrderByLine slot={slot} leadHours={menu.lead_time_hours ?? 0} closesAt={slotCutoffs(slots.find((s) => s.start === slot), producer, form.city, manual)} />
-        {!manual && menu.time_mode !== "day" && <CancelPassed deadline={deadline} />}
+        {!manual && <CancelPassed deadline={deadline} />}
         <GiftPayer gift={gift} />
         <GuestLine manual={manual} preview={inert || practice} auth={auth} />
         <NameField value={form.name} onChange={(name) => set({ name })} />

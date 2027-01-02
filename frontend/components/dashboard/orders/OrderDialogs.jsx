@@ -191,7 +191,7 @@ export function DeclineDialog({ order, onClose, onDone }) {
 }
 
 /** @param {{ slots: any[], value: string, onChange: (value: string) => void, dayOnly?: boolean }} props
- *   dayOnly: a day order (MEH-4012) — its slots are days, the hour is agreed. */
+ *   dayOnly: a day order (MEH-4012), whose hour is agreed, or a parcel, which has none. */
 function SlotSelect({ slots, value, onChange, dayOnly = false }) {
   const t = useTranslations("dashboard.producer.orders.actions");
   const locale = useLocale();
@@ -245,7 +245,7 @@ export function ProposeDialog({ order, slots, readSlots, onClose, onDone }) {
     <FormDialog id="order-propose-dialog" title={t(custom ? "price_title" : "propose_title")} submitLabel={t(custom ? "price" : "send_proposal")} busy={busy} error={local ?? error} onClose={onClose} onSubmit={submit}>
       {!custom && (slots === null
         ? <ListLoadError inline message={t("slots_failed")} onRetry={readSlots} testId="order-propose-slots-error" />
-        : sameKind.length > 0 && <SlotSelect slots={sameKind} value={slot} onChange={setSlot} dayOnly={dayOrder} />)}
+        : sameKind.length > 0 && <SlotSelect slots={sameKind} value={slot} onChange={setSlot} dayOnly={dayOrder || order.fulfilment === "shipping"} />)}
       {dayOrder && (
         <TimeOfDaySelect label={tSheet("handover_time")} value={handover} onChange={setHandover} optional required testId="order-propose-handover-time" />
       )}
