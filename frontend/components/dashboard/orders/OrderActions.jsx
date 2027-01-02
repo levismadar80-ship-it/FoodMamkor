@@ -23,11 +23,13 @@ import { showToast } from "@/lib/toast";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
 import { PRACTICE_ACTIONS, useInPractice, useOrderAct } from "@/lib/practice-order";  // MEH-4882
+import { isParcel, PARCEL_LEFT, statusWord } from "@/lib/parcel";  // MEH-4467
 import { handoverOf, offeredSlots } from "@/lib/product-orders";
 import { useHandedLine } from "./HandedMoment";
 import {
   CancelDialog,
   NoShowDialog,
+  ParcelLeftDialog,
   ConfirmWeighedDialog,
   DeclineDialog,
   HandedDialog,
@@ -65,7 +67,7 @@ export function buttonsFor(order, now) {
       return [{ key: "cancel", dialog: "cancel" }];
     case "confirmed":
       // «מוכנה לאיסוף» is approved copy for a pickup; a delivery goes
-      // straight to «נמסר ללקוח».
+      // straight to «נמסר ללקוח», a parcel to «החבילה נשלחה».
       return [
         ...(pickup ? [{ key: "ready", action: "ready", primary: true }] : []),
         { key: "handed", dialog: "handed", primary: !pickup },
@@ -120,7 +122,7 @@ function OpenDialog({ open, order, slots, readSlots, close, done }) {
   if (open === "confirm") return <ConfirmWeighedDialog {...common} />;
   if (open === "decline") return <DeclineDialog {...common} />;
   if (open === "propose") return <ProposeDialog {...common} slots={slots} readSlots={readSlots} />;
-  if (open === "handed") return <HandedDialog {...common} />;
+  if (open === "handed") return isParcel(order) ? <ParcelLeftDialog {...common} /> : <HandedDialog {...common} />;
   if (open === "cancel") return <CancelDialog {...common} />;
   if (open === "no_show") return <NoShowDialog {...common} />;
   return null;
@@ -151,7 +153,7 @@ export default function OrderActions({ order, onChanged, inWaiting = false, part
     // MEH-4882: a practice order stays where it is, its status on the card, and
     // three quick steps piled three toasts over the closing buttons.
     const said = (inWaiting && updated.status === "confirmed") || (line && updated.status === "handed");
-    if (!practice && !said) showToast.success(`${updated.customer_name}: ${tStatus(updated.status)}`);
+    if (!practice && !said) showToast.success(`${updated.customer_name}: ${tStatus(statusWord(updated))}`);
     onChanged(updated);
   };
   const done = (/** @type {any} */ updated) => {
@@ -192,7 +194,7 @@ export default function OrderActions({ order, onChanged, inWaiting = false, part
             onClick={() => press(button)}
             data-testid={`order-action-${button.key}`}
           >
-            {t(button.key)}
+            {button.key === "handed" && isParcel(order) ? tStatus(PARCEL_LEFT) : t(button.key)}
           </Button>
         ))}
         {children}

@@ -84,7 +84,7 @@ def test_the_file_has_no_phone_and_no_address(client, db, flag_on):
     answer = _get(client, shop, "2026")
     assert set(answer.json()["orders"][0]) == {
         "kind", "order_day", "ordered_on", "customer_name", "pickup_code",
-        "status", "source", "items", "total_agorot", "paid_agorot",
+        "status", "fulfilment", "source", "items", "total_agorot", "paid_agorot",
     }  # fmt: skip
     assert order.customer_phone not in answer.text
 

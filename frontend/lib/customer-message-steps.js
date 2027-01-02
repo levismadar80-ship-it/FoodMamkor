@@ -21,9 +21,11 @@ const MESSAGE_STEPS = [
   { key: "confirmed", side: false, kinds: ["confirmed", "confirmed_email"] },
   { key: "day_before", side: false, kinds: ["day_before"] },
   { key: "ready", side: false, kinds: ["ready", "ready_email"] },
+  { key: "shipped", side: false, kinds: ["shipped"] }, // MEH-4467: a business that sends parcels
   { key: "review_request", side: false, kinds: ["review_request"] },
   { key: "day_of", side: true, kinds: ["day_of"] }, // MEH-4772
   { key: "change_proposed", side: true, kinds: ["change_proposed"] },
+  { key: "changed", side: true, kinds: ["late", "items_removed", "edited"] }, // MEH-4467
   { key: "closed", side: true, kinds: ["closed", "closed_email"] },
 ];
 

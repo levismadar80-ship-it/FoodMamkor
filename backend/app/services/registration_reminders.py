@@ -213,11 +213,16 @@ def _to_ask_after(
     return out
 
 
-def _wants_no_request(db: Session, email: str, producer: Producer) -> bool:
+def _wants_no_request(
+    db: Session, email: str, phone: str | None, producer: Producer
+) -> bool:
     """One «איך היה?» per person per business, like the one after an order
-    (product_order_outbox._review_request), and none to who already wrote or
+    (product_order_handed_message.review_refusal), and none to who already wrote or
     whose review of this business would be refused (reviews._check_reviewable)."""
-    if asked_after_signup(db, email, producer.id):
+    # By address alone: one phone can sign up two people, each with her own.
+    if asked_after_signup(db, producer.id, email=email):
+        return True
+    if asked_after_order(db, producer.id, phone=phone):
         return True
     user = db.query(User).filter(func.lower(User.email) == email).first()
     if user is None:
@@ -232,7 +237,7 @@ def _wants_no_request(db: Session, email: str, producer: Producer) -> bool:
         )
         .first()
     )
-    return wrote is not None or asked_after_order(db, user.id, producer.id)
+    return wrote is not None or asked_after_order(db, producer.id, user_id=user.id)
 
 
 def send_review_requests(db: Session, today: date | None = None) -> int:
@@ -254,7 +259,8 @@ def send_review_requests(db: Session, today: date | None = None) -> int:
         if not is_business_row(producer):
             continue
         address = str(reg.email).strip().lower()
-        if _wants_no_request(db, address, producer):
+        phone: Any = reg.phone
+        if _wants_no_request(db, address, phone, producer):
             continue
         # One email that can wait a day (Sapir 30/12/2026). Not stamped, so she
         # is asked on the next evening, up to REVIEW_REQUEST_DAYS after the date.

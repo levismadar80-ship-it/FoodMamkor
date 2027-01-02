@@ -132,7 +132,10 @@ def lock_order(db: Session, order_id: Any) -> ProductOrder:
         db.query(ProductOrder)
         .filter(ProductOrder.id == order_id)
         .populate_existing()
-        .with_for_update()
+        # NO KEY UPDATE: movers still wait for each other, but the sender may add
+        # a message row for this order, which it does while it holds another row
+        # this mover may be waiting for (MEH-4467, a deadlock otherwise).
+        .with_for_update(key_share=True)
         .first()
     )
     if order is None:
@@ -484,9 +487,17 @@ def business_propose_change(  # noqa: PLR0913 — one argument per proposal fiel
 
 
 def business_hand_over(
-    db: Session, order_id: Any, actor: Actor, pickup_code: str | None
+    db: Session,
+    order_id: Any,
+    actor: Actor,
+    pickup_code: str | None,
+    tracking_number: str | None = None,
 ) -> ProductOrder:
+    from app.services.product_order_parcel import keep_tracking  # import cycle
+
     order = lock_order(db, order_id)
+    if tracking_number is not None:  # before the move: its message carries it
+        keep_tracking(order, tracking_number)
     if pickup_code is not None and pickup_code != order.pickup_code:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=WRONG_PICKUP_CODE_DETAIL

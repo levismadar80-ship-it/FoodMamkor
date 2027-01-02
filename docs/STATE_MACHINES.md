@@ -84,7 +84,10 @@ when the line has moved.
   refuses it for a delivery (409 `READY_NOT_FOR_DELIVERY_DETAIL`), whoever
   asks; a delivery goes from `confirmed` straight to `handed`. MEH-4293: the
   same for a parcel (`fulfilment = shipping`, «משלוח לכל הארץ»): «handed» is
-  the day she sent it.
+  the day she sent it. MEH-4467: the buyer reads «החבילה יצאה לדרך» and not
+  «נמסרה», and is asked for a review only after the days on the way
+  (`backend/app/services/product_order_parcel.py`; no carrier reports arrival,
+  so there is no «arrived» status).
   MEH-4296: `POST /producers/me/product-orders/sold-out` («נגמר» for a day)
   is one more business way out: an order of that day that held only the
   product moves pending → declined or confirmed / ready → cancelled through

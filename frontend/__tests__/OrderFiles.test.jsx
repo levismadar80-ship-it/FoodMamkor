@@ -28,6 +28,7 @@ const order = {
   ordered_on: "2026-12-01",
   customer_name: "=שירן",
   status: "cancelled",
+  fulfilment: "pickup",
   source: "owner",
   items: [
     { name: "לחם", variant_name: "גדול", qty: 2 },
@@ -93,6 +94,14 @@ describe("OrderFiles", () => {
     press("orders");
     await waitFor(() => expect(downloadCsv).toHaveBeenCalled());
     expect(downloadCsv.mock.calls[0][0]).toContain('"300 גרם עגבניות; לחם, כמות 3"');
+  });
+
+  it.each([["shipping", he.dashboard.producer.orders.status.parcel_left], ["delivery", "נמסרה"]])("a handed %s order: %s (MEH-4467)", async (fulfilment, word) => {
+    api.get.mockResolvedValue({ data: { orders: [{ ...order, status: "handed", fulfilment }], payments: [] } });
+    show();
+    press("orders");
+    await waitFor(() => expect(downloadCsv).toHaveBeenCalled());
+    expect(downloadCsv.mock.calls[0][0]).toContain(`"${word}"`);
   });
 
   it("a group buy and a bag: a code in place of a name, their own words, and no zero for «paid»", async () => {

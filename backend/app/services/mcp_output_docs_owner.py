@@ -785,6 +785,7 @@ OUTPUT_DOCS.update(
                 "effect": "What it does beyond the mark, and who is told. Tell her.",
                 "will_apply.note": "Her reason for the cancel, shown to the customer.",
                 "will_apply.pickup_code": "The code the customer said.",
+                "will_apply.tracking_number": "The parcel's tracking number, as it will be saved.",
             }
         ),
         "sold_out_for_day": {

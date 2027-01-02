@@ -25,6 +25,7 @@ import Card from "@/components/ui/Card";
 import ShowMore from "@/components/ui/ShowMore";
 import { groupCustomerMessages } from "@/lib/customer-message-steps";
 import { loadCustomerMessages } from "@/lib/order-customers";
+import SHARED from "@/lib/server-constants.json";
 import { SkeletonRows } from "@/components/Skeleton";
 import { uiNames } from "@/components/ui/UiNames";
 
@@ -96,7 +97,7 @@ function MessageSteps({ messages }) {
           </ul>
         </>
       )}
-      <p className="mt-3 border-t border-border pt-3 text-xs text-fg-muted">{t("footnote")}</p>
+      <p className="mt-3 border-t border-border pt-3 text-xs text-fg-muted">{t(SHARED.order_review_whatsapp_live ? "footnote_review_whatsapp" : "footnote")}</p>
     </div>
   );
 }

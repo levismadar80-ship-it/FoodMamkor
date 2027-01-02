@@ -177,9 +177,44 @@ MESSAGES: dict[str, Message] = {
         {"why": "מתעכבת", "money": NOT_LOST, "next": "אפשר לפנות לבית העסק", "until": "השעה החדשה", "details": LINK},
         order={"late": True},
     ),
+    "running late, by WhatsApp": Message(
+        "late", "whatsapp", "buyer", "confirmed",
+        {"why": "השעה החדשה", "money": NOT_LOST, "next": No("nothing to do; the page has the business's phone"),
+         "until": "במקום", "details": LINK},
+        order={"late": True},
+    ),
+    "the order was edited": Message(
+        "edited", "whatsapp", "buyer", "confirmed",
+        {"why": "רשימת המוצרים השתנתה", "money": "הסכום החדש", "next": No("nothing to do; she can cancel " + ON_PAGE),
+         "until": No("the time did not change"), "details": LINK},
+    ),
+    "the order was edited, by email": Message(
+        "edited_email", "email", "buyer", "confirmed",
+        {"why": "רשימת המוצרים", "money": "הסכום החדש", "next": No("nothing to do; she can cancel " + ON_PAGE),
+         "until": "תאריך", "details": LINK},
+    ),
+    "the parcel left": Message(
+        "shipped", "whatsapp", "buyer", "handed",
+        {"why": "יצאה לדרך", "money": NOT_LOST, "next": No("nothing to do"),
+         "until": No("the site does not know when the courier comes"), "details": LINK},
+        order={"handed": True, "parcel": True},
+    ),
+    "the parcel left, by email": Message(
+        "shipped", "email", "buyer", "handed",
+        {"why": "יצאה לדרך", "money": NOT_LOST, "next": "מספר מעקב",
+         "until": No("the site does not know when the courier comes"), "details": LINK},
+        order={"handed": True, "parcel": True},
+    ),
     "a product came off": Message(
         "items_removed", "email", "buyer", "confirmed",
         {"why": "אזל", "money": "הסכום החדש", "next": "אפשר לכתוב לבית העסק", "until": "שאר ההזמנה ל", "details": LINK},
+        order={"removed": True},
+    ),
+    "a product came off, by WhatsApp": Message(
+        "items_removed", "whatsapp", "buyer", "confirmed",
+        {"why": "אזל", "money": "הסכום החדש", "next": No("nothing to do; she can cancel " + ON_PAGE),
+         "until": No("the time did not change"), "details": LINK},
+        order={"removed": True},
     ),
     "marked as not collected": Message(
         "no_show_email", "email", "buyer", "no_show",
@@ -190,6 +225,12 @@ MESSAGES: dict[str, Message] = {
         "review_request", "email", "buyer", "handed",
         {"why": "תודה על ההזמנה", "money": No("the order is over"), "next": "לכתיבת ביקורת",
          "until": No("no deadline"), "details": No("its link is the review itself")},
+        order={"handed": True},
+    ),
+    "how was it, no email on file": Message(
+        "review_request", "whatsapp", "buyer", "handed",
+        {"why": "איך הייתה", "money": No("the order is over"), "next": "לכתוב ביקורת",
+         "until": No("no deadline"), "details": LINK},
         order={"handed": True},
     ),
     # --- to the business ------------------------------------------------------
@@ -264,6 +305,13 @@ _SETUP = No("a setting of the business, not of one order")
 _DEVICE = No("a link or a file for whoever carries the orders")
 
 _NO_SHOW_OFF = "the email is written and switched off (pricing.BUYER_REPORTS_OPEN)"
+# Nothing of these goes out today: the composing tests turn the switches on.
+_UPDATES_OFF = (
+    "written and switched off (product_order_update_message.ORDER_UPDATES_LIVE)"
+)
+_SHIPPED_OFF = (
+    "written and switched off (product_order_handed_message.SHIPPED_MESSAGES_LIVE)"
+)
 
 ROUTES: dict[str, Moves | Says | No | Gap] = {
     "POST /product-orders": Moves(),
@@ -294,10 +342,12 @@ ROUTES: dict[str, Moves | Says | No | Gap] = {
     ),
     "POST /producers/me/product-orders/bulk": Moves(),
     "POST /producers/me/product-orders/sold-out": Says(("items_removed", "closed")),
-    "POST /producers/me/product-orders/{order_id}/late": Says(("late_email",)),
+    "POST /producers/me/product-orders/{order_id}/late": Says(("late", "late_email")),
     "PUT /producers/me/product-orders/{order_id}/lines": Gap(
-        "edited",
-        "an edited order tells nobody; the branch of \"shipped, late, edited\" adds it",
+        "edited_on", _UPDATES_OFF
+    ),
+    "PUT /producers/me/product-orders/{order_id}/tracking": No(
+        "the number shows " + ON_PAGE + ", which «shipped» links to"
     ),
     "POST /producers/me/product-orders/{order_id}/undo-no-show": Gap(
         "no_show_undone",
@@ -403,10 +453,17 @@ OWED_ON: dict[str, tuple[str, ...]] = {
     # «email»: the buyer's own cancel (BUYER_CANCEL_EMAIL_OPEN).
     "closed_email": ("email", "instead"),
     "change_email": ("instead",),
-    "late_email": ("email",),
-    "items_removed": ("email",),
+    # «whatsapp» of the next three, and all of «shipped»: behind a switch that
+    # is off (_UPDATES_OFF, _SHIPPED_OFF). «late_email»: owed itself until then.
+    "late": ("whatsapp",),
+    "edited": ("whatsapp",),
+    "items_removed": ("email", "instead", "whatsapp"),
+    "late_email": ("email", "instead"),
+    "edited_email": ("instead",),
+    "shipped": ("email", "whatsapp"),
     "no_show_email": ("email",),
-    "review_request": ("email",),
+    # «whatsapp»: off too (product_order_handed_message.REVIEW_WHATSAPP_LIVE).
+    "review_request": ("email", "whatsapp"),
     "buyer_cancelled": ("email",),
     "buyer_cant_come": ("email",),
     "buyer_thanks": ("email",),
@@ -434,6 +491,9 @@ WRITERS: dict[str, str] = {
     "product_order_late": "a new hour",
     "product_order_no_show_email": "\"לא הגיע\"",
     "product_order_items_removed_email": "a product came off",
+    "product_order_update_message": "late, edited, a product came off",
+    "product_order_handed_message": "handed over: «shipped» and «איך היה?»",
+    "product_order_edit": "the business edited the order",
 }
 
 # Messages with an order in them that do not go through the order outbox, by
@@ -448,6 +508,9 @@ OUTSIDE: dict[str, str] = {
     "blocked_customer_orders": "one email about everything the block cancelled",
     "booking_cancellations": "events and workshops; tells a business that left "
     "the site which orders stay open",
+    "holiday_hours": "no order in it: asks the business for its festival hours",
+    "product_restock": "no order in it: a product is back in stock",
+    "product_order_slot_alerts": "no order in it: a full time has room again",
     "owner_tomorrow_email": "the business's list for tomorrow",
     "product_order_arrival": "the answer to a tap",
     "product_order_auto_answer": "a buyer who writes to our number, not to her business",
@@ -467,8 +530,9 @@ URGENT: dict[str, str | Gap] = {
     "buyer_cancelled": Gap("buyer_cancelled", "written; waits for the test message (product_order_whatsapp_buttons.ORDER_BUTTONS_LIVE)"),
     "buyer_cant_come": Gap("buyer_cant_come", "email only: the business may be waiting for her"),
     "change_accepted": Gap("change_accepted", "email only: an order to prepare, maybe for tomorrow"),
-    "late_email": Gap("late", "email only: a guest on her way hears nothing"),
-    "items_removed": Gap("edited", "email only: a guest hears nothing"),
+    "late": "late; " + _UPDATES_OFF,
+    "items_removed": "items_removed; " + _UPDATES_OFF,
+    "edited": "edited; " + _UPDATES_OFF,
 }  # fmt: skip
 NOT_URGENT: dict[str, str] = {
     "business_reminder": "goes by WhatsApp too",
@@ -483,6 +547,9 @@ NOT_URGENT: dict[str, str] = {
     "ready_email": "stands in for the WhatsApp",
     "closed_email": "stands in for the WhatsApp",
     "change_email": "stands in for the WhatsApp",
+    "late_email": "stands in for the WhatsApp; alone until that one is on",
+    "edited_email": "stands in for the WhatsApp",
+    "shipped": "nothing to do; goes by WhatsApp too",
     "no_show_email": "the order is over",
 }
 
@@ -502,9 +569,13 @@ STILL_TRUE: dict[str, tuple[str, ...] | str] = {
     "change_accepted": ("confirmed", "ready", "handed"),
     "day_before": ("confirmed",),
     "day_of": ("confirmed",),
+    "late": ("confirmed",),
     "late_email": ("confirmed",),
     "buyer_cant_come": _OPEN,
-    "items_removed": _OPEN,
+    "items_removed": _OPEN,  # and on its way: ON_ITS_WAY
+    "edited": _OPEN,
+    "edited_email": _OPEN,
+    "shipped": ("handed",),
     "ready": ("ready",),
     "ready_email": ("ready",),
     "no_show_email": ("no_show",),
@@ -517,10 +588,13 @@ STILL_TRUE: dict[str, tuple[str, ...] | str] = {
     "change_unanswered": _EVERY,
     "review_request": _EVERY,
 }  # fmt: skip
+# A delivery or a parcel that left: she did not see the change yet.
+ON_ITS_WAY = ("edited", "edited_email", "items_removed")
 # A message that names a time: too late is false too. What it is bound by.
 TOO_LATE: dict[str, str] = {
     "ready": "slot_end",
     "ready_email": "slot_end",
+    "late": "slot_end",
     "late_email": "slot_end",
     "change_proposed": "expires_at",
     "change_email": "expires_at",
@@ -533,13 +607,15 @@ TOO_LATE: dict[str, str] = {
 # 29/12/2026), and what answers it here.
 SHOPIFY: dict[str, str | No | Gap] = {
     "order confirmation": "confirmed",
-    "order edited": Gap("edited", "see PUT …/lines"),
+    "order edited": Gap("edited_on", _UPDATES_OFF),
     "order canceled": "closed",
     "order refund": No("the site never holds the money; \"closed\" names the business"),
     "invoice for an outstanding balance": Gap("confirmed_prepay", "see \"paid ahead\""),
     "payment receipt": No("the business is paid directly and gives the receipt"),
-    "shipping confirmation": Gap("shipped", "the parcel branch adds it"),
-    "shipping update": No("the site has no courier's tracking"),
+    "shipping confirmation": Gap("shipped_on", _SHIPPED_OFF),
+    "shipping update": No(
+        "the site has no courier's tracking; a number the business adds shows " + ON_PAGE
+    ),
     "local delivery: out for delivery": No(
         "the business drives itself; it says so with \"מתעכבת\" or a phone call"
     ),

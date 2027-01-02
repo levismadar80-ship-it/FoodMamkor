@@ -15,14 +15,22 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-4296 (BulkActionIn /
 
 import re
 from datetime import datetime, time
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 from app.validation_messages import coded
 from app.api_errors import api_error_detail
 from app.constants import PICKUP_CODE_PATTERN  # MEH-4443
+from app.constants import TRACKING_NUMBER_PATTERN  # MEH-4467
 from app.limits import cap_list
 from app.models.product_orders import (
     PRODUCT_ORDER_CHANNELS,
@@ -375,6 +383,7 @@ class _OrderOut(BaseModel):
     # MEH-4180: the pickup point or delivery zone, as it read at ordering.
     place_label: str | None = None
     customer_name: str
+    tracking_number: str | None = None  # MEH-4467, a parcel
     # MEH-4876: whom the gift is for; None = not a gift.
     gift_recipient_name: str | None = None
     note: str | None
@@ -622,6 +631,11 @@ class CustomerMessageOut(BaseModel):
         "confirmed_email",
         "closed_email",
         "ready_email",  # MEH-4113
+        # MEH-4467: a changed order, and a parcel.
+        "late",
+        "items_removed",
+        "edited",
+        "shipped",
         "ready",  # MEH-4113
     ]
     channel: Literal["whatsapp", "email"]
@@ -755,9 +769,37 @@ class ProposeChangeIn(BaseModel):
         return self
 
 
+TRACKING_DETAIL = api_error_detail(
+    "order_tracking_invalid",
+    "כתבו לפחות 4 תווים, רק אותיות באנגלית, ספרות או מקפים",
+)
+
+
+def _tracking_number(value: object) -> object:
+    if not isinstance(value, str):
+        return value
+    number = " ".join(value.split())
+    if number and not re.match(TRACKING_NUMBER_PATTERN, number):
+        raise coded(TRACKING_DETAIL)
+    return number or None
+
+
+TrackingNumber = Annotated[str | None, BeforeValidator(_tracking_number)]
+
+
 class HandedIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     # The four digits the buyer says at the counter. Optional: a delivery has
     # no counter, and a buyer who lost her code is known by name and phone.
     pickup_code: str | None = Field(default=None, pattern=PICKUP_CODE_PATTERN)
+    # MEH-4467: a parcel only. None = no number, or not yet.
+    tracking_number: TrackingNumber = None
+
+
+class TrackingIn(BaseModel):
+    """MEH-4467: the number of a parcel that already left; None takes it off."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    tracking_number: TrackingNumber

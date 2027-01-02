@@ -157,6 +157,9 @@ EMAIL_KINDS: dict[str, bool] = {
     "order_closed": True,
     "order_no_show": True,
     "order_items_removed": True,
+    "order_late": False,  # a time a later change may have replaced
+    "order_edited": False,
+    "order_shipped": False,
     "order_sample": False,
     "review_request": False,
     "order_repeat_skipped_business": True,

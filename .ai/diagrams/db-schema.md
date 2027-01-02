@@ -322,6 +322,7 @@ erDiagram
         timestamp handover_start "MEH-4012: nullable, the agreed hour"
         timestamp handover_end "MEH-4012: nullable"
         timestamp late_from_start "MEH-4035: nullable, the first agreed hour once the business runs late"
+        string tracking_number "MEH-4467: nullable, a parcel's number, given by the business"
         text note
         string gift_recipient_name "MEH-4876: whom a gift is for, NULL = not a gift"
         string gift_recipient_phone "MEH-4876: the phone to arrange the delivery on, never sent to"

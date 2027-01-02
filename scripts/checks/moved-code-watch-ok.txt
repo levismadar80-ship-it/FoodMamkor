@@ -29,3 +29,5 @@ scripts/checks/text-numbers.tsv backend/app/services/unsubscribe_links.py text_n
 scripts/checks/time-words.tsv backend/app/services/unsubscribe_links.py the named line is a made-up sample text that stayed in marketing.py; the check reads every file
 scripts/checks/pr-evidence-guard.sh frontend/lib/server-lists.js only the names of the payment methods come from there, written by a script from the server; what is paid and what is left is still counted in order-payments.js
 scripts/checks/pr-evidence-guard.sh backend/app/services/prepay_copy.py the named file is a sample in a self-test; the check matches every *prepay* path
+.claude/rules/notifications.md backend/app/services/product_order_parcel.py only how long after the hand-over the question is asked left; the file sends nothing
+scripts/checks/one-owner-per-job.json backend/app/services/product_order_parcel.py the owner is the KINDS table, and only how long after the hand-over the question is asked left

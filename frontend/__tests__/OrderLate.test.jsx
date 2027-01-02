@@ -16,6 +16,7 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn
 import api from "@/lib/api";
 import { lateChoices } from "@/lib/order-late";
 import OrderCard from "@/components/dashboard/orders/OrderCard";
+import { orderMessagesOn } from "./helpers/order-messages-on";
 
 const L = he.dashboard.producer.orders.late;
 // 10:00–11:00 in Israel (winter), on a day the clock below is before.
@@ -131,6 +132,21 @@ describe("the form", () => {
     const text = plain(screen.getByTestId("order-late-preview").textContent);
     expect(text).toContain("11:00–12:00");
     expect(text).toContain("10:00–11:00");
+  });
+
+  describe("with the messages on (MEH-4467)", () => {
+    orderMessagesOn();
+
+    it.each([["site", false], ["owner", true]])("an order of the %s: hers to send, %s", async (source, hers) => {
+      api.post.mockResolvedValue({ data: order({ ...LATER, source }) });
+      show({ source });
+      open();
+      choose(L.in_30);
+      fireEvent.click(save());
+      const text = (await screen.findByTestId("order-late-result")).textContent;
+      expect(text.includes(he.dashboard.producer.orders.site_tells)).toBe(!hers);
+      expect(Boolean(screen.queryByTestId("order-late-tell-whatsapp"))).toBe(hers);
+    });
   });
 
   it("no phone: the new hour, with no message to send", async () => {

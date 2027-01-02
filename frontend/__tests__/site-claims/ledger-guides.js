@@ -376,8 +376,15 @@ export const GUIDE_CLAIMS = {
   "orders_guide.after_steps.approved.body": {
     sha: "2f0be8195b59",
     claims: [
-      { says: "the customer gets it on WhatsApp, and by email with an account", check: "pytest:tests/test_order_message_matrix.py::test_each_move_owes_exactly_its_messages" },
+      { says: "the customer gets it on WhatsApp, and by email with an account", check: "pytest:tests/test_order_message_matrix.py::test_a_guest_is_asked_how_it_was_by_whatsapp" },
       { says: "whoever asked to stop messages gets none", check: "pytest:tests/test_meh3640_optout_all_messages.py::test_after_hasser_a_business_message_is_not_sent" },
+    ],
+  },
+  "orders_guide.after_steps.review.body_review_whatsapp": {
+    sha: "b63c99961215",
+    claims: [
+      { says: "a customer with an account is asked by email, one without by WhatsApp", check: "pytest:tests/test_order_message_matrix.py::test_a_guest_is_asked_how_it_was_by_whatsapp" },
+      { says: "a parcel is asked about only after it should have arrived", check: "pytest:tests/test_order_after_hand_over.py::test_a_parcel_is_asked_about_after_the_days_the_business_gave" },
     ],
   },
   "orders_guide.faq_missed_a": {
@@ -406,7 +413,7 @@ export const GUIDE_CLAIMS = {
     claims: [
       { says: "the business can cancel, with or without a short explanation", check: "pytest:tests/_test_meh3263_order_route__p02.py::test_decline_and_cancel_carry_the_business_note_into_the_log" },
       { says: "the order page shows the customer the cancellation and the explanation", check: "vitest:__tests__/OrderCloseReason.test.jsx::cancelled with a note" },
-      { says: "the customer gets a message", check: "pytest:tests/test_order_message_matrix.py::test_each_move_owes_exactly_its_messages" },
+      { says: "the customer gets a message", check: "pytest:tests/test_order_message_matrix.py::test_a_guest_is_asked_how_it_was_by_whatsapp" },
       { says: "unless the customer asked to stop messages", check: "pytest:tests/test_meh3640_optout_all_messages.py::test_after_hasser_a_business_message_is_not_sent" },
     ],
   },

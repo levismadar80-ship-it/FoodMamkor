@@ -23,6 +23,7 @@ from app.services import mcp_owner_order_status, owner_assistant_tools
 from app.services import product_order_actions as actions
 from app.services import product_order_sold_out
 from app.utils.clock import israel_today, utc_now
+from tests._test_order_messages__common import order_messages_on  # noqa: F401 — fixture
 from _test_meh3263_order_route__common import PHONE_STORED, Shop, stored_order
 from test_meh4296_sold_out_day import BREAD, _cake, _day, _fresh, _line, _order
 from test_owner_mcp_oauth import _call
@@ -74,6 +75,31 @@ def test_each_mark_moves_the_order(client, db, flag_on, start, action, end, over
     assert done["applied"] is True
     assert _fresh(db, order).status == end
     assert PHONE_STORED not in str(done)
+
+
+def test_a_parcel_leaves_with_its_number_and_gets_another(client, db, flag_on):  # noqa: F811
+    shop, token = _shop_and_token(client, db)
+    order = stored_order(db, shop, "confirmed", fulfilment="shipping")
+    preview, _ = _mark(client, token, order, "handed", tracking_number="RR12345IL")
+    assert "not told that the parcel left" in preview["next_step"]
+    assert _fresh(db, order).tracking_number == "RR12345IL"
+    preview, _ = _mark(client, token, order, "tracking", tracking_number="RR99999IL")
+    assert "No message is sent" in preview["next_step"]
+    assert _fresh(db, order).tracking_number == "RR99999IL"
+
+
+def test_once_the_messages_are_on_the_answers_say_so(
+    client, db, flag_on, order_messages_on  # noqa: F811
+):
+    shop, token = _shop_and_token(client, db)
+    order = stored_order(db, shop, "confirmed", fulfilment="shipping")
+    args = {"order_id": str(order.id), "action": "handed"}
+    step = _ok(_call(client, token, "update_order_status", args))["next_step"]
+    assert "told that the parcel is on its way" in step
+    order.fulfilment = "pickup"
+    db.commit()
+    step = _ok(_call(client, token, "update_order_status", args))["next_step"]
+    assert "asked for a review a day later" in step
 
 
 def test_a_no_show_can_be_taken_back(client, db, flag_on):  # noqa: F811

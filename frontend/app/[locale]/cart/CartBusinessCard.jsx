@@ -44,7 +44,7 @@ import BusinessLogo from "@/components/BusinessLogo";
 import ProductThumb from "@/components/ui/ProductThumb";
 import OrderTotalRows from "@/components/public/OrderTotalRows";
 import { SkeletonBlock } from "@/components/Skeleton";
-import { useOrderBusiness } from "@/app/[locale]/order/[id]/OrderBusinessLinks";
+import { useOrderBusiness } from "@/lib/use-order-business";
 import { GetOrderMenuProducersProducerIdOrderMenuGetResponse } from "@/lib/generated/api.zod";
 import { keepOrderable, multiBuySavingAgorot, pickedLine, pickedTotalAgorot, setQty, withDailyStock } from "@/lib/order-cart";
 import { openOrderPath } from "@/lib/order-link";

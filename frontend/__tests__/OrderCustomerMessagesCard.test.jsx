@@ -21,6 +21,7 @@ import he from "../messages/he.json";
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
 import api from "@/lib/api";
 import OrderCustomerMessagesCard from "@/components/dashboard/orders/OrderCustomerMessagesCard";
+import { orderMessagesOn } from "./helpers/order-messages-on";
 
 const M = he.dashboard.producer.orders.customer_messages;
 const URL = "/producers/me/product-orders/customer-messages";
@@ -37,6 +38,11 @@ const ALL = [
   msg("closed"),
   msg("closed_email", "email"), // MEH-4066
   msg("review_request", "email"),
+  // MEH-4467
+  msg("shipped"),
+  msg("late"),
+  msg("items_removed"),
+  msg("edited"),
 ];
 
 function renderIt() {
@@ -69,10 +75,19 @@ describe("OrderCustomerMessagesCard", () => {
     expect(screen.queryByText(M.intro)).toBeNull();
   });
 
-  it("open with every message: 5 steps in order, then the side steps, each text closed", async () => {
+  describe("with the guest's review request on (MEH-4467)", () => {
+    orderMessagesOn();
+
+    it("the line under the steps says who gets it by WhatsApp", async () => {
+      await openWith(ALL);
+      expect(screen.getByText(M.footnote_review_whatsapp)).toBeTruthy();
+    });
+  });
+
+  it("open with every message: 6 steps in order, then the side steps, each text closed", async () => {
     const rows = await openWith(ALL);
     expect(screen.getByText(M.intro)).toBeTruthy();
-    expect(stepKeys(rows)).toEqual(["received", "confirmed", "day_before", "ready", "review_request", "day_of", "change_proposed", "closed"]);
+    expect(stepKeys(rows)).toEqual(["received", "confirmed", "day_before", "ready", "shipped", "review_request", "day_of", "change_proposed", "changed", "closed"]);
     expect(screen.getByTestId("customer-messages-side").textContent).toBe(M.side_heading);
     expect(screen.getByText(M.footnote)).toBeTruthy();
     for (const m of ALL) expect(shown(`טקסט ${m.kind}`)).toBe(false);

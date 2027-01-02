@@ -12,13 +12,14 @@ Related:  app/services/product_order_outbox.py (_buyer_template, buyer_link),
           app/routers/product_order_business.py (GET /customer-messages)
 History:  MEH-4034 (creation; Shopify «customer notifications» preview);
           MEH-4066 (the «נשלחה» and «closed» emails);
-          MEH-4345 (ready/closed emails left out: WhatsApp only)
+          MEH-4345 (ready/closed emails left out: WhatsApp only);
+          MEH-4467 (a changed order, the parcel, «איך הייתה»)
 """
 
 from __future__ import annotations
 
 from datetime import UTC, datetime, time, timedelta
-from typing import TypedDict
+from typing import Any, TypedDict
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -29,11 +30,15 @@ from app.models.utc_datetime import as_utc
 from app.schemas.payment_link import prepay_link
 from app.services import product_order_copy
 from app.services import product_order_facts as facts
+from app.services import product_order_handed_message as handed_message
 from app.services import product_order_outbox as outbox
+from app.services import product_order_update_message as update_message
 from app.services import whatsapp_templates as wt
 from app.services import whatsapp_button_bodies as button_bodies
 from app.services.hour_ranges import text_ranges_ltr
 from app.services.product_order_whatsapp_buttons import with_buttons
+from app.services.product_order_guards import order_settings
+from app.services.product_order_shipping import offers_shipping
 from app.services.review_invite import review_invite_url
 from app.services.whatsapp_template_bodies import META_BODIES, META_BUTTONS
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
@@ -55,8 +60,16 @@ WHATSAPP_KINDS = (
     "day_of",
     "ready",
     "change_proposed",
+    "late",
+    "items_removed",
+    "edited",
     "closed",
+    "shipped",
+    "review_request",  # MEH-4467: a buyer with no email on file
 )
+_ABOUT_A_CHANGE = ("late", "items_removed", "edited")
+_SAMPLE_LATE = timedelta(hours=1)
+_SAMPLE_PRODUCT = "שם המוצר"
 
 
 class CustomerMessage(TypedDict):
@@ -105,6 +118,33 @@ def _preview_cancel(db: Session, order: ProductOrder) -> str:
     return outbox.cancel_text(until) if utc_now() <= until else ""
 
 
+def _with_the_news(order: ProductOrder) -> ProductOrder:
+    """The sample order after the business ran an hour late and a product ran
+    out: what the messages about a changed order are written from."""
+    start, end = as_utc(order.slot_start), as_utc(order.slot_end)  # type: ignore[arg-type]  # legacy Column annotation
+    order.late_from_start = start  # type: ignore[assignment]  # legacy Column annotation
+    order.handover_start = start + _SAMPLE_LATE  # type: ignore[assignment]  # legacy Column annotation
+    order.handover_end = end + _SAMPLE_LATE  # type: ignore[assignment]  # legacy Column annotation
+    removed: Any = [{"name": _SAMPLE_PRODUCT}]
+    order.removed_items = removed
+    return order
+
+
+def _whatsapp_kinds(db: Session, producer: Producer) -> list[str]:
+    """Without the kinds whose switch is off (MEH-4467), and without «החבילה
+    יצאה» for a business that sends no parcels."""
+    off: set[str] = set()
+    if not update_message.ORDER_UPDATES_LIVE:
+        off.update(_ABOUT_A_CHANGE)
+    if not handed_message.REVIEW_WHATSAPP_LIVE:
+        off.add("review_request")
+    if not handed_message.SHIPPED_MESSAGES_LIVE or not offers_shipping(
+        order_settings(db, producer.id)
+    ):
+        off.add("shipped")
+    return [kind for kind in WHATSAPP_KINDS if kind not in off]
+
+
 def _render(template: wt.WhatsAppTemplate) -> str:
     """The body as Meta shows it: {{n}} is the n-th field of the template."""
     body = META_BODIES[template.name]
@@ -133,6 +173,7 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
     from app.services.product_order_views import prepay_timing  # import cycle
 
     order = _sample_order(producer.id)
+    changed = _with_the_news(_sample_order(producer.id))
     place = _preview_place(db, producer)
     # MEH-4034: the same flattening the sender applies (product_order_facts.wa_param)
     name = facts.wa_param(str(producer.name))
@@ -147,14 +188,14 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
                 producer,
                 outbox._buyer_template(
                     kind,
-                    order,
+                    changed if kind in _ABOUT_A_CHANGE else order,
                     name,
                     link,
                     place if outbox.KINDS[kind].names_place else None,
                 ),
             ),
         }
-        for kind in WHATSAPP_KINDS
+        for kind in _whatsapp_kinds(db, producer)
     ]
     # DO NOT show the real invite link — its `rt` token lets the holder post a
     # review of this business, and the reader here is the business itself

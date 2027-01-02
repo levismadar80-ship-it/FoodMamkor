@@ -72,6 +72,8 @@ class ExportOrderOut(BaseModel):
     customer_name: str | None
     pickup_code: str | None
     status: str
+    # None: a join or a bag. A handed parcel left, it did not arrive.
+    fulfilment: str | None
     source: Literal["site", "owner"]
     items: list[ExportItemOut]
     # None: a group whose price can still drop until it closes.

@@ -356,6 +356,7 @@ PUT /producers/me/product-order	owner	tool: arrange_products
 PUT /producers/me/product-orders/customers/note	owner	no: a note about one named person, and the names stay in the dashboard (Sapir 27/12)
 PUT /producers/me/product-orders/{order_id}/lines	owner	tool: edit_order_items
 PUT /producers/me/product-orders/{order_id}/owner-note	owner	todo: her private note on an order
+PUT /producers/me/product-orders/{order_id}/tracking	owner	tool: update_order_status
 PUT /producers/me/product-prices	owner	no: changes many prices at once after she reads each old and new price on the screen; an agent changes one price at a time with update_product
 PUT /producers/me/products/{product_id}	owner	tool: update_product, update_product_settings — photo and the health and kashrut claims stay in the dashboard
 PUT /producers/me/products/{product_id}/group	owner	tool: arrange_products

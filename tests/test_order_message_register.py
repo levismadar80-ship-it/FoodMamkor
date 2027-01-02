@@ -38,12 +38,14 @@ from app.services.product_order_news import (
 )
 from app.services.product_order_state import TERMINAL_STATUSES, TRANSITIONS
 from app.utils.clock import ISRAEL_TZ, utc_now
+from tests._test_order_messages__common import order_messages_on  # noqa: F401
 from tests.conftest import make_user
 from tests.order_message_register import (
     BY_HAND,
     JOB_STEPS,
     MESSAGES,
     NOT_URGENT,
+    ON_ITS_WAY,
     OUTSIDE,
     OWED_ON,
     QUESTIONS,
@@ -144,7 +146,12 @@ def _strings(node):
 
 
 def _files():
-    return {p.stem: ast.parse(p.read_text(encoding="utf-8")) for p in _paths()}
+    """By name. A route file and its service may share one: both are read."""
+    found: dict[str, ast.Module] = {}
+    for path in _paths():
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        found.setdefault(path.stem, ast.Module([], [])).body.extend(tree.body)
+    return found
 
 
 def _paths():
@@ -176,6 +183,17 @@ def _insert_values():
     return next(k.value for k in values.keywords if k.arg == "channel")
 
 
+def _asked_of_owe_update():
+    """The kinds every caller of owe_update(db, order, kind, …) names."""
+    kinds = set()
+    for tree in _files().values():
+        for name, call in _calls(tree):
+            if name == "owe_update":
+                assert isinstance(call.args[2], ast.Constant), ast.unparse(call)
+                kinds.add(call.args[2].value)
+    return kinds
+
+
 def _owed_on():
     """kind -> channels, from every `_owe(db, order, kind, channels, when)`."""
     owed: dict[str, set[str]] = {}
@@ -195,6 +213,9 @@ def _owed_on():
                     kinds = {
                         business_news(a, b) for a, to in TRANSITIONS.items() for b in to
                     } - {None}
+                elif kind.id == "kind":  # whatever asks owe_update to tell her
+                    assert function.name == "owe_update", ast.unparse(call)
+                    kinds = _asked_of_owe_update()
                 else:  # _owe_instead: the email a WhatsApp falls back to
                     assert kind.id == "email_kind", ast.dump(kind)
                     kinds = {k.email_instead for k in outbox.KINDS.values()} - {None}
@@ -233,7 +254,7 @@ def test_an_urgent_message_goes_by_whatsapp(kind):
 # Moves an order, owes a message, or writes the row of one with its own insert.
 _MOVES = {"apply_transition", "reopen_no_show", "record_created", "ProductOrderEvent"}
 _OWES = {"_owe", "owe_items_removed", "owe_no_show", "owe_buyer_thanks"}
-_OWES |= {"owe_buyer_cant_come", "pg_insert"}
+_OWES |= {"owe_buyer_cant_come", "owe_update", "owe_handed", "pg_insert"}
 
 
 def test_every_file_that_changes_an_order_is_on_the_list():
@@ -292,6 +313,12 @@ def _text(db, monkeypatch, message):
         over["late_from_start"] = start
         over["handover_start"] = start + timedelta(minutes=30)
         over["handover_end"] = start + timedelta(hours=1, minutes=30)
+    if facts.pop("parcel", False):
+        over["fulfilment"] = "shipping"
+    if facts.pop("removed", False):
+        over["removed_items"] = [
+            {"name": "חלה", "qty": 1, "price_unit": None, "variant_name": None}
+        ]
     assert not facts, f"unknown order facts: {facts}"
     order = due_order(
         db,
@@ -348,6 +375,8 @@ def _still_sent(kind, channel, status, **over):
         # «לא מסתדר לי» is what buyer_cant_come is about; it stops day_of.
         arrival_cant_at=NOW if kind == "buyer_cant_come" else None,
         thanked_at=NOW,
+        fulfilment="pickup",
+        removed_items=[{"name": "חלה", "qty": 1}],
     )
     vars(order).update(over)
     # The question here is the order; the switch has a test of its own
@@ -366,6 +395,17 @@ def test_a_message_goes_out_only_while_it_is_true(kind, channel):
     expected = PRODUCT_ORDER_STATUSES if isinstance(true_in, str) else true_in
     sent_in = [s for s in PRODUCT_ORDER_STATUSES if _still_sent(kind, channel, s)]
     assert sorted(sent_in) == sorted(expected)
+
+
+@pytest.mark.parametrize("kind", sorted(outbox.KINDS))
+def test_a_change_is_still_news_while_the_order_is_on_its_way(kind):
+    at_pickup = _still_sent(kind, "email", "handed")
+    on_its_way = _still_sent(kind, "email", "handed", fulfilment="shipping")
+    assert on_its_way == (at_pickup or kind in ON_ITS_WAY)
+
+
+def test_a_product_that_was_put_back_is_not_news():
+    assert not _still_sent("items_removed", "email", "confirmed", removed_items=[])
 
 
 @pytest.mark.parametrize("kind", sorted(TOO_LATE))
@@ -396,7 +436,12 @@ def test_every_message_answers_every_question():
 
 
 @pytest.mark.parametrize("name", sorted(MESSAGES))
-def test_the_message_says_what_the_list_says(db, monkeypatch, name):
+def test_the_message_says_what_the_list_says(
+    db,
+    monkeypatch,
+    name,
+    order_messages_on,  # noqa: F811
+):
     message = MESSAGES[name]
     text = _text(db, monkeypatch, message)
     wrong = []

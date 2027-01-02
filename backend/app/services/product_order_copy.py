@@ -473,6 +473,38 @@ ITEMS_REMOVED_BODY = (
 )
 ITEMS_REMOVED_TOTAL = "הסכום החדש: {approx}{total}" + _SUM + "."
 ITEMS_REMOVED_UP_TO = "עד "
+# How the order history starts an edit that moved only the final price.
+PRICE_CHANGED_NOTE = "המחיר הסופי שונה:"
+# MEH-4467 (Sapir 29/12/2026): what goes in «העדכון: …» of the WhatsApp
+# product_order_updated_v1, one sentence per kind of change.
+ORDER_UPDATE_LATE = (
+    "השעה החדשה היא {starts} עד {ends}, במקום {was_starts} עד {was_ends}"
+)
+ORDER_UPDATE_REMOVED = "אזל והוסר מההזמנה: {items}"
+ORDER_UPDATE_ITEMS = "רשימת המוצרים השתנתה"
+ORDER_UPDATE_PRICE = "המחיר הסופי השתנה"
+# «הסכום החדש», never «לתשלום»: part of it may have been paid already.
+ORDER_UPDATE_TOTAL = ". הסכום החדש: {approx}{total}" + _SUM
+EDITED_TOTAL_LINE = "הסכום החדש: {total} " + MARKET.currency_symbol + "\n"
+# The same by email, when that WhatsApp cannot reach the buyer.
+EDITED_SUBJECT = ITEMS_REMOVED_SUBJECT
+EDITED_BODY = {
+    "items": (
+        "רשימת המוצרים בהזמנה שלכם מ{business_name} השתנתה.\n"
+        "{facts}{cancel}לפרטי ההזמנה: {link}"
+    ),
+    "price": (
+        "המחיר הסופי של ההזמנה שלכם מ{business_name} השתנה.\n"
+        "{facts}{cancel}לפרטי ההזמנה: {link}"
+    ),
+}
+# MEH-4467 (Sapir 29/12/2026): the business sent the parcel.
+SHIPPED_SUBJECT = "החבילה מ{business_name} יצאה לדרך"
+SHIPPED_BODY = (
+    "החבילה שלכם מבית העסק {business_name} יצאה לדרך.\n{tracking}\nלפרטי ההזמנה: {link}"
+)
+SHIPPED_TRACKING = "מספר מעקב: {number}"
+SHIPPED_NO_TRACKING = "אם בית העסק ירשום מספר מעקב, הוא יופיע בעמוד ההזמנה."
 
 
 def item_line_text(

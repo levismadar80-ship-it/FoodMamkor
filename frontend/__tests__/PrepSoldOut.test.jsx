@@ -15,6 +15,7 @@ vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => ({ user: { role: "
 import OrderPrepList from "@/components/dashboard/orders/OrderPrepList";
 import api from "@/lib/api";
 import { shown } from "./helpers/shown-text";
+import { orderMessagesOn } from "./helpers/order-messages-on";
 
 const FRI = "2027-03-12";
 const P1 = "11111111-1111-4111-8111-111111111111";
@@ -23,9 +24,10 @@ const line = (over = {}) => ({
   product_id: P1, variant_id: null, name: "חלה", variant_name: null,
   confirmed: 3, waiting: 0, limit: null, product_limit: null, ...over,
 });
-const order = (status, name, total) => ({
+// `source`: "owner" = the business added it itself, so the site messages nobody.
+const order = (status, name, total, source = "site") => ({
   id: `0a000000-0000-4000-8000-${name.length}${status.length}0000000000`.slice(0, 36),
-  status, customer_name: name, customer_phone: "972501234567",
+  status, source, customer_name: name, customer_phone: "972501234567",
   estimated_total_agorot: total, final_total_agorot: null, delivery_fee_agorot: 0,
 });
 
@@ -199,6 +201,32 @@ describe("«נגמר» in «מה להכין»", () => {
     await soldOut({ changed: [order("confirmed", "דנה לוי", 9000)], closed: [], skipped: 0, emailed, marked: true });
     expect(screen.queryByTestId("sold-out-emailed")?.textContent ?? null).toBe(text);
     expect(screen.getAllByTestId("sold-out-tell")).toHaveLength(1);
+  });
+
+  // Once ORDER_UPDATES_LIVE is on: the site tells who ordered on it, and she is not sent to write to them.
+  describe("with the messages on", () => {
+    orderMessagesOn();
+
+    it.each([
+      [undefined, null], [0, null],
+      [1, "לקוח אחד יקבל מהאתר הודעה על השינוי."],
+      [3, "3 לקוחות יקבלו מהאתר הודעה על השינוי."],
+    ])("told: %s", async (emailed, text) => {
+      await show([line()]);
+      await menu();
+      await soldOut({ changed: [order("confirmed", "דנה לוי", 9000)], closed: [], skipped: 0, emailed, marked: true });
+      expect(screen.queryByTestId("sold-out-emailed")?.textContent ?? null).toBe(text);
+      expect(screen.queryByTestId("sold-out-tell")).toBeNull();
+    });
+
+    it("an order she added is hers to tell", async () => {
+      await show([line()]);
+      await menu();
+      const changed = [order("confirmed", "דנה לוי", 9000, "owner"), order("ready", "רון כהן", 4500, "owner"), order("confirmed", "גל", 7000)];
+      await soldOut({ changed, closed: [], skipped: 0, emailed: 1, marked: true });
+      expect(screen.getByTestId("sold-out-result").textContent).toContain("שתי הזמנות שהוספתם בעצמכם השתנו");
+      expect(screen.getAllByTestId("sold-out-tell")).toHaveLength(2);
+    });
   });
 
   it("a failed call keeps the question open with the error", async () => {

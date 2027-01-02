@@ -4,7 +4,8 @@
 /**
  * Module:   OrderProgress
  * Purpose:  MEH-4119 — the order's steps on the buyer's order page
- *           (נשלחה · אושרה · מוכנה · נמסרה; a delivery has no מוכנה), the
+ *           (נשלחה · אושרה · מוכנה · נמסרה; a delivery has no מוכנה, and
+ *           a parcel ends at יצאה לדרך), the
  *           current one marked. Wolt,
  *           Domino's and Shopify's order status page show the same row.
  * Does NOT: decide the step (lib/buyer-order.js progressStep) or show an
@@ -22,6 +23,7 @@ import { HandHeart, HouseLine, PaperPlaneTilt, ShoppingBagOpen, ThumbsUp } from 
 import { useTranslations } from "next-intl";
 
 import { PROGRESS_STEPS, progressStep, progressSteps } from "@/lib/buyer-order";
+import { statusWord } from "@/lib/parcel"; // MEH-4467
 
 /** The circle of a step, by its state: done and current are filled, and the
  *  current one also gets a ring, so it reads as «here» without a check mark. */
@@ -123,7 +125,7 @@ export default function OrderProgress({ status, fulfilment, seen = false, dotRef
               </span>
             </span>
             <span className={`text-compact ${current ? "font-semibold text-text" : done ? "text-text" : "text-fg-muted"}`}>
-              {key === "sent" ? t("sent") : tStatus(key)}
+              {key === "sent" ? t("sent") : tStatus(statusWord({ status: key, fulfilment }))}
             </span>
             {key === "sent" && status === "pending" && seen && (
               <span className="text-xs text-fg-muted" data-testid="order-progress-seen">{t("seen")}</span>

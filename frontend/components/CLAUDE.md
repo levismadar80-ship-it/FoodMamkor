@@ -141,7 +141,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Head of a «מה קורה» hub tab | `HubShell.jsx` | `HubShellGuard` |
 | «שאלות נפוצות» under a hub list, with FAQPage JSON-LD | `HubFaq.jsx` (questions per list: `lib/hub-faq.js`) | `HubFaq` |
 | One question that opens to its answer (native `<details>`, no JSON-LD), on every question list; always inside its `FaqList` (one box, a line between questions); `asHeading` on a page whose sections are h2 | `FaqRow.jsx` | `HubFaq`; ESLint `design-system/no-html-details` |
-| One closed row that opens on a tap (native `<details>`): `look="list"` between lines, `"card"` a box, `"inline"` inside a card, `"strip"` one small centred line | `ui/DisclosureRow.jsx` | `DisclosureRow` |
+| One closed row that opens on a tap (native `<details>`): `look="list"` between lines, `"card"` a box, `"inline"` in a card, `"strip"` centred, `"row"` icon first | `ui/DisclosureRow.jsx` | `DisclosureRow` |
 | Caret (`trailingIcon`) of a text button that opens a part under it | `ui/OpenCaret.jsx` | — |
 | Link to it, under hub tabs | `HubFaqLink.jsx` | `HubFaqLink` |
 | Print a date | `lib/format-date.js` | `DateFormatGuard` + ESLint `structural/date-format-owner` |
