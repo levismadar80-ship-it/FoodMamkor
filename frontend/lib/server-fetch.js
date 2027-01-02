@@ -87,16 +87,28 @@ function boundBody(res, signal) {
  * Every caller falls back to «nothing there» (null, an empty list), so this is
  * the one place a read that failed for good is still known as a failure. A read
  * its caller cancelled is not one. Only the first path segment goes out: later
- * ones can hold a preview code or a token.
+ * ones can hold a preview code or a token. Of the query, only the names.
+ *
+ * MEH-4467: the numbers tell apart the causes of one and the same AbortError.
+ * Many reads in flight: this page queued behind itself. elapsed_ms far past
+ * timeout_ms: the function was frozen or busy, not the backend. Neither: the
+ * backend's own log for that second says whether the request arrived.
  * @param {string|URL} url
  * @param {AbortSignal | null | undefined} callerSignal
  * @param {unknown} err
+ * @param {{ elapsed_ms: number, timeout_ms: number, attempt: number, in_flight: number }} timing
  */
-function reportFailedRead(url, callerSignal, err) {
+function reportFailedRead(url, callerSignal, err, timing) {
   if (callerSignal?.aborted) return;
-  const first = new URL(String(url), "http://x").pathname.split("/")[1] ?? "";
-  captureException(err, { tags: { server_fetch: `/${first}` } });
+  const { pathname, searchParams } = new URL(String(url), "http://x");
+  captureException(err, {
+    tags: { server_fetch: `/${pathname.split("/")[1] ?? ""}` },
+    contexts: { server_fetch: { ...timing, params: [...new Set(searchParams.keys())].sort().join(",") } },
+  });
 }
+
+/** Reads this process is waiting for right now. */
+let inFlight = 0;
 
 /**
  * Drop-in replacement for `fetch` on the server. Returns the `Response` (so
@@ -124,6 +136,10 @@ export async function serverFetch(
   for (let attempt = 0; attempt <= retries; attempt++) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
+    // performance.now, not Date.now: a prerender may not read the clock.
+    const startedAt = performance.now();
+    inFlight += 1;
+    const inFlightAtStart = inFlight;
     try {
       // MEH-977 (review): compose the timeout signal with any caller-provided
       // signal so serverFetch stays a true drop-in for fetch (a caller can
@@ -142,9 +158,15 @@ export async function serverFetch(
         await sleep(backoffMs * 2 ** attempt);
         continue;
       }
-      reportFailedRead(url, init.signal, err);
+      reportFailedRead(url, init.signal, err, {
+        elapsed_ms: Math.round(performance.now() - startedAt),
+        timeout_ms: timeoutMs,
+        attempt: attempt + 1,
+        in_flight: inFlightAtStart,
+      });
       throw err;
     } finally {
+      inFlight -= 1;
       clearTimeout(timer);
     }
   }

@@ -9,6 +9,7 @@ import { cacheLife } from "next/cache";
 import { SITE_URL, API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch"; // MEH-977: timeout + transient-retry
 import { fetchAllProducers } from "@/lib/all-producers"; // MEH-3953: shared with /llms.txt
+import { countCatalog } from "@/lib/catalog-counts"; // MEH-4467: the same counts as the pages
 import { routing } from "@/i18n/routing";
 // MEH-1574: single owner for the hreflang map. This file used to keep its own
 // byte-identical copy of the same object — the exact two-owners drift class
@@ -26,7 +27,6 @@ import {
 import {
   REGION_KEYS,
   REGION_PAGE_MIN,
-  regionCities,
   regionPagePath,
   categoryPagePath,
   regionOnlyPagePath,
@@ -131,36 +131,44 @@ async function mapWithConcurrency(items, { limit, task }) {
 }
 
 /**
- * MEH-4285: holiday pages (/producers/holiday/<slug>). Listed ONLY when the
- * holiday's category clears HOLIDAY_PAGE_MIN — below it the page is noindex,
- * and a noindex URL in the sitemap is a GSC error (the MEH-803 rule). Counts
- * come from the same /categories + /producers?category= reads the page uses.
- * Fails OPEN (pages omitted) on any error, like the diet block.
+ * MEH-4406 / MEH-2790 / MEH-4285: category, region, category x region and
+ * holiday pages. Listed ONLY when they clear their page's own threshold: a
+ * listed URL that answers 404 or noindex is an indexing fault, a missing one
+ * costs discovery time. So every failure leaves them out.
+ *
+ * MEH-4467: counted from the catalog the sitemap already read, by the rule the
+ * pages use (lib/catalog-counts.js); it was ~60 reads of the server. A walk
+ * cut in the middle counts less, so it leaves pages out, never in.
+ * @param {any[] | null} catalog
+ * @param {(url: string) => Promise<Response>} readInTime
  */
-async function holidaySitemapPages(readInTime) {
+async function countedLandingPages(catalog, readInTime) {
+  if (!catalog) return [];
+  let categories;
   try {
-    const catRes = await readInTime(`${API_URL}/categories`);
-    if (!catRes.ok) return [];
-    const cats = await catRes.json();
-    const idBySlug = new Map((Array.isArray(cats) ? cats : []).map((c) => [c?.slug, c?.id]));
-    const pages = holidayPages();
-    const counts = await Promise.all(
-      pages.map((p) => {
-        const id = idBySlug.get(p.categorySlug);
-        if (!id) return 0;
-        return readInTime(`${API_URL}/producers?category=${encodeURIComponent(id)}&limit=1&offset=0`)
-          .then((r) => (r.ok ? Number(r.headers.get("x-total-count") || 0) : 0))
-          .catch(() => /* 0: the page is left out of the sitemap; serverFetch reported a failure that was not the build deadline */ 0);
-      }),
-    );
-    return pages.flatMap((p, i) =>
-      counts[i] >= HOLIDAY_PAGE_MIN
-        ? localizeEntry(holidayPagePath(p.slug), { priority: 0.7, changeFrequency: "weekly" })
-        : [],
-    );
+    const res = await readInTime(`${API_URL}/categories`);
+    categories = res.ok ? await res.json() : null;
   } catch {
-    return []; // API unavailable during build — skip the holiday pages.
+    // API unavailable during build; serverFetch reported it unless the build deadline ran out
+    return [];
   }
+  if (!Array.isArray(categories)) return [];
+
+  const counts = countCatalog(catalog);
+  const regions = REGION_KEYS.filter((key) => counts.region(key) >= REGION_PAGE_MIN);
+  const live = categories.filter((category) => counts.category(category.id) >= REGION_PAGE_MIN);
+  const idBySlug = new Map(categories.map((category) => [category?.slug, category?.id]));
+  const paths = [
+    ...live.map((category) => categoryPagePath(category.slug)),
+    ...regions.map((key) => regionOnlyPagePath(key)),
+    ...live.flatMap((category) =>
+      regions.filter((key) => counts.cell(category.id, key) >= REGION_PAGE_MIN).map((key) => regionPagePath(category.slug, key)),
+    ),
+    ...holidayPages()
+      .filter((page) => counts.category(idBySlug.get(page.categorySlug)) >= HOLIDAY_PAGE_MIN)
+      .map((page) => holidayPagePath(page.slug)),
+  ];
+  return paths.flatMap((path) => localizeEntry(path, { priority: 0.7, changeFrequency: "weekly" }));
 }
 
 // MEH-3987: with cacheComponents this file is prerendered only through a
@@ -223,6 +231,7 @@ async function buildSitemap() {
 
   // Producer pages — prefer slug URLs (SEO-friendly) when available.
   let producerPages = [];
+  let catalog = null;
   // MEH-23 — also emit /producers?page=1..N so Google can walk the
   // paginated index. 24 per page mirrors the SSR route.
   let producerIndexPages = [];
@@ -230,6 +239,7 @@ async function buildSitemap() {
   let recipePages = [];
   try {
     const producers = await fetchAllProducers({ signal: deadline });
+    catalog = producers;
     if (producers !== null) {
       producerPages = producers.flatMap((p) => {
         const path = producerPath(p);
@@ -324,100 +334,7 @@ async function buildSitemap() {
     // API unavailable during build — skip the diet pages.
   }
 
-  // MEH-2790: category x region landing pages. Emitted ONLY for cells that
-  // clear REGION_PAGE_MIN, read from the SAME filtered endpoint the route
-  // gates on, so the sitemap and the route cannot disagree about which cells
-  // exist. Fails OPEN (cells omitted) like the diet block above.
-  //
-  // PRUNING, AND WHY NOT THE WAY THE TICKET DESCRIBES IT.
-  // 18 categories x 7 regions is 126 cell counts, against an endpoint limited
-  // to 120/minute — so something must prune first. MEH-2790 prescribes one
-  // call to GET /producers/cities, bucketed by region, as an upper bound.
-  // Measured, that is NOT an upper bound: /producers/cities groups by
-  // `Producer.city` (producers.py), while `?cities=` matches
-  // `_located_in_city_condition` — the business's own city OR any of its
-  // LOCATION ROWS. A business registered in Tel Aviv with a market stall in
-  // Haifa is counted by the filter and invisible to /producers/cities, so
-  // pruning on it can hide a cell that genuinely passes the gate: a page that
-  // should exist would 404 and never reach the sitemap. Silent, and exactly
-  // the class MEH-2787 just fixed one file over.
-  //
-  // So the prune uses the SAME endpoint instead, which makes it exact rather
-  // than an approximation: one `limit=1` count per category (18) and per
-  // region (7). A cell cannot beat the threshold if either of its axes is
-  // under it globally, so only surviving pairs are counted individually —
-  // 25 calls plus the survivors, instead of 126.
-  let regionPages = [];
-  let landingPages = [];
-  try {
-    const cellTotal = async (categoryId, regionKey) => {
-      const cities = regionCities(regionKey)
-        .map((city) => `cities=${encodeURIComponent(city)}`)
-        .join("&");
-      const query = [
-        categoryId ? `category=${encodeURIComponent(categoryId)}` : null,
-        cities || null,
-        "limit=1&offset=0",
-      ]
-        .filter(Boolean)
-        .join("&");
-      const res = await readInTime(`${API_URL}/producers?${query}`);
-      if (!res.ok) return 0;
-      const raw = res.headers.get("x-total-count");
-      const total = Number(raw);
-      return raw !== null && Number.isFinite(total) ? total : 0;
-    };
-
-    const catRes = await readInTime(`${API_URL}/categories`);
-    const categories = catRes.ok ? await catRes.json() : [];
-    if (Array.isArray(categories) && categories.length > 0) {
-      const [regionTotals, categoryTotals] = await Promise.all([
-        mapWithConcurrency(REGION_KEYS, {
-          limit: RECIPE_FAN_OUT_LIMIT,
-          task: (regionKey) => cellTotal(null, regionKey),
-        }),
-        mapWithConcurrency(categories, {
-          limit: RECIPE_FAN_OUT_LIMIT,
-          task: (category) => cellTotal(category.id, null),
-        }),
-      ]);
-      const liveRegions = REGION_KEYS.filter((_key, i) => regionTotals[i] >= REGION_PAGE_MIN);
-      const liveCategories = categories.filter(
-        (_cat, i) => categoryTotals[i] >= REGION_PAGE_MIN,
-      );
-
-      // MEH-4406: the axis totals above ARE the gates of the category page
-      // (whole country) and the region page (located in it) — same endpoint,
-      // same filter, same threshold as those routes — so they are emitted
-      // from these counts with no extra call.
-      landingPages = [
-        ...liveCategories.flatMap((category) =>
-          localizeEntry(categoryPagePath(category.slug), { priority: 0.7, changeFrequency: "weekly" }),
-        ),
-        ...liveRegions.flatMap((regionKey) =>
-          localizeEntry(regionOnlyPagePath(regionKey), { priority: 0.7, changeFrequency: "weekly" }),
-        ),
-      ];
-
-      const cells = liveCategories.flatMap((category) =>
-        liveRegions.map((regionKey) => ({ category, regionKey })),
-      );
-      const totals = await mapWithConcurrency(cells, {
-        limit: RECIPE_FAN_OUT_LIMIT,
-        task: (cell) => cellTotal(cell.category.id, cell.regionKey),
-      });
-      regionPages = cells.flatMap((cell, i) =>
-        totals[i] >= REGION_PAGE_MIN
-          ? localizeEntry(regionPagePath(cell.category.slug, cell.regionKey), {
-              priority: 0.7,
-              changeFrequency: "weekly",
-            })
-          : [],
-      );
-    }
-  } catch {
-    // API unavailable during build — skip the region pages, like the diet block.
-  }
+  const countedPages = await countedLandingPages(catalog, readInTime);
 
   // Event detail pages — only future events
   let eventPages = [];
@@ -496,17 +413,13 @@ async function buildSitemap() {
     // API unavailable during build — skip group-buy pages.
   }
 
-  const holidayUrls = await holidaySitemapPages(readInTime);
-
   whenReadsWereLate(deadline);
 
   return [
     ...staticPages,
     ...producerIndexPages,
     ...dietPages,
-    ...holidayUrls,
-    ...regionPages,
-    ...landingPages,
+    ...countedPages,
     ...producerPages,
     ...recipePages,
     ...eventPages,
