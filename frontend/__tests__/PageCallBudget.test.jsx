@@ -180,7 +180,7 @@ function resolveImport(from, specifier) {
 function readsServer(file, seen = new Set()) {
   if (seen.has(file)) return false;
   seen.add(file);
-  const source = readFileSync(file, "utf8").replace(/^\s*(?:\*|\/\/|\/\*).*$/gm, "");
+  const source = readFileSync(file, "utf8").replace(/^[ \t]*(?:\*|\/\/|\/\*).*$/gm, "");
   if (/^["']use client["']/m.test(source)) return false;
   if (/\bserverFetch\(/.test(source) && !file.endsWith("lib/server-fetch.js")) return true;
   return [...source.matchAll(/^import\s[^;]*?from\s+["']([^"']+)["']/gm)].some(([, specifier]) => {

@@ -18,7 +18,8 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
-import PriceJumpAsk, { usePriceJumpAsk } from "@/components/dashboard/PriceJumpAsk"; // MEH-4821
+import PriceJumpAsk from "@/components/dashboard/PriceJumpAsk";
+import { usePriceJumpAsk } from "@/lib/use-price-jump-ask"; // MEH-4821
 import useAdminProductSave from "@/components/admin/useAdminProductSave";
 import { DraftProductSchema } from "@/lib/api-responses-admin";
 import { focusFirstError, priceErrors, pricePayload } from "@/lib/admin-product-price";

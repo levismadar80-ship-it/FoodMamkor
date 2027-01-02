@@ -82,7 +82,7 @@ and `one-owner-per-job.sh` (a second copy of a job; its registry
 | Text typed in a window or form that can close unsent (every `<Dialog>` with a text field; docs/DESIGN.md "Typed text is never lost") | `use-kept-draft.js` | `useKeptDraft` |
 | A signed-in list screen's read: rows, first load, error, reload | `use-admin-list.js` | `useAdminList` |
 | Fetch in a server component | `server-fetch.js` | `serverFetch` |
-| Count or gate over all businesses: one shared read, no list request per number (`PageCallBudget`) | `catalog-counts.js` · `all-producers.js` | `siblingCounts` · `readWholeCatalog` |
+| Count or gate over all businesses: one shared read, no list request per number (`PageCallBudget`) | `landing-listing.js` · `all-producers.js` | `siblingCounts` · `readWholeCatalog` |
 | Steps of one screen in React state (wizard, quiz): each a `?step=` history entry, so Back returns a step | `use-history-step.js` | `useHistoryStep` |
 | A scroll or map flight from code (ESLint `structural/reduced-motion-scroll`) | `reduced-motion.js` | `scrollBehavior`, `prefersReducedMotion` |
 | Close a menu or list by a press outside or Escape | `use-dismiss.js` | `useDismiss` |

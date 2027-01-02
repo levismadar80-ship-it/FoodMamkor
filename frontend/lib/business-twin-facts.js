@@ -15,6 +15,7 @@
  *           three answers as the MCP server (services/kashrut_status.py); it
  *           used to be left to the server.
  */
+import { distinctDeliveryTowns } from "./town-key.js";
 import { createTranslator } from "next-intl";
 import { getOpeningSoonDate, getVacationReturnDate } from "@/lib/producer-format";
 import { pickupPointName } from "./pickup-point-name.js";
@@ -184,7 +185,7 @@ function dayTerm(days, t, locale) {
 
 /** Towns on the same terms share one line. @param {any} p @param {T} t @param {"he" | "en"} locale @param {boolean} ownFee */
 function areaLines(p, t, locale, ownFee) {
-  /** @type {Map<string, string[]>} */
+  /** @type {Map<string, {city: string}[]>} */
   const towns = new Map();
   for (const area of p.delivery_areas || []) {
     if (!oneLine(area?.city)) continue;
@@ -198,9 +199,10 @@ function areaLines(p, t, locale, ownFee) {
       dayTerm(days, t, locale),
       ...timeTerms(area, t),
     ]);
-    towns.set(key, [...(towns.get(key) || []), oneLine(area.city)]);
+    if (!towns.has(key)) towns.set(key, []);
+    towns.get(key)?.push({ city: oneLine(area.city) });
   }
-  return [...towns].map(([terms, cities]) => `- ${joined([cities.join(", "), terms], ": ")}`);
+  return [...towns].map(([terms, cities]) => `- ${joined([distinctDeliveryTowns(cities).join(", "), terms], ": ")}`);
 }
 
 /** @param {any} loc @param {T} t @param {"he" | "en"} locale */

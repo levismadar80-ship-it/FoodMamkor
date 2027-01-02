@@ -11,7 +11,8 @@ that WhatsApp cannot reach her); `change_asked` also goes to the business's
 extra destinations.
 
 Expand-only (ADR-007): nullable columns, one with a constant default, no
-backfill, and wider CHECKs that every existing row still meets. During the
+backfill, a CHECK on the new answer column (NULL in every stored row), and
+wider CHECKs that every existing row still meets. During the
 deploy overlap the older dispatcher does not know the kinds and closes such a
 row as `failed`.
 
@@ -87,6 +88,7 @@ DESTINATION = (
     DESTINATION_KINDS,
 )
 ORDERS = "product_orders"
+ANSWER_CHECK = "product_orders_change_answer_check"
 
 
 def _check(kinds: tuple[str, ...]) -> str:
@@ -99,7 +101,10 @@ def upgrade() -> None:
     op.add_column(ORDERS, sa.Column("asked_slot_end", sa.DateTime(timezone=True)))
     op.add_column(ORDERS, sa.Column("asked_address", sa.String(300)))
     op.add_column(ORDERS, sa.Column("change_asked_at", sa.DateTime(timezone=True)))
-    op.add_column(ORDERS, sa.Column("change_accepted", sa.Boolean()))
+    op.add_column(ORDERS, sa.Column("change_answer", sa.String(10)))
+    op.create_check_constraint(
+        ANSWER_CHECK, ORDERS, "change_answer IN ('accepted', 'declined')"
+    )
     op.add_column(
         ORDERS,
         sa.Column(
@@ -132,9 +137,10 @@ def _narrow(table: str, name: str, kinds: tuple[str, ...]) -> None:
 def downgrade() -> None:
     _narrow(*DESTINATION)
     _narrow(*OWNER)
+    op.drop_constraint(ANSWER_CHECK, ORDERS, type_="check")
     for column in (
         "change_asks",
-        "change_accepted",
+        "change_answer",
         "change_asked_at",
         "asked_address",
         "asked_slot_end",

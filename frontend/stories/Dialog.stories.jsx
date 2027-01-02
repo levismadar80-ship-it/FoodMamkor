@@ -28,7 +28,7 @@ export const LongForm = {
 /** The handle every phone window is pulled down by, on the sheet and over a picture. */
 export const Handles = {
   render: () => (
-    <div data-ground="">
+    <div data-ground="" data-testid="story-part">
       <SheetHandle drag={{}} until="always" className="py-3" />
       <div className="bg-green-600"><SheetHandle drag={{}} until="always" over="picture" className="py-3" /></div>
     </div>

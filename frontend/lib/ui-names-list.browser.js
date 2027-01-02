@@ -9,12 +9,20 @@
  * Related:  package.json "imports" ("#ui-names-list"), lib/ui-names.js.
  * History:  MEH-4467 (creation).
  */
-/** @type {Set<string> | undefined} */
-let names;
+let text = "";
+/** @type {string[]} */
+let names = [];
 
-function fromPage() {
-  names ??= new Set(JSON.parse(document.getElementById("ui-names")?.textContent || "[]"));
+/**
+ * The same array until the page's list changes: the language button swaps it
+ * with no reload, and lib/ui-names.js builds its set again then.
+ * @returns {string[]}
+ */
+export default function readNames() {
+  const now = document.getElementById("ui-names")?.textContent || "[]";
+  if (now !== text) {
+    text = now;
+    names = JSON.parse(now);
+  }
   return names;
 }
-
-export { fromPage as uiNameSet };

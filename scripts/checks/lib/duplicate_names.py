@@ -38,6 +38,10 @@ JS_DEF = re.compile(
     r"(?:function\b|\([^)]*\)\s*=>|[A-Za-z_$][\w$]*\s*=>)",
     re.M,
 )
+# `export { mine as name };` defines `name` for everyone who imports it, so a copy
+# cannot pass under an alias. With «from» it is a re-export, not a second copy.
+JS_EXPORT_LIST = re.compile(r"^export\s*\{([^}]*)\}\s*(?:;|$)", re.M)
+JS_ALIAS = re.compile(r"\bas\s+(?!default\b)([A-Za-z_$][\w$]*)")
 PY_DEF = re.compile(r"^(?:async\s+)?def\s+([A-Za-z_]\w*)", re.M)
 
 
@@ -51,6 +55,8 @@ def names_in(path: str, text: str) -> set[str]:
         found = set(PY_DEF.findall(text))
     else:
         found = {a or b for a, b in JS_DEF.findall(text)}
+        for names in JS_EXPORT_LIST.findall(text):
+            found.update(JS_ALIAS.findall(names))
     return {n for n in found if n not in FRAMEWORK and not n.startswith("test_")}
 
 
@@ -114,6 +120,8 @@ def self_test() -> int:
     ok &= "f" in names_in("a.js", "const f = ({ a, b }) => a;\n")
     ok &= "AGOROT" not in names_in("a.js", "const AGOROT = 100;\n")
     ok &= "generateMetadata" not in names_in("a.js", "export async function generateMetadata() {}\n")
+    ok &= "twin" in names_in("a.js", "function mine() {}\nexport { mine as twin };\n")
+    ok &= "twin" not in names_in("a.js", "export { mine as twin } from \"./b\";\n")
     ok &= "shekels_text" in names_in("a.py", "def shekels_text(a):\n    pass\n")
     ok &= "inner" not in names_in("a.py", "def f():\n    def inner():\n        pass\n")
     ok &= compare({"js:a": 2}, {}) != []          # a new duplicate fails

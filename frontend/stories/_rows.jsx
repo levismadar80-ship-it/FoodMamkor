@@ -7,7 +7,7 @@ export function Rows({ states }) {
       {Object.entries(states).map(([name, part]) => (
         <div key={name} data-state={name} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 6, justifyItems: "start" }}>
           <small dir="ltr">{name}</small>
-          <div style={{ width: "100%" }}>{part}</div>
+          <div data-testid="story-part" style={{ width: "100%" }}>{part}</div>
         </div>
       ))}
     </div>

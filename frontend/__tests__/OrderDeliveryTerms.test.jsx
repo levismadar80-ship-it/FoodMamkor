@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import he from "@/messages/he.json";
 import OrderSettingsCard, { toBody } from "@/components/dashboard/orders/OrderSettingsCard";
-import { afterNotice, pageDelivery } from "@/lib/order-delivery-terms";
+import { afterNotice, pageDelivery, pageTerms, shippingBody, shippingForm } from "@/lib/order-delivery-terms";
 import { deliverySlotsForCity } from "@/lib/order-delivery-days";
 
 vi.mock("@/i18n/navigation", async () => ({
@@ -92,5 +92,27 @@ describe("more than a week's notice", () => {
     const page = pageDelivery({ ...ME, order_lead_days: 14 });
     expect(afterNotice(page, { lead_time_hours: 168 }, { lead_time_hours: 48 })?.leadDays).toBeNull();
     expect(afterNotice(page, { lead_time_hours: 168 }, { lead_time_hours: 168 })).toBe(page);
+  });
+});
+
+describe("the parcel's price, from the saved settings to the form and back", () => {
+  const SAVED = { shipping_enabled: true, shipping_fee_agorot: 3550, shipping_free_above_agorot: 30000, shipping_transit_days: 3 };
+  it.each([
+    ["a fee with agorot", SAVED],
+    ["free, which is not the same as no price", { ...SAVED, shipping_fee_agorot: 0 }],
+    ["never free above a sum", { ...SAVED, shipping_free_above_agorot: null }],
+  ])("%s comes back as it was", (_, saved) => {
+    expect(shippingBody(shippingForm(saved), null)).toEqual({ body: saved });
+  });
+  it("a price never written stays empty on screen and is asked for", () => {
+    const form = shippingForm({ ...SAVED, shipping_fee_agorot: null });
+    expect(form.shippingFee).toBe("");
+    expect(shippingBody(form, null)).toEqual({ problem: "shipping_fee_required" });
+  });
+  it("the page's empty price is none, and 0 is free", () => {
+    const form = { offersDelivery: true, nationwide: true, fee: "", freeAbove: "", dmax: "" };
+    expect(pageTerms(form)).toEqual({ nationwide: true, fee: null, freeAbove: null, daysMax: null });
+    expect(pageTerms({ ...form, fee: "0" }).fee).toBe(0);
+    expect(pageTerms({ ...form, offersDelivery: false }).nationwide).toBe(false);
   });
 });

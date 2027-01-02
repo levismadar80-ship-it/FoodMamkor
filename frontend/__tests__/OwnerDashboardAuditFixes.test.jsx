@@ -180,10 +180,10 @@ describe("holiday hint CTA (MEH-2429 §5)", () => {
     holidayRef.current = { key: "chanuka", icon: "Flame" };
     renderIntl(<OverviewPage />);
     expect(await screen.findByText(he.holidays.chanuka.dashboard_hint)).toBeTruthy();
-    const cta = await screen.findByText(he.dashboard.producer.holiday_catalog_cta);
-    expect(cta.closest("a")).toHaveAttribute("href", "/producer/dashboard/edit#products");
-    const groupBuy = screen.getByText(he.dashboard.producer.holiday_group_buy_cta);
-    expect(groupBuy.closest("a")).toHaveAttribute("href", "/producer/dashboard/group-buys");
+    const cta = await screen.findByRole("link", { name: he.dashboard.producer.holiday_catalog_cta });
+    expect(cta).toHaveAttribute("href", "/producer/dashboard/edit#products");
+    const groupBuy = screen.getByRole("link", { name: he.dashboard.producer.holiday_group_buy_cta });
+    expect(groupBuy).toHaveAttribute("href", "/producer/dashboard/group-buys");
   });
 
   it("MEH-4467: a host with only workshops goes to the new-workshop form", async () => {
@@ -197,8 +197,8 @@ describe("holiday hint CTA (MEH-2429 §5)", () => {
       return { data };
     });
     renderIntl(<OverviewPage />);
-    const cta = await screen.findByText(he.dashboard.producer.holiday_workshop_cta);
-    expect(cta.closest("a")).toHaveAttribute("href", "/producer/dashboard/experiences/new");
+    const cta = await screen.findByRole("link", { name: he.dashboard.producer.holiday_workshop_cta });
+    expect(cta).toHaveAttribute("href", "/producer/dashboard/experiences/new");
     expect(screen.queryByText(he.dashboard.producer.holiday_catalog_cta)).toBeNull();
     expect(screen.queryByText(he.dashboard.producer.holiday_group_buy_cta)).toBeNull();
   });

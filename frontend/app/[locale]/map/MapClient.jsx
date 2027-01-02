@@ -53,6 +53,7 @@ import AppliedFilterPill from "@/components/AppliedFilterPill";
 import { useCityLabel } from "@/lib/place-names-context";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { PIN_CLEARANCE, mapCover } from "@/lib/map-focus-pan";
+import { moveMapTo } from "@/lib/map-flight";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { hasOrder } from "@/lib/producers-sort";
 
@@ -422,9 +423,7 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
           // Replaces any GPS fix — one key, so mutual exclusion is structural.
           setUserLocation(coords.lat, coords.lng, { source: SOURCE_CITY, city });
           setSortBy("nearest");
-          mapApiRef.current
-            ?.getMap()
-            ?.flyTo([coords.lat, coords.lng], CITY_FLY_ZOOM, { duration: 1.2, animate: !prefersReducedMotion() });
+          moveMapTo(mapApiRef.current?.getMap(), [coords.lat, coords.lng], CITY_FLY_ZOOM);
         })
         .catch(() => {
           if (token !== cityOriginRequestRef.current) return;
@@ -478,7 +477,7 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
       showToast.error(msgs[fix.error] ?? t("map.client.errors.gps_unknown"));
       return;
     }
-    mapApiRef.current?.getMap()?.flyTo([fix.lat, fix.lng], 13, { duration: 1.2, animate: !prefersReducedMotion() });
+    moveMapTo(mapApiRef.current?.getMap(), [fix.lat, fix.lng], 13);
   }, [gpsLoading, mapApiRef, t]);
 
   // MEH-2014: "מרחק" used to be <option disabled> whenever no fix was cached,
@@ -604,9 +603,7 @@ export default function MapPage({ initialChipGate = null, regionNames = {} }) {
   // business shows. One flight per empty result (the counter above).
   useEffect(() => {
     if (!nearMeFlyHome) return;
-    mapApiRef.current
-      ?.getMap()
-      ?.flyTo(NEAR_ME_DEFAULT_CENTER, NEAR_ME_DEFAULT_ZOOM, { duration: 1.2, animate: !prefersReducedMotion() });
+    moveMapTo(mapApiRef.current?.getMap(), NEAR_ME_DEFAULT_CENTER, NEAR_ME_DEFAULT_ZOOM);
   }, [nearMeFlyHome, mapApiRef]);
 
   // MEH-970: the 800ms first-visit auto-open of LocationModal was removed

@@ -15,7 +15,7 @@
  *           MEH-4206 (a market stall is a pickup option, 03/12/2026).
  */
 
-import { nextDeliveryDate, daysOfRow, cutoffOfRow, sharedCutoff, upcomingOfRows } from "@/lib/next-delivery";
+import { awayOf, nextDeliveryDate, daysOfRow, cutoffOfRow, sharedCutoff, upcomingOfRows } from "@/lib/next-delivery";
 import { isOnVacation } from "@/lib/availability";
 import { getSingleOrderCutoff } from "@/lib/order-window-status";
 import { townKey, townKeys } from "@/lib/town-key";
@@ -55,7 +55,7 @@ function pickupOptions(producer, ctx) {
         placeKind: /** @type {const} */ ("point"),
         cutoff,
         orderBy: cutoff || getSingleOrderCutoff(producer?.order_window),
-        next: nextDeliveryDate({ days, orderWindow: producer?.order_window, cutoff, onVacation: ctx.onVacation, now: ctx.now, upcoming: loc.upcoming }),
+        next: nextDeliveryDate({ days, orderWindow: producer?.order_window, cutoff, onVacation: ctx.onVacation, now: ctx.now, upcoming: loc.upcoming, ...awayOf(producer, ctx.now) }),
       };
     });
 }
@@ -70,7 +70,7 @@ function pickupOptions(producer, ctx) {
  */
 function nextForRows(producer, rows, ctx) {
   const cutoff = sharedCutoff(rows);
-  const next = nextDeliveryDate({ days: daysOfRow(rows[0]), orderWindow: producer?.order_window, cutoff, onVacation: ctx.onVacation, now: ctx.now, upcoming: upcomingOfRows(rows) });
+  const next = nextDeliveryDate({ days: daysOfRow(rows[0]), orderWindow: producer?.order_window, cutoff, onVacation: ctx.onVacation, now: ctx.now, upcoming: upcomingOfRows(rows), ...awayOf(producer, ctx.now) });
   const stated = rows.some((r) => cutoffOfRow(r));
   return { next, cutoff, orderBy: cutoff || (stated ? null : getSingleOrderCutoff(producer?.order_window)) };
 }

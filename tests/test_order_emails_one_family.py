@@ -93,7 +93,7 @@ def _send(db, monkeypatch, kind, **over):
         over.setdefault("change_asked_at", utc_now())
         over.setdefault("asked_address", "הרצל 5")
     if kind == "answered_email":
-        over.setdefault("change_accepted", True)
+        over.setdefault("change_answer", "accepted")
     order = due_order(db, Shop(db), status, user_id=buyer.id, **over)
     if kind == "items_removed":  # none left off: nothing to tell (MEH-4467)
         order.removed_items = [

@@ -14,7 +14,7 @@
 import { useNow } from "@/lib/use-israel-today";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { useLocale, useTranslations } from "next-intl";
-import { nextDeliveryDate } from "@/lib/next-delivery";
+import { awayOf, nextDeliveryDate } from "@/lib/next-delivery";
 import { isOnVacation } from "@/lib/availability";
 import { formatDate } from "@/lib/format-date";
 import { useCityLabel } from "@/lib/place-names-context";
@@ -78,6 +78,7 @@ export function useNextDate({ days, producer = null, cutoff = null, upcoming = n
     cutoff,
     onVacation: isOnVacation(producer),
     upcoming,
+    ...awayOf(producer, now),
   });
 }
 

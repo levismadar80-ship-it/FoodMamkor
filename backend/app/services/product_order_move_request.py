@@ -5,7 +5,7 @@ Purpose:  After the business confirmed her order, a buyer asks for another time
           or another address in the same city; the business accepts or
           declines, and until then the order stays as it was.
 Touches:  product_orders: the asked_* columns, change_asked_at, change_asks and
-          change_accepted; on «accept» also the slot, the agreed hour, the
+          change_answer; on "accept" also the slot, the agreed hour, the
           address and the arrival answer, with one product_order_events row of
           an unchanged status. Owes the messages of both sides
           (product_order_outbox, order_destination_outbox).
@@ -227,7 +227,7 @@ def ask_change(
         order.asked_slot_end = slot.end  # type: ignore[assignment]  # legacy Column annotation
     order.asked_address = address  # type: ignore[assignment]  # legacy Column annotation
     order.change_asked_at = now  # type: ignore[assignment]  # legacy Column annotation
-    order.change_accepted = None  # type: ignore[assignment]  # legacy Column annotation
+    order.change_answer = None  # type: ignore[assignment]  # legacy Column annotation
     order.change_asks = int(order.change_asks or 0) + 1  # type: ignore[assignment]  # legacy Column annotation
     order.updated_at = now  # type: ignore[assignment]  # legacy Column annotation
     outbox._owe(db, order, "change_asked", ("whatsapp", "email"), now, again=True)
@@ -320,7 +320,7 @@ def answer_change(
             )
         )
     moved.clear_request(order)
-    order.change_accepted = accept  # type: ignore[assignment]  # legacy Column annotation
+    order.change_answer = "accepted" if accept else "declined"  # type: ignore[assignment]  # legacy Column annotation
     order.updated_at = now  # type: ignore[assignment]  # legacy Column annotation
     update_message.owe_update(db, order, "change_answered", timedelta())
     db.flush()

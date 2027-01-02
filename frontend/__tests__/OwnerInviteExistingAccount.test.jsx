@@ -121,13 +121,13 @@ describe("owner invite — signed in", () => {
 
   it("a reload keeps the code she was sent, for this account only (MEH-4821)", async () => {
     authUser = CONSUMER;
-    const first = wrap(<OwnerInviteClient />);
+    const { unmount: leave } = wrap(<OwnerInviteClient />);
     fireEvent.click(await screen.findByTestId("owner-invite-existing-send-code"));
     await screen.findByTestId("owner-invite-existing-code-sent");
-    first.unmount();
-    const second = wrap(<OwnerInviteClient />);
+    leave();
+    const { unmount: leaveAgain } = wrap(<OwnerInviteClient />);
     expect(await screen.findByTestId("owner-invite-existing-code-sent")).toBeInTheDocument();
-    second.unmount();
+    leaveAgain();
     authUser = { ...CONSUMER, id: "u2", email: "other@example.com" };
     wrap(<OwnerInviteClient />);
     await screen.findByTestId("owner-invite-existing-send-code");

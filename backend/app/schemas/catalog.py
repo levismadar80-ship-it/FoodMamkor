@@ -489,7 +489,8 @@ class ProducerLocationOut(BaseModel):
     # street, and a business with one group per point (Petel Israeli) shows
     # its points as approximate.
     pickup_group_url: str | None = None
-    # MEH-4166: a pickup point's coming dates (business page only).
+    # MEH-4166: a pickup point's coming dates (the business page, and the
+    # listing behind the map, MEH-4821).
     upcoming: list[UpcomingHandover] | None = None
     # Field name matches the ORM attribute (from_attributes reads it directly);
     # serialization_alias emits the epic's contract key `precision` on the wire

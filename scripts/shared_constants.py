@@ -129,6 +129,7 @@ def build() -> dict[str, object]:
         experience_sessions,
         human_check,
         menu_reader,
+        next_handover,
         password_policy,
         product_daily_stock,
         product_order_copy,
@@ -304,6 +305,7 @@ def build() -> dict[str, object]:
         # MEH-4389: the custom request form's guests and day bounds.
         "custom_request_default_lead_days": product_orders.CUSTOM_REQUEST_DEFAULT_LEAD_DAYS,
         "order_horizon_default_days": product_orders.PRODUCT_ORDER_HORIZON_MIN_DAYS,
+        "next_handover_horizon_days": next_handover.HORIZON_DAYS,
         "custom_request_max_guests": product_orders.CUSTOM_REQUEST_MAX_GUESTS,
         "custom_request_max_days_ahead": product_order_custom.CUSTOM_MAX_DAYS_AHEAD,
         "order_line_note_max": product_orders.LINE_NOTE_MAX,

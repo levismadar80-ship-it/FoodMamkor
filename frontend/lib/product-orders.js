@@ -119,13 +119,13 @@ export function pastDueOrders(orders, now = new Date()) {
 
 /** A sum as people read it: «1,840», «40.50». A field or a file: `shekelsPlain`. */
 export function shekelsText(agorot) {
-  if (typeof agorot !== "number" || !Number.isFinite(agorot)) return "";
+  if (!Number.isFinite(agorot)) return "";
   return sumDigits(agorotToShekels(agorot));
 }
 
 /** The same sum for a money field or a spreadsheet: no comma, so it reads back as a number. */
 export function shekelsPlain(agorot) {
-  if (typeof agorot !== "number" || !Number.isFinite(agorot)) return "";
+  if (!Number.isFinite(agorot)) return "";
   const value = agorotToShekels(agorot);
   return Number.isInteger(value) ? String(value) : value.toFixed(2);
 }
@@ -283,7 +283,7 @@ export function isSetUp(settings, windows) {
   // MEH-3216: without «מספר עוסק» the business takes no orders, so it is not set up.
   // MEH-4012: a day-only business («השעה בתיאום») needs no window: buyers
   // pick a day and she agrees the hour (pickup at her address any day).
-  return Boolean(settings?.enabled && settings?.business_id_number) && (windows.length > 0 || settings?.time_mode === "day");
+  return Boolean(settings?.enabled && settings.business_id_number && (windows.length > 0 || settings.time_mode === "day"));
 }
 
 /**
@@ -310,10 +310,9 @@ export function localPhone(digits) {
 export function agorotFromInput(text, maxShekels = Number.POSITIVE_INFINITY) {
   const clean = String(text ?? "").replace(MARKET.currencySymbol, "").trim();
   if (clean === "") return null;
-  const value = parseCostInput(clean);
-  const decimals = (String(value).split(".")[1] || "").length;
-  if (!Number.isFinite(value) || value < 0 || value > maxShekels || decimals > 2) return Number.NaN;
-  return shekelsToAgorot(value);
+  const value = parseCostInput(clean, 2);
+  const agorot = shekelsToAgorot(value);
+  return Number.isSafeInteger(agorot) && value <= maxShekels ? agorot : Number.NaN;
 }
 
 /**
@@ -343,8 +342,8 @@ export async function loadWindows() {
   return {
     windows: week.windows,
     deliveryPriced: week.delivery_priced,
-    pickupPoints: week.pickup_points ?? [],
-    deliveryZones: week.delivery_zones ?? [], // MEH-4233
+    pickupPoints: week.pickup_points,
+    deliveryZones: week.delivery_zones, // MEH-4233
   };
 }
 
@@ -484,7 +483,7 @@ export async function loadOrderHistory(orderId) {
  * owner, so a refused read asks the owner's own preview (the same slots).
  */
 export async function offeredSlots(producerId) {
-  return (await loadMenuForOwner(producerId)).slots ?? [];
+  return (await loadMenuForOwner(producerId)).slots;
 }
 
 /** The business's order menu, or its own preview when the public one is refused. @param {string} producerId */

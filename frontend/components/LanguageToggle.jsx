@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { Fragment, Suspense } from "react";
+import { Fragment } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Globe } from "@phosphor-icons/react";
 import { LANGUAGES, LOCALES } from "@/i18n/languages";
@@ -52,12 +52,16 @@ import Pressable from "@/components/ui/Pressable";
  * button, to the other one. With more there is a button to each other language,
  * named in its own script. `to` asks for one language only.
  *
+ * No Suspense of its own: nothing here waits (MEH-3987 had one for
+ * useSearchParams, which left with MEH-4467), and one at the top of every page
+ * made React send it apart and reveal it later (e2e/flows/52).
+ *
  * MEH-4821: variant="tile", the phone sheet's small button: the globe over the
  * name of the language it leads to.
  *
  * @param {{ variant?: string, className?: string, children?: import("react").ReactNode, role?: string, tabIndex?: number, onAfterToggle?: () => void, to?: import("@/i18n/languages").Locale }} props
  */
-function LanguageToggleInner({ to, ...props }) {
+export default function LanguageToggle({ to, ...props }) {
   const locale = useLocale();
   const others = to ? [to] : LOCALES.filter((l) => l !== locale);
   if (others.length === 1) return <SwitchTo {...props} next={others[0]} />;
@@ -152,16 +156,5 @@ export function LanguageNames() {
         </Fragment>
       ))}
     </span>
-  );
-}
-
-// MEH-3987: `useSearchParams` needs a Suspense boundary under cacheComponents.
-// Since MEH-4315 the desktop header renders it only inside the open account
-// menu, so most pages no longer stream this boundary (spec 52 INLINE_PAGES).
-export default function LanguageToggle(props) {
-  return (
-    <Suspense fallback={null}>
-      <LanguageToggleInner {...props} />
-    </Suspense>
   );
 }

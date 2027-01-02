@@ -841,16 +841,15 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
     expect(screen.getByTestId("header-cart-link")).not.toHaveClass("max-md:hidden");
   });
 
-  it.each(["/producer/dashboard", "/producer/dashboard/products", "/admin", "/admin/producers"])(
+  // The owner's dashboard has no shopper's cart at any width (Sapir 02/01/2027); the admin has one, hidden on a phone.
+  it.each([["/producer/dashboard", []], ["/producer/dashboard/products", []], ["/admin", [true]], ["/admin/producers", [true]]])(
     "%s on a phone: the account in the header, not a cart (MEH-4821)",
-    async (path) => {
+    async (path, cartsHiddenOnPhone) => {
       pathnameRef.current = path;
       userRef.current = { id: "u-1", name: "דנה כהן", role: "producer", producer_id: "p-1" };
       render(<Header />);
-      // The owner's dashboard has no shopper's cart at any width (Sapir 02/01/2027).
-      const cart = screen.queryByTestId("header-cart-link");
-      if (path.startsWith("/admin")) expect(cart).toHaveClass("max-md:hidden");
-      else expect(cart).toBeNull();
+      const carts = screen.queryAllByTestId("header-cart-link");
+      expect(carts.map((cart) => cart.classList.contains("max-md:hidden"))).toEqual(cartsHiddenOnPhone);
       const account = screen.getByTestId("header-account-button");
       expect(account).toHaveClass("md:hidden");
       expect(account).toHaveAttribute("aria-expanded", "false");
@@ -865,21 +864,20 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
   it("the dashboard has the way to the site, a logo that stays in it and none of the shopper's links", () => {
     pathnameRef.current = "/producer/dashboard/orders";
     userRef.current = { id: "u-1", name: "דנה כהן", role: "producer", producer_id: "p-1" };
-    const { container } = render(<Header />);
+    render(<Header />);
     expect(screen.getByTestId("header-side-switch")).toHaveAttribute("href", "/");
     expect(screen.queryByTestId("header-page-links")).toBeNull();
-    expect(container.querySelector("a.logo-glow")).toHaveAttribute("href", "/producer/dashboard");
+    expect(screen.getByRole("link", { name: "nav.brand_dashboard_aria" })).toHaveAttribute("href", "/producer/dashboard");
   });
 
   it("on the site only an owner has the way to the dashboard", () => {
     pathnameRef.current = "/producers";
-    for (const [role, shown] of [["producer", 1], ["user", 0], ["admin", 0]]) {
+    for (const [role, hrefs] of [["producer", ["/producer/dashboard"]], ["user", []], ["admin", []]]) {
       userRef.current = { id: "u-1", name: "דנה כהן", role, producer_id: role === "producer" ? "p-1" : null };
       const view = render(<Header />);
       const links = screen.queryAllByTestId("header-side-switch");
-      expect(links, role).toHaveLength(shown);
-      if (shown) expect(links[0]).toHaveAttribute("href", "/producer/dashboard");
-      expect(view.container.querySelector("a.logo-glow")).toHaveAttribute("href", "/");
+      expect(links.map((link) => link.getAttribute("href")), role).toEqual(hrefs);
+      expect(screen.getByRole("link", { name: "מהמקור, דף הבית" })).toHaveAttribute("href", "/");
       view.unmount();
     }
   });

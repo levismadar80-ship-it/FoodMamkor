@@ -89,13 +89,13 @@ def hour_agreed(order: ProductOrder) -> bool:
 
 def agreed_start(order: ProductOrder) -> datetime:
     """When the hand-over begins: the agreed hour, else the slot."""
-    return order.handover_start if hour_agreed(order) else order.slot_start  # type: ignore[return-value]
+    return order.handover_start if hour_agreed(order) else order.slot_start  # type: ignore[return-value]  # an untyped Column
 
 
 def agreed_end(order: ProductOrder) -> datetime:
     """When the hand-over ends: the agreed hour, else the slot."""
     if not hour_agreed(order):
-        return order.slot_end  # type: ignore[return-value]
+        return order.slot_end  # type: ignore[return-value]  # an untyped Column
     return order.handover_end or order.slot_end  # type: ignore[return-value]
 
 

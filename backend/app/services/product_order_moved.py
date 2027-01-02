@@ -40,7 +40,7 @@ def forget_request(order: ProductOrder) -> None:
     buyer it was not accepted, and her page says that the order did not change."""
     if str(order.status) != "confirmed" and order.change_asked_at is not None:
         clear_request(order)
-        order.change_accepted = False  # type: ignore[assignment]  # legacy Column annotation
+        order.change_answer = "declined"  # type: ignore[assignment]  # legacy Column annotation
 
 
 def clear_request(order: ProductOrder) -> None:
@@ -118,11 +118,11 @@ def for_buyer(order: ProductOrder) -> dict[str, Any] | None:
         address = order.asked_address is not None
         return {"status": "waiting", **_window_fields(order), "address": address}
     if (
-        order.change_accepted is None
+        order.change_answer is None
         or str(order.status) not in PRODUCT_ORDER_ACCEPTED_STATUSES
     ):
         return None
-    return {"status": "accepted" if order.change_accepted else "declined"}
+    return {"status": str(order.change_answer)}
 
 
 def for_business(order: ProductOrder) -> dict[str, Any] | None:

@@ -15,6 +15,7 @@
 // MEH-454 Phase 3: SITE_URL helper centralized in lib/env.js (Zod-validated
 // at build time). Re-exported here so existing consumers of @/lib/seo keep
 // working unchanged.
+import { distinctDeliveryTowns } from "./town-key.js";
 import { visitsByArrangement } from "./availability.js";
 import { closuresForGoogle } from "./google-closures.js";
 import { SITE_URL } from "./env";
@@ -532,9 +533,7 @@ function productOffer(p) {
 function deliveryAreaServed(producer) {
   // MEH-4821: the field has no «except Eilat», so such a business claims nothing.
   if (producer.delivery_nationwide) return deliversEverywhere(producer) ? "Israel" : null;
-  const cities = [
-    ...new Set((producer.delivery_areas || []).map((da) => da.city).filter(Boolean)),
-  ];
+  const cities = distinctDeliveryTowns(producer.delivery_areas);
   return cities.length > 0 ? cities : null;
 }
 
@@ -649,9 +648,7 @@ export function buildJsonLd(producer, locale = "he", activities = null, category
     // path the registration writer populates — the flat
     // delivery_cities column is empty for any registration-created producer).
     // REUSES: frontend/components/MapProducerCard.jsx (MEH-902 reads pattern).
-    const deliveryCities = [...new Set(
-      (producer.delivery_areas || []).map((da) => da.city).filter(Boolean),
-    )];
+    const deliveryCities = distinctDeliveryTowns(producer.delivery_areas);
     if (deliveryCities.length > 0) business.areaServed = deliveryCities;
   }
   // MEH-3638: Google requires `address` on a LocalBusiness. A delivery-only

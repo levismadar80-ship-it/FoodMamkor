@@ -92,6 +92,8 @@ const VISITOR: WindowEntry[] = [
   { ...ofForm("components/RegistrationCta.jsx", "#registration-sheet", "event"), file: "components/RegistrationOverlays.jsx", which: undefined, only: "phone" },
   { file: "app/[locale]/order/[id]/OrderStatusClient.jsx", which: "change", role: "guest", at: "/order/[id] (pending)", open: ["#order-change"], is: "#order-change-dialog" },
   { file: "app/[locale]/order/[id]/OrderStatusClient.jsx", which: "cancel", role: "guest", at: "/order/[id]", open: ["#order-cancel"], is: "#order-cancel-dialog" },
+  // Switched off on the server (MOVE_REQUESTS_LIVE): the button is there only because the answer says so here.
+  { file: "app/[locale]/order/[id]/OrderAskChange.jsx", role: "guest", at: "/order/[id]", open: ["#order-ask-change"], reads: [[/\/product-orders\/status$/, (order) => ({ ...order, can_ask_change: true })]], is: "#order-ask-dialog" },
   { file: "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx", role: "consumer", at: "/group-buys/[id]", open: ["#group-buy-member-cancel"], is: "לבטל" },
   { file: "components/group-buy/GroupBuyWaitlistPanel.jsx", role: "consumer", at: "/group-buys/[id] (waiting)", open: ["יציאה מרשימת ההמתנה"], is: "#ask-first" },
   { file: "components/auth/SignInAgain.jsx", role: "consumer", at: "/settings", open: ["profile-name=נועה", "שמירה"], saves: { status: 401, json: { detail: "ended" } }, is: "#sign-in-again", held: "what was typed is behind it, and nothing can be saved before a new sign-in" },

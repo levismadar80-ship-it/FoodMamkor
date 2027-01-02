@@ -90,7 +90,7 @@ describe("business areaServed (MEH-3348)", () => {
     const ld = buildJsonLd({
       ...BUSINESS,
       offers_delivery: true,
-      delivery_areas: [{ city: "חיפה" }, { city: "חיפה" }, { city: "עתלית" }],
+      delivery_areas: [{ city: "חיפה" }, { city: "חיפה" }, { city: " עתלית " }, { city: "עתלית" }, { city: "  " }],
     });
     const biz = node(ld, "FoodEstablishment");
     expect(biz.areaServed).toEqual(["חיפה", "עתלית"]);

@@ -104,7 +104,7 @@ describe("the buyer's order page", () => {
     wrap(<OrderStatusView order={order({ seller_id_number: NUMBER })} onChange={() => {}} refOf={() => ({})} />);
     const box = screen.getByTestId("order-seller");
     expect(screen.getByText(new RegExp(NUMBER))).not.toBeVisible();
-    fireEvent.click(box.querySelector("summary"));
+    fireEvent.click(within(box).getByText("פרטי המוכר"));
     expect(screen.getByText(new RegExp(NUMBER))).toBeVisible();
     expect(box.textContent).toContain(`המוכר: המאפייהמס׳ עוסק ${NUMBER}`);
   });
@@ -115,7 +115,7 @@ describe("the buyer's order page", () => {
   ])("with the address %s says «%s», like the order form", (address, line) => {
     wrap(<OrderStatusView order={order({ seller_id_number: NUMBER, seller_city: "רחובות", seller_address: address })} onChange={() => {}} refOf={() => ({})} />);
     const box = screen.getByTestId("order-seller");
-    fireEvent.click(box.querySelector("summary"));
+    fireEvent.click(within(box).getByText("פרטי המוכר"));
     expect(within(box).getByText(line)).toBeVisible();
   });
 

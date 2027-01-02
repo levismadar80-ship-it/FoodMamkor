@@ -87,8 +87,8 @@ _SLOT_BOUND = ("ready", "ready_email", "late", "late_email")
 # or the hour moved again: the news it was owed for is over.
 _TELLS_OF = {
     "change_asked": "change_asked_at",
-    "change_answered": "change_accepted",
-    "answered_email": "change_accepted",
+    "change_answered": "change_answer",
+    "answered_email": "change_answer",
     "late": "late_from_start",
     "late_email": "late_from_start",
 }

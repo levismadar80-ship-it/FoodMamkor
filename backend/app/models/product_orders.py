@@ -46,7 +46,10 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import declared_attr, relationship
 
 from app.database import Base
-from app.models.product_order_move_columns import OrderMoveColumns
+from app.models.product_order_move_columns import (
+    PRODUCT_ORDER_CHANGE_ANSWERS,
+    OrderMoveColumns,
+)
 from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime, check_in
 from app.utils.clock import utc_now
 
@@ -584,6 +587,10 @@ class ProductOrder(OrderMoveColumns, OrderBuyerColumns, Base):
             name="product_orders_buyer_answer_check",
         ),
         CheckConstraint(
+            check_in("change_answer", PRODUCT_ORDER_CHANGE_ANSWERS),
+            name="product_orders_change_answer_check",
+        ),
+        CheckConstraint(
             "(buyer_answer IS NULL) = (buyer_answer_at IS NULL)",
             name="product_orders_buyer_answer_dated",
         ),
@@ -780,9 +787,8 @@ class ProductOrder(OrderMoveColumns, OrderBuyerColumns, Base):
     )
     guests = Column(SmallInteger, nullable=True)
     inspiration_image_url = Column(String(500), nullable=True)
-    # MEH-4467: what the carrier gave the business for this parcel; NULL = none.
-    # The buyer sees it on her order page and in the «shipped» email. Written
-    # only by services/product_order_parcel.py; erased with the buyer's details.
+    # MEH-4467: what the carrier gave for this parcel; NULL = none. Written only
+    # by services/product_order_parcel.py; erased with the buyer's details.
     tracking_number = Column(String(TRACKING_NUMBER_MAX), nullable=True)
     # MEH-4467: what «נגמר» took off this order, oldest first:
     # [{"name": str, "variant_name": str | None, "qty": int, "price_unit": str}].

@@ -43,6 +43,7 @@ export default function ThemePicker({ className = "", toggleClassName = "", icon
   const t = useTranslations("appearance");
   const labelId = useId();
   const listId = useId();
+  const currentId = useId();
   const choice = useThemeChoice();
   const [open, setOpen] = useState(false);
   const refs = useRef(/** @type {(HTMLButtonElement | null)[]} */ ([]));
@@ -65,6 +66,11 @@ export default function ThemePicker({ className = "", toggleClassName = "", icon
     refs.current[to]?.focus();
   };
 
+  const current = THEME_CHOICES.map((value) => (
+    <span key={value} className="theme-current" data-choice={value}>
+      {t(value)}
+    </span>
+  ));
   const active = choice ?? "light";
   const options = THEME_CHOICES.map((value, i) => (
     <Pressable
@@ -93,22 +99,18 @@ export default function ThemePicker({ className = "", toggleClassName = "", icon
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setOpen((v) => !v)}
+        aria-describedby={tile ? currentId : undefined}
         className={toggleClassName}
       >
         {icon}
         <span>
           <span id={labelId}>{t("label")}</span>
-          <span className={tile ? "sr-only" : undefined}>
-            <span aria-hidden="true">: </span>
-            {THEME_CHOICES.map((value) => (
-              <span key={value} className="theme-current" data-choice={value}>
-                {t(value)}
-              </span>
-            ))}
-          </span>
+          {!tile && <span><span aria-hidden="true">: </span>{current}</span>}
         </span>
         {!tile && <Chevron open={open} />}
       </Pressable>
+      {/* A tile has room for its name only: what is chosen now is read after it. */}
+      {tile && <span id={currentId} hidden>{current}</span>}
       <div
         id={listId}
         role="radiogroup"

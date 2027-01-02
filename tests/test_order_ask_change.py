@@ -538,7 +538,7 @@ def test_switched_off_nothing_already_waiting_goes_out(
         user_id=buyer.id,
         change_asked_at=utc_now() if kind == "change_asked" else None,
         asked_address=NEW_STREET if kind == "change_asked" else None,
-        change_accepted=None if kind == "change_asked" else True,
+        change_answer=None if kind == "change_asked" else "accepted",
     )
     off()
     row = owe_now(db, order, kind, channel)

@@ -376,6 +376,7 @@ def test_a_producer_without_a_db_session_gives_no_activities_or_reviews():
         delivery_fee=None,
         free_delivery_above=None,
         special_hours=None,
+        opening_date=None,
         availability_state="accepting_orders",
         vacation_until=None,
     )

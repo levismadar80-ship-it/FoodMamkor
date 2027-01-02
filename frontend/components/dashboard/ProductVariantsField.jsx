@@ -40,7 +40,8 @@ import FORM_SHARED from "@/lib/server-form-constants.json";
 import { MARKET } from "@/lib/site-region";
 import { costFieldAgorot } from "@/lib/product-cost";
 import { LeftText } from "@/components/dashboard/DiscountLeft";
-import PriceJumpAsk, { usePriceJumpAsk } from "@/components/dashboard/PriceJumpAsk";
+import PriceJumpAsk from "@/components/dashboard/PriceJumpAsk";
+import { usePriceJumpAsk } from "@/lib/use-price-jump-ask";
 
 // MAX_VARIANTS_PER_PRODUCT (backend/app/limits.py), via lib/server-constants.json; the server holds it.
 export const MAX_VARIANTS = SHARED.max_variants_per_product;

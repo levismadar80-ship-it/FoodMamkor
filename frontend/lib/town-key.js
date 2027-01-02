@@ -56,6 +56,23 @@ export function townKey(value) {
   return ALIAS_BY_KEY.get(key) ?? key;
 }
 
+/**
+ * Count a town once, retaining its first display name. A neighbourhood
+ * may match a wider delivery area but is not an alias of its parent.
+ * Only use this on a list of names, never to select a fee or a day.
+ * @param {ReadonlyArray<{city?: string | null} | null> | null | undefined} areas
+ * @returns {string[]}
+ */
+export function distinctDeliveryTowns(areas) {
+  const names = new Map();
+  for (const area of areas || []) {
+    const name = area?.city?.trim();
+    const key = townKey(name);
+    if (key && !names.has(key)) names.set(key, name);
+  }
+  return [...names.values()];
+}
+
 const WHOLE_BY_KEY = new Map(Object.entries(TOWN_OF_PART).map(([part, town]) => [part, plainTownKey(town)]));
 
 /**

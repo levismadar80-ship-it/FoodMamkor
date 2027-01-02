@@ -100,7 +100,10 @@ def _tabs_with_paths(text: str) -> str:
 # What a guide covers and its title does not say.
 _ALSO = {
     "getting_found": "גם: כרטיס QR (ברקוד) להדפסה לדוכן, לאריזה ולמשלוח",
-    "delivery_days": 'גם: איך מסתירים את הכתובת המדויקת של העסק ("דיוק: משוער")',
+    "delivery_days": (
+        "גם: איך מסתירים את הכתובת המדויקת של העסק "
+        '("מי רואה את הכתובת?": "רק אחרי אישור הזמנה")'
+    ),
 }
 
 

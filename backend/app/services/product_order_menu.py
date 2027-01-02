@@ -100,8 +100,9 @@ def _without_zone(window: ProducerOrderWindow) -> SimpleNamespace:
 
 
 def closed_days(producer: Producer) -> ClosedDays:
-    """The owner's closed dates and vacation, read from where she already
-    keeps them (producers.special_hours / availability_state / vacation_until)."""
+    """The owner's closed dates, vacation and opening day, read from where she
+    already keeps them (producers.special_hours / availability_state /
+    vacation_until / opening_date)."""
     dates = set()
     for key, entry in (producer.special_hours or {}).items():
         if isinstance(entry, dict) and not entry.get("ranges"):
@@ -115,6 +116,7 @@ def closed_days(producer: Producer) -> ClosedDays:
         dates=frozenset(dates),
         until=until,  # type: ignore[arg-type]
         open_ended=bool(on_vacation and until is None),
+        opens=producer.opening_date,  # type: ignore[arg-type]  # an untyped Column
     )
 
 

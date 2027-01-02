@@ -69,6 +69,9 @@ describe("the ready choices", () => {
   it("count from now once it has passed, rounded up to five minutes", () => {
     expect(at("2030-01-07T08:21:00Z")).toEqual(["10:40", "10:55", "11:25"]);
   });
+  it("keep the hour that was set on another day, however late it is now", () => {
+    expect(at("2030-01-06T18:00:00Z")).toEqual(["10:15", "10:30", "11:00"]);
+  });
   it("leave out what would run past midnight, down to none", () => {
     const evening = { slot_start: "2030-01-07T20:30:00Z", slot_end: "2030-01-07T21:30:00Z" }; // 22:30–23:30
     expect(at("2030-01-07T06:00:00Z", evening)).toEqual(["22:45", "23:00"]);

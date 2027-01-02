@@ -121,6 +121,21 @@ function isOrderStaff(user) {
   return !!user && user.role !== "producer" && !!user.staff_of;
 }
 
+/**
+ * MEH-3902: the dashboard assistant — the owner only (staff see one screen,
+ * and the route is require_producer). On a phone and from xl it draws itself
+ * in the site header.
+ */
+function assistantOf(user) {
+  if (user.role !== "producer" || !user.producer_id) return null;
+  return <OwnerAssistant className={user.producer_kind === "organizer" ? "sm:ms-auto" : ""} />;
+}
+
+/** An owner who sells: an organizer does not (MEH-2460). */
+function sellsHere(user) {
+  return user?.role === "producer" && user.producer_kind !== "organizer";
+}
+
 /** The tab set for this owner. `/auth/me` carries producer_kind (MEH-2460). */
 function tabsFor(user, withOrders = false) {
   if (isOrderStaff(user)) return [ORDERS_TAB];
@@ -222,7 +237,7 @@ export default function ProducerDashboardLayout({ children }) {
   const locale = useLocale();
   const staff = isOrderStaff(user);
   const orders = useOrdersTab({
-    enabled: staff || (user?.role === "producer" && !!user?.producer_id && user?.producer_kind !== "organizer"),
+    enabled: staff || (sellsHere(user) && !!user?.producer_id),
     refreshKey: pathname,
     staff,
   });
@@ -238,7 +253,7 @@ export default function ProducerDashboardLayout({ children }) {
   const tSearch = useTranslations("search.offer_scope");
   useMobileDiscoveryToolbar({
     route: pathname,
-    enabled: user?.role === "producer" && user.producer_kind !== "organizer",
+    enabled: sellsHere(user),
     searchLabel: tSearch("owner_label"),
     scopedSearch: ({ close, searchSite }) => (
       <NextIntlClientProvider locale={locale} messages={messages}>
@@ -339,11 +354,7 @@ export default function ProducerDashboardLayout({ children }) {
       </span>
     </Link>
   ));
-  // MEH-3902: the dashboard assistant — the owner only (staff see one screen,
-  // and the route is require_producer). On a phone and from xl it draws itself
-  // in the site header.
-  const assistant = user.role === "producer" && user.producer_id
-    ? <OwnerAssistant className={isOrganizer ? "sm:ms-auto" : ""} /> : null;
+  const assistant = assistantOf(user);
   const slot = oneBar ? document.getElementById(HEADER_TABS_SLOT) : null;
 
   return (

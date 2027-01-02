@@ -12,33 +12,16 @@
  *           BulkPricePanel.jsx shows every new price by itself.
  * History:  MEH-4821 (creation, 01/01/2027)
  */
-import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
-import { priceJumps } from "@/lib/price-jump";
 import { formatPrice } from "@/lib/utils";
 
 /** @typedef {import("@/lib/price-jump").PriceChange} PriceChange */
 
-/** `sure` is null when no price is far, so an ordinary save goes on at once;
- * otherwise a promise of her answer. `ask` is the open question. */
-export function usePriceJumpAsk() {
-  const [ask, setAsk] = useState(/** @type {{ jumps: PriceChange[], answer: (yes: boolean) => void } | null} */ (null));
-  /** @param {PriceChange[]} changes @returns {Promise<boolean> | null} */
-  const sure = (changes) => {
-    const jumps = priceJumps(changes);
-    if (jumps.length === 0) return null;
-    return new Promise((resolve) => {
-      setAsk({ jumps, answer: (yes) => { setAsk(null); resolve(yes); } });
-    });
-  };
-  return { sure, ask };
-}
-
-/** @param {{ ask: ReturnType<typeof usePriceJumpAsk>["ask"] }} props */
+/** @param {{ ask: ReturnType<typeof import("@/lib/use-price-jump-ask").usePriceJumpAsk>["ask"] }} props */
 export default function PriceJumpAsk({ ask }) {
   const t = useTranslations("settings.products.price_jump");
   if (!ask) return null;

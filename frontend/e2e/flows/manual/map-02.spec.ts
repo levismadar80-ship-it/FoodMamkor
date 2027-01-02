@@ -138,7 +138,8 @@ test.describe("manual › map city search width + dropdown z-index", () => {
     const option = list.getByRole("option", { name: "זכרון יעקב", exact: true });
     await expect(option).toBeVisible();
     expect(await hitTestIsSelf(option)).toBe(true);
-    await expect(list).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    // Solid, in the one look of what opens over a page (surface-floating, docs/DESIGN.md).
+    await expect(list).toHaveCSS("background-color", "rgb(255, 254, 251)");
     await expect.poll(() => catalog.seen.slice(start).some((u) => u.searchParams.has("near_city"))).toBe(false);
 
     await input.press("Escape");

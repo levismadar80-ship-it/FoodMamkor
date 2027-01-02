@@ -50,6 +50,7 @@ const { default: ProducerSections } = await import("@/app/[locale]/producer/[id]
 const { default: OrderPrepList } = await import("@/components/dashboard/orders/OrderPrepList");
 const { DayChips } = await import("@/app/[locale]/producer/dashboard/orders/day/DaySheetClient");
 const { default: TagsCard } = await import("@/app/[locale]/producer/dashboard/edit/TagsCard");
+const { default: AddressAudienceField } = await import("@/components/dashboard/edit/AddressAudienceField");
 const { default: ExperienceWhenField } = await import("@/components/ExperienceWhenField");
 const { default: EventsClient } = await import("@/app/[locale]/events/EventsClient");
 const { default: GroupBuysClient } = await import("@/app/[locale]/group-buys/GroupBuysClient");
@@ -171,6 +172,13 @@ const LISTS = {
     counts: [3], // a fixed question: always these three answers
     draw: () => show(<ExperienceWhenField mode="single" onMode={noop} usualDays="" onUsualDays={noop} />),
     items: () => all(`${id("experience-when-mode")} [role=radio]`),
+    controls: {},
+  },
+  "who sees a pickup address": {
+    files: ["components/dashboard/edit/AddressAudienceField.jsx"],
+    counts: [2], // a fixed question: always these two answers
+    draw: () => show(<AddressAudienceField value="confirmed" onChange={noop} />),
+    items: () => all(`${id("location-precision")} [role=radio]`),
     controls: {},
   },
   "diet questions about a business": {

@@ -206,7 +206,7 @@ describe("after the review (MEH-4012)", () => {
   it("a parcel's other days are days, with no hours (MEH-4821)", () => {
     const parcel = { ...ORDER, time_coordinated: false, fulfilment: "shipping" };
     wrap(<ProposeDialog order={parcel} slots={DAY_SLOTS.map((s) => ({ ...s, fulfilment: "shipping" }))} onClose={() => {}} onDone={() => {}} />);
-    const options = [...document.querySelectorAll("option")].map((o) => o.textContent);
+    const options = screen.getAllByRole("option").map((o) => o.textContent);
     expect(options.length).toBeGreaterThan(1);
     expect(options.some((text) => /\d\d:\d\d/.test(text))).toBe(false);
   });

@@ -5,7 +5,7 @@
  * A business that cannot be read leaves only the line to us. Real he.json.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { SWRConfig } from "swr";
 import he from "../messages/he.json";
@@ -59,7 +59,8 @@ describe("OrderProblemHelp", () => {
     show();
     await settled();
     const row = screen.getByTestId("order-problem");
-    expect(row.querySelector("summary").textContent).toContain(P.toggle);
+    expect(within(row).getByText(P.toggle)).toBeVisible();
+    expect(screen.getByTestId("order-problem-contact")).not.toBeVisible();
     expect(row.open).toBe(false);
   });
 
@@ -68,7 +69,7 @@ describe("OrderProblemHelp", () => {
     show();
     await settled();
     const panel = screen.getByTestId("order-problem");
-    fireEvent.click(panel.querySelector("summary"));
+    fireEvent.click(within(panel).getByText(P.toggle));
     expect(panel.open).toBe(true);
     expect(panel.textContent).toContain("הכי מהר לפתור את זה ישירות מול");
     expect(panel.textContent).toContain("המאפייה של רותי");
@@ -84,7 +85,7 @@ describe("OrderProblemHelp", () => {
     show();
     await settled();
     const panel = screen.getByTestId("order-problem");
-    fireEvent.click(panel.querySelector("summary"));
+    fireEvent.click(within(panel).getByText(P.toggle));
     expect(screen.queryByTestId("primary-contact-button")).toBeNull();
     expect(panel.textContent).toContain(P.us_only);
     expect(panel.textContent).not.toContain(P.then_us);

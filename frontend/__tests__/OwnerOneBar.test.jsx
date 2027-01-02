@@ -4,17 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key, useLocale: () => "he", useMessages: () => ({}) }));
-vi.mock("@/i18n/navigation", () => ({
+vi.mock("@/i18n/navigation", async () => ({
   usePathname: () => "/producer/dashboard",
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-  Link: ({ children, href, prefetch: _p, ...props }) => <a href={href} {...props}>{children}</a>,
+  Link: (await import("./helpers/plain-link")).PlainLink,
 }));
 const auth = vi.hoisted(() => ({ user: null }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: auth.user, loading: false }) }));
 vi.mock("@/hooks/useWhatsNew", () => ({ useNewTools: () => [] }));
 vi.mock("@/lib/use-orders-tab", () => ({ useOrdersTab: () => ({ visible: true, pending: 2 }) }));
 vi.mock("@/lib/mobile-discovery-toolbar", () => ({ useMobileDiscoveryToolbar: () => {} }));
-vi.mock("@/components/owner-assistant/OwnerAssistant", () => ({ default: () => <button type="button" data-testid="assistant" /> }));
+vi.mock("@/components/owner-assistant/OwnerAssistant", () => ({ default: () => <span data-testid="assistant" /> }));
 
 import DashboardLayout from "@/app/[locale]/producer/dashboard/DashboardLayoutClient";
 import { HEADER_TABS_SLOT, ONE_BAR } from "@/lib/owner-bar";

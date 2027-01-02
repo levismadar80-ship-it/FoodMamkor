@@ -198,6 +198,7 @@ NOTICES: dict[str, str | No] = {
     "image_mirror.check_bucket_size": _REPORTS_ITSELF,
     "job_staleness._alert": _REPORTS_ITSELF,
     "page_freshness_digest.send_stale_digest": _REPORTS_ITSELF,
+    "people_count_alert._email_admin": _REPORTS_ITSELF,
     "product_source_scan._scan": _REPORTS_ITSELF,
     "whatsapp_template_alerts.on_change": No(
         "Meta tells about a message template; no person asked"

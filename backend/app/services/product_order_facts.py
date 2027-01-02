@@ -12,6 +12,7 @@ Related:  app/services/product_order_outbox.py, order_destination_outbox.py,
 History:  MEH-4467 (moved out of product_order_outbox, unchanged)
 """
 
+from collections import Counter
 from datetime import datetime
 from types import ModuleType
 from typing import Any, cast
@@ -137,11 +138,20 @@ def _hhmm(at: object) -> str:
 
 
 def ran_out(order: ProductOrder) -> list[dict[str, Any]]:
-    """What came off because it ran out and is still off: a product the
-    business put back by editing the order is on it again (MEH-4821)."""
-    back = {(line.name, line.variant_name) for line in order.items}
-    gone = cast("list[dict[str, Any]]", order.removed_items or [])
-    return [i for i in gone if (i["name"], i.get("variant_name")) not in back]
+    """What came off because it ran out and is still off: what the business put
+    back by editing the order is on it again, and one loaf of three put back
+    leaves two off (MEH-4821)."""
+    back: Counter[tuple[Any, Any]] = Counter()
+    for line in order.items:
+        back[(line.name, line.variant_name)] += line.qty
+    off = []
+    for item in cast("list[dict[str, Any]]", order.removed_items or []):
+        key = (item["name"], item.get("variant_name"))
+        returned = min(back[key], item["qty"])
+        back[key] -= returned
+        if item["qty"] > returned:
+            off.append({**item, "qty": item["qty"] - returned})
+    return off
 
 
 def _coordinating(order: ProductOrder) -> bool:

@@ -206,6 +206,7 @@ describe("the words", () => {
     ["the whole country", { delivery_nationwide: true }, "לכל הארץ"],
     ["one town", { offers_delivery: true, delivery_areas: [{ city: "עכו" }] }, "עכו"],
     ["two zones of one town count once", { delivery_areas: [{ city: "עכו" }, { city: "עכו" }] }, "עכו"],
+    ["two names of one town count once", { delivery_areas: [{ city: "הרצליה" }, { city: "הרצלייה" }] }, "הרצליה"],
     ["the country except two towns", { delivery_nationwide: true, delivery_excluded_cities: ["אילת", "קצרין"] }, "לכל הארץ, למעט שני יישובים"],
     ["no towns listed", { offers_delivery: true }, "בתיאום מראש"],
   ])("delivery, %s", (_name, producer, line) => expect(say("delivery", producer)).toBe(line));
