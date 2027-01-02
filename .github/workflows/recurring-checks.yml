@@ -17,12 +17,12 @@ on:
     - cron: "13 8 * * 0"       # AI golden set on staging, Sunday 10:13 Israel (winter)
     - cron: "17 22 3 * *"      # monthly mutation run (about 2 hours), the 4th, 00:17 Israel (winter)
     - cron: "37 1 * * 6"       # functions that do the same job in other words, Saturday 03:37 Israel (winter), up to 5 hours the first time
-    - cron: "17 5 * * *"       # daily: green PRs to staging that are not in the merge queue, 07:17 Israel (winter)
+    - cron: "17 5 * * *"       # daily: green PRs to staging that are not in the merge queue + the live site compared with itself, 07:17 Israel (winter)
     - cron: "37 3 * * 2"       # random requests to the API + passive scan of the live site, Tuesday 05:37 Israel (winter)
   workflow_dispatch:
     inputs:
       job:
-        description: "weekly | checks_tracker | traffic_report | site_pictures | monthly | quarterly | ai_golden | staging_data | mutation | ready_not_queued | api_fuzz | passive_scan | similar_code | slow_tests"
+        description: "weekly | checks_tracker | traffic_report | site_pictures | monthly | quarterly | ai_golden | staging_data | mutation | ready_not_queued | api_fuzz | passive_scan | live_facts | similar_code | slow_tests"
         required: true
         default: weekly
 
@@ -710,6 +710,60 @@ jobs:
             else await github.rest.issues.create({ owner, repo, title, body });
       - name: Red when there was no clean answer
         # docs/checks/automated.tsv reads this job's result into the tracker.
+        if: steps.run.outputs.code != '0'
+        run: exit 1
+
+  # MEH-4821 (Sapir 01/01/2027): the tests compare the places that state a fact
+  # on made-up businesses; this asks the live site about its real ones. Plain
+  # reads, one at a time. Everything it prints is on the site for anyone to read.
+  live_facts:
+    permissions:
+      contents: read
+      issues: write
+    name: The live site says the same thing everywhere
+    if: github.event.schedule == '17 5 * * *' || inputs.job == 'live_facts'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare
+        id: run
+        timeout-minutes: 30
+        run: |
+          code=0
+          python3 scripts/ops/live_facts.py > "$RUNNER_TEMP/facts.txt" 2>&1 || code=$?
+          cat "$RUNNER_TEMP/facts.txt"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Open, update or close the issue
+        if: ${{ !cancelled() }}
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          CODE: ${{ steps.run.outputs.code }}
+        with:
+          script: |
+            const fs = require('fs');
+            const { owner, repo } = context.repo;
+            const file = process.env.RUNNER_TEMP + '/facts.txt';
+            const report = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : 'No report: a step before the run failed.';
+            const run = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const ours = ['האתר החי: עובדה על בית עסק כתובה אחרת בשני מקומות', 'השוואת האתר החי לעצמו: אין תשובה מההרצה'];
+            const title = ours[process.env.CODE === '1' ? 0 : 1];
+            const body = ['אותה עובדה על אותו בית עסק, כפי שאפליקציות AI, עמוד הטקסט, גוגל ותפריט ההזמנה מקבלים אותה. הכול כתוב ממילא באתר. לבדוק בית עסק אחד: `python3 scripts/ops/live_facts.py --only <slug>`.', '', '```', report.slice(-20000), '```', '', `הריצה: ${run}`].join('\n');
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+            const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
+            // The same difference the next morning sends no second email, and a clean run closes what is open.
+            if (process.env.CODE === '0') {
+              for (const i of open.filter((x) => !x.pull_request && ours.includes(x.title) && x.user.login === 'github-actions[bot]')) await github.rest.issues.update({ owner, repo, issue_number: i.number, state: 'closed' });
+              return;
+            }
+            const said = (report.match(/^- .*/gm) ?? [report]).join('\n');
+            if (existing?.body?.includes(said)) return;
+            if (existing) await github.rest.issues.update({ owner, repo, issue_number: existing.number, body });
+            if (existing) await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ owner, repo, title, body });
+      - name: Red when there was no clean answer
         if: steps.run.outputs.code != '0'
         run: exit 1
 
