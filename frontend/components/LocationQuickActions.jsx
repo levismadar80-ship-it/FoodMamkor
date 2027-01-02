@@ -6,7 +6,7 @@
  */
 import { LocateMeIcon } from "@/lib/location-icons";
 import Button from "@/components/ui/Button";
-import ButtonSpinner from "@/components/ButtonSpinner";
+import ButtonSpinner from "@/components/ui/ButtonSpinner";
 import PopularCityChips, { POPULAR_CITIES } from "@/components/PopularCityChips";
 
 /** Suggest a few cities from this feed, not an unrelated fixed list. */

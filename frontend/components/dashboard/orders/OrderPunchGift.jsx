@@ -25,10 +25,11 @@ import MarkedText from "@/components/ui/MarkedText";
 import { isolate } from "@/lib/bidi";
 import { detailToMessage } from "@/lib/errors";
 import { markPunchGift } from "@/lib/punch-card";
+import { ORDER_ACCEPTED_STATUSES } from "@/lib/server-lists";
 
 // The customer is about to stand at the counter. On an order already handed
 // over only the one that filled the card asks, or every past order would.
-const ASKS_IN = new Set(["confirmed", "ready"]);
+const ASKS_IN = new Set(ORDER_ACCEPTED_STATUSES);
 
 /** @param {any} order @returns {string | null} the order to mark, when a gift waits */
 function giftToGive(order) {

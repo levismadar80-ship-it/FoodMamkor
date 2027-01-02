@@ -19,6 +19,7 @@ vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(Q
 const apiPost = vi.fn();
 vi.mock("@/lib/api", () => ({ default: { post: (...a) => apiPost(...a) } }));
 vi.mock("@phosphor-icons/react", () => ({
+  ArrowRight: () => null,
   CheckCircle: () => null,
   LinkBreak: () => null,
   PlugsConnected: () => null,

@@ -41,6 +41,7 @@ from typing import Any, Callable, Iterable
 from sqlalchemy import inspect as sa_inspect
 
 from app.services.dietary_scope_conflict import NON_VEGETARIAN_CATEGORY_SLUGS
+from app.services.store_condition import visits_by_arrangement
 
 # Categories whose products are not eaten: no kosher, allergen or storage
 # question there.
@@ -363,7 +364,7 @@ def _asks_delivery_day(p: Any, _slugs: set[str]) -> bool:
 
 def _asks_pickup_day(p: Any, _slugs: set[str]) -> bool:
     # «בתיאום מראש» is her answer already (MEH-2447).
-    return bool(_pickup_points(p)) and not getattr(p, "by_arrangement", False)
+    return bool(_pickup_points(p)) and not visits_by_arrangement(p)
 
 
 def _asks_kosher(_p: Any, slugs: set[str]) -> bool:

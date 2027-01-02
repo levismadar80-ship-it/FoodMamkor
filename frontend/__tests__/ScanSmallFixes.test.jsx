@@ -70,7 +70,7 @@ describe("class fixes (source)", () => {
   });
   it("event detail: the date and the time range each stay whole", () => {
     const ev = src("app/[locale]/events/[id]/EventDetailClient.jsx");
-    expect(ev).toMatch(/<span className="whitespace-nowrap">\{formatEventDate\(event\.event_date, locale, DETAIL_DATE_OPTIONS\)\}<\/span>/);
+    expect(ev).toMatch(/<b className="whitespace-nowrap font-semibold">\{formatEventDate\(event\.event_date, locale, TICKET_DATE_OPTIONS\)\}<\/b>/);
     expect(ev).toMatch(/<span dir="ltr" className="whitespace-nowrap">\{formatTimeRange/);
   });
   it("/join shelf hides its scrollbar", () => {

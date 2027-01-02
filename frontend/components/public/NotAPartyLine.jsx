@@ -16,12 +16,12 @@
 import { useTranslations } from "next-intl";
 import SellerDetails from "@/components/public/SellerDetails";
 
-/** @param {{ name?: string | null, loadSeller?: Parameters<typeof SellerDetails>[0]["load"], testId?: string, className?: string }} props */
-export default function NotAPartyLine({ name, loadSeller = null, testId = "not-a-party-line", className = "" }) {
+/** @param {{ name?: string | null, loadSeller?: Parameters<typeof SellerDetails>[0]["load"], testId?: string, centred?: boolean, className?: string }} props */
+export default function NotAPartyLine({ name, loadSeller = null, testId = "not-a-party-line", centred = true, className = "" }) {
   const t = useTranslations("directory.not_a_party");
   const trimmed = (name || "").trim();
   const sentence = trimmed ? t("named", { name: trimmed }) : t("unnamed");
-  const look = `text-xs text-fg-muted text-center ${className}`;
+  const look = `text-xs text-fg-muted ${centred ? "text-center " : ""}${className}`;
   if (loadSeller) return <SellerDetails intro={sentence} load={loadSeller} className={look} testId={testId} />;
   return <p className={look} data-testid={testId}>{sentence}</p>;
 }

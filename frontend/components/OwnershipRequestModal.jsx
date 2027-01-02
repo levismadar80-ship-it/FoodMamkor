@@ -25,7 +25,7 @@ import DoneMessage from "@/components/ui/DoneMessage";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
-import Link from "@/components/ui/Link";
+import EmailField from "@/components/ui/EmailField";
 import api from "@/lib/api";
 import { OwnershipRequestResponseSchema } from "@/lib/api-responses";
 import { refusalText } from "@/lib/errors";
@@ -35,6 +35,7 @@ import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
+import ContactUsLink from "@/components/ContactUsLink";
 
 const MAX = SHARED.field_max.OwnershipRequestIn;
 // The server's own rule (schemas/identity_check.py): letters and the signs a
@@ -82,7 +83,7 @@ export default function OwnershipRequestModal({ onClose, producerId }) {
     } catch (err) {
       setFailure(
         refusalText(err) || robotRefusal(err) ||
-          t.rich("failed", { contact: (words) => <Link href="/contact" className="whitespace-nowrap">{words}</Link> }),
+          t.rich("failed", { contact: (words) => <ContactUsLink className="whitespace-nowrap">{words}</ContactUsLink> }),
       );
     } finally {
       setLoading(false);
@@ -118,18 +119,15 @@ export default function OwnershipRequestModal({ onClose, producerId }) {
             onChange={(e) => setName(e.target.value)}
             className="text-start"
           />
-          <Input
+          <EmailField
             size="sm"
             id="ownership-email"
             error={missing.of("ownership-email")}
-            type="email"
             required
-            label={t("email_label")}
             autoComplete="email"
             maxLength={MAX.email}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="text-start"
           />
           {failure && <InlineMessage>{failure}</InlineMessage>}
           <ModalSendRow t={tRow} submitLabel={t("submit")} loading={loading} onClose={onClose} />

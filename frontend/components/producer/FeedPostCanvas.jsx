@@ -18,9 +18,9 @@
  * History:  MEH-3330 (creation).
  */
 
+import ActionButton from "@/components/ui/ActionButton";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { DownloadSimple, ShareNetwork } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import useCopied from "@/lib/use-copied";
 import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
@@ -40,8 +40,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { Link } from "@/i18n/navigation";
 import { drawPost } from "./feed-post-draw";
 import CaptionPreview from "./CaptionPreview";
-import CopyLabel from "@/components/ui/CopyLabel";
-import Pressable from "@/components/ui/Pressable";
+import PillChoice from "@/components/ui/PillChoice";
 
 /** How far ahead a holiday offers its own moment (days). */
 const HOLIDAY_AHEAD_DAYS = 21;
@@ -178,32 +177,10 @@ function EmptyOrError({ t, failed, retry }) {
   return (
     <p data-testid="feed-post-empty" className="mt-3 text-sm text-fg-muted">
       {t("empty")}{" "}
-      <Link href="/producer/dashboard/edit#products" className="text-primary font-semibold underline">
+      <Link href="/producer/dashboard/edit#products" className="text-primary font-semibold text-link">
         {t("empty_cta")}
       </Link>
     </p>
-  );
-}
-
-/** @param {{ moments: {id: string, label: string}[], value: string, onChange: (id: string) => void, label: string }} props */
-function MomentChips({ moments, value, onChange, label }) {
-  return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2 mt-3" data-testid="feed-post-moments">
-      {moments.map((m) => (
-        <Pressable
-          key={m.id}
-          type="button"
-          aria-pressed={value === m.id}
-          data-testid={`feed-post-moment-${m.id}`}
-          onClick={() => onChange(m.id)}
-          className={`min-h-touch px-4 rounded-full text-sm border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-            value === m.id ? "bg-primary border-primary text-white" : "border-border text-text hover:border-primary"
-          }`}
-        >
-          {m.label}
-        </Pressable>
-      ))}
-    </div>
   );
 }
 
@@ -266,7 +243,16 @@ export default function FeedPostCanvas({ producer }) {
         <EmptyOrError t={t} failed={failed} retry={retry} />
       ) : (
         <>
-          <MomentChips moments={moments} value={moment} onChange={setMoment} label={t("moments_label")} />
+          <div className="mt-3">
+            <PillChoice
+              hideLabel
+              label={t("moments_label")}
+              value={moment}
+              options={moments.map((m) => ({ value: m.id, label: m.label }))}
+              onChange={setMoment}
+              testId="feed-post-moments"
+            />
+          </div>
           {moment === "new" && products.length > 1 && (
             <div className="mt-3 max-w-xs">
               <Select
@@ -297,15 +283,21 @@ export default function FeedPostCanvas({ producer }) {
             )}
           </div>
           <ActionRow className="mt-3">
-            <Button variant="primary" size="sm" disabled={!rendered} leadingIcon={<ShareNetwork size={16} aria-hidden="true" />} onClick={() => share(canvasRef.current, content.caption, tag)} data-testid="feed-post-share">
+            <ActionButton
+              action="share"
+              variant="primary"
+              disabled={!rendered}
+              onClick={() => share(canvasRef.current, content.caption, tag)}
+              data-testid="feed-post-share"
+            >
               {t("share")}
-            </Button>
-            <Button variant="outlined" size="sm" disabled={!rendered} leadingIcon={<DownloadSimple size={16} aria-hidden="true" />} onClick={() => download(canvasRef.current)} data-testid="feed-post-download">
+            </ActionButton>
+            <ActionButton action="download" disabled={!rendered} onClick={() => download(canvasRef.current)} data-testid="feed-post-download">
               {t("download")}
-            </Button>
-            <Button variant="outlined" size="sm" onClick={copy} data-testid="feed-post-copy">
-              <CopyLabel copied={copied} label={t("copy")} copiedLabel={t("copied")} />
-            </Button>
+            </ActionButton>
+            <ActionButton action="copy" done={copied} onClick={copy} data-testid="feed-post-copy">
+              {copied ? t("copied") : t("copy")}
+            </ActionButton>
           </ActionRow>
           <CaptionPreview dir="rtl" data-testid="feed-post-caption" className="mt-3" text={`${content.caption}\n${link}\n${tag}`} />
         </>

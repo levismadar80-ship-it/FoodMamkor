@@ -14,6 +14,7 @@ const MAY_READ = {
   "components/ShareButton.jsx": "the last resort of a page that gave no title",
   "components/StoryCardCanvas.jsx": "the logo drawn on the picture",
   "components/brand/LogoLockup.jsx": "the logo, which picks by locale itself",
+  "lib/guide-article-json-ld.js": "the publisher's schema.org name, the one lib/seo.js gives the same @id",
   "lib/og-producer-card.js": "the logo drawn on the picture",
   "lib/seo.js": "the schema.org name, with the Latin one as alternateName",
 };

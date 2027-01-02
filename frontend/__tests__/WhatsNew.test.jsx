@@ -387,25 +387,23 @@ describe("welcome card", () => {
 
   it("renders the approved copy; «סגירה» calls onClose; no stage → no bar, no stage buttons", () => {
     const onClose = vi.fn();
-    const onSupport = vi.fn();
-    wrap(<OwnerWelcomeCard onClose={onClose} onSupport={onSupport} />);
+    wrap(<OwnerWelcomeCard onClose={onClose} />);
     const card = screen.getByTestId("owner-welcome");
     expect(within(card).getByRole("heading")).toHaveTextContent("ברוכים הבאים למהמקור");
     expect(card).toHaveTextContent("אנחנו צוות מהמקור. כל חנות עוברת אצלנו אישור אישי, ואנחנו כאן לכל שאלה.");
     expect(within(card).queryByTestId("owner-welcome-stages")).toBeNull();
     expect(within(card).queryByRole("link")).toBeNull();
-    // MEH-3720: one contact sheet with every channel, not WhatsApp only.
-    fireEvent.click(within(card).getByRole("button", { name: "שאלה? כתבו לנו" }));
-    expect(onSupport).toHaveBeenCalledOnce();
+    // Sapir 01/01/2027: the team's one line is at the end of the home.
+    expect(within(card).getAllByRole("button")).toHaveLength(1);
     fireEvent.click(within(card).getByRole("button", { name: "סגירה" }));
     expect(onClose).toHaveBeenCalledOnce();
   });
 
   // MEH-4467: the three stages, the current one marked, its next step and buttons.
   it.each([
-    ["draft", 0, "כשכל הצעדים מסומנים, שולחים את החנות שלכם לבדיקה. הבדיקה מסתיימת בדרך כלל תוך 3 ימי עסקים.", []],
-    ["pending", 1, "החנות שלכם אצלנו בבדיקה, בדרך כלל תוך 3 ימי עסקים. נעדכן אתכם כשהיא עולה לאוויר. בינתיים אפשר להמשיך לערוך אותה.", [["תצוגה מקדימה של החנות שלכם", "/producer/dashboard/preview"]]],
-  ])("stage %s: step %i is current, its next line and its links", (stage, current, next, links) => {
+    ["draft", 0, "אחרי שכל הצעדים מסומנים, אפשר לשלוח את החנות לבדיקה."],
+    ["pending", 1, "החנות שלכם אצלנו בבדיקה, בדרך כלל תוך 3 ימי עסקים. נעדכן אתכם כשהיא עולה לאוויר. בינתיים אפשר להמשיך לערוך אותה."],
+  ])("stage %s: step %i is current, its next line, and no link (the shop is in the tabs)", (stage, current, next) => {
     wrap(<OwnerWelcomeCard onClose={() => {}} stage={stage} />);
     const steps = within(screen.getByRole("list", { name: "השלבים של החנות שלכם" })).getAllByRole("listitem");
     expect(steps.map((s) => s.textContent)).toEqual(["מכינים את החנות שלכם", "בבדיקה אצלנו", "באוויר"]);
@@ -413,19 +411,22 @@ describe("welcome card", () => {
       [0, 1, 2].map((i) => (i === current ? "step" : null)),
     );
     expect(screen.getByTestId("owner-welcome-next")).toHaveTextContent(next);
-    const got = screen.queryAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")]);
-    expect(got).toEqual(links);
+    expect(screen.queryAllByRole("link")).toEqual([]);
+  });
+
+  it("a draft with every step done: what happens after sending, not «when the steps are checked»", () => {
+    wrap(<OwnerWelcomeCard onClose={() => {}} stage="draft" ready />);
+    expect(screen.getByTestId("owner-welcome-next")).toHaveTextContent("אחרי השליחה נבדוק את החנות, בדרך כלל תוך 3 ימי עסקים.");
   });
 
   // MEH-4467 (23/12): a live page needs one thing said, so the card is that line.
   it("stage live: one line, «שיתוף החנות שלכם», «סגירה» and the checklist; no stages, no greeting, no question link", () => {
     const onClose = vi.fn();
-    wrap(<OwnerWelcomeCard onClose={onClose} onSupport={() => {}} stage="live"><div data-testid="kid" /></OwnerWelcomeCard>);
+    wrap(<OwnerWelcomeCard onClose={onClose} stage="live"><div data-testid="kid" /></OwnerWelcomeCard>);
     const card = screen.getByRole("region", { name: "ברוכים הבאים למהמקור" });
     expect(within(card).getByTestId("owner-welcome-next")).toHaveTextContent("החנות שלכם באוויר. עכשיו כדאי לשתף אותה עם הלקוחות שלכם.");
     expect(within(card).getByTestId("kid")).toBeInTheDocument();
     expect(within(card).queryByTestId("owner-welcome-stages")).toBeNull();
-    expect(within(card).queryByTestId("owner-welcome-support")).toBeNull();
     expect(within(card).getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])).toEqual([["שיתוף החנות שלכם", "/producer/dashboard/share"]]);
     fireEvent.click(within(card).getByRole("button", { name: "סגירה" }));
     expect(onClose).toHaveBeenCalledOnce();

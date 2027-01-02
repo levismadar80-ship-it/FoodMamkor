@@ -39,6 +39,7 @@ from app.services.product_order_guards import (
 from app.schemas.product_order_buy import BusinessOrderOut
 from app.schemas.product_order_notes import CustomerNoteIn, CustomerNoteOut, OwnerNoteIn
 from app.services import product_order_actions as actions
+from app.services.edit_conflict import merge_whole
 from app.services.order_access import OrderAccess, require_order_access, visible_orders
 from app.services.product_order_views import business_view
 
@@ -94,6 +95,8 @@ def put_customer_note(
         .with_for_update()
         .first()
     )
+    # Two people edit it: neither overwrites the other without knowing.
+    body = merge_whole(body, {"note": row.note if row is not None else None})
     if body.note is None:
         if row is not None:
             db.delete(row)
@@ -117,7 +120,8 @@ def put_customer_note(
         # MEH-4038 review: two first saves at once (a double tap, two tabs).
         # The row did not exist, so FOR UPDATE locked nothing and the unique
         # (producer, phone) refused the second insert. The other save won;
-        # this one overwrites it, as a later save would.
+        # this one is refused like any other edit of a changed note, or
+        # overwrites it when the browser sent no `seen`.
         db.rollback()
         _overwrite_customer_note(db, producer_id, body)
     response.headers["Cache-Control"] = "no-store"
@@ -138,7 +142,7 @@ def _overwrite_customer_note(
         .first()
     )
     if row is not None:
-        row.note = body.note  # type: ignore[assignment]
+        row.note = merge_whole(body, {"note": row.note}).note  # type: ignore[assignment]
         db.commit()
 
 
@@ -163,7 +167,9 @@ def put_order_owner_note(  # noqa: PLR0913 — FastAPI dependencies, not argumen
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=actions.NOT_FOUND_DETAIL
         )
-    order.owner_note = body.note
+    # The owner and her staff write here: neither overwrites the other unknowing.
+    db.refresh(order, with_for_update={"of": ProductOrder})
+    order.owner_note = merge_whole(body, {"note": order.owner_note}).note
     db.commit()
     response.headers["Cache-Control"] = "no-store"
     return business_view(db, order, owner=access.is_owner)

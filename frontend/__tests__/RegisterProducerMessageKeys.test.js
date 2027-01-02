@@ -4,6 +4,7 @@ import path from "node:path";
 
 import he from "../messages/he.json";
 import en from "../messages/en.json";
+import { CROSS_STEP_REQUIRED } from "@/lib/register-producer-shared";
 
 /**
  * MEH-2795 — a raw i18n key reached the screen.
@@ -29,6 +30,7 @@ const SOURCE_DIR = "app/[locale]/register/producer";
 const SOURCES = [
   `${SOURCE_DIR}/RegisterProducerClient.jsx`,
   ...readdirSync(path.join(ROOT, SOURCE_DIR, "steps")).map((f) => `${SOURCE_DIR}/steps/${f}`),
+  "components/producer/MarketStandsField.jsx", // a step's field, shared with the dashboard
 ];
 
 /** Translators a file declares → their namespace. `t` is the root one when it
@@ -94,5 +96,15 @@ describe("MEH-2795 — the signup form never renders a raw key", () => {
     // and is a different surface; the signup form re-provides it (MEH-2233).
     expect(he.admin.producers.form.fields.license_what_is_it).toBeUndefined();
     expect(en.admin.producers.form.fields.license_what_is_it).toBeUndefined();
+  });
+
+  // The required-field list names its messages in data, so the scan above
+  // does not see them (MEH-4821: one pointed at a deleted key).
+  it.each([["he", he], ["en", en]])("%s has every message CROSS_STEP_REQUIRED can name", (_lang, messages) => {
+    const named = CROSS_STEP_REQUIRED.flatMap(({ messageKey }) =>
+      typeof messageKey === "function" ? [messageKey({}), messageKey({ city: "x" })] : [messageKey]);
+    expect(named.length).toBeGreaterThan(2);
+    const full = named.map((key) => (key.startsWith("forms.") ? key : `auth.register.producer.validation.${key}`));
+    expect(full.filter((key) => typeof lookup(messages, key) !== "string")).toEqual([]);
   });
 });

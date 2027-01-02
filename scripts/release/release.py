@@ -4,7 +4,7 @@
 Three steps, each safe to run twice:
 
   python scripts/release/release.py prepare [--minor] [--dry-run]
-      Works out the next version from the newest merged release PR, groups the PRs merged
+      Works out the next version from main and the published tags, groups the PRs merged
       to staging since main into release notes, names the rollback target
       (production's current commit and its Vercel / Railway deployments, read
       from GitHub's deployment records), and opens the staging -> main PR as a
@@ -82,33 +82,35 @@ def bump(tag: str, minor: bool) -> str:
     return f"v{a}.{b + 1}.0" if minor else f"v{a}.{b}.{c + 1}"
 
 
-def newest_tag() -> str:
-    tags = sh("git", "tag", "--list", "v*", "--sort=-v:refname").splitlines()
-    tags = [t for t in tags if re.fullmatch(r"v\d+\.\d+\.\d+", t)]
-    if not tags:
-        sys.exit("error: no vX.Y.Z tag")
-    return tags[0]
+def release_entry(ref: str) -> str:
+    """The newest entry is first, including versions with no visible news."""
+    src = sh("git", "show", f"{ref}:frontend/lib/whats-new.js")
+    match = re.search(r'^\s*\{\s*version:\s*"(\d+\.\d+\.\d+)"', src, re.MULTILINE)
+    if not match:
+        sys.exit(f"error: cannot identify the release in {ref}:frontend/lib/whats-new.js")
+    return f"v{match.group(1)}"
 
 
-def last_release() -> tuple[str, str]:
-    """Version and time of the newest merged release PR.
+def published_tags() -> list[str]:
+    """The vX.Y.Z tags GitHub has; a local copy can lag."""
+    refs = sh("git", "ls-remote", "--tags", "--refs", "origin", "refs/tags/v*")
+    return re.findall(r"refs/tags/(v\d+\.\d+\.\d+)$", refs, re.MULTILINE)
 
-    Not the newest tag: `finish` is run by hand, and v1.5.53 to v1.5.55 went
-    out without one, so `ready` accepted a phone round from three releases
-    earlier and `prepare` offered a number already used (MEH-4821).
-    """
-    prs = gh(f"repos/{REPO}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=50") or []
-    merged = [(p["merged_at"], m.group(1)) for p in prs
-              if p["merged_at"] and (m := re.match(r"Release (v\d+\.\d+\.\d+)\b", p["title"]))]
-    if not merged:
-        sys.exit("error: no merged release PR")
-    when, version = max(merged)
-    return version, when
+
+def last_version() -> str:
+    """A production merge can precede its tag. Neither number may be reused."""
+    return max([release_entry("origin/main"), *published_tags()], key=lambda tag: tuple(map(int, tag[1:].split("."))))
+
+
+def fetch_branches() -> None:
+    # An old local tag can differ from GitHub. Do not overwrite it.
+    sh("git", "fetch", "-q", "--no-tags", "origin",
+       "refs/heads/main:refs/remotes/origin/main", "refs/heads/staging:refs/remotes/origin/staging")
 
 
 def untagged(version: str) -> str | None:
     """A release that `finish` was never run for."""
-    return None if newest_tag() == version else f"{version} has no tag or GitHub Release: release.py finish <its PR number>"
+    return None if version in published_tags() else f"{version} has no tag or GitHub Release: release.py finish <its PR number>"
 
 
 def group_notes(subjects: list[str]) -> str:
@@ -158,8 +160,7 @@ def production_target(main: str) -> str:
 
 
 def whats_new_has(version: str) -> bool:
-    src = sh("git", "show", "origin/staging:frontend/lib/whats-new.js")
-    return f'version: "{version.lstrip("v")}"' in src
+    return release_entry("origin/staging") == version
 
 
 def open_release_pr() -> dict | None:
@@ -242,9 +243,10 @@ def release_rows(pr: dict | None, sha: str, last: str) -> list[Row]:
 
 
 def ready(no_phones: str | None = None) -> None:
-    sh("git", "fetch", "-q", "origin", "staging", "--tags")
+    fetch_branches()
     sha = sh("git", "rev-parse", "origin/staging")
-    last, since = last_release()
+    last = last_version()
+    since = sh("git", "log", "-1", "--format=%cd", "--date=format-local:%Y-%m-%dT%H:%M:%SZ", "origin/main", env={"TZ": "UTC"})
     actions = f"repos/{REPO}/actions"
     full = [r for event in ("workflow_dispatch", "schedule")
             for r in gh(f"{actions}/workflows/e2e.yml/runs?head_sha={sha}&event={event}&per_page=20")["workflow_runs"]]
@@ -267,7 +269,7 @@ def ready(no_phones: str | None = None) -> None:
 
 
 def prepare(minor: bool, dry: bool) -> None:
-    sh("git", "fetch", "-q", "origin", "main", "staging", "--tags")
+    fetch_branches()
     pictures_note()
     existing = open_release_pr()
     staging = sh("git", "rev-parse", "origin/staging")
@@ -278,7 +280,7 @@ def prepare(minor: bool, dry: bool) -> None:
             sys.exit("error: rollback target changed; regenerate and review release notes")
         print(f"already open: #{existing['number']} {existing['html_url']}")
         return
-    last = last_release()[0]
+    last = last_version()
     if no_tag := untagged(last):
         print(f"note: {no_tag}")
     version = bump(last, minor)
@@ -295,7 +297,7 @@ def prepare(minor: bool, dry: bool) -> None:
 ## Release {version}
 
 Promotes staging (`{staging}`) to main. Previous release: {last}.
-Before «go merge»: `python scripts/release/release.py ready` says READY.
+Before «go merge», verify that `python scripts/release/release.py ready` reports READY.
 Merging this PR is Sapir's step («go merge»); after it, run `python scripts/release/release.py finish <PR number>`.
 
 «מה חדש» entry for {version[1:]}: {wn}

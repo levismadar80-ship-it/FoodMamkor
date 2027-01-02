@@ -17,7 +17,7 @@ const MIN_LEN = SHARED.search_stem_min_letters;
 const REGULAR = Object.fromEntries(Object.entries(FINAL).map(([regular, final]) => [final, regular]));
 const MAX_VARIANTS = SHARED.search_max_variants;
 /** The other number is not a suffix away (_IRREGULAR_FORMS on the server). @type {Record<string, string[]>} */
-const IRREGULAR = { "סדנאות": ["סדנה", "סדנת"], "שווקים": ["שוק"], "שוק": ["שווק"], "חלות": ["חלה"], "יינות": ["יין"], "יין": ["יינות"], "עופות": ["עוף"], "עוף": ["עופות"], "שום": [] };
+const IRREGULAR = SHARED.search_irregular_forms;
 
 /** @param {string} word */
 const isImPlural = (word) => word.endsWith("ים");

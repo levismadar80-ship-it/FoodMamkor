@@ -9,7 +9,7 @@
  *           on «ביטול». Apple HIG «Alerts»: no question before a delete that
  *           can be undone.
  * Does NOT: decide who asks first. An event with sign-ups still asks, because
- *           deleting it mails other people (the pages, lib/use-ask-first.jsx).
+ *           deleting it mails other people (the pages, components/ui/use-ask-first.jsx).
  *           `flush` sends a waiting delete now: await it before a write that
  *           must not meet the row on the server (the cap on recipes).
  * Related:  lib/use-undo-delete.js (the timer and the toast),

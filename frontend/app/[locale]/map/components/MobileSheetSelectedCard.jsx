@@ -2,6 +2,7 @@
 import { useLayoutEffect, useRef } from "react";
 
 import MapProducerCard from "@/components/MapProducerCard";
+import { pickedFrameStyle } from "@/lib/picked-frame";
 import MapPickedCardPanel from "./MapPickedCardPanel";
 
 // The gap between the card and the sheet's top edge, and what it adds to the
@@ -75,8 +76,8 @@ export default function MobileSheetSelectedCard({
   // and framed the card twice (Sapir 15/11). Painted circle 28px, hit area
   // 44px, centred on the same point.
   //
-  // The wrapper paints only the opaque base (the active card's tint is 6%
-  // alpha) and the shadow; the card draws the one border.
+  // One card (Sapir 2/1/2027, «זה נראה אבל 3 חלקים שונים»): the wrapper draws
+  // the frame and the tint around the business and its panel together.
   return (
     <div
       ref={rootRef}
@@ -91,8 +92,8 @@ export default function MobileSheetSelectedCard({
     >
       {/* The card and the X's `end-0` both follow the page's direction, so the
           X never lands on the photo (Hebrew or /en). */}
-      <div className="relative rounded-md bg-background shadow-lg">
-        <MapProducerCard producer={selectedProducer} active />
+      <div className="relative rounded-md bg-background shadow-lg" style={pickedFrameStyle(selectedProducer)}>
+        <MapProducerCard producer={selectedProducer} active framed={false} />
         {/* The same panel opens under the active row on a computer. */}
         <MapPickedCardPanel producer={selectedProducer} location={selectedLocation} onClose={onClose} />
       </div>

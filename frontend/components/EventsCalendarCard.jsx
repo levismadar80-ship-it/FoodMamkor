@@ -15,7 +15,7 @@
  * History:  MEH-4467 (creation)
  */
 
-import { CalendarPlus } from "@phosphor-icons/react";
+import { ACTION_PAD, ActionIcon } from "@/components/ui/ActionButton";
 import { useTranslations } from "next-intl";
 
 import ActionRow from "@/components/ui/ActionRow";
@@ -30,7 +30,7 @@ export default function EventsCalendarCard({ city, cityName }) {
   const t = useTranslations("events.list.calendar_feed");
   const tCommon = useTranslations("common");
   const url = eventsFeedUrl(city);
-  const look = buttonLook("outlined", "sm");
+  const look = `${buttonLook("outlined", "sm")} ${ACTION_PAD}`;
   return (
     <div className="max-w-7xl mx-auto px-4 pt-4">
       <Card as="section" className="space-y-3" aria-labelledby="events-feed-title" data-testid="events-calendar-feed">
@@ -40,12 +40,12 @@ export default function EventsCalendarCard({ city, cityName }) {
         <p className="text-sm text-fg-muted">{t("body")}</p>
         <ActionRow>
           <ExternalLink href={webcalHref(url)} className={look} data-testid="events-feed-iphone">
-            <CalendarPlus size={18} aria-hidden="true" />
+            <ActionIcon action="calendar" />
             {tCommon("add_to_iphone_calendar")}
           </ExternalLink>
           {/* Google adds a calendar by address only on a computer, so a phone has the note and no button that leads nowhere. */}
           <ExternalLink href={googleHref(url)} newTab className={`${look} max-md:hidden`} data-testid="events-feed-google">
-            <CalendarPlus size={18} aria-hidden="true" />
+            <ActionIcon action="calendar" />
             {tCommon("add_to_google_calendar")}
           </ExternalLink>
         </ActionRow>

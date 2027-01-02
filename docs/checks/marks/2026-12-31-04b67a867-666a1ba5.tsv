@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+site	מהירות ותנועה בעמודים הראשיים	speed	2	passed	2026-12-31	04b67a8671	project-files:audits/found-91-recheck-3112/README.md		Sentry, האתר החי, 28 ימים, p75: LCP 1.94s, CLS 0.013, INP 170ms

@@ -65,7 +65,7 @@ describe("questions from her own website", () => {
     fireEvent.change(answer, { target: { value: "תשובה שתיקנתי" } });
     fireEvent.click(screen.getByTestId("faq-save"));
     await waitFor(() => expect(rows()).toHaveLength(1));
-    expect(api.post).toHaveBeenCalledWith("/producers/me/faqs", { question: "שאלה 2?", answer: "תשובה שתיקנתי" });
+    expect(api.post).toHaveBeenCalledWith("/producers/me/faqs", { question: "שאלה 2?", answer: "תשובה שתיקנתי" }, expect.anything());
     expect(screen.getAllByTestId("faq-item")).toHaveLength(2);
     expect(within(rows()[0]).getByText("שאלה 1?")).toBeTruthy();
   });

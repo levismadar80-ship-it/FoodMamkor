@@ -17,7 +17,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 const T = he.account.email_bounced;
-const CONTACT = he.errors.boundary.contact_link;
+const CONTACT = he.nav.footer.contact;
 
 const wrap = (onSupport = () => {}) =>
   render(

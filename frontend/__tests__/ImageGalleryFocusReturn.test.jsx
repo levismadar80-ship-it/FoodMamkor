@@ -46,7 +46,8 @@ vi.mock("@/components/Lightbox", () => ({
   ),
 }));
 
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()),
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null, ShoppingBagOpen: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon

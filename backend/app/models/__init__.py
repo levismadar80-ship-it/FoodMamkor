@@ -1,5 +1,6 @@
 from app.models.catalog import ProductOptionGroup, ProductOptionLink  # MEH-4572
 from app.models.product_order_feeds import ProducerOrderFeed  # noqa: F401  MEH-3962: a business's private calendar link
+from app.models.prep_done import PrepDoneMark  # noqa: F401  MEH-4821: «הוכן» in «מה להכין»
 from app.models.order_no_show_tombstones import ProductOrderNoShowTombstone  # noqa: F401  MEH-4467: a counted no-show whose order lost its buyer
 from app.models.order_handover_links import OrderHandoverLink  # noqa: F401  MEH-4232: the link to one list of orders
 from app.models.product_order_slot_alerts import ProductOrderSlotAlert  # noqa: F401  MEH-3216 follow-up: «לעדכן אותי אם יתפנה»
@@ -107,6 +108,9 @@ from app.models.holiday_hours import HolidayHoursReminder
 # MEH-4569: registered here, not at the foot of models.py (that file is at its
 # 1500-line cap); the package import runs before any `from app.models.models`.
 from app.models.producer_posts import ProducerPost as ProducerPost
+
+# MEH-4467: registered here for the same reason.
+import app.models.alert_waiting  # noqa: E402,F401 — registers its tables, as above
 
 # MEH-3506: registered here for the same reason.
 from app.models.producer_faqs import ProducerFaq as ProducerFaq

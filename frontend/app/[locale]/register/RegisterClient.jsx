@@ -13,9 +13,10 @@ import { useAuth } from "@/lib/auth-context";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import AppleAuthButton from "@/components/AppleAuthButton";
 import { oauthTermsKey } from "@/lib/oauth-terms-key";
-import ButtonSpinner from "@/components/ButtonSpinner";
+import ButtonSpinner from "@/components/ui/ButtonSpinner";
 import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import PasswordInput from "@/components/PasswordInput";
+import EmailField from "@/components/ui/EmailField";
 import Input from "@/components/ui/Input";
 import { firstFailureMessage } from "@/lib/password-messages";
 import { PASSWORD_MIN_LENGTH, validateEmail } from "@/lib/validators";
@@ -37,6 +38,7 @@ import { typedDir } from "@/lib/typed-dir";
 import { splitLocale } from "@/i18n/languages";
 import SHARED from "@/lib/server-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
+import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
 
 /**
  * Module:   RegisterClient
@@ -177,7 +179,7 @@ function RegisterPageBody() {
       return;
     }
     if (!validateEmail(form.email)) {
-      fail(t("auth.register.consumer.validation.email_invalid"), "#register-email");
+      fail(t(`forms.missing.${form.email.trim() ? "email_invalid" : "email"}`), "#register-email");
       return;
     }
     // The backend strips whitespace before its 12-char floor; a padded paste
@@ -265,7 +267,6 @@ function RegisterPageBody() {
   // Each field prints its own message. The submit gate's copy of the first one
   // is sr-only (errorOnField), so nothing is printed twice (finding 57).
   const nameMessage = t("auth.register.consumer.validation.name_required");
-  const emailMessage = t("auth.register.consumer.validation.email_invalid");
   const passwordInvalid = submitAttempted && form.password.trim().length < PASSWORD_MIN_LENGTH;
   const passwordMessage = t("auth.register.consumer.validation.password_min", { min: PASSWORD_MIN_LENGTH });
   const termsInvalid = submitAttempted && !agreedToTerms;
@@ -333,23 +334,10 @@ function RegisterPageBody() {
           cream, no floating white card. MEH-2577: OAuth now comes BEFORE the
           form, as on /login. */}
       <div className="w-full max-w-[416px] mx-auto">
-        {/* MEH-2922: /register is the CUSTOMER signup. A business owner who
-            landed here sees the way to business signup first, before the
-            heading and the form (it used to sit under the form, out of view).
-            Same approved strings and the same /join door as before
-            (MEH-2983). Header CTA stays removed (MEH-907). */}
-        {!fromClaim && (
-          <p className="mb-6 text-sm text-fg-muted text-start">
-            {t("auth.register.consumer.cta_producer")}{" "}
-            <Link
-              href="/join"
-              data-testid="register-producer-choice"
-              className="inline-flex items-center min-h-11 text-primary font-medium underline"
-            >
-              {t("auth.register.consumer.cta_producer_link")}
-            </Link>
-          </p>
-        )}
+        {/* MEH-2922: /register is the CUSTOMER signup. The way to
+            business signup is under the form, after «כבר יש חשבון» (Sapir
+            1/1/2027, MEH-4821): most people here are customers.
+            The same /join door as before (MEH-2983). Header CTA stays removed (MEH-907). */}
         {/* Brand mark + heading */}
         {/* MEH-909: decorative Leaf badge removed for register↔login parity (MEH-839). */}
         <div className="mb-6 text-start">
@@ -436,30 +424,23 @@ function RegisterPageBody() {
             dir={typedDir(form.name)}
             onChange={set("name")}
             onBlur={() => setNameTouched(true)}
-            required
+            aria-required="true"
             error={nameInvalid ? nameMessage : undefined}
           />
-          <Input
+          <EmailField
             id="register-email"
             data-testid="register-email"
-            type="email"
             autoComplete="email"
-            label={t("auth.register.consumer.fields.email")}
             value={form.email}
             onChange={set("email")}
             onBlur={() => setEmailTouched(true)}
-            required
-            error={emailInvalid ? emailMessage : undefined}
-            className="text-end"
-            dir="ltr"
+            aria-required="true"
+            invalid={emailInvalid}
           />
           <EmailTypoHint fieldId="register-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
           <div>
             <label htmlFor="pw-password" className="block text-sm font-medium mb-1">
-              {t("auth.register.consumer.fields.password")}{" "}
-              <span className="text-error" aria-hidden="true">
-                *
-              </span>
+              {t("auth.register.consumer.fields.password")}
             </label>
             {/* MEH-306: PasswordInput owns input + eye toggle + live policy
                 checklist (length + breach). Form-level error div above
@@ -488,11 +469,11 @@ function RegisterPageBody() {
             >
               <span className="leading-relaxed">
                 {t("auth.register.consumer.terms.intro")}{" "}
-                <Link href="/terms" target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
+                <Link href="/terms" target="_blank" aria-describedby={NEW_WINDOW_ID} className="text-primary text-link">
                   {t("auth.register.consumer.terms.tos_link")}
                 </Link>{" "}
                 {t("auth.register.consumer.terms.and")}
-                <Link href="/privacy" target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
+                <Link href="/privacy" target="_blank" aria-describedby={NEW_WINDOW_ID} className="text-primary text-link">
                   {t("auth.register.consumer.terms.privacy_link")}
                 </Link>
               </span>
@@ -533,10 +514,18 @@ function RegisterPageBody() {
 
         <p className="text-center text-sm text-fg-muted mt-6">
           {t("auth.register.consumer.have_account")}{" "}
-          <Link href={loginHref} data-testid="register-login-link" className="tap-area text-primary underline">
+          <Link href={loginHref} data-testid="register-login-link" className="tap-area text-primary font-medium text-link">
             {t("auth.register.consumer.login_link")}
           </Link>
         </p>
+        {!fromClaim && (
+          <p className="mt-6 border-t border-border pt-4 text-center text-sm text-fg-muted">
+            {t("auth.register.consumer.cta_producer")}{" "}
+            <Link href="/join" data-testid="register-producer-choice" className="tap-area text-primary font-medium text-link">
+              {t("auth.register.consumer.cta_producer_link")}
+            </Link>
+          </p>
+        )}
       </div>
       </div>
 

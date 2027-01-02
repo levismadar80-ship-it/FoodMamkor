@@ -123,7 +123,7 @@ describe("dashboard reviews page (MEH-3107)", () => {
     // The shown reply block, not the textarea (which also holds the text
     // until the save lands and is then removed).
     expect(await within(rows[0]).findByTestId("review-reply")).toHaveTextContent("תודה רבה!");
-    expect(putMock.fn).toHaveBeenCalledWith("/reviews/b/reply", { reply: "תודה רבה!" });
+    expect(putMock.fn).toHaveBeenCalledWith("/reviews/b/reply", { reply: "תודה רבה!", seen: { reply: null } });
     const after = screen.getAllByTestId("owner-review");
     expect(after[0].textContent).toContain("גוף b");
     expect(screen.getByTestId("owner-reviews-summary").textContent).toContain('"unanswered":0,"total":2');

@@ -97,6 +97,13 @@ const KNOWN: readonly Known[] = [
   {
     page: /^\/group-buys\/\[id\]$/,
     side: "phone",
+    key: /^button להצטרפות$/,
+    reason: "The phone's ticket, approved 1/1/2027, scrolls down to the form; a computer shows the form itself beside the text (GroupBuyPhoneTicket.jsx, lg:hidden).",
+    card: "MEH-4821",
+  },
+  {
+    page: /^\/group-buys\/\[id\]$/,
+    side: "phone",
     key: /^button אני רוצה להצטרף$/,
     reason: "The phone's bar repeats the form's button while the form is below the screen; a computer shows the form beside the text from the start (GroupBuyDetailClient.jsx barLabel).",
     card: "MEH-4467",
@@ -172,13 +179,6 @@ const KNOWN: readonly Known[] = [
     side: "phone",
     key: /^button (הזמנה במהמקור|היום|מחר|יום משלוח|תאריך אחר)$/,
     reason: "Phone shortcut chips on the rail; the desktop bar is one row, so there they are inside «סינון» (Sapir 15/12). 76-discovery-bar-parity opens both sheets and compares the choices.",
-    card: "MEH-3080",
-  },
-  {
-    page: /^\/(map|producers)$/,
-    side: "desktop",
-    key: /^select מיון בתי עסק$/,
-    reason: "On the phone the same control (DiscoverySort) is the first line of the «סינון» sheet. 76-discovery-bar-parity opens the sheet and compares /producers with /map.",
     card: "MEH-3080",
   },
   {
@@ -365,7 +365,11 @@ async function readKeys(browser: Browser, path: string, side: Side, long?: FeedP
           // Leaflet draws its own zoom buttons and attribution links, and a
           // map mounts when scrolled to: its DOM is the library's, not ours.
           if (el.closest("[data-parity-trim], [aria-hidden='true'], .leaflet-container")) continue;
-          if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+          // The phone's «מיון» is a clear native select over its painted face
+          // (ui/SortSelect.jsx), so what must be painted there is that face.
+          const face = innerWidth < 768 && el.tagName === "SELECT" && el.parentElement!.querySelector(":scope > [aria-hidden] svg");
+          const painted = face ? face : el;
+          if (!painted.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
           // A floating button (back to top, a chat launcher) follows the
           // scroll position, not the page's content.
           if (getComputedStyle(el).position === "fixed") continue;

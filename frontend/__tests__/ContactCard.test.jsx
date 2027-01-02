@@ -95,7 +95,7 @@ const openAllChannels = () => {
   if (more) fireEvent.click(more);
 };
 const render1 = (extra = {}) => {
-  const r = render(<ContactCard producer={{ ...base, ...extra }} isVacation={false} />);
+  const r = render(<ContactCard producer={{ ...base, ...extra }} />);
   openAllChannels();
   return r;
 };
@@ -251,7 +251,7 @@ describe("ContactCard (MEH-1146 chunk A · MEH-1334 chunk 1)", () => {
 describe("ContactCard — «עוד» past four channels", () => {
   const circles = () => screen.queryAllByTestId(/^contact-channel-/);
   const raw = (extra = {}) =>
-    render(<ContactCard producer={{ ...base, ...extra }} isVacation={false} />);
+    render(<ContactCard producer={{ ...base, ...extra }} />);
 
   it("no channel: no row, no «עוד»", () => {
     raw({ instagram: null, website: null, contact_email: null });

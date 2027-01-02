@@ -17,10 +17,8 @@ import { useLocale, useTranslations } from "next-intl";
 import WasPrice from "@/components/WasPrice";
 import { formatDate } from "@/lib/format-date";
 import { formatAgorot } from "@/lib/money";
-import { productNumericPrice, productUnitLabel } from "@/lib/product-price";
-import { runningSale, saleFrom, variantPrice } from "@/lib/product-variants";
+import { priceNow, productUnitLabel } from "@/lib/product-price";
 import { useNow } from "@/lib/use-israel-today";
-import { formatPriceRange } from "@/lib/utils";
 
 /**
  * @param {{ product: { price_min?: number | string | null, price_max?: number | string | null, price_unit?: string | null, sale?: import("@/lib/product-variants").Sale | null, multi_buy?: { qty: number, price_agorot: number } | null, qty_discounts?: { min_qty: number, percent: number }[] | null } }} props
@@ -29,19 +27,15 @@ export default function ProductPrice({ product }) {
   const tUnit = useTranslations("price_unit");
   const t = useTranslations("product_variants");
   const now = useNow();
-  const sale = runningSale(product, now);
-  // The sale carries the price to show: of the cheapest size when it is a
-  // percent off sizes with prices of their own.
-  const variant = sale ? null : variantPrice(product);
-  const own = variant ? formatPriceRange(variant.shekels, variant.shekels) : productNumericPrice(product);
-  const price = sale ? formatAgorot(sale.price_agorot) : own;
+  const price = priceNow(product, now);
   if (!price) return null;
+  const { sale } = price;
   const unit = productUnitLabel(product, tUnit);
   const deal = product.multi_buy;
   return (
     <>
-      {(sale ? saleFrom(product, sale) : variant?.from) && <span data-testid="product-price-from">{t("from")}</span>}
-      <span>{price}</span>
+      {price.from && <span data-testid="product-price-from">{t("from")}</span>}
+      <span>{price.text}</span>
       {unit && <span data-testid="product-price-unit"> {unit}</span>}
       {sale && (
         <>

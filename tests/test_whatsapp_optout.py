@@ -78,11 +78,14 @@ def webhook_settings(monkeypatch):
 def captured_send_text(monkeypatch):
     """Capture the in-window confirmation instead of hitting Meta."""
     calls = []
-    from app.routers import whatsapp_webhook
 
-    monkeypatch.setattr(
-        whatsapp_webhook, "send_text", lambda to, body: calls.append((to, body)) or True
-    )
+    def send(to, body, **_):
+        calls.append((to, body))
+        return True
+
+    # Every module the webhook answers through holds its own copy.
+    for module in ("routers.whatsapp_webhook", "services.alert_reply", "services.alert_sends"):
+        monkeypatch.setattr(f"app.{module}.send_text", send)
     return calls
 
 

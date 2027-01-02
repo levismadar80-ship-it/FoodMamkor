@@ -469,7 +469,7 @@ test.describe("approvals queue — overflow menu", () => {
     await stubAdmin(page, { rows: [row(), approvedRow()] });
     await openQueue(page);
     for (const name of ["עסק לבדיקה", "עסק מאושר"]) {
-      await expect(rowOf(page, name).getByRole("button", { name: /^(השהה|הפעל|סטורי|מחקו)$/ })).toHaveCount(0);
+      await expect(rowOf(page, name).getByRole("button", { name: /^(השהה|הפעל|סטורי|מחיקה)$/ })).toHaveCount(0);
       await expect(kebab(page, name)).toBeVisible();
     }
     const pending = rowOf(page, "עסק לבדיקה");
@@ -483,8 +483,8 @@ test.describe("approvals queue — overflow menu", () => {
     await stubAdmin(page, { rows: [row()] });
     await openQueue(page);
     await openKebab(page, "עסק לבדיקה");
-    await expect(menu(page).getByRole("menuitem")).toHaveText(["דחייה", "מחקו"]);
-    await expect(item(page, "מחקו")).toHaveClass(/text-danger-600/);
+    await expect(menu(page).getByRole("menuitem")).toHaveText(["דחייה", "מחיקה"]);
+    await expect(item(page, "מחיקה")).toHaveClass(/text-danger-600/);
   });
 
   // MT:MEH-530:38 — an approved row's menu: suspend · story · delete (red). MEH-2509 removed ambassador.
@@ -492,8 +492,8 @@ test.describe("approvals queue — overflow menu", () => {
     await stubAdmin(page, { rows: [approvedRow()] });
     await openQueue(page);
     await openKebab(page, "עסק מאושר");
-    await expect(menu(page).getByRole("menuitem")).toHaveText(["השהה", "סטורי", "מחקו"]);
-    await expect(item(page, "מחקו")).toHaveClass(/text-danger-600/);
+    await expect(menu(page).getByRole("menuitem")).toHaveText(["השהה", "סטורי", "מחיקה"]);
+    await expect(item(page, "מחיקה")).toHaveClass(/text-danger-600/);
     await expect(item(page, "השהה")).not.toHaveClass(/text-danger-600/);
   });
 
@@ -529,11 +529,11 @@ test.describe("approvals queue — overflow menu", () => {
     await stubAdmin(page, { rows: [approvedRow()] });
     await openQueue(page);
     await openKebab(page, "עסק מאושר");
-    await item(page, "מחקו").click();
+    await item(page, "מחיקה").click();
     await expect(deleteDialog(page)).toBeVisible();
     await expect(deleteDialog(page)).toContainText('למחוק את "עסק מאושר"? פעולה זו אינה הפיכה.');
-    await expect(deleteDialog(page).getByRole("button", { name: "מחקו" })).toBeVisible();
-    await expect(deleteDialog(page).getByRole("button", { name: "ביטול" })).toBeVisible();
+    await expect(deleteDialog(page).getByRole("button", { name: "מחיקה" })).toBeVisible();
+    await expect(deleteDialog(page).getByRole("button", { name: "חזרה" })).toBeVisible();
     expect(nativeDialogs, "a native confirm() must not be used").toBe(0);
   });
 
@@ -561,27 +561,27 @@ test.describe("approvals queue — overflow menu", () => {
 test.describe("approvals queue — delete dialog", () => {
   async function openDelete(page: Page, name: string): Promise<void> {
     await openKebab(page, name);
-    await item(page, "מחקו").click();
+    await item(page, "מחיקה").click();
     await expect(deleteDialog(page)).toBeVisible();
     // MEH-4224: «מחקו» stays locked until the business's name is typed.
     await deleteDialog(page).getByTestId("producer-delete-name").fill(name);
   }
 
-  // MT:MEH-530:31 — «ביטול» and Escape close without a DELETE; Escape is ignored mid-delete.
-  test("«ביטול» and Escape close without deleting; Escape mid-delete does nothing", async ({ page }) => {
+  // MT:MEH-530:31 — «חזרה» and Escape close without a DELETE; Escape is ignored mid-delete.
+  test("«חזרה» and Escape close without deleting; Escape mid-delete does nothing", async ({ page }) => {
     const writes: Rec[] = [];
     await stubAdmin(page, { rows: [approvedRow()], delayMs: 1_500, writes });
     await openQueue(page);
     await openDelete(page, "עסק מאושר");
-    await deleteDialog(page).getByRole("button", { name: "ביטול" }).click();
+    await deleteDialog(page).getByRole("button", { name: "חזרה" }).click();
     await expect(deleteDialog(page)).toHaveCount(0);
     await openDelete(page, "עסק מאושר");
     await page.keyboard.press("Escape");
     await expect(deleteDialog(page)).toHaveCount(0);
     expect(writes.filter((w) => w.method === "DELETE"), "nothing may have been deleted").toHaveLength(0);
     await openDelete(page, "עסק מאושר");
-    await deleteDialog(page).getByRole("button", { name: "מחקו" }).click();
-    await expect(deleteDialog(page).getByRole("button", { name: "מוחקים…" })).toBeVisible();
+    await deleteDialog(page).getByRole("button", { name: "מחיקה" }).click();
+    await expect(deleteDialog(page).getByRole("button", { name: "במחיקה…" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(deleteDialog(page), "Escape must not close a dialog whose delete is in flight").toBeVisible();
     await expect(deleteDialog(page)).toHaveCount(0, { timeout: 5_000 });
@@ -593,11 +593,11 @@ test.describe("approvals queue — delete dialog", () => {
     await stubAdmin(page, { rows: [approvedRow(), row()], delayMs: 1_200, writes });
     await openQueue(page);
     await openDelete(page, "עסק מאושר");
-    const confirm = deleteDialog(page).getByRole("button", { name: /^(מחקו|מוחקים…)$/ });
+    const confirm = deleteDialog(page).getByRole("button", { name: /^(מחיקה|במחיקה…)$/ });
     await confirm.click();
-    await expect(confirm).toHaveText("מוחקים…");
+    await expect(confirm).toHaveText("במחיקה…");
     await expect(confirm).toBeDisabled();
-    await expect(deleteDialog(page).getByRole("button", { name: "ביטול" })).toBeDisabled();
+    await expect(deleteDialog(page).getByRole("button", { name: "חזרה" })).toBeDisabled();
     await expect(deleteDialog(page)).toHaveCount(0, { timeout: 5_000 });
     expect(writes.filter((w) => w.method === "DELETE").map((w) => w.url)).toEqual(["/admin/producers/502"]);
     await expect(rowOf(page, "עסק מאושר")).toHaveCount(0);
@@ -610,10 +610,10 @@ test.describe("approvals queue — delete dialog", () => {
     await stubAdmin(page, { rows: [approvedRow()], deleteStatus: 500, writes });
     await openQueue(page);
     await openDelete(page, "עסק מאושר");
-    await deleteDialog(page).getByRole("button", { name: "מחקו" }).click();
+    await deleteDialog(page).getByRole("button", { name: "מחיקה" }).click();
     await expect(page.getByText("מחיקת בית העסק נכשלה. נסו שוב.")).toBeVisible();
     await expect(deleteDialog(page)).toBeVisible();
-    await expect(deleteDialog(page).getByRole("button", { name: "מחקו" })).toBeEnabled();
+    await expect(deleteDialog(page).getByRole("button", { name: "מחיקה" })).toBeEnabled();
     expect(writes.filter((w) => w.method === "DELETE")).toHaveLength(1);
     await expect(rowOf(page, "עסק מאושר")).toHaveCount(1);
   });

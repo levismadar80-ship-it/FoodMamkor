@@ -55,7 +55,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: scripts/checks
+          sparse-checkout: |
+            scripts/checks
+            scripts/ci
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
@@ -66,10 +68,18 @@ jobs:
         run: |
           set -uo pipefail
           fail=0
+          # One line per failing check, name<TAB>reason, for the one email after
+          # an hour (scripts/ci/uptime_long_fault.py).
+          DOWN="$RUNNER_TEMP/down.tsv"; : > "$DOWN"
+          down() { fail=1; printf '%s\t%s\n' "$1" "$(printf '%s' "$2" | tr '\n\t' '  ' | cut -c1-200)" >> "$DOWN"; }
+          # curl --retry prints the body of every try, one after the other.
+          first() { printf '%s\n' "$1" | head -n 1 | sed 's/}{.*/}/'; }
           for url in "$HOME_URL" "$READY_URL"; do
             code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 --retry 2 --retry-delay 5 "$url" || echo 000)
             echo "$url -> HTTP $code"
-            if [ "$code" != "200" ]; then fail=1; fi
+            if [ "$code" != "200" ]; then
+              if [ "$url" = "$HOME_URL" ]; then down "home page" "HTTP $code"; else down "server readiness" "HTTP $code"; fi
+            fi
           done
           # 200 alone is not enough: {"status":"disabled"} is also a 200 and
           # means the key is missing on the server.
@@ -78,14 +88,14 @@ jobs:
           echo "$PLACES_URL -> HTTP $pcode"
           if [ "$pcode" != "200" ] || ! grep -q '"status":"ok"' <<<"$pbody"; then
             echo "::warning::Google Places check not ok: $(printf '%s\n' "$pbody" | head -n 1 | cut -c1-200)"
-            fail=1
+            down "Google Places" "HTTP $pcode $(first "$pbody")"
           fi
           abody=$(curl -sS --max-time 20 --retry 2 --retry-delay 5 -w '\n%{http_code}' "$AI_URL" || printf '\n000')
           acode=$(printf '%s\n' "$abody" | tail -n 1)
           echo "$AI_URL -> HTTP $acode"
           if [ "$acode" != "200" ] || ! grep -q '"status":"ok"' <<<"$abody"; then
             echo "::warning::AI check not ok: $(printf '%s\n' "$abody" | head -n 1 | cut -c1-200)"
-            fail=1
+            down "AI" "HTTP $acode $(first "$abody")"
           fi
           for pair in "WhatsApp|$WHATSAPP_URL" "Email|$EMAIL_URL"; do
             name=${pair%%|*}; url=${pair#*|}
@@ -94,7 +104,7 @@ jobs:
             echo "$url -> HTTP $ccode"
             if [ "$ccode" != "200" ] || ! grep -q '"status":"ok"' <<<"$cbody"; then
               echo "::warning::$name credentials check not ok: $(printf '%s\n' "$cbody" | head -n 1 | cut -c1-200)"
-              fail=1
+              down "$name" "HTTP $ccode $(first "$cbody")"
             fi
           done
           hdr=$(curl -sS -o /dev/null -D - --max-time 20 --retry 2 --retry-delay 5 \
@@ -105,7 +115,7 @@ jobs:
           if [ "$tcode" != "200" ] || grep -qi '^x-blocked:' <<<"$hdr"; then
             printf '%s\n' "$hdr" | grep -i '^x-blocked:' || true
             echo "::warning::OSM tile blocked or unreachable — map tiles on the site may show «Access blocked»"
-            fail=1
+            down "map tiles" "HTTP $tcode, blocked or unreachable"
           fi
           # MEH-3555: the user journey — catalog, home / producers / map, one
           # real business page, a Cloudinary image, the WhatsApp preview. Not
@@ -116,7 +126,7 @@ jobs:
           # never writes fail=, and the next step would read that as recovery.
           if ! timeout 240 python scripts/checks/smoke_production.py --quick; then
             echo "::warning::production journey check failed (smoke_production.py --quick) — see the lines above"
-            fail=1
+            down "user journey" "smoke_production.py --quick failed, see the run"
           fi
           echo "fail=$fail" >> "$GITHUB_OUTPUT"
 
@@ -135,6 +145,14 @@ jobs:
           gh label create uptime --color d73a4a --description "MEH-2202 uptime probe" 2>/dev/null || true
           title="uptime: mehamakor.co.il probe failing"
           now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          # No verdict is not a recovery: a probe step that died wrote no
+          # fail=, and an empty value would close the issue of a live outage.
+          if [ "$FAIL" != "0" ] && [ "$FAIL" != "1" ]; then
+            echo "::error::the probe step gave no verdict, issue state left untouched this tick."
+            exit 1
+          fi
+          # Who has been failing since when, and the one mention after an hour.
+          parts() { python scripts/ci/uptime_long_fault.py "$1" "$RUNNER_TEMP/down.tsv"; }
 
           # The title is quoted INSIDE the search string: unquoted, `uptime:`
           # reads as a search qualifier to GitHub's parser, not as literal text.
@@ -161,16 +179,21 @@ jobs:
 
           if [ "$FAIL" = "1" ]; then
             if [ -n "$open" ]; then
-              gh issue comment "$open" --body "still failing at $now — $RUN_URL"
+              # No comment per tick: the mention below subscribes the owner,
+              # and each comment after it would be one more email.
+              parts "$open"
             elif [ -n "$closed" ] && [ "${closed#*$'\t'}" = "first-failure-pending" ]; then
               # second consecutive failure → reopen with the real body
               n="${closed%%$'\t'*}"
-              gh issue edit "$n" --body "OUTAGE OPENED $now (two consecutive probe failures) — $RUN_URL"
+              state=$(gh issue view "$n" --json body --jq '.body | split("\n")[] | select(startswith("<!-- parts "))')
+              gh issue edit "$n" --body "OUTAGE OPENED $now (two consecutive probe failures) — $RUN_URL"$'\n\n'"$state"
               gh issue reopen "$n"
+              parts "$n"
             else
               # first failure: create closed, marked pending; the next tick decides
               n=$(gh issue create --title "$title" --label uptime --body "first-failure-pending" | grep -oE '[0-9]+$')
               gh issue close "$n" --comment "first failure at $now — waiting for the next tick before alerting ($RUN_URL)"
+              parts "$n"
             fi
           else
             if [ -n "$open" ]; then

@@ -17,6 +17,7 @@ import pytest
 from starlette.requests import Request
 
 from app.routers import chat
+from app.services import chat_shared
 from app.schemas.schemas import ChatRequest
 from app.services import ai_text
 
@@ -95,7 +96,7 @@ def _client(text):
 
 def test_chat_reply_reaches_the_visitor_without_emoji(monkeypatch):
     monkeypatch.setattr(
-        chat, "_get_client", lambda: _client("בטח 🌿 אפשר לחפש לפי עיר 😊")
+        chat_shared, "_get_client", lambda: _client("בטח 🌿 אפשר לחפש לפי עיר 😊")
     )
     monkeypatch.setattr(chat, "_live_data_context", lambda *a, **k: None)
     handler = inspect.unwrap(chat.chat)
@@ -104,7 +105,7 @@ def test_chat_reply_reaches_the_visitor_without_emoji(monkeypatch):
 
 
 def test_chat_reply_made_only_of_emoji_falls_back_to_the_retry_line(monkeypatch):
-    monkeypatch.setattr(chat, "_get_client", lambda: _client("😊🌿"))
+    monkeypatch.setattr(chat_shared, "_get_client", lambda: _client("😊🌿"))
     monkeypatch.setattr(chat, "_live_data_context", lambda *a, **k: None)
     handler = inspect.unwrap(chat.chat)
     body = ChatRequest(messages=[{"role": "user", "content": "היי"}])
@@ -112,11 +113,11 @@ def test_chat_reply_made_only_of_emoji_falls_back_to_the_retry_line(monkeypatch)
 
 
 def test_chat_prompt_asks_for_no_emoji():
-    assert "בלי אימוג׳י בכלל" in chat.SYSTEM_PROMPT
+    assert "בלי אימוג׳י בכלל" in chat_shared.SYSTEM_PROMPT
 
 
 def test_chat_fixed_replies_carry_no_emoji():
-    assert ai_text.strip_emoji(chat.OFFLINE_REPLY) == chat.OFFLINE_REPLY
+    assert ai_text.strip_emoji(chat_shared.OFFLINE_REPLY) == chat_shared.OFFLINE_REPLY
 
 
 def test_owner_side_drafts_come_back_without_emoji(monkeypatch):

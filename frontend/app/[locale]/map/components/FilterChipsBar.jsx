@@ -16,8 +16,9 @@ import Pressable from "@/components/ui/Pressable";
 import dynamic from "next/dynamic";
 import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 
-// Loaded on the first open, like the events page (keeps it out of /map's first-load JS, spec 60).
-const FilterSheet = dynamic(windowChunk(() => import("@/components/FilterSheet"), "FilterSheet"), { ssr: false, loading: WindowLoading });
+// Home's panel: the sheet with the day and the place inside it, loaded on the first open
+// (keeps all three out of /map's first-load JS, spec 60).
+const FilterPanel = dynamic(windowChunk(() => import("../../home/HomeFilterPanel"), "HomeFilterPanel"), { ssr: false, loading: WindowLoading });
 
 /**
  * The /map filter bar: the category chips, a tag list of what is applied, and
@@ -46,7 +47,7 @@ export default function FilterChipsBar(allProps) {
     scopeLabel, searchQuery, onSearch, locationLabel, onLocation,
     open: sheetOpen,
     onOpen: openSheet,
-    count: props.activeFilterTags.length + Number(Boolean(props.chipState.site_orders)) + Number(Boolean(props.whenOn)),
+    count: props.activeFilterTags.length + Number(Boolean(props.chipState.site_orders)) + Number(Boolean(props.day)),
     enabled: shown,
   });
   // A resize across lg swaps the shell; its open panel does not stay behind.
@@ -82,12 +83,12 @@ function FilterChipsBarLayout({
   // trigger remains only where the shared Header does not supply it.
   singleRow = false,
   connected = false,
-  mobileCitySearch = null,
+  // The phone's city search in the panel: the props of DiscoveryLocationFilters.
+  place = null,
   scopeDetails = null,
   // «מתי?» (MEH-4074): the panel's first topic.
-  whenFilter = null,
-  // The phone shell's sort, first in the sheet as on /producers.
-  sortControl = null,
+  day = "",
+  onDay,
   matchingListLink = null,
   listLinkOnPhone = false,
   // MEH-4239: the params of the list on screen; null = no numbers.
@@ -155,7 +156,7 @@ function FilterChipsBarLayout({
           type="button"
           onClick={resetAllFilters}
           data-testid="map-clear-all"
-          className="inline-flex items-center min-h-touch text-primary text-xs underline hover:opacity-80 transition"
+          className="inline-flex items-center min-h-touch text-primary text-xs text-link hover:opacity-80 transition"
         >
           {t("producers.filters.clear_all")}
         </Pressable>}
@@ -165,7 +166,7 @@ function FilterChipsBarLayout({
 
   const { counts: optionCounts, settled: optionCountsSettled } = useFacetCounts(sheetOpen, listParams);
   const filterSheet = sheetOpen && (
-    <FilterSheet
+    <FilterPanel
       open={sheetOpen}
       onClose={closeSheet}
       chipState={chipState}
@@ -180,9 +181,11 @@ function FilterChipsBarLayout({
       phoneBelow={1024}
       railKeys={SERVICE_CHIP_KEYS}
       areaPickerOutside={!singleRow}
-      leading={typeof sortControl === "function" ? sortControl(closeSheet) : sortControl}
-      whenExtra={whenFilter}
-      beforeGroups={<>{singleRow && (typeof mobileCitySearch === "function" ? mobileCitySearch(closeSheet) : mobileCitySearch)}{scopeDetails}</>}
+      day={day}
+      onDay={onDay}
+      placeFirst
+      place={singleRow && place ? { ...place, onRequestNearMe: () => { closeSheet(); place.onRequestNearMe?.(); } } : null}
+      placeDetails={scopeDetails}
       // MEH-2598: the trigger now sits at the inline-START, as on home
       // and /producers, so the anchored panel opens from that edge.
       align="start"

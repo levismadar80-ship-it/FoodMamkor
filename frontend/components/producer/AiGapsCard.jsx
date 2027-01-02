@@ -22,8 +22,8 @@ import { Link as LocaleLink } from "@/i18n/navigation";
 import Heading from "@/components/ui/Heading";
 import Card from "@/components/ui/Card";
 import { buttonLook } from "@/components/ui/Button";
+import { AGENT_GAP_KEYS } from "@/lib/server-lists";
 
-const KEYS = ["hours", "delivery", "products", "prices", "kashrut", "story"];
 const Gaps = z.array(z.string()).catch([]);
 
 /**
@@ -33,7 +33,7 @@ const Gaps = z.array(z.string()).catch([]);
  * @returns {string[]}
  */
 export function shownGapKeys(gaps) {
-  return Gaps.parse(gaps ?? []).filter((k) => KEYS.includes(k));
+  return Gaps.parse(gaps ?? []).filter((k) => AGENT_GAP_KEYS.includes(k));
 }
 
 /**

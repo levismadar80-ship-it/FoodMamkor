@@ -9,6 +9,7 @@ their node ids stay `tests/test_producer_owner_invite.py::...`. Run them with
 from app.models import Producer
 from app.models import User
 from app.routers import producer_owner_invite as poi
+from app.services import owner_invite_link
 from conftest import auth_header
 from conftest import make_user
 from datetime import datetime
@@ -343,7 +344,7 @@ class TestExploits:
         self, client, db
     ):
         """`_load_invitable` refuses on `owner_invite_accepted_at` as well as on
-        `_has_owner`, and the second check is not redundant with the first:
+        `has_owner`, and the second check is not redundant with the first:
         they read different columns, and an admin who deleted the owner's
         account leaves a row that still reads as handed over. Without this
         branch she could mint a second invite on it."""
@@ -357,7 +358,7 @@ class TestExploits:
         owner = db.query(User).filter(User.email == INVITE_EMAIL).one()
         db.delete(owner)
         db.commit()
-        # No account points at it any more, so `_has_owner` is False — the
+        # No account points at it any more, so `has_owner` is False — the
         # accepted stamp is the only thing left refusing.
         assert not db.query(User.id).filter(User.producer_id == p.id).first()
         r = client.post(
@@ -769,11 +770,11 @@ class TestAcceptCodeGate:
         _, token = invite(client, db, p)
         code = arm_code(client, token)
         wrong = "000000" if code != "000000" else "111111"
-        for i in range(poi.OWNER_INVITE_CODE_MAX_ATTEMPTS):
+        for i in range(owner_invite_link.OWNER_INVITE_CODE_MAX_ATTEMPTS):
             r = client.post(_ACCEPT_URL, json=valid_accept_payload(token, wrong))
             assert r.status_code == 422, (i, r.text)
         assert _row(db, p).owner_invite_code_attempts == (
-            poi.OWNER_INVITE_CODE_MAX_ATTEMPTS
+            owner_invite_link.OWNER_INVITE_CODE_MAX_ATTEMPTS
         )
         # The RIGHT code, now dead. This is the assertion that discriminates:
         # without the cap it answers 200.
@@ -784,14 +785,14 @@ class TestAcceptCodeGate:
         # answers
         # before it writes.
         assert _row(db, p).owner_invite_code_attempts == (
-            poi.OWNER_INVITE_CODE_MAX_ATTEMPTS
+            owner_invite_link.OWNER_INVITE_CODE_MAX_ATTEMPTS
         )
 
     def test_a_fresh_code_revives_a_walked_out_invite(self, client, db):
         p = approved(db)
         _, token = invite(client, db, p)
         arm_code(client, token)
-        for _ in range(poi.OWNER_INVITE_CODE_MAX_ATTEMPTS):
+        for _ in range(owner_invite_link.OWNER_INVITE_CODE_MAX_ATTEMPTS):
             client.post(_ACCEPT_URL, json=valid_accept_payload(token, "000000"))
         assert accept_invite(client, token).status_code == 200
 
@@ -836,7 +837,7 @@ class TestAcceptCodeGate:
         import ast
         import inspect
 
-        src = inspect.getsource(poi._verify_email_code)
+        src = inspect.getsource(owner_invite_link._verify_email_code)
         tree = ast.parse(src.lstrip())
         assigns = [
             n
@@ -885,7 +886,7 @@ class TestAcceptCodeGate:
         db.refresh(stale)
         assert (stale.owner_invite_code_attempts or 0) == 0
         db.query(Producer).filter(Producer.id == p.id).update(
-            {Producer.owner_invite_code_attempts: poi.OWNER_INVITE_CODE_MAX_ATTEMPTS},
+            {Producer.owner_invite_code_attempts: owner_invite_link.OWNER_INVITE_CODE_MAX_ATTEMPTS},
             synchronize_session=False,
         )
         db.flush()
@@ -893,7 +894,7 @@ class TestAcceptCodeGate:
         assert (stale.owner_invite_code_attempts or 0) == 0
 
         with pytest.raises(HTTPException) as exc:
-            poi._verify_email_code(
+            owner_invite_link._verify_email_code(
                 db, stale, INVITE_EMAIL, code, datetime.now(timezone.utc)
             )
         assert exc.value.status_code == 422

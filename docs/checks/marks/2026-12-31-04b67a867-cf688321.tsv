@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+site	מראה גנרי: קריאה חיצונית של 15 עמודים, טלפון ומחשב	look	2	passed	2026-12-31	04b67a8671	project-files:audits/found-91-recheck-3112/README.md		52 עמודים, בלי קורא חיצוני

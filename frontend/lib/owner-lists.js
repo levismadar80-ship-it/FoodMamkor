@@ -13,6 +13,7 @@
  */
 
 import { parseNaiveUtc } from "@/lib/dates";
+import { GROUP_BUY_ENDED_STATUSES } from "@/lib/server-lists";
 
 /** @typedef {{ active: any[], ended: any[], hasPast: boolean, hasCancelled: boolean }} OwnerSplit */
 
@@ -36,7 +37,7 @@ export function groupBuyDeadlinePassed(gb, now) {
 export function splitOwnerGroupBuys(items, now) {
   const at = (/** @type {any} */ gb) => parseNaiveUtc(gb.deadline).getTime();
   const waits = (/** @type {any} */ gb) => (gb.status === "funded" || groupBuyDeadlinePassed(gb, now) ? 0 : 1);
-  const isEnded = (/** @type {any} */ gb) => gb.status === "cancelled" || gb.status === "fulfilled";
+  const isEnded = (/** @type {any} */ gb) => GROUP_BUY_ENDED_STATUSES.includes(gb.status);
   const ended = items.filter(isEnded).sort((a, b) => at(b) - at(a));
   return {
     active: items.filter((gb) => !isEnded(gb)).sort((a, b) => waits(a) - waits(b) || at(a) - at(b)),

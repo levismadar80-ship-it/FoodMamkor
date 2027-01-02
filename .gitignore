@@ -27,6 +27,8 @@ backend/mutants-run.log
 # Playwright test artifacts (generated when run from repo root)
 test-results/
 playwright-report/
+# playwright --shard writes it (the iPhone core job runs in two halves)
+blob-report/
 htmlcov/
 
 # Local autonomy infrastructure

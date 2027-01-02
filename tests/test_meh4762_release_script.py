@@ -196,23 +196,11 @@ def test_the_phone_round_has_the_name_the_script_looks_for():
     assert f"inputs.what == 'order' && '{release.PHONES}'" in flow.read_text(encoding="utf-8")
 
 
-def _pr(title, merged_at):
-    return {"title": title, "merged_at": merged_at}
-
-
-def test_the_last_release_is_the_newest_merged_one_also_without_a_tag(monkeypatch):
-    """v1.5.53 to v1.5.55 went out with no tag, and a phone round from before them counted."""
-    monkeypatch.setattr(release, "gh", lambda path: [
-        _pr("Release v1.5.54 to production", "2026-12-29T20:12:08Z"),
-        _pr("Release v1.5.55 to production", "2026-12-31T10:42:00Z"),
-        _pr("Release v1.5.56 to production", None),
-        _pr("hotfix: login", "2027-01-01T10:00:00Z"),
-    ])
-    monkeypatch.setattr(release, "newest_tag", lambda: "v1.5.52")
-    version, since = release.last_release()
-    assert (version, since) == ("v1.5.55", "2026-12-31T10:42:00Z")
-    assert "v1.5.55 has no tag" in release.untagged(version)
-    assert release.phones_problem([_run(created_at="2026-12-29T08:00:00Z")], since)
+def test_a_release_without_a_tag_is_said(monkeypatch):
+    """v1.5.53 to v1.5.55 went out with no tag."""
+    monkeypatch.setattr(release, "sh", lambda *args: "a\trefs/tags/v1.5.52\nb\trefs/tags/v1.5.55-rc1")
+    assert "v1.5.55 has no tag" in release.untagged("v1.5.55")
+    assert release.untagged("v1.5.52") is None
 
 
 @pytest.mark.parametrize(("number", "state"), [(None, "MISSING"), ("b" * 40, "MISSING"), ("a" * 40, "OK")])
@@ -223,3 +211,36 @@ def test_release_pr_row(monkeypatch, number, state):
     row, news = release.release_rows(pr, "a" * 40, "v1.5.55")
     assert (row.state, news.state) == (state, "OK")
     assert bool(row.problem()) is (state != "OK")
+
+
+def test_prepare_uses_main_when_release_tags_lag(monkeypatch):
+    def shell(*args):
+        if args[:2] == ("git", "ls-remote"):
+            return "abcdef\trefs/tags/v1.5.52\nabc123\trefs/tags/v1.5.56-rc1"
+        assert args == ("git", "show", "origin/main:frontend/lib/whats-new.js")
+        return '  { version: "1.5.55", items: 2 },\n  { version: "1.5.53", items: 1 },'
+
+    monkeypatch.setattr(release, "sh", shell)
+    assert release.bump(release.last_version(), minor=False) == "v1.5.56"
+
+
+def test_prepare_never_reuses_a_newer_remote_tag(monkeypatch):
+    def shell(*args):
+        if args[:2] == ("git", "ls-remote"):
+            return "abc\trefs/tags/v1.5.9\ndef\trefs/tags/v1.5.10"
+        return '  { version: "1.5.8" },'
+
+    monkeypatch.setattr(release, "sh", shell)
+    assert release.last_version() == "v1.5.10"
+
+
+def test_whats_new_must_be_the_current_entry(monkeypatch):
+    monkeypatch.setattr(release, "sh", lambda *args: '  { version: "1.5.55" },\n  { version: "1.5.53" },')
+    assert not release.whats_new_has("v1.5.53")
+    assert release.whats_new_has("v1.5.55")
+
+
+def test_unknown_main_version_stops_preparation(monkeypatch):
+    monkeypatch.setattr(release, "sh", lambda *args: "")
+    with pytest.raises(SystemExit, match="origin/main"):
+        release.last_version()

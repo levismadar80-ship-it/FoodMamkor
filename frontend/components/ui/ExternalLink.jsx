@@ -8,10 +8,9 @@
  *           page of ours. `newTab` sets `target="_blank"` with
  *           `rel="noopener noreferrer"`, kept with any rel the caller adds
  *           (e.g. nofollow).
- * Does NOT: add a «נפתח בחלון חדש» hint: several callers already carry their
- *           own sr-only one (Footer), and two hints would be read twice. A
- *           shared hint is a follow-up that moves those callers in one go.
- *           Style the link — `className` is the caller's, so moving a pill or
+ *           A new window is said to a screen reader (ui/NewWindowHint);
+ *           `hint={false}` only where the link's own words already say it.
+ * Does NOT: style the link — `className` is the caller's, so moving a pill or
  *           a button-looking anchor here changes no pixel. A page of ours is
  *           ui/Link (locale prefix, prefetch); an in-page `#anchor` stays `<a>`.
  * Why:      74 raw anchors each chose their own target/rel; two files had
@@ -25,25 +24,30 @@
  * <ExternalLink href={wazeUrl} newTab className="underline">Waze</ExternalLink>
  */
 
+import { withNewWindow } from "./NewWindowHint";
+
 /**
  * @param {{
  *   href?: string,
  *   newTab?: boolean,
+ *   hint?: boolean,
  *   rel?: string,
  *   target?: import("react").HTMLAttributeAnchorTarget,
  *   children?: import("react").ReactNode,
  *   [key: string]: unknown,
  * }} props
  */
-export default function ExternalLink({ href, newTab = false, rel = undefined, target = undefined, children = null, ...rest }) {
+export default function ExternalLink({ href, newTab = false, hint = true, rel = undefined, target = undefined, children = null, ...rest }) {
   const tokens = new Set(String(rel ?? "").split(/\s+/).filter(Boolean));
   if (newTab) {
     tokens.add("noopener");
     tokens.add("noreferrer");
   }
+  const opens = newTab ? "_blank" : target;
+  const described = hint && opens === "_blank" ? withNewWindow(rest["aria-describedby"]) : rest["aria-describedby"];
   return (
     // rest first: newTab and rel always win over a stray prop of the same name.
-    <a {...rest} href={href} target={newTab ? "_blank" : target} rel={tokens.size ? [...tokens].join(" ") : undefined}>
+    <a {...rest} aria-describedby={/** @type {string | undefined} */ (described)} href={href} target={opens} rel={tokens.size ? [...tokens].join(" ") : undefined}>
       {children}
     </a>
   );

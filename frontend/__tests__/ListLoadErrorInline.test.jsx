@@ -24,7 +24,7 @@ describe("ListLoadError inline", () => {
     expect(box.className).toMatch(/\bborder\b/);
     const retry = within(box).getByRole("button", { name: he.error.retry });
     expect(retry.className).toMatch(/\bborder-transparent\b/);
-    expect(retry.className).toMatch(/\bunderline\b/);
+    expect(retry.className).toMatch(/\btext-link\b/);
   });
 
   it("without onRetry it is a message only", () => {

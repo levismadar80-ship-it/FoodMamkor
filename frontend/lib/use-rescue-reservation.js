@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { isUnverifiedEmailError } from "@/lib/errors";
+import { answerLost } from "@/lib/send-once";
 import {
   bagDay,
   cancelErrorKey,
@@ -15,6 +16,7 @@ import {
   reserveBag,
   reserveErrorKey,
 } from "@/lib/rescue";
+import { RESCUE_ORDER_HELD_STATUSES } from "@/lib/server-lists";
 
 export const UNVERIFIED_KEY = "errors.unverified";
 
@@ -84,7 +86,7 @@ export default function useRescueReservation({ producerId, offerId = null, onCan
         const here = mine.filter(
           (row) => row.producer_id === producerId && (!offerId || row.offer_id === offerId),
         );
-        const live = here.filter((row) => row.status === "reserved" || row.status === "handed");
+        const live = here.filter((row) => RESCUE_ORDER_HELD_STATUSES.includes(row.status));
         const hit = live.find((row) => row.status === "reserved") || live[live.length - 1];
         const byBusiness = here.find((row) => row.cancelled_by_business);
         if (!hit && here.some((row) => row.status === "no_show")) {
@@ -129,6 +131,14 @@ export default function useRescueReservation({ producerId, offerId = null, onCan
     };
   }, [userId, producerId, offerId]);
 
+  /** No clear answer to a reserve: true when the bag was saved and is now shown. @param {string} wanted */
+  async function showSaved(wanted) {
+    const mine = await fetchMyOrders().catch(() => /* still offline: the caller says that it is not clear */ []);
+    const saved = mine.find((row) => row.offer_id === wanted && row.status === "reserved");
+    if (saved) setOrder(saved);
+    return !!saved;
+  }
+
   /** @param {string} offerId */
   async function reserve(offerId) {
     // MEH-2700: a known guest gets the sign-in prompt straight away. Sending
@@ -146,6 +156,7 @@ export default function useRescueReservation({ producerId, offerId = null, onCan
     try {
       setOrder(await reserveBag({ offerId }));
     } catch (err) {
+      if (answerLost(/** @type {any} */ (err)?.response) && (await showSaved(offerId))) return;
       // MEH-3225: an unverified account gets the resend notice, not a dead end.
       setErrorKey(isUnverifiedEmailError(err) ? UNVERIFIED_KEY : reserveErrorKey(err));
     } finally {

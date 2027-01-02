@@ -2,11 +2,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
 
 import InlineMessage from "@/components/ui/InlineMessage";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import { UNVERIFIED_KEY } from "@/lib/use-rescue-reservation";
+import ContactUsLink from "@/components/ContactUsLink";
 
 /**
  * Module:   RescueErrorLine
@@ -30,9 +30,7 @@ export default function RescueErrorLine({ errorKey }) {
       {errorKey === "errors.blocked"
         ? t.rich(errorKey, {
             contact: (chunks) => (
-              <Link href="/contact" className="underline" data-testid="rescue-blocked-contact">
-                {chunks}
-              </Link>
+              <ContactUsLink variant="inherit" data-testid="rescue-blocked-contact">{chunks}</ContactUsLink>
             ),
           })
         : t(errorKey)}

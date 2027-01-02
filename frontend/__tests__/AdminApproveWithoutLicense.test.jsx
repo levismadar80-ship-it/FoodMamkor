@@ -33,7 +33,7 @@ const BASE_ROW = {
 const LICENSE_PENDING_ROW = { ...BASE_ROW, license_pending: true };
 
 const LABEL = "אשרי בלי רישיון";
-const MENU = /^פעולות נוספות: /;
+const MENU = "פעולות נוספות: מחלבת הגבעה";
 
 const apiMock = vi.hoisted(() => ({
   get: vi.fn(),
@@ -52,7 +52,8 @@ vi.mock("next/link", () => ({
 }));
 // REUSES: frontend/__tests__/ProducerDecisionModal.test.jsx — the explicit
 // icon list. A missing icon is a hard throw, not a missing glyph.
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()),
   CaretDown: (p) => <span {...p} />,
   CaretRight: (p) => <span {...p} />,
   Check: (p) => <span {...p} />,

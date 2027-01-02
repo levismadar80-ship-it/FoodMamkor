@@ -11,7 +11,7 @@
  * Does NOT: change a saved price on its own. Two different prices stay, and
  *           are named, until she picks one.
  * Related:  components/dashboard/orders/ShippingSettings.jsx (the fields),
- *           producer/dashboard/edit/cards/use-order-side.js (loads and saves);
+ *           components/dashboard/edit/cards/use-order-side.js (loads and saves);
  *           backend/app/services/product_order_shipping.py price_follows_page
  *           (the same «one price» when the page is saved from elsewhere).
  * History:  Refs MEH-4467 (creation; then one place instead of a comparison).

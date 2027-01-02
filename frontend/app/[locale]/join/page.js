@@ -8,7 +8,6 @@ import EditorialPhoto from "@/components/EditorialPhoto";
 import JoinFaqRow from "@/components/join/JoinFaqRow";
 import JoinBenefits from "@/components/join/JoinBenefits";
 import JoinStickyBar from "@/components/join/JoinStickyBar";
-import OwnerLoginLink from "@/components/join/OwnerLoginLink";
 import JoinTypeLinks from "@/components/join/JoinTypeLinks";
 import JoinViewBeacon from "@/components/join/JoinViewBeacon";
 import JoinCompare, { SHORT_ROWS } from "@/components/join/JoinCompare";
@@ -177,20 +176,7 @@ export default async function JoinPage({ params }) {
               <ArrowRight size={20} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
             </BusinessCtaLink>
           </span>
-          {/* MEH-4590 (Sapir 22/12): one link to the signup opener, where the
-              draft request is one way of four (site, menu, Wolt, draft). */}
-          <BusinessCtaLink
-            href="/register/producer?import=1"
-            trackPlacement="join-hero-import"
-            hideForProducer
-            data-testid="join-hero-import-cta"
-            className="-ms-2 mt-1 flex w-fit min-h-touch items-center justify-center gap-1 sm:mx-auto rounded-md px-2 text-sm font-semibold text-primary focus-ring"
-          >
-            <span>{t("import_link")}</span>
-            <ArrowRight data-testid="join-hero-import-arrow" size={14} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
-          </BusinessCtaLink>
-          <p className="text-sm text-fg-muted mt-3">{t("trust_hint")}</p>
-          <OwnerLoginLink>{tGate("login")}</OwnerLoginLink>
+          <p className="mt-4 text-sm text-fg-muted" data-testid="join-hero-import-note">{t("import_link")}</p>
         </header>
 
         {/* MEH-2597: a person at work, under the CTA so the CTA stays in the
@@ -323,6 +309,7 @@ export default async function JoinPage({ params }) {
         ctaTestId="join-closing-cta"
         meta={t("meta_line")}
         contact
+        login={tGate("login")}
       />
 
       <JoinStickyBar />

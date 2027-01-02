@@ -37,7 +37,7 @@ describe("DotFacts", () => {
     "components/public/ProductWeekdaysLine.jsx",
     "components/public/OrderSheetSummary.jsx",
     "app/[locale]/producer/[id]/components/DeliveryFeeLine.jsx",
-    "app/[locale]/producer/[id]/components/ProductPhotoGrid.jsx",
+    "components/business/ProductPhotoGrid.jsx",
   ])("%s does not join facts with a dot by hand", (file) => {
     expect(readFileSync(join(process.cwd(), file), "utf8")).not.toMatch(/join\(" · "\)/);
   });

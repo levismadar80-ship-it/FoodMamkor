@@ -57,7 +57,8 @@ async function renderPage() {
   await screen.findByTestId("print-kit-a6");
 }
 
-const pick = (f) => fireEvent.click(screen.getByTestId(`print-kit-format-${f}`));
+const format = (f) => screen.getByRole("radio", { name: he.qr_card.formats[f] });
+const pick = (f) => fireEvent.click(format(f));
 
 describe("print kit", () => {
   beforeEach(() => { replace.mockClear(); me.error = null; });
@@ -88,8 +89,8 @@ describe("print kit", () => {
 
   it("opens on the A6 card, its button pressed", async () => {
     await renderPage();
-    expect(screen.getByTestId("print-kit-format-a6").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("print-kit-format-poster").getAttribute("aria-pressed")).toBe("false");
+    expect(format("a6")).toBeChecked();
+    expect(format("poster")).not.toBeChecked();
     expect(screen.getByTestId("print-kit-hint").textContent).toBe(he.qr_card.hints.a6);
     expect(screen.queryByTestId("print-kit-poster")).toBeNull();
   });

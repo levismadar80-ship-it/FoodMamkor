@@ -15,6 +15,7 @@
  */
 
 import Avatar from "@/components/ui/Avatar";
+import DotFacts from "@/components/ui/DotFacts";
 import { useLocale, useTranslations } from "next-intl";
 import {
   Basket,
@@ -39,6 +40,7 @@ import { formatTimeRange } from "@/lib/time-range";
 import { formatPrice } from "@/lib/utils";
 import { useCityLabel } from "@/lib/place-names-context";
 import { OTHER_CATEGORY, eventCategoryLabel } from "@/lib/event-categories";
+import { distinctFrom } from "@/lib/distinct-text";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
@@ -57,14 +59,15 @@ export const CATEGORY_ICON = {
 };
 
 // MEH-2804 / ADR-039: the price token, shared by free and paid. PRICE_BASE is
-// the token itself and is imported by the event page (EventDetailClient), so
-// both read one string, colour included (a price is always the dark text
-// colour, docs/DESIGN.md «Prices»); the row adds ms-auto to push it to the row's end.
+// the token itself, shared with the home page's row (HomeWhatsOn), colour
+// included (a price is always the dark text colour, docs/DESIGN.md «Prices»).
 export const PRICE_BASE = "font-headline-display font-bold text-base md:text-lg numeric text-text";
-const PRICE_TOKEN = `ms-auto ${PRICE_BASE}`;
+// The chip opens the row and the price closes it; a price alone on its row
+// (no chip, or no room beside it) opens it, under the text above (MEH-4821).
 // MEH-4467: a full-width desktop row is ~900px wide, and a price at its far end
 // loses its chip. There it follows the chip; the narrow home cards keep the end.
-const PRICE_WIDE = `${PRICE_TOKEN} md:ms-1`;
+const footerClasses = (compact) =>
+  compact ? { row: "justify-between", chip: "me-auto " } : { row: "justify-between md:justify-start", chip: "" };
 
 // MEH-2547: toEventEntry lives in lib/event-entry.js (no "use client") so the
 // server-rendered organizer page can build rows too; re-exported for the
@@ -76,6 +79,14 @@ export { toEventEntry } from "@/lib/event-entry";
 function PriceOnRequestLabel() {
   const t = useTranslations("product_price");
   return t("varies");
+}
+
+/** The price's words. A workshop is priced per person, said beside the number. */
+function EntryPrice({ entry, isExp, freeLabel }) {
+  const tUnit = useTranslations("price_unit");
+  if (entry.priceOnRequest) return <PriceOnRequestLabel />;
+  if (!(entry.price > 0)) return freeLabel;
+  return <>{formatPrice(entry.price)}{isExp && ` ${tUnit("person")}`}</>;
 }
 
 /** The places come before the category and the price. On a phone they fill a line
@@ -117,6 +128,31 @@ function RailMonth({ month, underMonth }) {
   return <span className={underMonth ? "sr-only" : "text-xs text-fg-muted"}>{month}</span>;
 }
 
+/** The day, its name, the month and the hour; a workshop by arrangement says that instead. */
+function DateRail({ entry, underMonth, chip, accentText }) {
+  const locale = useLocale();
+  if (entry.byArrangement) return <ByArrangementRail className={chip} />;
+  const part = (/** @type {Intl.DateTimeFormatOptions} */ options) => formatEventDate(entry.date, locale, options);
+  // MEH-2619: start time only. The «09:30–15:00» range (MEH-2469) is wider
+  // than the 64px date rail at 375; the full range
+  // stays on the event page, as in Meetup/Facebook lists.
+  const time = formatTimeRange(entry.time);
+  return (
+    <div className="py-4 md:py-5 grid justify-items-center content-start gap-0.5">
+      <span className="font-headline-display font-bold text-3xl md:text-5xl leading-none text-text numeric">
+        {part({ day: "2-digit" })}
+      </span>
+      <DayName near={entry.nearDay} weekday={part({ weekday: railWeekday(locale) })} />
+      <RailMonth month={part({ month: "long" })} underMonth={underMonth} />
+      {time && (
+        <span dir="ltr" data-testid="event-row-time" className={`font-headline-display font-semibold text-sm mt-1 numeric ${accentText}`}>
+          {time}
+        </span>
+      )}
+    </div>
+  );
+}
+
 /** The type chip. «אחר» tells a visitor nothing, so it is not drawn (the event
  * page hides it too). */
 function EntryRowCategory({ category, isExp, Icon, className }) {
@@ -131,6 +167,12 @@ function EntryRowCategory({ category, isExp, Icon, className }) {
   );
 }
 
+/** On a phone a row of the list is a card of its own; the home page's compact row keeps its line. */
+const rowFrame = (/** @type {boolean} */ compact) =>
+  compact
+    ? { card: "", line: "border-b" }
+    : { card: " max-md:mb-3 max-md:overflow-hidden max-md:rounded-xl max-md:bg-surface-card", line: "md:border-b" };
+
 // The date-rail row — the page's signature gesture. Date leads (Frank
 // Ruhl day numeral); the type is said by its chip, not by a colour bar down
 // the edge (MEH-4467); the time and
@@ -143,8 +185,6 @@ function EntryRowCategory({ category, isExp, Icon, className }) {
 //
 // `underMonth`: the row sits under a heading that names its month (RailMonth).
 export default function EventEntryRow({ entry, freeLabel, compact = false, lead = false, underMonth = false }) {
-  const locale = useLocale();
-  const tUnit = useTranslations("price_unit");
   const cityLabel = useCityLabel();
   const isExp = entry.accent === "gold";
   const Icon = CATEGORY_ICON[entry.category] ?? CalendarBlank;
@@ -154,16 +194,9 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
   // twice (MEH-2025/#2825, MEH-2032/#2909): solid bg-surface-card gets
   // text-accent to 5.19:1.
   const catChip = isExp ? "bg-surface-card text-accent" : "bg-green-50 text-primary";
-  const day = formatEventDate(entry.date, locale, { day: "2-digit" });
-  const weekday = formatEventDate(entry.date, locale, { weekday: railWeekday(locale) });
-  const month = formatEventDate(entry.date, locale, { month: "long" });
-  // MEH-2619: start time only. The «09:30–15:00» range (MEH-2469) is wider
-  // than the 64px date rail at 375; the full range
-  // stays on the event page, as in Meetup/Facebook lists.
-  const time = formatTimeRange(entry.time);
-  const meta = [entry.who, cityLabel(entry.city), entry.schedule].filter(Boolean).join(" · ");
-  const priceToken = compact ? PRICE_TOKEN : PRICE_WIDE;
-  const isFree = !(entry.price > 0);
+  const footer = footerClasses(compact);
+  const frame = rowFrame(compact);
+  const meta = [entry.who, cityLabel(entry.city), entry.schedule].filter(Boolean);
 
   // MEH-2546: every row has a picture — the event photo, else the owner's
   // photo (with the owner's initial on it, so it doesn't read as the event's
@@ -180,7 +213,12 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
     : null;
   const picture = ownPicture || ownerPicture;
   const big = lead && Boolean(picture);
-  const cols = compact
+  // Under the heading "by arrangement" the rail would only say it again
+  // (Sapir 01/01), so the row has no rail and its words start at the edge.
+  const noRail = entry.byArrangement && underMonth;
+  const cols = noRail
+    ? "grid-cols-[1fr_auto]"
+    : compact
     ? "grid-cols-[64px_1fr_auto] ltr:max-md:grid-cols-[76px_1fr_auto] md:grid-cols-[104px_1fr_auto] lg:grid-cols-[104px_1fr]"
     : "grid-cols-[64px_1fr_auto] ltr:max-md:grid-cols-[76px_1fr_auto] md:grid-cols-[104px_1fr_auto]";
   // MEH-2802: in the home 3-up grid (lg+) every row must FILL its grid cell, or
@@ -230,11 +268,11 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
   // MEH-2559: the heart sits on the picture's corner as a SIBLING of the row
   // link — a button inside an <a> is invalid and would follow the link.
   return (
-    <div className={`relative [container:event-row/inline-size]${fill.wrapper}`} data-testid={compact ? "event-row-compact" : undefined}>
+    <div className={`relative [container:event-row/inline-size]${frame.card}${fill.wrapper}`} data-testid={compact ? "event-row-compact" : undefined}>
       {/* MEH-4181: no href (a draft's event on its preview) → the same row, not a link. */}
       <RowShell
         href={entry.href}
-        className={`relative grid ${cols}${fill.link} border-b border-border transition${entry.href ? " hover:bg-surface-card" : ""}`}
+        className={`relative grid ${cols}${fill.link} ${frame.line} border-border transition${entry.href ? " hover:bg-surface-card focus-ring-inset" : ""}`}
       >
         {/* MEH-4417: the desktop photo band is the grid's first child in the
             DOM, so it takes the top row by source order. With `order-first`
@@ -265,24 +303,9 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
         {/* date rail */}
         {/* MEH-4020: a by-arrangement workshop's date is a placeholder —
             the rail names the arrangement instead. */}
-        {entry.byArrangement ? (
-          <ByArrangementRail className={catChip} />
-        ) : (
-        <div className="py-4 md:py-5 grid justify-items-center content-start gap-0.5">
-          <span className="font-headline-display font-bold text-3xl md:text-5xl leading-none text-text numeric">
-            {day}
-          </span>
-          <DayName near={entry.nearDay} weekday={weekday} />
-          <RailMonth month={month} underMonth={underMonth} />
-          {time && (
-            <span dir="ltr" data-testid="event-row-time" className={`font-headline-display font-semibold text-sm mt-1 numeric ${accentText}`}>
-              {time}
-            </span>
-          )}
-        </div>
-        )}
+        {!noRail && <DateRail entry={entry} underMonth={underMonth} chip={catChip} accentText={accentText} />}
         {/* body */}
-        <div className={`py-4 md:py-5 ps-3 pe-4 min-w-0${fill.body}`}>
+        <div className={`py-4 md:py-5 ${noRail ? "" : "ps-3 "}pe-4 min-w-0${fill.body}`}>
           {/* MEH-858 F5: category eyebrow removed — it duplicated the pill chip
               below (and uppercase tracking was a no-op on Hebrew). The glyph now
               leads the chip, so the category shows once, still with its icon. */}
@@ -293,34 +316,25 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
           </h3>
           {/* MEH-2476: line-clamp — a long recurring schedule must not stack
               several lines into a 375px row. */}
-          {meta && <p className="text-sm text-fg-muted mt-1 line-clamp-2 [text-wrap:balance]">{keepNumbersWhole(meta)}</p>}
-          {entry.description && (
+          <DotFacts className="mt-1 text-sm text-fg-muted" facts={meta.map((m) => <span key={m} className="line-clamp-2">{keepNumbersWhole(m)}</span>)} />
+          {/* A description that only repeats the title is not said twice. */}
+          {distinctFrom(entry.description, entry.title) && (
             <p className="max-w-read text-sm text-text/85 line-clamp-2 mt-2 leading-relaxed" lang={hebrewLang(entry.description)}><bdi>{keepNumbersWhole(entry.description)}</bdi></p>
           )}
           <div
-            className={`flex items-center gap-2 mt-3 flex-wrap${fill.footer}`}
+            className={`flex items-center gap-2 mt-3 flex-wrap ${footer.row}${fill.footer}`}
             data-testid={compact ? "event-row-footer" : undefined}
           >
             {/* MEH-4467: said on the row, before she opens the page to sign up. */}
             <PlacesLabel full={entry.noPlaces} few={entry.fewPlaces} />
-            <EntryRowCategory category={entry.category} isExp={isExp} Icon={Icon} className={catChip} />
+            <EntryRowCategory category={entry.category} isExp={isExp} Icon={Icon} className={`${footer.chip}${catChip}`} />
             {/* MEH-2804 / ADR-039: ONE price token for free and paid — a
                 display numeral (Frank Ruhl bold, upright), so «כניסה חופשית»
                 reads as an offer and not as the weakest thing on the card.
                 The date-rail TIME above is upright Frank Ruhl too (MEH-4487). */}
-            {entry.priceOnRequest ? (
-              <span className={priceToken} data-testid="event-row-price">
-                <PriceOnRequestLabel />
-              </span>
-            ) : isFree ? (
-              <span className={priceToken} data-testid="event-row-price">{freeLabel}</span>
-            ) : (
-              <span className={priceToken} data-testid="event-row-price">
-                {formatPrice(entry.price)}
-                {/* A workshop is priced per person; say so beside the number. */}
-                {isExp && ` ${tUnit("person")}`}
-              </span>
-            )}
+            <span className={PRICE_BASE} data-testid="event-row-price">
+              <EntryPrice entry={entry} isExp={isExp} freeLabel={freeLabel} />
+            </span>
           </div>
         </div>
         {/* Decorative: the row is a link already named by its title. */}

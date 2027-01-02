@@ -15,7 +15,7 @@ import {
   fulfilmentBooleans,
   fulfilmentHasAxis,
   toggleFulfilmentAxis,
-} from "@/app/[locale]/register/producer/registerProducerShared";
+} from "@/lib/register-producer-shared";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));

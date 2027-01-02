@@ -25,7 +25,7 @@ vi.mock("@/app/[locale]/producer/[id]/ProducerDetail", () => ({
 }));
 
 import PreviewClient from "@/app/[locale]/producer/dashboard/preview/PreviewClient";
-import { ViewOnPageLink } from "@/app/[locale]/producer/dashboard/edit/cards/ViewOnPageLink";
+import { ViewOnPageLink } from "@/components/dashboard/edit/cards/ViewOnPageLink";
 
 function wrap(ui) {
   return render(

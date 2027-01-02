@@ -7,7 +7,7 @@
  * Rendered with the real he.json.
  */
 import { describe, it, expect, vi } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { SWRConfig } from "swr";
 import he from "../messages/he.json";
@@ -135,7 +135,8 @@ describe("the order page offers navigation only for an agreed pickup at a verifi
     const nav = screen.getByTestId("order-nav");
     expect(screen.getByTestId("order-handover").contains(nav)).toBe(true);
     const q = encodeURIComponent("הנשיא 5, זכרון יעקב");
-    expect([...nav.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
+    fireEvent.click(nav);
+    expect([...screen.getByTestId("order-nav-links").querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
       `https://waze.com/ul?q=${q}&navigate=yes`,
       `https://www.google.com/maps/search/?api=1&query=${q}`,
     ]);

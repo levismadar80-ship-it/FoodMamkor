@@ -27,14 +27,14 @@ from typing import Any, Callable, cast
 from uuid import UUID
 
 from app.models import Product
-from app.services import product_multi_buy, product_sale
+from app.models import product_prices
 from app.services.holiday_hours import HOLIDAY_NAMES, question_for
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.utils.clock import ISRAEL_TZ, israel_iso
+from app.utils.weekdays import DAY_KEYS
 
 PRODUCTS_MAX = 50
-_DAYS = ("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
 _EDIT_URL = "producer/dashboard/edit"
 
 
@@ -58,7 +58,7 @@ def _day_ranges(value: Any) -> list[dict[str, str]]:
 def _order_window(raw: Any) -> dict[str, list[dict[str, str]]] | None:
     if not isinstance(raw, dict):
         return None
-    return {day: _day_ranges(raw[day]) for day in _DAYS if day in raw}
+    return {day: _day_ranges(raw[day]) for day in DAY_KEYS if day in raw}
 
 
 def holiday_days(asked: dict[str, Any] | None) -> list[dict[str, str]]:
@@ -139,7 +139,7 @@ def discount_view(product: Product) -> dict[str, Any] | None:
     """The product's one discount, as the dashboard holds it, or None. A
     quantity price the page does not apply now (the regular price changed
     under it, or a sale runs) says so in `applies_now`."""
-    sale = product_sale.public_sale(product)
+    sale = product_prices.public_sale(product)
     if sale is not None:
         # A percent sale is on options with prices of their own: no one price.
         one_price = sale.get("percent") is None
@@ -158,7 +158,7 @@ def discount_view(product: Product) -> dict[str, Any] | None:
             "kind": "set",
             "units": int(product.multi_buy_qty),
             "price_ils": _agorot_text(product.multi_buy_price_agorot),
-            "applies_now": product_multi_buy.deal_of(product) is not None,
+            "applies_now": product_prices.deal_of(product) is not None,
         }
     if product.qty_discounts:
         return {
@@ -167,7 +167,7 @@ def discount_view(product: Product) -> dict[str, Any] | None:
                 {"from_units": int(s["min_qty"]), "percent": int(s["percent"])}
                 for s in product.qty_discounts
             ],
-            "applies_now": product_multi_buy.public_steps(product) is not None,
+            "applies_now": product_prices.public_steps(product) is not None,
         }
     return None
 
@@ -237,14 +237,7 @@ def tool_list_my_products(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         Product.is_draft.is_(False),
     )
     total = query.count()
-    rows = (
-        query.order_by(
-            Product.position.asc().nullslast(), Product.name.asc(), Product.id
-        )
-        .offset(offset)
-        .limit(limit)
-        .all()
-    )
+    rows = query.order_by(*Product.shop_order()).offset(offset).limit(limit).all()
     products = [{**_product_view(row), "sizes": _product_sizes(row)} for row in rows]
     # A partner deleted since is not hers to name any more.
     named = {UUID(i) for view in products for i in view["goes_with"]}

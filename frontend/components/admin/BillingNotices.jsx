@@ -60,7 +60,7 @@ export default function BillingNotices({ days }) {
               {shown.map((/** @type {Row} */ row) => (
                 <Card as="li" key={row.producer_id} data-testid="admin-billing-notice-row">
                   <Heading level={3} size={4} className="break-words">
-                    <Link href={`/admin/producers/${row.producer_id}/edit`} className="tap-area underline">{row.name}</Link>
+                    <Link href={`/admin/producers/${row.producer_id}/edit`} className="tap-area text-link">{row.name}</Link>
                   </Heading>
                   {row.undelivered && <p className="mt-2 text-sm font-medium text-text">{t("undelivered")}</p>}
                   <BillingNoticeAction

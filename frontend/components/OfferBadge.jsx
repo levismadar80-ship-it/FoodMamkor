@@ -28,17 +28,12 @@ import { useTranslations } from "next-intl";
 
 import useIsraelToday from "@/lib/use-israel-today";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
+import { OFFER_THRESHOLD_UNITS, OFFER_TYPES } from "@/lib/server-lists";
 
-// The typed vocabulary, mirrored from schemas.py OFFER_TYPES / THRESHOLD_UNITS.
-// An unknown value renders nothing rather than a raw key — a backend that grows
-// a sixth type must not leak "offer.text.new_type" onto a consumer surface.
-const OFFER_TYPES = new Set([
-  "free_delivery_above",
-  "gift_above",
-  "first_order",
-  "pickup_discount",
-  "custom",
-]);
+// The typed vocabulary, generated from the backend (schemas/catalog.py). An
+// unknown value renders nothing rather than a raw key. A sixth type passes here
+// by itself, so ServerCodesHaveCopy.test.js fails until its sentences exist.
+const KNOWN_TYPES = new Set(OFFER_TYPES);
 
 // MEH-1898. `custom` is the fifth type and the only one the platform has no
 // sentence for: the other four resolve to `offer.text.*` / `offer.text_with.*`,
@@ -53,7 +48,7 @@ const OFFER_TYPES = new Set([
 // asserting a benefit nobody promised. With no key, the empty case has only one
 // possible outcome, which is the correct one: render nothing.
 const CUSTOM = "custom";
-const UNITS = new Set(["ils", "units", "liters", "kg"]);
+const UNITS = new Set(OFFER_THRESHOLD_UNITS);
 
 // Split marker for the {amount} placeholder. The translated sentence puts the
 // number mid-phrase in Hebrew, so the amount sits in its own isolated span, in
@@ -107,7 +102,7 @@ export function freeDeliveryThreshold(offer, today) {
  * @param {string} today `YYYY-MM-DD` in Israel, from useIsraelToday().
  */
 export function isPhotoOffer(offer, today) {
-  if (!offer || !OFFER_TYPES.has(offer.offer_type) || offer.offer_type === "first_order") return false;
+  if (!offer || !KNOWN_TYPES.has(offer.offer_type) || offer.offer_type === "first_order") return false;
   if (offer.offer_type === CUSTOM && !(offer.headline ?? "").trim()) return false;
   return isWithinWindow(offer, today) && !freeDeliveryThreshold(offer, today);
 }
@@ -115,7 +110,7 @@ export function isPhotoOffer(offer, today) {
 export default function OfferBadge({ offer, variant = "badge", className = "" }) {
   const t = useTranslations("producer.offer");
   const today = useIsraelToday();
-  if (!offer || !OFFER_TYPES.has(offer.offer_type)) return null;
+  if (!offer || !KNOWN_TYPES.has(offer.offer_type)) return null;
 
   // Defence in depth only — see "Does NOT" above. Date-only comparison against
   // the *Israel* date, so the viewer's own timezone cannot shave a day off a

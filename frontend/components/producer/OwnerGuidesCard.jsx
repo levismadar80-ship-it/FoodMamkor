@@ -14,11 +14,11 @@
  * History:  29/11/2026 (creation). Refs MEH-3429.
  */
 import { useTranslations } from "next-intl";
-import { BookOpenText } from "@phosphor-icons/react";
 import { Forward } from "@/components/producer/ToolGroupCard";
 import { Link } from "@/i18n/navigation";
 import DisclosureRow from "@/components/ui/DisclosureRow";
 import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import { dashboardGuideGroups } from "@/lib/owner-guides";
 
 /** @param {{ isOrganizer?: boolean }} props */
@@ -26,11 +26,10 @@ export default function OwnerGuidesCard({ isOrganizer = false }) {
   const t = useTranslations("dashboard.producer.guides");
   const groups = dashboardGuideGroups({ isOrganizer });
   return (
-    <Card padding="lg" data-testid="owner-guides-card">
-      <BookOpenText size={24} className="text-primary mb-2" aria-hidden="true" />
-      {/* The card's own title, as the other tool cards carry theirs (a raw
-          <h2> is gated by design-system/no-html-heading). */}
-      <p className="font-headline-md text-lg font-bold mb-1">{t("heading")}</p>
+    <>
+    {/* Above the card, as every other group on the tab. */}
+    <Heading level={2} className="text-lg mb-4">{t("heading")}</Heading>
+    <Card data-testid="owner-guides-card">
       {/* 8/12/2026: four topic groups (lib/owner-guides.js GUIDE_GROUPS).
           MEH-4467: each group folds under its name, closed, so the fifteen
           rows (≈1,100px at 390) are four lines until she opens one. A
@@ -39,7 +38,7 @@ export default function OwnerGuidesCard({ isOrganizer = false }) {
         <DisclosureRow
           key={group.key}
           testId={`owner-guides-group-${group.key}`}
-          className="first-of-type:mt-2"
+          className="first-of-type:border-t-0"
           label={t(`groups.${group.key}`)}
         >
           <ul className="border-t border-border">
@@ -62,5 +61,6 @@ export default function OwnerGuidesCard({ isOrganizer = false }) {
         </DisclosureRow>
       ))}
     </Card>
+    </>
   );
 }

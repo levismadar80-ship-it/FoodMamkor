@@ -1,6 +1,6 @@
 # e2e-self-skip-ratchet baseline (MEH-3520) — file<TAB>rule<TAB>count.
-# The gate is the per-rule TOTAL; these rows name where a rise happened.
-# Regenerate: node scripts/checks/e2e-self-skip-ratchet.mjs --update-baseline (refuses a higher total).
+# No row may rise; a renamed or split spec may hand its rows on (MEH-4467).
+# Regenerate: node scripts/checks/e2e-self-skip-ratchet.mjs --update-baseline (refuses a row that rose).
 frontend/e2e/flows/00-main-thread-probe-selftest.spec.ts	playwright/no-conditional-in-test	1
 frontend/e2e/flows/03-view-producer-detail.spec.ts	playwright/no-conditional-in-test	1
 frontend/e2e/flows/05-map-navigation.spec.ts	playwright/no-conditional-in-test	2
@@ -41,7 +41,6 @@ frontend/e2e/flows/44-text-scale.spec.ts	playwright/no-conditional-expect	3
 frontend/e2e/flows/44-text-scale.spec.ts	playwright/no-conditional-in-test	1
 frontend/e2e/flows/45-card-grid-equal-height.spec.ts	playwright/no-skipped-test	1
 frontend/e2e/flows/46-owner-invite.spec.ts	playwright/no-skipped-test	1
-frontend/e2e/flows/55-optional-chunk-failure.spec.ts	playwright/no-conditional-in-test	1
 frontend/e2e/flows/59-page-content-in-server-html.spec.ts	playwright/no-conditional-in-test	1
 frontend/e2e/flows/72-no-empty-hold.spec.ts	playwright/no-conditional-in-test	1
 frontend/e2e/flows/76-discovery-bar-parity.spec.ts	playwright/no-conditional-in-test	1
@@ -68,8 +67,8 @@ frontend/e2e/flows/manual/dashboard-products.spec.ts	playwright/no-conditional-i
 frontend/e2e/flows/manual/dashboard-trust-cards.spec.ts	playwright/no-conditional-expect	3
 frontend/e2e/flows/manual/footer-nav-clearance.spec.ts	playwright/no-conditional-in-test	2
 frontend/e2e/flows/manual/hebrew-typography.spec.ts	playwright/no-skipped-test	1
-frontend/e2e/flows/manual/home-01.spec.ts	playwright/no-conditional-expect	5
-frontend/e2e/flows/manual/home-01.spec.ts	playwright/no-conditional-in-test	5
+frontend/e2e/flows/manual/home-01.spec.ts	playwright/no-conditional-expect	2
+frontend/e2e/flows/manual/home-01.spec.ts	playwright/no-conditional-in-test	3
 frontend/e2e/flows/manual/home-02.spec.ts	playwright/no-conditional-in-test	1
 frontend/e2e/flows/manual/home-03.spec.ts	playwright/no-conditional-expect	2
 frontend/e2e/flows/manual/home-03.spec.ts	playwright/no-conditional-in-test	1

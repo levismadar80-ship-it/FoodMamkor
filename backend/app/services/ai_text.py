@@ -44,18 +44,20 @@ _EMOJI = re.compile(
     "\u20e3\u203c\u2049\u2139\u21a9\u21aa\u25aa\u25ab\u25b6\u25c0"
     "\u25fb-\u25fe\u3030\u303d\u3297\u3299\U000e0020-\U000e007f]"
 )
-# A spaced dash between two clauses. A range (10:00–14:00) has no spaces and a
-# dash that opens a line is a list marker; both stay.
-_LONG_DASH = re.compile(r"(?<=\S)(?:[ \t]*—[ \t]*|[ \t]+–[ \t]+)(?=\S)")
+# The same rules as frontend/lib/long-dash.js; both run
+# tests/fixtures/long_dash_cases.json.
 # A dash between two numbers or two weekdays is a range, spaced or not
 # («10:00 – 14:00», «ראשון — חמישי»): it becomes the short dash, not a comma,
 # which would turn one span into two values.
 _DAY = r"(?:יום\s+)?(?:ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת|[א-ו]['׳])"
-_UNIT = r"[^\w\s.,!?:;)\"]?"  # one sign beside a number: a currency, a percent
-_RANGE = re.compile(
-    rf"(?:(?<=\d)({_UNIT})[ \t]*[—–][ \t]*(?={_UNIT}\d)"
-    rf"|(?<![א-ת])({_DAY})[ \t]*[—–][ \t]*(?={_DAY}(?![א-ת])))"
-)
+# One sign beside a number: a currency, a percent.
+_UNIT = r"[^A-Za-z0-9_א-ת\s.,!?:;)\"]?"
+_DASHES = r"[ \t\u00A0]*[—–][ \t\u00A0]*"
+_NUMBER_RANGE = re.compile(rf"([0-9]{_UNIT}){_DASHES}(?={_UNIT}[0-9])")
+# A chain of days is one match, so three days with dashes stay whole.
+_DAY_RANGE = re.compile(rf"(?<![א-ת]){_DAY}(?:{_DASHES}{_DAY})+(?![א-ת])")
+_DASH_RUN = re.compile(r"[ \t\u00A0—–]+")
+_PAUSE = frozenset(".,!?:;…")
 _GAP = re.compile(r"[ \t]{2,}")
 _SPACE_BEFORE_MARK = re.compile(r"(?<![ \t])[ \t]+([.,!?:;])")
 
@@ -77,14 +79,41 @@ def strip_emoji(text: str) -> str:
     return "\n".join(line.strip() for line in out.split("\n")).strip()
 
 
+def _short_day_range(days: re.Match[str]) -> str:
+    return _DASH_RUN.sub(
+        lambda m: "–" if "—" in m.group() or "–" in m.group() else m.group(),
+        days.group(),
+    )
+
+
+def _swap_clause(run: re.Match[str]) -> str:
+    """A long dash is a pause anywhere, a short one only with a space on each side."""
+    dash, text = run.group(), run.string
+    pause = "—" in dash or (dash.strip() == "–" and dash[0] != "–" != dash[-1])
+    before, after = (
+        text[max(run.start() - 1, 0) : run.start()],
+        text[run.end() : run.end() + 1],
+    )
+    # A dash that opens a line is a list marker, so a character must come
+    # before it. A dash alone in brackets is a sign, not a pause, and stays.
+    if (
+        not (pause and before.strip() and after.strip())
+        or before == "("
+        or after == ")"
+    ):
+        return dash
+    if after in _PAUSE:
+        return ""
+    return " " if before in _PAUSE else ", "
+
+
 def strip_long_dash(text: str) -> str:
     """Model text with a comma where the model joined two clauses with «—».
 
     Models lean on it, and Sapir (22/12) wants no text on the site to read as
     written by AI. After a mark that already pauses, the dash just goes."""
-    out = _RANGE.sub(lambda m: f"{m.group(1) or m.group(2) or ''}–", text)
-    out = _LONG_DASH.sub(", ", out)
-    return re.sub(r"([.,!?:;…]), ", r"\1 ", out)
+    out = _NUMBER_RANGE.sub(r"\1–", text)
+    return _DASH_RUN.sub(_swap_clause, _DAY_RANGE.sub(_short_day_range, out))
 
 
 def clean_for_reader(text: str) -> str:

@@ -52,6 +52,7 @@ from app.services import (
     billing_receipt_details,
     billing_report,
     email_log,  # MEH-3404
+    marketing_whatsapp,
     retired_slugs,  # MEH-2528
 )
 from app.services.booking_cancellations import delist_business  # MEH-3227
@@ -71,7 +72,7 @@ from app.services.rescue_business_emails import (
 )
 from app.services.rescue_no_show import record_tombstones  # MEH-3225
 from app.services.signup_race import canonical_email
-from app.services.user_phone_verify import is_opted_out, is_verified
+from app.services.user_phone_verify import TAP_BODY, is_opted_out, is_verified
 
 logger = logging.getLogger(__name__)
 
@@ -443,7 +444,8 @@ def _strangers_opt_out(db: Session, user: User) -> UUID | None:
         return None
     latest = (
         db.query(InboundMessage.id)
-        .filter(InboundMessage.from_phone == phone)
+        # A button tap after the «הסר» is not her last word (is_opted_out).
+        .filter(InboundMessage.from_phone == phone, InboundMessage.body != TAP_BODY)
         .order_by(InboundMessage.received_at.desc())
         .first()
     )
@@ -537,6 +539,7 @@ def _erase_contact_trail(
         db.query(OutboundMessage).filter(OutboundMessage.to_phone.in_(phones)).delete(
             synchronize_session=False
         )
+        marketing_whatsapp.forget_marketing_days(db, phones)
         # MEH-3684: the «הסר» that ended a remembered device was just erased
         # above, so the device is forgotten too, or it would work again.
         forget_phones(db, phones)

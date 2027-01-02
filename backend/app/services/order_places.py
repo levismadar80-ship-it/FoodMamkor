@@ -30,7 +30,11 @@ from app.data.site_languages import DEFAULT_LANGUAGE, LANGUAGES
 from app.models import Producer, RescueOffer, RescueOrder, User
 from app.models.catalog import ProducerLocation
 from app.models.models import GroupBuy, GroupBuyCommit
-from app.models.product_orders import ProducerOrderWindow, ProductOrder
+from app.models.product_orders import (
+    PRODUCT_ORDER_OPEN_STATUSES,
+    ProducerOrderWindow,
+    ProductOrder,
+)
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services.address_line import address_line
 from app.services.buyer_language import (
@@ -46,6 +50,7 @@ from app.services.product_order_facts import buyer_link
 from app.services.product_order_slots import Slot
 from app.services.registration_emails import send_pickup_updated
 from app.utils.clock import utc_now
+from app.constants import GROUP_BUY_LIVE_STATUSES
 
 # product_orders.place_label is String(255).
 PLACE_LABEL_MAX = 255
@@ -449,11 +454,11 @@ def _waiting_buyers(
             # A finished group with no pickup time may be long over.
             or_(
                 and_(
-                    GroupBuy.status.in_(("open", "funded")),
+                    GroupBuy.status.in_(GROUP_BUY_LIVE_STATUSES),
                     GroupBuy.pickup_ends_at.is_(None),
                 ),
                 and_(
-                    GroupBuy.status.in_(("open", "funded", "fulfilled")),
+                    GroupBuy.status.in_((*GROUP_BUY_LIVE_STATUSES, "fulfilled")),
                     GroupBuy.pickup_ends_at > now,
                 ),
             ),
@@ -476,9 +481,7 @@ def _waiting_buyers(
         .filter(
             ProductOrder.producer_id == producer_id,
             ProductOrder.fulfilment == "pickup",
-            ProductOrder.status.in_(
-                ("pending", "change_proposed", "confirmed", "ready")
-            ),
+            ProductOrder.status.in_(PRODUCT_ORDER_OPEN_STATUSES),
             ProductOrder.slot_end > now,
             User.email_verified.is_(True),
             # A point that was deleted leaves its name on the order.

@@ -24,6 +24,17 @@ describe("guide links on dashboard screens", () => {
     expect(files.filter((file) => RAW_GUIDE_LINK.test(readFileSync(path.join(ROOT, file), "utf8")))).toEqual([]);
   });
 
+  // Sapir 01/01/2027: «מה זה», «איך זה עובד» and four more wordings led to the
+  // guide of a screen. The word lives in ToolGuideLink; a screen writes its own
+  // label only for a link to one article (the photos guide) or another page.
+  it("say «איך זה עובד?»: a link to a tool's own guide passes no label", () => {
+    const tags = DIRS.flatMap((dir) => sources(dir)).flatMap((file) =>
+      (readFileSync(path.join(ROOT, file), "utf8").match(/<ToolGuideLink\b[\s\S]*?\/>/g) ?? []).map((tag) => ({ file, tag })));
+    const toolGuide = tags.filter(({ tag }) => /href=\{(?:[A-Z_]*GUIDE_PATH|guidePath\([^)]*\))\}/.test(tag) && !/PHOTO|REVIEW/.test(tag));
+    expect(toolGuide.length).toBeGreaterThanOrEqual(5);
+    expect(toolGuide.filter(({ tag }) => /\blabel=/.test(tag))).toEqual([]);
+  });
+
   it("carry no arrow in their text", () => {
     for (const lang of ["he", "en"]) {
       const { producer } = JSON.parse(readFileSync(path.join(ROOT, `messages/${lang}.json`), "utf8")).dashboard;

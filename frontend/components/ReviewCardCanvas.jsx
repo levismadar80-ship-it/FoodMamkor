@@ -34,8 +34,8 @@
  * card prints no URL at all. The brand lockup is this card's attribution.)
  */
 
+import ActionButton from "@/components/ui/ActionButton";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DownloadSimple } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import ListLoadError from "@/components/ui/ListLoadError";
 import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
@@ -56,7 +56,6 @@ import { saveCanvasImage } from "@/lib/canvas-image";
 import { COLOR } from "@/lib/color-tokens";
 import Select from "@/components/ui/Select";
 import ActionRow from "@/components/ui/ActionRow";
-import Button from "@/components/ui/Button";
 
 const W = 1080;
 const H = 1920;
@@ -415,7 +414,7 @@ export default function ReviewCardCanvas({ producer }) {
             link: (chunks) => (
               <LocaleLink
                 href="/producer/dashboard/tools"
-                className="text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+                className="text-primary font-medium text-link"
                 data-testid="review-card-empty-cta"
               >
                 {chunks}
@@ -482,24 +481,14 @@ export default function ReviewCardCanvas({ producer }) {
           </div>
 
           <ActionRow>
-            <Button
-              type="button"
-              onClick={download}
-              disabled={!rendered}
-              data-testid="review-card-download"
-              variant="outlined" size="sm"
-            >
-              <DownloadSimple size={16} aria-hidden="true" />
+            <ActionButton action="download" onClick={download} disabled={!rendered} data-testid="review-card-download">
               {t("owner.download_review")}
-            </Button>
-            <Button
-              type="button"
-              onClick={copyCaption}
-              data-testid="review-card-copy-caption"
-              variant="outlined" size="sm"
+            </ActionButton>
+            <ActionButton action="copy" done={captionCopied}
+              onClick={copyCaption} data-testid="review-card-copy-caption"
             >
               {captionCopied ? t("owner.copied") : t("owner.copy_caption")}
-            </Button>
+            </ActionButton>
           </ActionRow>
         </div>
       )}

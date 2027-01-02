@@ -69,7 +69,6 @@ export const STAYS_ON_THE_DEVICE = [
   // is when it is needed, so it outlives a sign-out; it names no account.
   "mehamakor.passkey_device",
   "meh_diet_no", // diet tags a business said do not fit, by product id (lib/diet-from-text.js); her answer outlives a sign-out
-  "friday_mode_override",
   "mehamakor.signed_out_at", // when the last sign-out was, so the other open tabs sign out too
   "favorite_hint_shown",
   "app_open_counted", // this opening of the installed app was already counted (MEH-4467)

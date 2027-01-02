@@ -15,7 +15,7 @@
  * Related:  app/[locale]/producer/[id]/components/OrderWindowStrip.jsx (origin),
  *           components/OpeningHours.jsx (deleted in MEH-2810), components/ProducerCard.jsx,
  *           app/[locale]/producer/[id]/components/ProducerHeader.jsx,
- *           app/[locale]/producer/[id]/lib/order-status.js (israelTime — the
+ *           lib/header-status.js (israelTime — the
  *           HH:MM primitive this is applied TO, deliberately left padded).
  * History:  MEH-1917 (born local to OrderWindowStrip);
  *           MEH-1924 (extracted here so the order window and the opening-hours

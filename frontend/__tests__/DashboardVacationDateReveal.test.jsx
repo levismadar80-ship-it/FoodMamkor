@@ -57,7 +57,8 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@phosphor-icons/react", () => ({
+vi.mock("@phosphor-icons/react", async (importOriginal) => ({
+  ...(await importOriginal()), // an icon the screen gains later is the real one
   CalendarBlank: (p) => <span {...p} />,
   ChatText: (p) => <span {...p} />,
   PencilSimple: (p) => <span {...p} />,

@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from typing import Any, Callable
+from typing import Any, Callable, get_args
 
 from fastapi import HTTPException
 
@@ -32,7 +32,7 @@ from app.models.product_orders import (
     PRODUCT_ORDER_MAX_QTY_PER_ITEM,
     ProductOrder,
 )
-from app.schemas.product_order_buy import MAX_LINE_OPTIONS
+from app.schemas.product_order_buy import MAX_LINE_OPTIONS, OrderFulfilment
 from app.schemas.product_order_owner_add import FREE_NAME_MAX, OwnerOrderCreateIn
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
 from app.services import mcp_confirm_token as confirm_token
@@ -373,7 +373,7 @@ ORDER_ADD_TOOLS: list[dict[str, Any]] = [
                 },
                 "fulfilment": {
                     "type": "string",
-                    "enum": ["pickup", "delivery", "shipping"],
+                    "enum": list(get_args(OrderFulfilment)),
                 },
                 "slot_start": {
                     "type": "string",

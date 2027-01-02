@@ -25,6 +25,7 @@ import ItemScreen from "./ItemScreen";
 import { versionOf } from "./decisions";
 import { useApprovalQueue } from "./use-approval-queue";
 import { useApprovalWords } from "./words";
+import ProgressBar from "@/components/ui/ProgressBar";
 
 /** @param {{ tally: { approved: number, rejected: number, returned: number }, done: number }} props */
 function TheEnd({ tally, done }) {
@@ -62,17 +63,12 @@ function Walk({ queue }) {
     <>
       <div data-solid-under-header="" className="sticky top-[var(--chrome-top,82px)] z-10 -mx-[min(1rem,5vw)] mb-5 border-b border-border bg-background px-[min(1rem,5vw)] pb-2.5 pt-1.5">
         <div className="flex items-center justify-between gap-3">
-          <Link href="/admin" onClick={() => void queue.flush()} className="tap-area text-primary font-semibold underline decoration-[1.5px] underline-offset-[5px]">
+          <Link href="/admin" onClick={() => void queue.flush()} className="tap-area text-primary font-semibold text-link">
             {t("exit")}
           </Link>
           <span className="text-sm text-fg-muted" data-testid="approvals-left">{t("left", { count: left })}</span>
         </div>
-        <div
-          role="progressbar" aria-label={t("progress")} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}
-          className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-border"
-        >
-          <div className="h-full bg-primary transition-[width] duration-fast motion-reduce:transition-none" style={{ width: `${(done / total) * 100}%` }} />
-        </div>
+        <ProgressBar className="mt-1.5" label={t("progress")} share={done / total} />
       </div>
       <ItemScreen
         key={`${current.key}@${versionOf(current)}`}

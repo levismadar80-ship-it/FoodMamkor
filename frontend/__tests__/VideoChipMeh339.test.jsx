@@ -4,7 +4,7 @@
  * Card cells: empty · pending · live · live + pending · rejected · broken.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { SWRConfig } from "swr";
 import he from "../messages/he.json";
@@ -42,12 +42,27 @@ describe("VideoChip", () => {
   it("YouTube: no iframe before the tap; the tap opens a youtube-nocookie player", () => {
     wrap(<VideoChip video={YT} producerName="מאפייה" />);
     expect(document.querySelector("iframe")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: G.video_open_aria.replace("{name}", "מאפייה") }));
+    fireEvent.click(screen.getByRole("button", { name: G.video_dialog_title.replace("{name}", "מאפייה") }));
     const frame = screen.getByTestId("video-iframe");
     expect(frame.getAttribute("src")).toBe(
       "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0&playsinline=1",
     );
     expect(frame.getAttribute("title")).toBe(G.video_dialog_title.replace("{name}", "מאפייה"));
+  });
+
+  it("the video's window closes on its X and on Escape, and the page behind it does not scroll", () => {
+    wrap(<VideoChip video={YT} producerName="מאפייה" />);
+    const open = () => fireEvent.click(screen.getByRole("button", { name: G.video_dialog_title.replace("{name}", "מאפייה") }));
+    open();
+    expect(document.body.style.overflow).toBe("hidden");
+    // YouTube allows nothing over its player: the X is not inside the player's box.
+    expect(within(screen.getByTestId("video-iframe").parentElement).queryByRole("button")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: G.video_close }));
+    expect(screen.queryByTestId("video-dialog")).toBeNull();
+    expect(document.body.style.overflow).not.toBe("hidden");
+    open();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("video-dialog")).toBeNull();
   });
 
   it.each([

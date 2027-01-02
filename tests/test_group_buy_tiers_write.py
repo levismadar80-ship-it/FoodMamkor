@@ -347,8 +347,14 @@ def test_a_group_back_to_open_closes_payment(client, db):
 # --- a cap below the goal (MEH-4467) --------------------------------------------
 
 
-@pytest.mark.parametrize("cap", ["max_participants", "max_units"])
-def test_a_cap_below_the_goal_is_refused(client, db, cap):
+@pytest.mark.parametrize(
+    ("cap", "says"),
+    [
+        ("max_participants", "לא יכול להיות קטן מהיעד (10 משתתפים)"),
+        ("max_units", "לא יכול להיות קטן ממספר המשתתפים שביעד (10)"),
+    ],
+)
+def test_a_cap_below_the_goal_is_refused(client, db, cap, says):
     """The group could never reach its goal, and the deadline job would cancel
     it for everyone who joined."""
     _, user = _owner(db)
@@ -358,7 +364,7 @@ def test_a_cap_below_the_goal_is_refused(client, db, cap):
         headers=auth_header(user),
     )
     assert res.status_code == 422, res.text
-    assert "לא יכול להיות קטן מהיעד (10 משתתפים)" in res.text
+    assert says in res.text
     assert db.query(GroupBuy).count() == 0
 
 

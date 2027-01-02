@@ -27,9 +27,10 @@ vi.mock("next/link", () => ({
   default: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
 // REUSES: __tests__/AdminApproveWithoutLicense.test.jsx — the explicit icon list.
-vi.mock("@phosphor-icons/react", () => {
+vi.mock("@phosphor-icons/react", async (importOriginal) => {
   const I = (p) => <span {...p} />;
   return {
+  ...(await importOriginal()),
     CaretDown: I, CaretRight: I, Check: I, CheckCircle: I, WarningCircle: I, ClipboardText: I, Cow: I,
     DotsThreeVertical: I, DownloadSimple: I, Leaf: I, Star: I, Package: I, Seal: I, StarOfDavid: I, Truck: I, Warning: I,
   };

@@ -11,11 +11,15 @@
  * Related:  lib/llms-text.js, lib/top-categories.js
  */
 import "server-only";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { fetchAllProducers } from "@/lib/all-producers";
+import { PRODUCERS_TAG } from "@/lib/producer-cache";
 
 /** @returns {Promise<Awaited<ReturnType<typeof fetchAllProducers>> | null>} */
 export async function catalogForCache() {
+  // MEH-4821: a business that saves a price or hours is read anew here too, as
+  // on its page. Without the tag the text pages kept the old ones for an hour.
+  cacheTag(PRODUCERS_TAG);
   let producers = null;
   try {
     producers = await fetchAllProducers();

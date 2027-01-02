@@ -84,6 +84,10 @@ from app.schemas.catalog import (
 )
 
 
+# MEH-4821: named, so scripts/server_lists.py can write it for the site.
+KashrutDairy = Literal["dairy", "meat", "parve"]
+
+
 # --- Producer ---
 # MEH-291 → MEH-2758 → MEH-2782: the availability enum is pause-only, like
 # Google / Etsy / Wolt / Uber Eats — hours (the order window) plus one pause
@@ -648,7 +652,7 @@ class ProducerUpdate(PageDetailsMixin, SeenMixin):
     by_arrangement: bool | None = None
     delivery_nationwide: bool | None = None
     # MEH-4379: «המטבח שלכם» — dairy / meat / parve; explicit null clears.
-    kashrut_dairy: Literal["dairy", "meat", "parve"] | None = None
+    kashrut_dairy: KashrutDairy | None = None
     delivery_cities: list[Annotated[str, Field(max_length=100)]] | None = Field(
         None, max_length=MAX_DELIVERY_CITIES
     )
