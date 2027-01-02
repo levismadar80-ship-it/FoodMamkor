@@ -183,8 +183,11 @@ export function dealRound(pool, { seen, liked, known = new Set(), match = null, 
     })
     .map(({ item }) => item);
   const taken = take(ordered);
-  const round = taken.filter((item) => item.type === "product");
-  const offers = taken.filter((item) => item.type !== "product");
+  // What she avoids stays last also after the offers went in among the products.
+  const avoided = taken.filter((item) => clashes(item, match));
+  const rest = taken.filter((item) => !clashes(item, match));
+  const round = rest.filter((item) => item.type === "product");
+  const offers = rest.filter((item) => item.type !== "product");
   for (const [index, offer] of offers.entries()) round.splice(1 + index * OFFER_EVERY, 0, offer);
-  return round;
+  return [...round, ...avoided];
 }

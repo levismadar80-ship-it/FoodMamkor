@@ -321,6 +321,7 @@ async function readKeys(browser: Browser, path: string, side: Side, long?: FeedP
     const res = await page.goto(path);
     expect(res?.ok(), `${path} must load 2xx (${side})`).toBeTruthy();
     await page.locator("main").first().waitFor();
+    if (path === "/surprise") await expect(page.getByTestId("swipe-card"), "a card to compare, not two empty pages").toContainText(ONE_CARD.products[0].name);
     // A page that sends the visitor on would be compared as the page it sends to.
     await expectAsked(page, path);
     if (long) {

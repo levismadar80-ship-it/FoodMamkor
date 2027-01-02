@@ -99,6 +99,13 @@ describe("dealRound", () => {
     expect(deal("gluten_free")).toEqual(["rice", "other", "milk", "loaf"]);
     expect(deal("lactose_free").at(-1)).toBe("milk");
   });
+  it("what she avoids is last also in a short round, after every offer", () => {
+    const of = (key, product) => ({ ...item(key, "product", `b${key}`), sellerId: key, product });
+    const offers = ["e1", "e2", "e3"].map((key) => item(key, "event"));
+    const keys = (pool, diet, allergens) => dealRound(pool, { seen: none, liked: none, match: { diet, allergens, sellers: none } }).map((card) => card.key);
+    expect(keys([of("milk", { allergens: ["milk"] }), offers[0]], "lactose_free", [])).toEqual(["e1", "milk"]);
+    expect(keys([of("traces", { may_contain: ["sesame"] }), of("silent", { allergens: null }), ...offers], "", ["sesame"])).toEqual(["silent", "e1", "e2", "e3", "traces"]);
+  });
   it("an offer she passed waits behind products she did not see, and one that ended since is not dealt", () => {
     const offer = (key, endsAt) => ({ ...item(key, "event", "one"), endsAt });
     const later = new Date("2027-03-01T10:00:00Z");
