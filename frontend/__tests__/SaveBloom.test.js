@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { SEEDS_LIGHT } from "@/lib/brand-seeds";
+import { SEED_ROTATIONS, SEEDS_LIGHT } from "@/lib/brand-seeds";
 
 /**
  * Save bloom — the seeds that open from a heart when a business is saved
@@ -111,5 +111,45 @@ describe("playSaveBloom", () => {
     expect(() => playSaveBloom(heartButton())).not.toThrow();
     expect(playSaveBloom(heartButton())).toBeNull();
     expect(document.querySelector("[data-save-bloom-stage]")).toBeNull();
+  });
+});
+
+describe("openSeedMark", () => {
+  const mark = () => {
+    const holder = document.createElement("span");
+    holder.innerHTML = `<svg data-seed-mark="light">${"<g></g>".repeat(5)}</svg>`;
+    document.body.appendChild(holder);
+    return holder;
+  };
+  beforeEach(() => {
+    document.body.innerHTML = "";
+    setup();
+  });
+  afterEach(() => {
+    delete Element.prototype.animate;
+  });
+
+  it("opens the five seeds where they stand, with no second flower over them", async () => {
+    const { openSeedMark } = await freshModule();
+    const frames = [];
+    const timings = [];
+    Element.prototype.animate = (keyframes, timing) => {
+      frames.push(keyframes);
+      timings.push(timing);
+    };
+    openSeedMark(mark());
+    expect(frames).toHaveLength(5);
+    expect(frames.map(([, end]) => end.transform)).toEqual(SEED_ROTATIONS.map((deg) => `rotate(${deg}deg) scale(1)`));
+    // One after another, and closed while it waits, so none flashes open first.
+    expect(timings.every(({ delay, fill }, i) => fill === "backwards" && (i === 0 || delay > timings[i - 1].delay))).toBe(true);
+    expect(document.querySelector("[data-save-bloom-stage]")).toBeNull();
+  });
+
+  it("stays still under prefers-reduced-motion and without a target", async () => {
+    const { openSeedMark } = await freshModule();
+    openSeedMark(null);
+    reduced = true;
+    openSeedMark(mark());
+    expect(animateCalls).toBe(0);
   });
 });

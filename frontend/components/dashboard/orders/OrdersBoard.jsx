@@ -23,7 +23,9 @@
  *           with a type filter); MEH-4296 («בחירת כמה הזמנות», OrdersBulkSelect);
  *           MEH-4774 (the «עבר המועד» filter: orders whose window is over and
  *           nobody closed); 23/12 (Sapir: «מחכות לטיפול» left the tabs for
- *           a section of its own at the top of the page)
+ *           a section of its own at the top of the page); 28/12 (an order handed
+ *           over closes to a line with a check, and a flower ends the list,
+ *           HandedMoment.jsx)
  */
 
 import { useState } from "react";
@@ -39,6 +41,8 @@ import { useAddedOrder } from "@/lib/added-order";  // MEH-4200
 import PillChoice from "@/components/ui/PillChoice";  // MEH-4464
 import { ITEM_KINDS } from "@/lib/owner-tool-items";  // MEH-4464
 import { useOrderSearch } from "@/lib/order-search";  // MEH-4518
+import { useListFold } from "@/lib/use-list-fold";
+import { HandedEnd, HandedLine, HandedLineProvider, useHandedMoment } from "./HandedMoment";
 import OrderCard from "./OrderCard";
 import { OrderSearchField, OrderSearchResults } from "./OrderSearch";
 import Pressable from "@/components/ui/Pressable";
@@ -110,13 +114,31 @@ function ListChips({ counted, picks, current, onPick }) {
   );
 }
 
-/** @param {{ orders: any[], onChanged: (order: any) => void, payLink?: string | null }} props */
-function OrderList({ orders, onChanged, payLink = null }) {
+/**
+ * The open list: a card per order, a short line for one just handed over
+ * (`closing`), then the tool items.
+ * @param {{ orders: any[], onChanged: (order: any, height: number) => void, payLink?: string | null, listStatus?: string, closing?: { id: string, height: number }[], children?: any[] }} props
+ */
+function OrderList({ orders, onChanged, payLink = null, listStatus, closing = [], children = [] }) {
+  const heightOf = new Map(closing.map((line) => [line.id, line.height]));
+  const rows = orders.map((order) => ({ order, key: heightOf.has(order.id) ? `${order.id}:handed` : String(order.id) }));
+  const list = useListFold([...rows.map((row) => row.key), ...children.map((child) => String(child.key))], true);
   return (
-    <ul className="space-y-3">
-      {orders.map((order) => (
-        <OrderCard key={order.id} order={order} onChanged={onChanged} payLink={payLink} />
-      ))}
+    <ul className="space-y-3" ref={list}>
+      {rows.map(({ order, key }, i) =>
+        heightOf.has(order.id) ? (
+          <HandedLine key={key} order={order} height={heightOf.get(order.id) ?? 0} />
+        ) : (
+          <OrderCard
+            key={key}
+            order={order}
+            onChanged={(updated) => onChanged(updated, /** @type {HTMLElement | undefined} */ (list.current?.children[i])?.offsetHeight ?? 0)}
+            payLink={payLink}
+            listStatus={listStatus}
+          />
+        ),
+      )}
+      {children}
     </ul>
   );
 }
@@ -139,20 +161,17 @@ function KindFilter({ kinds, value, onChange }) {
 
 /**
  * The open list's site orders and tool items, by the kind picked.
- * @param {{ orders: any[], tools: any[], kind: string, onChanged: (order: any) => void, payLink: string | null, listStatus?: string, ended: boolean, handOver?: boolean }} props
+ * @param {{ orders: any[], tools: any[], kind: string, onChanged: (order: any, height: number) => void, payLink: string | null, listStatus?: string, ended: boolean, handOver?: boolean, closing: { id: string, height: number }[] }} props
  */
-function MixedList({ orders, tools, kind, onChanged, payLink, listStatus, ended, handOver = false }) {
+function MixedList({ orders, tools, kind, onChanged, payLink, listStatus, ended, handOver = false, closing }) {
   const shownOrders = kind === "all" || kind === "order" ? orders : [];
   const shownTools = tools.filter((item) => kind === "all" || item.kind === kind);
   return (
-    <ul className="space-y-3">
-      {shownOrders.map((order) => (
-        <OrderCard key={order.id} order={order} onChanged={onChanged} payLink={payLink} listStatus={listStatus} />
-      ))}
+    <OrderList orders={shownOrders} onChanged={onChanged} payLink={payLink} listStatus={listStatus} closing={closing}>
       {shownTools.map((item) => (
         <ToolItemCard key={item.key} item={item} ended={ended} handOver={handOver} />
       ))}
-    </ul>
+    </OrderList>
   );
 }
 
@@ -205,9 +224,19 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
   const search = useOrderSearch();
   const [kind, setKind] = useState("all");
   useOpenAddedOrder(lists, setCurrent);
+  const moment = useHandedMoment({
+    orders,
+    tools: /** @type {any} */ (tools),
+    onChanged,
+    onLeft: () => {
+      if (document.activeElement !== document.body) return;
+      document.getElementById(tabId(picked ?? current))?.focus({ preventScroll: true });
+    },
+  });
   // The last order marked (paid, handed over, did not come) ends its filter by
   // itself, for good: the next window that passes must not bring it back.
-  if (picked && picks[picked].length === 0) setPicked(null);
+  const held = (/** @type {string} */ key) => picks[key].length > 0 || moment.closing.some((line) => line.list === key);
+  if (picked && !held(picked)) setPicked(null);
   const toolsOf = (/** @type {string} */ key) => /** @type {any[]} */ (/** @type {any} */ (tools)[key] ?? []);
   const counted = Object.fromEntries(LIST_KEYS.map((key) => [key, [...lists[key], ...toolsOf(key)]]));
   const pick = (/** @type {string} */ key) => {
@@ -235,7 +264,7 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
       </div>
     );
   }
-  const only = picked && picks[picked].length > 0 ? picked : null;
+  const only = picked && held(picked) ? picked : null;
   const shown = lists[current];
   const shownTools = toolsOf(current);
   const kinds = ITEM_KINDS.filter((k) => (k === "order" ? shown.length > 0 : shownTools.some((item) => item.kind === k)));
@@ -246,15 +275,22 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
       {search.active ? (
         <>
           {action}
-          <OrderSearchResults search={search} board={orders} onChanged={onChanged} payLink={payLink} />
+          <OrderSearchResults search={search} board={orders} onChanged={(updated) => moment.changed(updated)} payLink={payLink} />
         </>
       ) : (
         <BoardLists
-          {...{ counted, picks, only, current, pick, shown, shownTools, kinds, shownKind, setKind, onChanged, payLink, handOver, action }}
+          {...{ counted, picks, only, current, pick, shown, shownTools, kinds, shownKind, setKind, onChanged, payLink, handOver, action, orders, moment }}
         />
       )}
     </section>
   );
+}
+
+/** A list with nothing in it: just ended by a hand-over, or simply empty. @param {{ flower: boolean, moment: ReturnType<typeof useHandedMoment> }} props */
+function EmptyList({ flower, moment }) {
+  const t = useTranslations("dashboard.producer.orders");
+  if (flower) return <HandedEnd count={moment.count} bloomRef={moment.bloomRef} />;
+  return <p className="text-sm text-fg-muted py-6 text-center" data-testid="orders-empty-list">{t("empty_list")}</p>;
 }
 
 /**
@@ -264,34 +300,51 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
  *   pick: (key: string) => void, shown: any[], shownTools: any[], kinds: string[],
  *   shownKind: string, setKind: (kind: string) => void, onChanged: (order: any) => void,
  *   payLink: string | null, handOver?: boolean, action?: any,
+ *   orders: any[], moment: ReturnType<typeof useHandedMoment>,
  * }} props
  */
-function BoardLists({ counted, picks, only, current, pick, shown, shownTools, kinds, shownKind, setKind, onChanged, payLink, handOver = false, action = null }) {
+function BoardLists({ counted, picks, only, current, pick, shown, shownTools, kinds, shownKind, setKind, onChanged, payLink, handOver = false, action = null, orders, moment }) {
   const t = useTranslations("dashboard.producer.orders");
   const open = only ?? current;
+  // «לא שולמו» keeps an order that was handed over, so nothing closes there.
+  const closes = only ? only === "past" : current === "confirmed" || current === "today";
+  const closing = moment.closing.filter((line) => line.list === open);
+  // A line on its way out keeps the place its card had in the list.
+  const withClosing = (/** @type {any[]} */ list) =>
+    closing.length === 0 ? list : orders.filter((o) => list.includes(o) || closing.some((line) => line.id === o.id));
+  const changed = (/** @type {any} */ updated, /** @type {number} */ height) => moment.changed(updated, closes ? { height, list: open } : undefined);
+  const listed = withClosing(shown);
+  const last = orders.find((o) => o.id === closing.at(-1)?.id);
+  const flower = !only && listed.length + shownTools.length === 0 && moment.ended.includes(current) && moment.count > 0;
+  const said = flower ? t("bulk.moved_handed", { n: moment.count }) : "";
+  // The last «עבר המועד» order keeps its chip and its line of help until its line leaves.
+  const drawn = only === "past" ? { ...picks, past: picks.past.length > 0 ? picks.past : withClosing([]) } : picks;
   return (
-    <>
-      <ListChips counted={counted} picks={picks} current={open} onPick={pick} />
+    <HandedLineProvider value={closes}>
+      <ListChips counted={counted} picks={drawn} current={open} onPick={pick} />
+      <p role="status" className="sr-only" data-testid="orders-handed-status">
+        {last ? `${last.customer_name}: ${t("status.handed")}` : said}
+      </p>
       <div role="tabpanel" id={PANEL_ID} aria-labelledby={tabId(open)} className="space-y-3">
         {only ? (
           <div className="space-y-3" data-testid={`orders-${only}-list`}>
             {action}
-            {only === "past" && <p className="text-sm text-fg-muted">{uiNames(t("past_due.hint", { count: picks.past.length }))}</p>}
-            <OrderList orders={picks[only]} onChanged={onChanged} payLink={payLink} />
+            {only === "past" && <p className="text-sm text-fg-muted">{uiNames(t("past_due.hint", { count: drawn.past.length }))}</p>}
+            <OrderList key={only} orders={withClosing(picks[only])} onChanged={changed} payLink={payLink} closing={closing} />
           </div>
         ) : (
           <>
             <KindFilter kinds={kinds} value={shownKind} onChange={setKind} />
             <OrdersBulkSelect key={current} list={current} orders={shown} others={shownTools.length} onChanged={onChanged} heading={action}>
-              {shown.length + shownTools.length === 0 ? (
-                <p className="text-sm text-fg-muted py-6 text-center" data-testid="orders-empty-list">{t("empty_list")}</p>
+              {listed.length + shownTools.length === 0 ? (
+                <EmptyList flower={flower} moment={moment} />
               ) : (
-                <MixedList orders={shown} tools={shownTools} kind={shownKind} onChanged={onChanged} payLink={payLink} listStatus={TAB_STATUS[current]} ended={current === "done"} handOver={handOver} />
+                <MixedList key={shownKind} orders={listed} tools={shownTools} kind={shownKind} onChanged={changed} payLink={payLink} listStatus={TAB_STATUS[current]} ended={current === "done"} handOver={handOver} closing={closing} />
               )}
             </OrdersBulkSelect>
           </>
         )}
       </div>
-    </>
+    </HandedLineProvider>
   );
 }

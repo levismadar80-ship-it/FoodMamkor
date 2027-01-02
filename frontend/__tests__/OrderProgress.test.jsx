@@ -74,6 +74,28 @@ describe("OrderProgress", () => {
     expect(screen.getByTestId("order-progress").querySelectorAll("li")).toHaveLength(4);
   });
 
+  // 27/12: a picture in every step's circle (Crumbl), filled up to the current step.
+  it.each([
+    ["pickup", "confirmed", ["PaperPlaneTilt", "ThumbsUp", "ShoppingBagOpen", "HandHeart"]],
+    ["delivery", "confirmed", ["PaperPlaneTilt", "ThumbsUp", "HouseLine"]],
+    ["shipping", "handed", ["PaperPlaneTilt", "ThumbsUp", "HouseLine"]],
+  ])("%s, %s: one picture per step", (fulfilment, status, icons) => {
+    render(
+      <NextIntlClientProvider locale="he" messages={he}>
+        <OrderProgress status={status} fulfilment={fulfilment} />
+      </NextIntlClientProvider>,
+    );
+    const circles = screen.getAllByTestId(/^order-progress-icon-/);
+    expect(circles.map((c) => c.getAttribute("data-icon"))).toEqual(icons);
+    for (const c of circles) expect(c.innerHTML).toContain("<svg");
+    const filled = circles.map((c) => c.className.includes("bg-primary"));
+    const at = status === "handed" ? circles.length - 1 : 1;
+    expect(filled).toEqual(circles.map((_, i) => i <= at));
+    // the ring marks «here» on a step not yet passed; a handed order has none
+    const ringed = circles.map((c) => c.className.includes("ring-4"));
+    expect(ringed).toEqual(circles.map((_, i) => status !== "handed" && i === at));
+  });
+
   // MEH-4858: the business's board showed it while it waits.
   it.each([
     ["pending", true, "בית העסק ראה את הבקשה"],

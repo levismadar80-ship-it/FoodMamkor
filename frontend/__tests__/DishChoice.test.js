@@ -11,6 +11,7 @@ import {
   optionIdsOf,
   optionPrice,
   optionsAgorot,
+  picksLeft,
   tapOption,
 } from "@/lib/dish-choice";
 import { lineKey, orderLineName, pickedOf, splitKey } from "@/lib/product-variants";
@@ -57,6 +58,15 @@ describe("dish-choice rules", () => {
   it("names the first required group still empty", () => {
     expect(firstMissing([bread, extras], {})?.id).toBe("g-bread");
     expect(firstMissing([bread, extras], { "o-dark": 1 })).toBeNull();
+  });
+
+  it("counts the picks the required groups still owe", () => {
+    const two = { ...bread, id: "g-two", min_select: 2, max_select: 3 };
+    expect(picksLeft([bread, extras], {})).toBe(1);
+    expect(picksLeft([bread, extras], { "o-dark": 1 })).toBe(0);
+    // a group of «at least 2» with one picked owes one; extras owe nothing
+    expect(picksLeft([two, extras], { "o-dark": 1 })).toBe(1);
+    expect(picksLeft([two], { "o-dark": 1, "o-white": 1 })).toBe(0);
   });
 
   it("swaps on a one-pick group and stops at a group's and an option's limit", () => {
