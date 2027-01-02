@@ -1,14 +1,11 @@
 // @ts-check
 "use client";
 
-// MEH-2578: locale-aware Link — next/link dropped the /en prefix, and with
-// localeDetection off an /en reader landed on the Hebrew page.
-import { Link, usePathname } from "@/i18n/navigation";
+import { usePathname } from "@/i18n/navigation";
 import { answersOrders } from "@/lib/owner-bar";
 import { isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
 import JoinLink from "@/components/join/JoinLink";
-import { useEffect, useRef } from "react";
-import { House, User, ArrowUpLeft } from "@phosphor-icons/react";
+import { House, User } from "@phosphor-icons/react";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { useTranslations } from "next-intl";
@@ -17,26 +14,23 @@ import ThemePicker, { ThemeIcon } from "@/components/ThemePicker";
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import { loginLinkBackHere } from "@/lib/safe-redirect";
 import Avatar from "@/components/ui/Avatar";
-import { buttonLook } from "@/components/ui/Button";
+import Dialog from "@/components/ui/Dialog";
+import MenuRow, { MenuList, menuRowLook } from "@/components/ui/MenuRow";
 import { InstallMenuAction } from "@/components/InstallPrompt";
 import { useHydrated } from "@/lib/use-client-store";
-import Pressable from "@/components/ui/Pressable";
 import WindowHead from "@/components/ui/WindowHead";
-import useBackCloses from "@/lib/use-back-closes";
-import { keepTabInside, tabStops } from "@/lib/tab-stops";
-import { currentOpener, returnFocus } from "@/lib/opener";
-import { acquireScrollLock } from "@/lib/scroll-lock";
 import dynamic from "next/dynamic";
+import { optionalChunk } from "@/lib/optional-chunk";
 
 // Loaded for an owner only: it brings the orders client with it.
-const WaitingOrdersCount = dynamic(() => import("@/components/WaitingOrdersCount"), { ssr: false });
+const WaitingOrdersCount = dynamic(optionalChunk(() => import("@/components/WaitingOrdersCount"), "WaitingOrdersCount"), { ssr: false });
 
 /**
  * Module:   AccountSheet
  * Purpose:  MEH-789 (Phase 6 "Cream Signature" nav system) account
  *           sheet — the secondary-actions surface opened from the bottom
  *           pill's account tab (favorites / settings / language / logout + a
- *           quiet "יש לך בית עסק?" entry). Light surface-card panel (MEH-4306).
+ *           quiet "יש לך בית עסק?" entry). The window is ui/Dialog, its rows ui/MenuRow.
  * Touches:  next-intl (labels), LanguageToggle (locale flip, reused 1:1).
  * Does NOT: own primary navigation (that's the pill in BottomNav.jsx); render
  *           on desktop (md:hidden); persist anything; route the account tab.
@@ -65,6 +59,9 @@ const WaitingOrdersCount = dynamic(() => import("@/components/WaitingOrdersCount
  *           assistant row: its button is beside the search on every page, Sapir 1/1/2027).
  *           MEH-4315 (row icons come from components/account-menu-icons.js,
  *           shared with the desktop UserMenu).
+ *           MEH-4821 (Sapir 2/1/2027: the site's one phone sheet, ui/Dialog
+ *           `mobileSheet`, on the bottom edge with a handle, and one kind of
+ *           row, ui/MenuRow, the way to the business included).
  */
 /** MEH-4315: the row's icon from the one map the desktop menu reads too. */
 function Icon({ id, ...props }) {
@@ -76,9 +73,7 @@ function Icon({ id, ...props }) {
 export default function AccountSheet({ open, onClose, user, logout }) {
   const t = useTranslations();
   const pathname = usePathname();
-  const panelRef = useRef(null);
   const isIn = !!user;
-  useBackCloses(open, onClose); // the phone's Back closes the sheet (Sapir 22/12)
 
   // MEH-1703 chunk 3: which rows this sheet offers, and their hrefs/i18n keys,
   // come from the registry — the shell no longer restates them. `row(id)`
@@ -121,85 +116,29 @@ export default function AccountSheet({ open, onClose, user, logout }) {
     : null;
   const pendingOwner = !!row("producerDashboard") && ownerStatus === "pending";
 
-
-  // Modal a11y: Escape closes, Tab is trapped inside the panel, and focus
-  // returns to the trigger (the account tab) on close.
-  useEffect(() => {
-    if (!open) return;
-    const opener = currentOpener();
-    // MEH-4821: the page behind stays still, as under every other sheet.
-    const releaseScroll = acquireScrollLock(document.body);
-    const items = () => tabStops(panelRef.current);
-    items()[0]?.focus();
-    const onKey = (e) => {
-      if (e.key === "Escape") return onClose();
-      if (e.key === "Tab") keepTabInside(e, panelRef.current);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      releaseScroll();
-      document.removeEventListener("keydown", onKey);
-      returnFocus(opener);
-    };
-  }, [open, onClose]);
-
   if (!open) return null;
 
-  // Border lives on the <li> (last:border-b-0 works there); the interactive
-  // row carries layout + ink only.
-  const liCls = isIn ? undefined : "border-b border-border last:border-b-0";
-  // MEH-4306: the ink is NOT in the shared base — `text-text` is emitted after
-  // `text-error` / `text-fg-muted` in the compiled CSS and would win over them.
-  const rowBase =
-    "flex items-center gap-3 w-full min-h-[48px] px-1 text-start text-sm font-medium rounded-md hover:bg-background transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring";
-  const rowCls = rowBase + " text-text";
-  const iconCls = "text-primary";
   const dashboard = row("producerDashboard");
-  // The way to the other side is a button and not a row among the rows (Sapir
-  // 02/01/2027, as Airbnb's «Switch to hosting»): always first, both ways.
   const inDashboard = isOwnerDashboardRoute(pathname);
-  const switchCls = buttonLook("outlined", "md") + " w-full";
-  const siteRow = (
-    <li className="py-3">
-      <Link href="/" onClick={onClose} className={switchCls} data-testid="account-sheet-switch">
-        <House size={20} aria-hidden="true" />
-        {t("nav.to_site")}
-      </Link>
+  /** A row whose name, address and icon come from the registry. @param {string} id */
+  const registryRow = (id, props = {}) => (
+    <li key={id}>
+      <MenuRow icon={<Icon id={id} size={20} aria-hidden="true" />} href={row(id).item.href} onClick={onClose} {...props}>
+        {t(labelKeyFor(row(id).surface, user))}
+      </MenuRow>
     </li>
   );
-  const dashboardRow = dashboard && !inDashboard && (
-    <li className={pendingOwner ? liCls : "py-3"}>
-      <Link href={dashboard.item.href} onClick={onClose} className={pendingOwner ? rowCls : switchCls} data-testid="account-sheet-switch">
-        <Icon id="producerDashboard" size={20} className={pendingOwner ? iconCls : undefined} aria-hidden="true" />
-        {t(labelKeyFor(dashboard.surface, user))}
-        {answersOrders(user) && <WaitingOrdersCount />}
-      </Link>
-    </li>
-  );
+  const dashboardRow = dashboard && !inDashboard && registryRow("producerDashboard", {
+    "data-testid": "account-sheet-switch",
+    count: answersOrders(user) ? <WaitingOrdersCount /> : null,
+  });
 
   return (
     <div className="md:hidden">
-      {/* Scrim — click to close. Sits above the pill (z-1000), below the panel. */}
-      <Pressable
-        type="button"
-        aria-label={t("nav.menu_close")}
-        onClick={onClose}
-        className="fixed inset-0 z-account-scrim bg-black/40 enter-scrim"
-      />
-      <div
-        ref={panelRef}
-        role="dialog"
-        data-clarity-mask="true"
-        aria-modal="true"
-        aria-label={t("nav.account")}
-        // MEH-4821: 8px above the flat bar, by the height the bar itself
-        // publishes (safe area included), as the alerts sheet does; 16px stay
-        // free at the top. No `dir` here: the page's own direction holds.
-        className="vv-pin enter-popover origin-bottom fixed inset-x-4 bottom-[calc(var(--bottom-nav-clearance,calc(3.5rem+env(safe-area-inset-bottom,0px)))+8px)] z-account-sheet max-h-[calc(100dvh-var(--bottom-nav-clearance,calc(3.5rem+env(safe-area-inset-bottom,0px)))-24px)] overflow-y-auto rounded-xl bg-surface-card border border-border p-[22px] shadow-xl"
-      >
+      <Dialog mobileSheet onClose={onClose} label={t("nav.account")} testId="account-sheet">
         {/* Head: avatar, name, state, and the X of every window. The name alone is
             the title, so the X stands on its line and the state is not read as a heading. */}
-        <div className="flex items-center gap-3 pb-4 border-b border-border">
+        <div className="flex items-center gap-3 border-b border-border pb-4">
           <span className="w-10 h-10 shrink-0 rounded-full overflow-hidden inline-flex items-center justify-center bg-green-50 border border-border text-primary">
             {isIn ? (
               // MEH-3069: the shared circle; the ring around it is this sheet's own
@@ -226,99 +165,46 @@ export default function AccountSheet({ open, onClose, user, logout }) {
           </div>
         </div>
 
-        {/* Secondary rows */}
-        <ul className="list-none m-0 pt-1">
-          {row("login") && (
-            <li className="py-3">
-              <Link href={loginHref} onClick={onClose} className={switchCls}>
-                <Icon id="login" size={20} aria-hidden="true" />
-                {t(row("login").surface.labelKey)}
-              </Link>
+        <MenuList>
+          {row("login") && registryRow("login", { href: loginHref })}
+          {/* MEH-2070 (A-narrow): an admin on a phone had no other way into /admin. */}
+          {row("admin") && registryRow("admin")}
+          {/* The way to the other side is always first, both ways (Sapir 02/01/2027). */}
+          {inDashboard && (
+            <li>
+              <MenuRow icon={<House size={20} aria-hidden="true" />} href="/" onClick={onClose} data-testid="account-sheet-switch">
+                {t("nav.to_site")}
+              </MenuRow>
             </li>
           )}
-          {/* MEH-2070 (A-narrow): the admin entry. It sat on the desktop
-              dropdown only, so an admin on a phone had no route into /admin at
-              all — manual approval is a LOCK, and a solo operator has to be
-              able to clear the queue from a phone. Audience "admin" comes from
-              the registry, so a consumer or producer sheet is unchanged. */}
-          {row("admin") && (
-            <li className={liCls}>
-              <Link href={row("admin").item.href} onClick={onClose} className={rowCls}>
-                <Icon id="admin" size={20} weight="regular" className={iconCls} aria-hidden="true" />
-                {t(row("admin").surface.labelKey)}
-              </Link>
-            </li>
-          )}
-          {inDashboard && siteRow}
           {!pendingOwner && dashboardRow}
-          {row("staffOrders") && !inDashboard && (
-            <li className="py-3">
-              <Link href={row("staffOrders").item.href} onClick={onClose} className={switchCls} data-testid="account-sheet-switch">
-                <Icon id="staffOrders" size={20} aria-hidden="true" />
-                {t(row("staffOrders").surface.labelKey)}
-                <WaitingOrdersCount staff />
-              </Link>
-            </li>
-          )}
-          {/* One kind of row under the one button (Sapir 02/01/2027). Language and
-              appearance are here for a guest only: signed in they are in the
-              settings (DisplaySettingsCard). MEH-4785: a guest's favourites
-              live in the browser, so she has the row too. */}
-          {["myOrders", "favorites", "settings"].map((id) => row(id) && (
-            <li key={id} className={liCls}>
-              <Link href={row(id).item.href} onClick={onClose} className={rowCls}>
-                <Icon id={id} size={20} weight="regular" className={iconCls} aria-hidden="true" />
-                {t(labelKeyFor(row(id).surface, user))}
-              </Link>
-            </li>
-          ))}
+          {row("staffOrders") && !inDashboard && registryRow("staffOrders", {
+            "data-testid": "account-sheet-switch",
+            count: <WaitingOrdersCount staff />,
+          })}
+          {/* MEH-4785: a guest's favourites live in the browser, so she has the row too. */}
+          {["myOrders", "favorites", "settings"].map((id) => row(id) && registryRow(id))}
+          {/* Language and appearance are here for a guest only: signed in they
+              are in the settings (DisplaySettingsCard). */}
           {row("language") && (
-            <li className={liCls}>
-              <LanguageToggle variant={row("language").surface.variant} className={rowCls + " [&>svg]:text-primary"} />
-            </li>
+            <li><LanguageToggle variant={row("language").surface.variant} className={menuRowLook()} /></li>
           )}
           {!isIn && (
-            <li className={liCls}>
-              <ThemePicker className="w-full" toggleClassName={rowCls + " [&>svg]:text-primary"} icon={<ThemeIcon />} />
-            </li>
+            <li><ThemePicker className="w-full" toggleClassName={menuRowLook()} icon={<ThemeIcon />} /></li>
           )}
-          <InstallMenuAction className={rowCls} iconClass={iconCls} />
+          <InstallMenuAction className={menuRowLook()} />
           {pendingOwner && dashboardRow}
-          {row("registerProducer") && !user?.producer_id && (
-            <li className={isIn ? "mt-1 border-t border-border pt-1" : liCls}>
-              {/* Keep the guest affordance; for signed-in users this is an internal action. */}
-              <JoinLink href={row("registerProducer").item.href} placement="account-sheet" onClick={onClose} className={rowCls}>
-                {/* MEH-4306: gold-deep on the light panel (gold-on-dark was for green-900). */}
-                <Icon id="registerProducer" size={20} weight="regular" className="text-gold-deep" aria-hidden="true" />
-                {t(labelKeyFor(row("registerProducer").surface, user))}
-                {/* MEH-868: raw "↗" dingbat → Phosphor ArrowUpLeft (the onward
-                    diagonal in Hebrew; ms-auto pins it to the row end). On /en
-                    the row ends on the right, so it points up-right there. */}
-                {!isIn && <ArrowUpLeft size={16} weight="bold" className="ms-auto text-gold-deep ltr:-scale-x-100" aria-hidden="true" />}
-              </JoinLink>
-            </li>
-          )}
+          {row("registerProducer") && !user?.producer_id && registryRow("registerProducer", { as: JoinLink, placement: "account-sheet" })}
           {row("logout") && (
-            <li className={liCls}>
-              <Pressable
-                type="button"
-                onClick={() => {
-                  logout();
-                  onClose();
-                }}
-                className={rowBase + " text-error"}
-              >
-                <Icon id="logout" size={20} weight="regular" className="text-error" aria-hidden="true" />
-                {/* MEH-908: gerund "התנתקות" (ADR-014) via the shared
-                    account.menu.logout key — neutral, aligns with the
-                    noun-based sheet items, and fixes desktop UserMenu in one
-                    place (both surfaces read the same key). */}
+            <li>
+              <MenuRow icon={<Icon id="logout" size={20} aria-hidden="true" />} tone="danger" onClick={() => { logout(); onClose(); }}>
+                {/* MEH-908: «התנתקות», the key the desktop UserMenu reads too. */}
                 {t(row("logout").surface.labelKey)}
-              </Pressable>
+              </MenuRow>
             </li>
           )}
-        </ul>
-      </div>
+        </MenuList>
+      </Dialog>
     </div>
   );
 }

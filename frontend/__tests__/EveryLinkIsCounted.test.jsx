@@ -58,9 +58,9 @@ describe("the source", () => {
   it("the account sheet's row, whose address comes from the nav list, is counted too", () => {
     const named = fs.readdirSync(path.join(ROOT, "lib")).filter((f) => /\.js$/.test(f) && /href: "\/register\/producer/.test(read(`lib/${f}`)));
     expect(named).toEqual(["nav-registry.js"]);
-    const users = files.filter((f) => /row\("registerProducer"\)\.item\.href/.test(read(f)));
+    const users = files.filter((f) => /registryRow\("registerProducer"/.test(read(f)));
     expect(users).toEqual(["components/AccountSheet.jsx"]);
-    expect(read(users[0])).toMatch(/<JoinLink href=\{row\("registerProducer"\)\.item\.href\} placement="/);
+    expect(read(users[0])).toMatch(/registryRow\("registerProducer", \{ as: JoinLink, placement: "account-sheet" \}\)/);
   });
 
   // file → why its phone or WhatsApp link is not a customer contacting a business

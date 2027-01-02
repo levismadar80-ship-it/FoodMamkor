@@ -31,22 +31,24 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Text field: labelled (`md`), compact (`size="sm"`/`"xs"`), in a row (`inline`); price: ₪ in `startAdornment` | `ui/Input.jsx` | `PriceFieldCurrencyGuard`, `HandWrittenRatchet` (no new raw text field), `FieldLookGuard` (look) |
 | Screen whose fields hold someone else's details: request no browser autofill with the standard off hint | `ui/autofill-scope.jsx` `<AutofillScope>` (once per screen) | `AdminAutofillScope` |
 | Email, phone, current/repeated password (NEW one: `PasswordInput.jsx`) | `ui/EmailField.jsx`, `ui/PhoneField.jsx`, `ui/PasswordField.jsx` | `FieldTypeOwner` |
-| The save button of an owner's edit card | `dashboard/edit/cards/CardSaveButton.jsx` | — |
+| Save button of an owner's edit card | `dashboard/edit/cards/CardSaveButton.jsx` | — |
 | Dropdown · multi-line text (counts near its limit); `tone="tinted"` for the owner's edit cards | `ui/Select.jsx`, `ui/Textarea.jsx`, `ui/TextCount.jsx` | `FieldLookGuard` (look) |
 | «מיון» beside a list's view button | `DiscoverySort.jsx` (`ui/SortSelect.jsx`) | `ListPages` |
 | Field look + label shell behind those three (don't use directly in a page) | `ui/field.jsx` | — |
 | Business card photo + action layer (heart over the photo) | `ui/BusinessCardMedia.jsx` | `BusinessActionIcons` |
-| The business heart outline / filled glyph on cards | `ui/BusinessHeartGlyph.jsx` | `FavoritesBellLabel`, `TapTargets44` |
+| Heart glyph on cards | `ui/BusinessHeartGlyph.jsx` | `FavoritesBellLabel`, `TapTargets44` |
 | Offer list row (bags, group buys) · photo slot · heading between rows | `ui/OfferRow.jsx`, `ui/OfferListMedia.jsx`, `ui/ListDivider.jsx` | — |
 | Discovery bar chip, its pinned row | `ui/discovery-chip.js` | — |
 | Sticky side column | `ui/side-card.js` | — |
 | Box of a discovery card (business, group buy, offer); not on /map | `ui/cardSurface.js` | — |
-| Centred modal (focus trap: `hooks/useDialogFocus.js`) | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
-| The top of a window (title and X); `centered` for a short one | `ui/WindowHead.jsx` | `HandPlacedClose` |
-| Send row at the bottom of a form Dialog: sticky, static on a low screen or when it is over half the panel | `ui/DialogFooter.jsx` | — |
+| Window; on a phone `mobileSheet` (focus trap: `hooks/useDialogFocus.js`) | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
+| Menu row (icon, count, caret), its list | `ui/MenuRow.jsx` | `AccountSheet` |
+| Small square tile | `ui/tile-look.js` | — |
+| Top of a window (title, X); `centered` for a short one | `ui/WindowHead.jsx` | `HandPlacedClose` |
+| Send row of a form Dialog: sticky, static on a low screen or over half the panel | `ui/DialogFooter.jsx` | — |
 | 2+ actions under a panel or form, all one width: stacked at full width on a phone, equal columns (the widest label) from `sm` — the default for action pairs, dialogs included, «ביטול» last and outlined (`ButtonRowGuard.test.js`); not a list row's own tools, nor `SubmitCancelRow` | `ui/ActionRow.jsx` | `ActionRow` |
-| The submit + cancel pair of the event, experience and recipe forms, side by side on a phone too | `SubmitCancelRow.jsx` | — |
-| A row taken off an unsaved list, «ביטול» | `ui/RemovedRow.jsx` | `ButtonPlacement` |
+| Submit + cancel pair of the event, experience and recipe forms, side by side on a phone | `SubmitCancelRow.jsx` | — |
+| Row taken off an unsaved list | `ui/RemovedRow.jsx` | `ButtonPlacement` |
 | A card that is one row until tapped, opened also by a `#hash` link; native `<details>`, the dashboard home's availability and questions | `ui/FoldCard.jsx` | `DashboardHomeOrder` |
 | What a sent form turns into (title, line, details, way on; the form's width, takes focus). A page opened from a mail link is `StatusPage.jsx` | `ui/DoneMessage.jsx` | `DoneMessageGuard` |
 | Error / «נשמר» message inside a page or form | `ui/InlineMessage.jsx` | `InlineMessageGuard` |
@@ -56,7 +58,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | A field that saves on change: «נשמר» 3 s, or the error (with `lib/use-instant-profile-save.js`) | `ui/InstantSaveStatus.jsx` | `KashrutKitchenField` |
 | Tinted box about the screen (two facts: one) · preview strip | `ui/Notice.jsx` · `ui/PreviewBanner.jsx` | ESLint `no-html-notice-box` |
 | Words with a drawn ←, → or ✓ beside them | `ui/MarkedText.jsx` | `TypedMarks` |
-| One question before an action that cannot be taken back: title, what happens, the action then «חזרה», open until it settles | `ui/use-ask-first.jsx` | `AskFirst` |
+| One question before an action that cannot be taken back: title, what happens, the action, «חזרה» | `ui/use-ask-first.jsx` | `AskFirst` |
 | «ביטול» in the toast after a delete: the row goes at once, the request leaves when the toast closes | `lib/use-undo-rows.js` for a list of rows, `lib/use-undo-delete.js` for anything else | `ProductDeleteUndo`, `OwnerListsUndo` |
 | Lazy code of a window: a failed download is said, the next press retries | `ui/window-chunk.jsx` | `WindowChunk` |
 | Transient toast (`showToast.*`) | `lib/toast.js`, `Toaster.jsx` | — |
@@ -100,7 +102,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Businesses to go on to from an empty page | `EmptyPageBusinesses.jsx` (`kind`: order, season or visit) | — |
 | A row of cards, one line at any width · small business cards | `ui/CardRail.jsx` · `ProducerStrip.jsx` | — |
 | A list whose request failed: the message and «נסו שוב» where the list would be (never an empty state) | `ui/ListLoadError.jsx` (`inline` inside a card or a form; admin: `admin/AdminLoadError.jsx`) | `ProducersClientLoadError`, `FailedListIsNotEmpty` |
-| A whole page whose one thing (an event, a business, a link) could not be read: «did not load» with a retry. Only a server «no» (`isRefusal`, `lib/errors.js`) shows not-found | `LoadFailedPage.jsx` | `FailedLoadIsNotMissing`, `structural/failed-is-not-missing` |
+| A whole page whose one thing could not be read: «did not load» with a retry. Only a server «no» (`isRefusal`, `lib/errors.js`) shows not-found | `LoadFailedPage.jsx` | `FailedLoadIsNotMissing`, `structural/failed-is-not-missing` |
 | An owner's list before its first answer: loading rows, or the message above when the read failed | `ui/ListFirstLoad.jsx` | `FailedListIsNotEmpty` |
 | Rich click-opened bubble · sheet on phone | `ui/Popover.jsx` | — |
 | How much is missing to the minimum order or free delivery, with a bar | `public/MinOrderProgress.jsx` | `CartMinimumUndo` |

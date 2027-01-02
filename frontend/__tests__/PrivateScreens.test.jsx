@@ -33,7 +33,7 @@ describe("screens with people's details are masked in session recordings", () =>
   it.each([
     "components/RegistrationOverlays.jsx",
     "components/owner-assistant/OwnerAssistantPanel.jsx",
-    "components/AccountSheet.jsx",
+    "components/ui/Dialog.jsx", // every window, the account sheet included
     "components/Header.jsx",
     "components/HeaderAccountButton.jsx",
     "components/BottomNav.jsx",

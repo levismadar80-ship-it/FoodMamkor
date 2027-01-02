@@ -68,7 +68,7 @@ Outside these cases, always use logical properties.
 tiles:0 → markers:400 → tooltips:500 → bottom-sheet:600 →
 legend:800 → controls/zoom/search:1000 → BottomNav pill:1000 →
 address suggestions:1010 → global header/nav (+ account dropdown):1050 →
-cookie banner:1100 → account scrim + sheet:1110–1111 →
+cookie banner:1100 →
 product sheet:1120 → filter-sheet:1200 → Toaster (toast stack):2000 →
 modals:9000 → interrupt modals:9500 → toasts over a window:9600 → chat panel + desktop FAB / tooltips:9999 →
 skip link / «sign in again» cover:10000 → custom cursor dot:10001 (top, MEH-2300)
@@ -107,8 +107,6 @@ phantom owner. Why a tier is where it is:
 | `alerts-sheet` | 1150 | 3 | `favorites/FavoritesClient.jsx` · `producer/[id]/components/ProducerHeader.jsx` | /favorites + business-page alerts sheet and its scrim (scrim first, so DOM order lifts the sheet) |
 | `minimap-fullscreen` | 1150 | 1 | `components/MiniMap.jsx` | MiniMap fullscreen overlay, a sibling of the isolated map wrapper |
 | `product-sheet` | 1120 | 1 | `components/public/ProductSheet.jsx` | product sheet, above the cookie banner |
-| `account-sheet` | 1111 | 1 | `components/AccountSheet.jsx` | account sheet panel — above the cookie banner, which covered «התנתקות» (23/12) |
-| `account-scrim` | 1110 | 1 | `components/AccountSheet.jsx` | account sheet overlay; covers the header and the nav-progress bar like any modal sheet |
 | `cookie-banner` | 1100 | 4 | `components/CookieBanner.jsx`, `app/[locale]/dev/viewport/ViewportProbe.jsx` (×2, dev-only, MEH-4347) · `lib/panel-position.js` | cookie banner |
 | `reading-progress` | 1054 | 1 | `components/ReadingProgress.jsx` | the reading line on an article: above the header, under the navigation bar |
 | `nav-progress` | 1055 | 1 | `components/NavigationProgress.jsx` | top bar from a link click until the next page is on screen: above the header, below every sheet or modal |

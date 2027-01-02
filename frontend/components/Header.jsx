@@ -121,7 +121,7 @@ function WorkAreaAccount({ user, authLoading, logout }) {
 }
 
 // Loaded for an owner only: it brings the orders client with it.
-const WaitingOrdersCount = dynamic(() => import("@/components/WaitingOrdersCount"), { ssr: false });
+const WaitingOrdersCount = dynamic(optionalChunk(() => import("@/components/WaitingOrdersCount"), "WaitingOrdersCount"), { ssr: false });
 
 /**
  * The way between the shopper's site and the owner's dashboard, in one place on
