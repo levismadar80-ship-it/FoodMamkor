@@ -79,14 +79,38 @@ let kept = null;
 let size = null;
 
 /** How long after the focus moved or the page changed its height a scroll event
- *  is still an answer to that, and not the visitor's own. */
+ *  is still an answer to that, and not the visitor's own: half a second, and ten
+ *  drawn frames. A busy phone can spend the half second without drawing once,
+ *  and Safari's own scroll then came after it (spec 88, 2/1/2027). */
 const SETTLE_MS = 500;
+const SETTLE_FRAMES = 10;
 let settledAt = 0;
-const startSettling = () => { settledAt = performance.now() + SETTLE_MS; };
+let framesLeft = 0;
+/** One count runs at a time. */
+let counting = false;
+function countFrame() {
+  framesLeft -= 1;
+  counting = framesLeft > 0;
+  if (counting) requestAnimationFrame(countFrame);
+}
+function startSettling() {
+  settledAt = performance.now() + SETTLE_MS;
+  framesLeft = SETTLE_FRAMES;
+  if (counting) return;
+  counting = true;
+  requestAnimationFrame(countFrame);
+}
+const settling = () => framesLeft > 0 || performance.now() < settledAt;
+
+/** The page's height when it was last answered. */
+let height = 0;
 
 /** @param {HTMLElement | null} el */
 function setKept(el) {
-  startSettling();
+  if (el) {
+    height = document.body.offsetHeight;
+    startSettling();
+  } else framesLeft = 0;
   if (el === kept) return;
   if (el) size?.observe(document.body);
   else size?.disconnect();
@@ -109,16 +133,19 @@ function returnToView(el) {
 /** A scroll that takes the control away. Safari sends one of its own around a
  *  growth, in that frame or a few later, and it must not pass for the visitor's:
  *  spec 88 lost the footer link that way three times (31/12, 1/1/2027). Later than
- *  that it is a scroll with no wheel or finger (a screen reader, the scroll bar). */
+ *  that it is a scroll with no wheel or finger (a screen reader, the scroll bar).
+ *  Its event can come before `onPageResize` is told of the growth: the height says so. */
 function onPageScroll() {
   if (!kept || betweenTheBars(kept)) return;
-  if (performance.now() < settledAt) returnToView(kept);
+  if (document.body.offsetHeight !== height) return onPageResize();
+  if (settling()) returnToView(kept);
   else setKept(null);
 }
 
 /** The page grew or shrank. */
 function onPageResize() {
   if (!kept) return;
+  height = document.body.offsetHeight;
   startSettling();
   // A control taken off the page loses the focus without an event.
   if (document.activeElement !== kept) setKept(null);
