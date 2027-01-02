@@ -170,3 +170,19 @@ def test_the_owner_writes_and_clears_it(client, db):
     res = client.put(url, json={"private_pickup_address": ""}, headers=head)
     assert res.status_code == 200, res.text
     assert res.json()["private_pickup_address"] is None
+
+
+def test_the_order_page_route_carries_it(client, db, monkeypatch):
+    """The response model would drop a key it does not declare."""
+    from app.config import settings
+    from app.services.product_order_create import status_token_for, token_hash
+
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
+    _, _, order = _order(db, "confirmed", "business")
+    token = status_token_for(str(order.idempotency_key))
+    order.status_token_hash = token_hash(token)
+    db.commit()
+    res = client.post("/product-orders/status", json={"token": token})
+    assert res.status_code == 200, res.text
+    assert res.json()["pickup_private_address"] == SECRET
+    assert res.json()["pickup_address"] == "רחובות"

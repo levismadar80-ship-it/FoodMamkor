@@ -7207,6 +7207,17 @@
             ],
             "title": "Pickup Note"
           },
+          "pickup_private_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Private Address"
+          },
           "place_label": {
             "anyOf": [
               {
@@ -19034,6 +19045,17 @@
               }
             ],
             "title": "Pickup Note"
+          },
+          "pickup_private_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Private Address"
           },
           "place_label": {
             "anyOf": [
