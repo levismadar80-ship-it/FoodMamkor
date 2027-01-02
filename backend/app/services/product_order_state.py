@@ -33,6 +33,7 @@ from app.models.product_orders import (
 from app.models.models import Producer
 from app.schemas.payment_link import reservation_timing
 from app.services import product_order_no_show_email as no_show_email
+from app.services import product_order_moved as moved
 from app.services import product_order_outbox as outbox
 from app.utils.clock import utc_now
 
@@ -207,6 +208,8 @@ def apply_transition(
         order.handover_end = None  # type: ignore[assignment]
     if to_status == "confirmed":
         _keep_payment_terms(db, order)
+    # MEH-4467: a request to move it waits only while confirmed.
+    moved.forget_request(order)
     event = ProductOrderEvent(
         order_id=order.id,
         from_status=from_status,

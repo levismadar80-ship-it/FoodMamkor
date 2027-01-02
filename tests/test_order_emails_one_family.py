@@ -43,6 +43,7 @@ BUYER = {
     "late_email": "confirmed",
     "items_removed": "confirmed",
     "edited_email": "confirmed",
+    "answered_email": "confirmed",
     "shipped": "handed",
 }
 BUSINESS = {
@@ -51,6 +52,7 @@ BUSINESS = {
     "buyer_cancelled": "cancelled",
     "buyer_cant_come": "confirmed",
     "buyer_thanks": "handed",
+    "change_asked": "confirmed",
     "change_accepted": "confirmed",
     "change_unanswered": "expired",
     "expired": "expired",
@@ -87,6 +89,11 @@ def _send(db, monkeypatch, kind, **over):
         over.setdefault("thanked_at", utc_now())
     if kind == "buyer_cant_come":
         over["arrival_cant_at"] = utc_now()  # taken back: not sent (MEH-4467)
+    if kind == "change_asked":  # MEH-4467: no request waits, no email
+        over.setdefault("change_asked_at", utc_now())
+        over.setdefault("asked_address", "הרצל 5")
+    if kind == "answered_email":
+        over.setdefault("change_accepted", True)
     order = due_order(db, Shop(db), status, user_id=buyer.id, **over)
     if kind == "items_removed":  # none left off: nothing to tell (MEH-4467)
         order.removed_items = [

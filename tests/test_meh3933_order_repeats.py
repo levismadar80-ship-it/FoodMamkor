@@ -258,8 +258,9 @@ def test_a_moved_week_that_was_cancelled_leaves_room_for_the_next(
     assert sorted(o.status for o in _orders(db, shop)) == ["cancelled", "pending"]
 
 
-def test_an_open_proposal_onto_next_week_waits_for_the_answer(
-    client, db, flag_on, sent
+@pytest.mark.parametrize("asks", ["proposed_by_the_business", "asked_by_the_buyer"])
+def test_an_open_move_onto_next_week_waits_for_the_answer(
+    client, db, flag_on, sent, asks
 ):
     """The buyer may still say yes after this week's hour has begun: until she
     answers, next week is not ordered, and nothing is counted as skipped."""
@@ -268,8 +269,13 @@ def test_an_open_proposal_onto_next_week_waits_for_the_answer(
     [repeat] = _repeats(db, shop)
     start = rep.next_slot_start(repeat.last_slot_start)
     [order] = _orders(db, shop)
-    order.status, order.proposed_slot_start = "change_proposed", start
-    order.proposed_slot_end = start + timedelta(hours=1)
+    end = start + timedelta(hours=1)
+    if asks == "asked_by_the_buyer":
+        order.status, order.change_asked_at = "confirmed", _Clock.now
+        order.asked_slot_start, order.asked_slot_end = start, end
+    else:
+        order.status, order.proposed_slot_start = "change_proposed", start
+        order.proposed_slot_end = end
     db.commit()
     _to_due(repeat)
     counters = rep.run_due(db, now=_Clock.now)

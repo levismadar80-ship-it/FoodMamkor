@@ -72,6 +72,10 @@ _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
     "items_removed": PRODUCT_ORDER_ACCEPTED_STATUSES,
     "edited": PRODUCT_ORDER_ACCEPTED_STATUSES,
     "edited_email": PRODUCT_ORDER_ACCEPTED_STATUSES,
+    # MEH-4467: packed or closed before it went out, so there is no request.
+    "change_asked": ("confirmed",),
+    "change_answered": PRODUCT_ORDER_ACCEPTED_STATUSES,
+    "answered_email": PRODUCT_ORDER_ACCEPTED_STATUSES,
     # MEH-4467: the hand-over was undone before it went out.
     "shipped": ("handed",),
 }
@@ -79,6 +83,15 @@ _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
 _CONTENTS = ("items_removed", "edited", "edited_email")
 # MEH-4113: «מוכנה, מחכים לכם ב...» after the window ended misleads.
 _SLOT_BOUND = ("ready", "ready_email", "late", "late_email")
+# MEH-4467: the column each one tells of. Answered already, asked again since,
+# or the hour moved again: the news it was owed for is over.
+_TELLS_OF = {
+    "change_asked": "change_asked_at",
+    "change_answered": "change_accepted",
+    "answered_email": "change_accepted",
+    "late": "late_from_start",
+    "late_email": "late_from_start",
+}
 # MEH-4467: once the time to answer is over, the sweeper's «closed» is the news.
 _ANSWER_BOUND = ("change_proposed", "change_email", "change_waiting")
 # A reminder with less time than this to answer it is not sent.
@@ -168,6 +181,11 @@ def _change_is_news(kind: str, order: ProductOrder, open_: bool) -> bool:
     return (open_ or on_its_way) and not put_back
 
 
+def _still_said(kind: str, order: ProductOrder) -> bool:
+    told = _TELLS_OF.get(kind)
+    return told is None or getattr(order, told) is not None
+
+
 def still_relevant(
     row: ProductOrderNotification, order: ProductOrder, now: datetime
 ) -> bool:
@@ -184,6 +202,7 @@ def still_relevant(
         if row.kind in _CONTENTS:
             in_state = _change_is_news(str(row.kind), order, in_state)
         in_state = in_state and _nothing_newer(row, order, now)
+        in_state = in_state and _still_said(str(row.kind), order)
         until: datetime | None = None
         if row.kind in _SLOT_BOUND:
             until = agreed_end(order)

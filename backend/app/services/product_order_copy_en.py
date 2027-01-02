@@ -134,6 +134,10 @@ ORDER_UPDATE_LATE = (
 ORDER_UPDATE_REMOVED = "Sold out and removed: {items}"
 ORDER_UPDATE_ITEMS = "The list of products changed"
 ORDER_UPDATE_PRICE = "The final price changed"
+ORDER_UPDATE_ANSWERED = {
+    True: "The business accepted the change you asked for",
+    False: "The business can't change the order. It stays as it was",
+}
 ORDER_UPDATE_TOTAL = ". New total: {approx}" + _SUM + "{total}"
 EDITED_TOTAL_LINE = "New total: " + _SUM + "{total}\n"
 EDITED_SUBJECT = ITEMS_REMOVED_SUBJECT
@@ -147,6 +151,11 @@ EDITED_BODY = {
         "{facts}{cancel}Order details: {link}"
     ),
 }
+ANSWERED_SUBJECT = {
+    True: "The change to your order from {business_name} was accepted",
+    False: "Your order from {business_name} stays as it was",
+}
+ANSWERED_BODY = "{update}.\n{facts}{cancel}Order details: {link}"
 SHIPPED_SUBJECT = "Your parcel from {business_name} is on its way"
 SHIPPED_BODY = (
     "Your parcel from {business_name} is on its way.\n"

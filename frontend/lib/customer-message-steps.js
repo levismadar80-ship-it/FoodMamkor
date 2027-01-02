@@ -25,7 +25,7 @@ const MESSAGE_STEPS = [
   { key: "review_request", side: false, kinds: ["review_request"] },
   { key: "day_of", side: true, kinds: ["day_of"] }, // MEH-4772
   { key: "change_proposed", side: true, kinds: ["change_proposed"] },
-  { key: "changed", side: true, kinds: ["late", "items_removed", "edited"] }, // MEH-4467
+  { key: "changed", side: true, kinds: ["late", "items_removed", "edited", "change_answered"] }, // MEH-4467
   { key: "closed", side: true, kinds: ["closed", "closed_email"] },
 ];
 

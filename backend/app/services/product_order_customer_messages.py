@@ -31,6 +31,7 @@ from app.schemas.payment_link import prepay_link
 from app.services import product_order_copy
 from app.services import product_order_facts as facts
 from app.services import product_order_handed_message as handed_message
+from app.services import product_order_moved as moved
 from app.services import product_order_outbox as outbox
 from app.services import product_order_update_message as update_message
 from app.services import whatsapp_templates as wt
@@ -63,11 +64,13 @@ WHATSAPP_KINDS = (
     "late",
     "items_removed",
     "edited",
+    "change_answered",
     "closed",
     "shipped",
     "review_request",  # MEH-4467: a buyer with no email on file
 )
-_ABOUT_A_CHANGE = ("late", "items_removed", "edited")
+_UPDATES = ("late", "items_removed", "edited")
+_ABOUT_A_CHANGE = (*_UPDATES, "change_answered")
 _SAMPLE_LATE = timedelta(hours=1)
 _SAMPLE_PRODUCT = "שם המוצר"
 
@@ -127,6 +130,7 @@ def _with_the_news(order: ProductOrder) -> ProductOrder:
     order.handover_end = end + _SAMPLE_LATE  # type: ignore[assignment]  # legacy Column annotation
     removed: Any = [{"name": _SAMPLE_PRODUCT}]
     order.removed_items = removed
+    order.change_accepted = True  # type: ignore[assignment]  # legacy Column annotation
     return order
 
 
@@ -135,7 +139,8 @@ def _whatsapp_kinds(db: Session, producer: Producer) -> list[str]:
     יצאה» for a business that sends no parcels."""
     off: set[str] = set()
     if not update_message.ORDER_UPDATES_LIVE:
-        off.update(_ABOUT_A_CHANGE)
+        off.update(_UPDATES)
+    off.update(kind for kind in moved.MOVE_KINDS if moved.held_back(kind))
     if not handed_message.REVIEW_WHATSAPP_LIVE:
         off.add("review_request")
     if not handed_message.SHIPPED_MESSAGES_LIVE or not offers_shipping(

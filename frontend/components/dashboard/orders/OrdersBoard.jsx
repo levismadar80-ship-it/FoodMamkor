@@ -25,7 +25,8 @@
  *           nobody closed); 23/12 (Sapir: «מחכות לטיפול» left the tabs for
  *           a section of its own at the top of the page); 28/12 (an order handed
  *           over closes to a line with a check, and a flower ends the list,
- *           HandedMoment.jsx)
+ *           HandedMoment.jsx); MEH-4467 (the
+ *           «מבקשים שינוי» filter: a customer asks to move an approved order)
  */
 
 import { useState } from "react";
@@ -71,9 +72,12 @@ const tabKeys = (lists) => LIST_KEYS.filter((key) => key !== "proposed" || lists
 const PINNED =
   "[@media(min-height:500px)]:sticky top-[calc(var(--chrome-top,82px)+var(--dash-nav-h,0px)-max(0px,(1rem-20px)*999))] z-orders-lists bg-background -mx-4 px-4 py-1.5";
 
+/** @type {Record<string, string>} */
+const FILTER_LABEL = { asked: "change_request.filter", past: "past_due.filter", owed: "paid.filter" };
+
 /**
  * The one row that says which orders are shown (Sapir 01/01/2027): the lists
- * (`counted`), then «עבר המועד (N)» (MEH-4774) and «לא שולמו (N)» (MEH-3962)
+ * (`counted`), then «מבקשים שינוי (N)» (MEH-4467), «עבר המועד (N)» (MEH-4774) and «לא שולמו (N)» (MEH-3962)
  * while they hold an order. One is picked at a time, and the row stays on
  * screen while the orders scroll, as on the discovery pages.
  * @param {{ counted: Record<string, any[]>, picks: Record<string, any[]>, current: string, onPick: (key: string) => void }} props
@@ -83,7 +87,7 @@ function ListChips({ counted, picks, current, onPick }) {
   const extra = Object.keys(picks).filter((key) => picks[key].length > 0);
   const label = (/** @type {string} */ key) =>
     key in picks
-      ? t(key === "owed" ? "paid.filter" : "past_due.filter", { count: picks[key].length })
+      ? t(FILTER_LABEL[key], { count: picks[key].length })
       : `${t(`tabs.${key}`)} (${counted[key].length})`;
   // The handler sits on each tab, the element that holds focus, not on the
   // tablist (jsx-a11y interactive-supports-focus, MEH-4467).
@@ -214,7 +218,7 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
   const t = useTranslations("dashboard.producer.orders");
   const lists = groupOrders(orders);
   /** @type {Record<string, any[]>} */
-  const picks = { past: pastDueOrders(orders), owed: owedOrders(orders) };
+  const picks = { asked: orders.filter((o) => o.change_request), past: pastDueOrders(orders), owed: owedOrders(orders) };
   const [current, setCurrent] = useState(lists.proposed.length && !lists.confirmed.length ? "proposed" : "confirmed");
   // The customer answered the last proposal: its tab is gone, so the list the
   // order most likely moved to is open instead of a panel with no tab. Set, not

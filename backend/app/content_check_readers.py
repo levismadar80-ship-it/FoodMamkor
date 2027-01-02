@@ -80,6 +80,9 @@ SEEN_AT: dict[str, dict[str, str]] = {
     },
     "POST /product-orders": _ORDER_SEEN,
     "POST /product-orders/custom": _ORDER_SEEN,
+    "POST /product-orders/status/ask-change": {
+        "delivery_address": f"{_ORDERS}/OrderChangeRequest.jsx::asked.address"
+    },
     f"POST {_OWN_ORDERS}/manual": _ORDER_SEEN,
     f"PUT {_OWN_ORDERS}/{{order_id}}/lines": _ORDER_SEEN,
     "POST /product-orders/quote": _QUOTE,
@@ -149,6 +152,8 @@ OWN_WORDS: dict[str, str] = {
     "word when a town gets delivery; no order to talk about yet",
     "PUT /producers/{producer_id}/slot-alert": "none: asks only for word when "
     "an hour frees up",
+    "POST /product-orders/status/ask-change": "none: picks a time or an address; "
+    "the page has the business's contact button for anything else",
     "POST /product-orders/status/report": "none: answers one question, "
     "whether the order arrived; the page has the business's WhatsApp",
     "POST /product-orders/quote": "none: reads the price while she fills the "

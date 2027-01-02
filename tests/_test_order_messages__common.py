@@ -9,6 +9,7 @@ Purpose:  One fixture for the order messages that exist and are switched off
 import pytest
 
 from app.services import product_order_handed_message as handed_message
+from app.services import product_order_moved as moved
 from app.services import product_order_update_message as update_message
 
 
@@ -17,3 +18,4 @@ def order_messages_on(monkeypatch):
     monkeypatch.setattr(handed_message, "SHIPPED_MESSAGES_LIVE", True)
     monkeypatch.setattr(handed_message, "REVIEW_WHATSAPP_LIVE", True)
     monkeypatch.setattr(update_message, "ORDER_UPDATES_LIVE", True)
+    monkeypatch.setattr(moved, "MOVE_REQUESTS_LIVE", True)

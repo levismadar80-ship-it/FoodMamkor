@@ -87,6 +87,19 @@ describe("tool items on the orders board", () => {
     expect(screen.getAllByTestId("order-card")).toHaveLength(1);
   });
 
+  it("«מבקשים שינוי»: hidden with none, and leaves the asking order alone (MEH-4467)", () => {
+    const change_request = { asked_at: "2026-11-28T10:00:00Z", slot_start: null, slot_end: null, address: "הרצל 5" };
+    const upcoming = { ...doneOrder, status: "confirmed", slot_start: "2099-01-02T08:00:00Z", slot_end: "2099-01-02T09:00:00Z" };
+    const asking = { ...upcoming, id: "0a000000-0000-4000-8000-000000000002", change_request };
+    const { unmount } = wrap(<OrdersBoard orders={[upcoming]} onChanged={() => {}} />);
+    expect(screen.queryByTestId("orders-tab-asked")).toBeNull();
+    unmount();
+    wrap(<OrdersBoard orders={[upcoming, asking]} onChanged={() => {}} />);
+    fireEvent.click(screen.getByTestId("orders-tab-asked"));
+    expect(screen.getAllByTestId("order-card")).toHaveLength(1);
+    expect(screen.getByTestId("order-change-request")).toBeInTheDocument();
+  });
+
   it("nothing at all: the empty state, as before", () => {
     wrap(<OrdersBoard orders={[]} onChanged={() => {}} />);
     expect(screen.queryByTestId("orders-board")).toBeNull();

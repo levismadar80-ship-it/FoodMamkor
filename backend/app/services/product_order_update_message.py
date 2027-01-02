@@ -2,10 +2,10 @@
 """
 Module:   product_order_update_message
 Purpose:  The buyer hears that her confirmed order changed: the business runs
-          late, a product ran out and came off, or the business edited the
-          order. One WhatsApp template (product_order_updated_v1) with one
-          sentence per change, and the email of an edit for a buyer the
-          WhatsApp cannot reach.
+          late, a product ran out and came off, the business edited the order,
+          or it answered her request to move it. One WhatsApp template
+          (product_order_updated_v1) with one sentence per change, and the
+          email of an edit or an answer for a buyer the WhatsApp cannot reach.
           While ORDER_UPDATES_LIVE is off only the emails that were there
           before go out: a delay, and a product that came off.
 Touches:  product_order_notifications (through product_order_outbox._owe).
@@ -29,6 +29,7 @@ from app.models import Producer, User
 from app.models.product_orders import PRODUCT_ORDER_ACCEPTED_STATUSES, ProductOrder
 from app.models.utc_datetime import as_utc
 from app.services import product_order_facts as facts
+from app.services import product_order_moved as moved
 from app.services import product_order_outbox as outbox
 from app.services import whatsapp_templates as wt
 from app.services.buyer_language import buyer_words
@@ -58,7 +59,9 @@ def owe_update(
 ) -> bool:
     """True when the buyer will be told. The message says the order as it is
     when it is sent, so one that already went out is owed again."""
-    if not ORDER_UPDATES_LIVE:
+    if moved.held_back(kind):
+        return False
+    if kind not in moved.MOVE_KINDS and not ORDER_UPDATES_LIVE:
         return _owe_email_as_before(db, order, kind)
     if (
         str(order.status) not in PRODUCT_ORDER_ACCEPTED_STATUSES
@@ -141,11 +144,12 @@ def _what_was_edited(order: ProductOrder) -> str:
     that moved with it, also when the price was set again a moment later."""
     from app.services.product_order_late import LATE_NOTE  # import cycle
 
+    said_already = (LATE_NOTE, moved.MOVED_NOTE)
     edits = [
         (as_utc(cast(datetime, event.created_at)), str(event.note or ""))
         for event in order.events
         if event.from_status == event.to_status
-        and not str(event.note or "").startswith(LATE_NOTE)
+        and not str(event.note or "").startswith(said_already)
     ]
     if not edits:
         return "items"
@@ -182,3 +186,29 @@ def write_edited(
     )
     subject = words.EDITED_SUBJECT.format(business_name=name)
     return outbox._buyer_mail(order, address, (subject, body), test, "order_edited")
+
+
+def answered(
+    order: ProductOrder, name: str, link: str, _place: str | None, words: ModuleType
+) -> wt.WhatsAppTemplate:
+    update = words.ORDER_UPDATE_ANSWERED[bool(order.change_accepted)]
+    return wt.ProductOrderUpdatedV1(business_name=name, update=update, link=link)
+
+
+def write_answered(
+    db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
+) -> outbox._Message | str:
+    """What the business answered to her request, and the order as it stands."""
+    address, link = outbox._buyer_address(buyer), facts.buyer_link(order)
+    if address is None or link is None:
+        return "no_address"
+    words, accepted = buyer_words(order), bool(order.change_accepted)
+    name = facts.wa_param(str(producer.name))
+    body = words.ANSWERED_BODY.format(
+        update=words.ORDER_UPDATE_ANSWERED[accepted],
+        facts=facts.order_facts(order, words=words),
+        cancel=outbox._cancel_line(db, order, words),
+        link=link,
+    )
+    subject = words.ANSWERED_SUBJECT[accepted].format(business_name=name)
+    return outbox._buyer_mail(order, address, (subject, body), test, "order_answered")

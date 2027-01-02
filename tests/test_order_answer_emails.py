@@ -34,7 +34,7 @@ from tests.test_meh4424_order_destinations import add_destination, deliveries
 from tests.test_meh4424_order_destinations import owe_now as owe_copy_now
 
 REVISION = Path(
-    "backend/alembic/versions/20261224_2100_b3f7c9e2a4d6_meh4467_order_news_kinds.py"
+    "backend/alembic/versions/20270102_0930_c3f8a2d7e6b1_meh4467_order_change_request.py"
 )
 MOVES = {
     "change_accepted": ("change_proposed", "confirmed", "customer"),

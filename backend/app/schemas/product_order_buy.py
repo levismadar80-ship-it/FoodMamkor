@@ -19,6 +19,7 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from pydantic import (
+    AwareDatetime,
     BaseModel,
     BeforeValidator,
     ConfigDict,
@@ -321,6 +322,38 @@ class BuyerReportIn(BuyerRefIn):
     answer: BuyerAnswer
 
 
+class AskChangeIn(BuyerRefIn):
+    """MEH-4467: another time (one of ChangeOptionsOut.slots), another address
+    in the same city, or both."""
+
+    slot_start: AwareDatetime | None = None
+    delivery_address: str | None = Field(default=None, max_length=300)
+
+    @field_validator("delivery_address")
+    @classmethod
+    def _collapse_address(cls, value: str | None) -> str | None:
+        return _clean(value)
+
+
+class ChangeSlotOut(BaseModel):
+    start: datetime
+    end: datetime
+
+
+class ChangeOptionsOut(BaseModel):
+    slots: list[ChangeSlotOut]
+    address: bool
+
+
+class ChangeAnswerIn(BaseModel):
+    """MEH-4467: the business's answer to the request it saw."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    accept: bool
+    asked_at: AwareDatetime
+
+
 class OrderLineOut(BaseModel):
     # 26/12/2026: the line's id, which «עריכת ההזמנה» names to keep it.
     id: UUID | None = None
@@ -434,6 +467,27 @@ class RemovedItemOut(BaseModel):
     price_unit: str = "unit"
 
 
+class OwnChangeRequestOut(BaseModel):
+    """MEH-4467: the change this buyer asked for after the confirmation. The
+    address she typed is not repeated here: whoever holds the link sees the
+    page."""
+
+    status: Literal["waiting", "accepted", "declined"]
+    slot_start: datetime | None = None
+    slot_end: datetime | None = None
+    address: bool = False
+
+
+class ChangeRequestOut(BaseModel):
+    """MEH-4467: the buyer's request, for the business to answer. `asked_at`
+    goes back with the answer, so an old card cannot answer a newer request."""
+
+    asked_at: datetime
+    slot_start: datetime | None = None
+    slot_end: datetime | None = None
+    address: str | None = None
+
+
 class BuyerOrderOut(_OrderOut):
     producer_name: str
     # MEH-4066: the business's first photo, for the «ההזמנות שלי» row.
@@ -492,6 +546,9 @@ class BuyerOrderOut(_OrderOut):
     # MEH-4867: she can send the business a private thank-you, or already did.
     can_thank: bool = False
     thanked: bool = False
+    # MEH-4467: she may ask for another time or address, and what she asked.
+    can_ask_change: bool = False
+    change_request: OwnChangeRequestOut | None = None
     # Her card at this business; None when it has none.
     punch_card: BuyerPunchCardOut | None = None
 
@@ -519,6 +576,7 @@ class BusinessOrderOut(_OrderOut):
     delivery_address: str | None
     gift: GiftOut | None = None  # MEH-4876
     runs_out: str | None = None  # MEH-4875; None = take it off
+    change_request: ChangeRequestOut | None = None  # MEH-4467; None = none waits
     age_declared: bool
     has_estimate: bool
     # MEH-4038: the business's private note. Business view only — never on
@@ -610,6 +668,8 @@ class OrderHistoryEventOut(BaseModel):
     edit_note: str | None = None
     # MEH-4035: that change was a later hour, not the products.
     late: bool = False
+    # MEH-4467: that change was the one the buyer asked for.
+    moved: bool = False
 
 
 class OrderHistoryOut(BaseModel):
@@ -635,6 +695,7 @@ class CustomerMessageOut(BaseModel):
         "late",
         "items_removed",
         "edited",
+        "change_answered",
         "shipped",
         "ready",  # MEH-4113
     ]

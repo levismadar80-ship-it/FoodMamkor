@@ -78,6 +78,7 @@ import OrderMyDetails from "./OrderMyDetails"; // MEH-4467
 import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
 import OrderShabbatReminder from "./OrderShabbatReminder"; // MEH-4871
 import OrderChangeScope from "./OrderChangeScope";  // MEH-4467
+import { AskChangeDialog, ChangeRequestNote, askTitle } from "./OrderAskChange"; // MEH-4467
 import { stopRepeatAsBuyer } from "@/lib/order-repeat";
 import PunchCard from "@/components/public/PunchCard";
 import SellerDetails from "@/components/public/SellerDetails";  // MEH-4008
@@ -251,16 +252,18 @@ function CancelUntil({ order, show }) {
  * Sapir 29/12: the cancel is a quiet underlined line, last in its card and
  * under its own rule, so a thumb going for the button above does not land on
  * it. Its deadline stays right above it.
- * @param {{ order: any, showUntil: boolean, busy?: boolean, onCancel: () => void, onChange?: (() => void) | null, label?: string }} props
+ * `onAsk`: another time or address, asked of the business (MEH-4467).
+ * @param {{ order: any, showUntil: boolean, busy?: boolean, onCancel: (() => void) | null, onChange?: (() => void) | null, onAsk?: (() => void) | null, label?: string }} props
  */
-function CancelRow({ order, showUntil, busy = false, onCancel, onChange = null, label = "cancel" }) {
+function CancelRow({ order, showUntil, busy = false, onCancel, onChange = null, onAsk = null, label = "cancel" }) {
   const t = useTranslations("order_status");
   return (
     <div className="border-t border-border pt-3" data-testid="order-cancel-row">
       <CancelUntil order={order} show={showUntil} />
       <div className="-my-2 -mx-3 flex flex-wrap justify-between">
         {onChange && <Button variant="text" size="sm" className="text-link" onClick={onChange} busy={busy} data-testid="order-change">{t("change")}</Button>}
-        <Button variant="text" size="sm" className="text-link" onClick={onCancel} busy={busy} data-testid="order-cancel">{t(label)}</Button>
+        {onAsk && <Button variant="text" size="sm" className="text-link" onClick={onAsk} busy={busy} data-testid="order-ask-change">{t(`ask_change.${askTitle(order)}`)}</Button>}
+        {onCancel && <Button variant="text" size="sm" className="text-link" onClick={onCancel} busy={busy} data-testid="order-cancel">{t(label)}</Button>}
       </div>
     </div>
   );
@@ -450,7 +453,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
   ) : null;
   const [state, setState] = useState(
     /** `atThanks`: the thank-you failed; its block says so. Anything else is `refused` below.
-     * @type {{ busy?: boolean, error?: string | null, atThanks?: boolean, asking?: boolean, changing?: boolean, stopLeft?: boolean }} */ ({}),
+     * @type {{ busy?: boolean, error?: string | null, atThanks?: boolean, asking?: boolean, changing?: boolean, stopLeft?: boolean, moving?: boolean, asked?: boolean }} */ ({}),
   );
   // MEH-4125 review: one request at a time, even on a double tap before
   // the re-render that disables the button.
@@ -588,6 +591,8 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
           {view.when && (
             <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.when} address={order.pickup_address} open={handoverOf(order).open} />
           )}
+          {/* MEH-4467: what she asked to change, right under the time it is about. */}
+          <ChangeRequestNote order={order} sentNow={state.asked} />
           {/* MEH-3593: the place's «הוראות איסוף», under the line that names it (the API sends none for an approximate place). */}
           {view.when === "when_pickup" && order.pickup_address && order.pickup_note && (
             <p className="text-fg-muted" data-testid="order-pickup-note">{t("pickup_note", { note: isolate(order.pickup_note) })}</p>
@@ -662,8 +667,14 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
         {/* MEH-4467: her name, the end of her phone and her note, while it is open. */}
         <OrderMyDetails order={order} />
         {/* Sapir 29/12: changing and cancelling sit with the order itself. */}
-        {!view.proposal && view.cancel === "cancel" && (
-          <CancelRow order={order} showUntil onCancel={() => setState({ asking: true })} onChange={canChangeOrder(order) ? () => setState({ changing: true }) : null} />
+        {!view.proposal && (view.cancel === "cancel" || order.can_ask_change) && (
+          <CancelRow
+            order={order}
+            showUntil={view.cancel === "cancel"}
+            onCancel={view.cancel === "cancel" ? () => setState({ asking: true }) : null}
+            onChange={view.cancel === "cancel" && canChangeOrder(order) ? () => setState({ changing: true }) : null}
+            onAsk={order.can_ask_change ? () => setState({ moving: true }) : null}
+          />
         )}
         {view.cancel === "too_late" && <p className="text-sm text-fg-muted">{t("too_late")}</p>}
       </Card>
@@ -706,6 +717,17 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
           error={state.error ?? null}
           onClose={close}
           onConfirm={confirmChange}
+        />
+      )}
+      {state.moving && (
+        <AskChangeDialog
+          order={order}
+          refOf={refOf}
+          onClose={() => setState({})}
+          onDone={(next) => {
+            onChange(next);
+            setState({ asked: true });
+          }}
         />
       )}
       {state.asking && (
@@ -791,12 +813,15 @@ export default function OrderStatusClient({ orderId }) {
   // and a screen reader hears the new headline.
   const [news, setNews] = useState("");
   useOrderLive(ready ? order : null, () => ref.current, (fresh) => {
+    // MEH-4467: the business answered her request, or moved the order on without.
+    const answer = fresh.change_request?.status;
+    const answered = ["accepted", "declined"].includes(answer) && order.change_request?.status !== answer ? t(`ask_change.${answer}`) : "";
     if (fresh.status !== order.status) {
-      const said = t(statusView(fresh).headline);
+      const said = [t(statusView(fresh).headline).replace(/\.$/, ""), answered].filter(Boolean).join(". ");
       // MEH-4467: these headlines do not carry the whole message.
       const body = closedBodyKey(fresh);
       setNews(body ? `${said.replace(/\.$/, "")}. ${t(body)}` : said);
-    }
+    } else if (answered) setNews(answered);
     setOrder(fresh);
   });
 

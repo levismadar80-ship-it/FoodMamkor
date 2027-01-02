@@ -46,6 +46,7 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import declared_attr, relationship
 
 from app.database import Base
+from app.models.product_order_move_columns import OrderMoveColumns
 from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime, check_in
 from app.utils.clock import utc_now
 
@@ -191,6 +192,9 @@ PRODUCT_ORDER_NOTICE_KINDS = (
     "late",  # to the buyer, by WhatsApp: the business runs late (MEH-4467)
     "edited",  # to the buyer, by WhatsApp: the business edited the order
     "edited_email",  # to the buyer: the «edited» WhatsApp could not reach her
+    "change_asked",  # to the business: the buyer asks to move the order
+    "change_answered",  # to the buyer, by WhatsApp: what the business answered
+    "answered_email",  # to the buyer: that WhatsApp could not reach her
 )
 # MEH-3180: what the buyer may say happened with her order.
 PRODUCT_ORDER_BUYER_ANSWERS = ("came", "received", "not_received", "paid_more")
@@ -501,7 +505,7 @@ class OrderBuyerColumns:
     delivery_zone_name = Column(String(40), nullable=True)
 
 
-class ProductOrder(OrderBuyerColumns, Base):
+class ProductOrder(OrderMoveColumns, OrderBuyerColumns, Base):
     """One buyer's order request to one business.
 
     Money is integers in agorot. `estimated_total_agorot` is what the buyer saw

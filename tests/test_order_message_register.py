@@ -33,6 +33,7 @@ from app.services.product_order_customer_messages import _render
 from app.services.product_order_news import (
     _ANSWER_BOUND,
     _SLOT_BOUND,
+    _TELLS_OF,
     business_news,
     still_relevant,
 )
@@ -319,6 +320,13 @@ def _text(db, monkeypatch, message):
         over["removed_items"] = [
             {"name": "חלה", "qty": 1, "price_unit": None, "variant_name": None}
         ]
+    if facts.pop("asked", False):
+        asked = start + timedelta(days=1)
+        over["change_asked_at"] = utc_now()
+        over["asked_slot_start"] = asked
+        over["asked_slot_end"] = asked + timedelta(hours=1)
+    if facts.pop("answered", False):
+        over["change_accepted"] = True
     assert not facts, f"unknown order facts: {facts}"
     order = due_order(
         db,
@@ -375,6 +383,10 @@ def _still_sent(kind, channel, status, **over):
         # «לא מסתדר לי» is what buyer_cant_come is about; it stops day_of.
         arrival_cant_at=NOW if kind == "buyer_cant_come" else None,
         thanked_at=NOW,
+        # What each of these messages tells of (product_order_news._TELLS_OF).
+        change_asked_at=NOW,
+        change_accepted=True,
+        late_from_start=NOW,
         fulfilment="pickup",
         removed_items=[{"name": "חלה", "qty": 1}],
     )
@@ -402,6 +414,12 @@ def test_a_change_is_still_news_while_the_order_is_on_its_way(kind):
     at_pickup = _still_sent(kind, "email", "handed")
     on_its_way = _still_sent(kind, "email", "handed", fulfilment="shipping")
     assert on_its_way == (at_pickup or kind in ON_ITS_WAY)
+
+
+@pytest.mark.parametrize("kind", sorted(_TELLS_OF))
+def test_a_message_goes_only_while_what_it_tells_of_stands(kind):
+    assert _still_sent(kind, "email", "confirmed")
+    assert not _still_sent(kind, "email", "confirmed", **{_TELLS_OF[kind]: None})
 
 
 def test_a_product_that_was_put_back_is_not_news():
