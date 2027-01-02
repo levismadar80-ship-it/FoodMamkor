@@ -148,7 +148,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | A page's contact channels (primary button + named circles; site orders lead with "להזמנה") — business and organizer pages | `app/[locale]/producer/[id]/components/ContactCard.jsx` | `ContactCardOneOwnerGuard` (look), `ContactChannelsOneOwner` (hrefs) |
 | Head of a "מה קורה" hub tab | `HubShell.jsx` | `HubShellGuard` |
 | "שאלות נפוצות" under a hub list, with FAQPage JSON-LD | `HubFaq.jsx` (questions per list: `lib/hub-faq.js`) | `HubFaq` |
-| One question that opens to its answer (native `<details>`, no JSON-LD), on every question list; always inside its `FaqList` (one box, a line between questions); `asHeading` on a page whose sections are h2 | `FaqRow.jsx` | `HubFaq`; ESLint `design-system/no-html-details` |
+| One question that opens to its answer (native `<details>`, no JSON-LD), on every question list, inside its `FaqList` (one box, a line between questions); `asHeading` on a page whose sections are h2 | `FaqRow.jsx` | `HubFaq`; ESLint `design-system/no-html-details` |
 | One closed row that opens on a tap (native `<details>`): `look="list"` between lines, `"card"` a box, `"inline"` in a card, `"strip"` centred, `"row"` icon first | `ui/DisclosureRow.jsx` | `DisclosureRow` |
 | Caret (`trailingIcon`) of a text button that opens a part under it | `ui/OpenCaret.jsx` | — |
 | Link to it, under hub tabs | `HubFaqLink.jsx` | `HubFaqLink` |
