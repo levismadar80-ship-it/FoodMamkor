@@ -10,8 +10,9 @@ still full → no email, the row stays; a time that has begun → the row is
 dropped with no email.
 """
 
+import re
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 
@@ -20,7 +21,7 @@ from app.models.email_outbox import EmailOutbox
 from app.models.product_order_slot_alerts import ProductOrderSlotAlert
 from app.models.product_orders import ProducerOrderSettings
 from app.services import product_order_slot_alerts as alerts
-from app.utils.clock import utc_now
+from app.utils.clock import ISRAEL_TZ, utc_now
 from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     Shop,
     send,
@@ -236,3 +237,24 @@ def test_the_owner_sees_how_many_wait(client, db, flag_on, sent):
     for _ in range(2):
         assert _ask(client, shop, full, _buyer(db)).status_code == 204
     assert client.get(url, headers=shop.headers).json()["slot_alerts_waiting"] == 2
+
+
+def test_the_email_names_the_time_the_order_form_offers(client, db, flag_on, sent):
+    shop, full = _full_shop(client, db, sent)
+    assert _ask(client, shop, full, _buyer(db)).status_code == 204
+    _raise_cap(db, shop)
+    assert alerts.notify_freed(db) == 1
+    (slot,) = [
+        s
+        for s in _menu(client, shop)["slots"]
+        if (s["start"], s["fulfilment"]) == (full["start"], "pickup")
+    ]
+    start, end = (
+        datetime.fromisoformat(slot[key].replace("Z", "+00:00"))
+        .astimezone(ISRAEL_TZ)
+        for key in ("start", "end")
+    )
+    (mail,) = _owed(db)
+    text = re.sub(r"https?://\S+", "", f"{mail.subject}\n{mail.body}")
+    assert f"{start.day}.{start.month}, {start:%H:%M}–{end:%H:%M}" in text
+    assert re.findall(r"\d{1,2}:\d\d", text) == [f"{start:%H:%M}", f"{end:%H:%M}"]
