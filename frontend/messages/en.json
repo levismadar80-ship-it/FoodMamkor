@@ -1243,7 +1243,6 @@
     }
   },
   "common": {
-    "pickup_details": "Pickup instructions",
     "owner_page": "Go to {name}'s page",
     "row_removed": "“{name}” was removed from the list.",
     "continue_order": "Continue the order",
@@ -2646,6 +2645,7 @@
       "next_delivery": "Next delivery: {date}",
       "next_delivery_city": "Next delivery to {city}: {date}",
       "pickup_days": "{count, plural, one {Pickup on {days}} other {Pickup on {days}}}",
+      "pickup_note_label": "Pickup instructions",
       "next_pickup": "Next pickup: {date}",
       "business_days_range": "Arrives within {min}–{max} business days",
       "business_days_upto": "{max, plural, one {Arrives within 1 business day} other {Arrives within up to # business days}}",

@@ -1,6 +1,4 @@
 // @ts-check
-import ProgressBar from "@/components/ui/ProgressBar";
-
 /**
  * Module:   RatingDistribution
  * Purpose:  How many ratings gave each number of stars: one quiet bar per
@@ -9,8 +7,11 @@ import ProgressBar from "@/components/ui/ProgressBar";
  * Related:  components/ReviewsSection.jsx (reviews of the business) ·
  *           components/dashboard/RescueRatings.jsx (ratings of its bags)
  * History:  MEH-4467 (moved out of ReviewsSection unchanged)
- *
- * @param {{ counts: Record<string, number> | null, total: number, rowLabel: (stars: number, count: number) => string }} props
+ */
+
+import ProgressBar from "@/components/ui/ProgressBar";
+
+/** @param {{ counts: Record<string, number> | null, total: number, rowLabel: (stars: number, count: number) => string }} props
  */
 export default function RatingDistribution({ counts, total, rowLabel }) {
   // MEH-4452: null = the counts are still on their way; the rows hold their

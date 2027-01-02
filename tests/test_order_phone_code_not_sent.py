@@ -13,8 +13,8 @@ History:  MEH-4467 (creation, 27/12/2026).
 import pytest
 
 from app.models.product_orders import ProductOrderPhoneCode
-from app.routers import producer_me_review as sender
 from app.routers import product_order_buyer as buyer_module
+from app.services import phone_code_send as sender
 from app.services import product_order_phone as phone_codes
 from tests._test_meh3263_order_route__common import (  # noqa: F401 — fixture
     PHONE,

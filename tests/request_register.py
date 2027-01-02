@@ -208,6 +208,7 @@ NOTICES: dict[str, str | No] = {
 # request it is about.
 PROMISES: dict[str, str | No] = {
     "auth.register.producer.submit_next_hint": "page approval",
+    "dashboard.producer.welcome_card.next.draft_ready": "page approval",
     "dashboard.producer.welcome_card.next.pending": "page approval",
     "dashboard.producer.changes_requested.sent_body": "page approval",
     "dashboard.producer.draft.toast_submitted": "page approval",

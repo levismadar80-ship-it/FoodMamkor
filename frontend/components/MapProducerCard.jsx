@@ -15,7 +15,7 @@ import { BrandSeedGlyph } from "@/components/icons/BrandSeedGlyph";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import { MAP_REFERRER } from "@/lib/map-view-state";
 import { styleForProducer } from "@/lib/category-registry";
-import { categoryTint, SELECTED_TINT } from "@/lib/picked-frame";
+import { chevronClass, selectedCardStyle } from "@/lib/picked-frame";
 import { useUserLocation } from "@/lib/user-location";
 import { haversineKm, approxKm } from "@/lib/distance";
 import { producerPoints } from "@/lib/producer-points";
@@ -140,14 +140,7 @@ export default function MapProducerCard({ producer, active, framed = true, onCli
       // MEH-1243 (🔒 Pin-Echo): selected = 2px category-color border + 6% tint +
       // padding 8→7px, so the 1px→2px border swap keeps border+padding = 9px on
       // every side (border-box) → identical content box, zero layout jump.
-      style={{
-        ...(active && {
-          borderWidth: "2px",
-          borderColor: framed ? categoryColor : "transparent",
-          backgroundColor: framed ? categoryTint(categoryColor, SELECTED_TINT) : "transparent",
-          padding: "7px",
-        }),
-      }}
+      style={active ? selectedCardStyle(categoryColor, framed) : undefined}
     >
       {/* Thumbnail — START (right in RTL, first child). #EAF3DE placeholder tile. */}
       <div
@@ -204,7 +197,7 @@ export default function MapProducerCard({ producer, active, framed = true, onCli
         </p>
 
         {/* Rating row — reserves its height ALWAYS; the rating at ≥3 reviews,
-            nothing below that (Sapir 26/12; uniform-height guarantee, 🔒 §5). MEH-1296: below the meta line. 
+            nothing below that (Sapir 26/12; uniform-height guarantee, 🔒 §5). MEH-1296: below the meta line.
             The phone's floating card stands alone, so with no rating it keeps no empty row. */}
         <div className={`${framed ? "min-h-5" : "lg:min-h-5"} flex items-center`} data-testid="map-rating-row">
           {showRating && (
@@ -278,7 +271,7 @@ export default function MapProducerCard({ producer, active, framed = true, onCli
         onClick={(e) => e.stopPropagation()}
         aria-label={t("full_profile")}
         data-testid="map-chevron"
-        className={`shrink-0 self-stretch w-11 flex items-center justify-center rounded text-fg-muted hover:text-primary focus-visible:text-primary transition-colors focus-ring ${active && !framed ? "" : "border-s border-border"}${active ? " cat-ink" : ""}`}
+        className={`shrink-0 self-stretch w-11 flex items-center justify-center rounded text-fg-muted hover:text-primary focus-visible:text-primary transition-colors focus-ring${chevronClass(active, framed)}`}
         style={active ? catInk(categoryInk) : undefined}
       >
         <CaretRight size={18} weight="regular" aria-hidden="true" className="rtl:rotate-180" />

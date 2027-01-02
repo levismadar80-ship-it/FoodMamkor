@@ -32,6 +32,7 @@ import HoursText from "@/components/HoursText";
 import NextDeliveryLine, { useNextDate } from "@/components/NextDeliveryLine";
 import PickupGroupLink from "@/components/PickupGroupLink";
 import DisclosureRow from "@/components/ui/DisclosureRow";
+import DotFacts from "@/components/ui/DotFacts";
 import { daysText } from "@/lib/delivery-days";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { parseHours } from "@/lib/hours";
@@ -44,12 +45,11 @@ import { DAY_KEYS } from "@/lib/weekday-keys";
 /**
  * The quiet line's parts, in order: the point, then what the green line does
  * not say (days, hours), then the cutoff.
- * @param {{ location: any, placeName: string | null, next: any, hoursSaid: boolean }} args
+ * @param {{ location: any, raw: string, placeName: string | null, next: any, hoursSaid: boolean }} args
  * @param {{ t: any, tRoot: any, tWeekdays: any, locale: string }} tr
  */
-function quietParts({ location, placeName, next, hoursSaid }, { t, tRoot, tWeekdays, locale }) {
+function quietParts({ location, raw, placeName, next, hoursSaid }, { t, tRoot, tWeekdays, locale }) {
   const days = (location.pickup_days || []).filter(Boolean);
-  const raw = (location.opening_hours || "").trim(); // guard-ok: a pickup point's own hours, not the shop's
   const cutoff = cutoffOfRow(location);
   return [
     placeName,
@@ -68,10 +68,11 @@ export default function MapPickupSummary({ location, producer, placeName = null 
   const days = (location.pickup_days || []).filter(Boolean);
   const cutoff = cutoffOfRow(location);
   const next = useNextDate({ days, producer, cutoff, upcoming: location.upcoming });
-  const hoursMap = parseHours((location.opening_hours || "").trim()); // guard-ok: a pickup point's own hours, not the shop's
+  const raw = (location.opening_hours || "").trim(); // guard-ok: the pickup point's own collection hours, as the business page shows them (PickupSchedule); not whether the shop is open
+  const hoursMap = parseHours(raw);
   const rangesForDay = (/** @type {number} */ i) => (hoursMap?.[i]?.length ? rangesText(hoursMap[i], humanTime) : "");
   const hoursSaid = Boolean(next && rangesForDay(next.dayIndex));
-  const quiet = quietParts({ location, placeName, next, hoursSaid }, { t, tRoot, tWeekdays, locale });
+  const quiet = quietParts({ location, raw, placeName, next, hoursSaid }, { t, tRoot, tWeekdays, locale });
   // MEH-4195: the invite shows as its own link, not inside the note's text.
   const note = pickupNoteText(location.pickup_note, location.pickup_group_url);
   const group = <PickupGroupLink href={location.pickup_group_url} producerId={producer?.id} />;
@@ -93,18 +94,19 @@ export default function MapPickupSummary({ location, producer, placeName = null 
       {quiet.length > 0 && (
         <p className="flex items-start gap-1 text-xs text-fg-muted" data-testid="pickup-terms">
           {placeName && <MapPin size={14} weight="fill" className="mt-px shrink-0 text-primary" aria-hidden="true" />}
-          <span className="min-w-0 text-balance">
-            {quiet.map((part, i) => (
+          <DotFacts
+            as="span"
+            className="block min-w-0"
+            facts={quiet.map((part, i) => (
               <span key={part} data-testid={i === 0 && placeName ? "map-selected-card-location" : undefined}>
-                {i > 0 && " · "}
                 <HoursText text={part} />
               </span>
             ))}
-          </span>
+          />
         </p>
       )}
       {note ? (
-        <DisclosureRow look="inline" label={tRoot("common.pickup_details")} testId="map-pickup-details" className="text-sm -my-1.5 open:mb-1.5">
+        <DisclosureRow look="inline" label={t("pickup_note_label")} testId="map-pickup-details" className="text-sm -my-1.5 open:mb-1.5">
           <p className="text-xs text-fg-muted" data-testid="map-pickup-note" lang={hebrewLang(note)}>{note}</p>
           {group}
         </DisclosureRow>

@@ -12,7 +12,15 @@ History:  MEH-4821 (creation, Sapir 01/01/2027)
 
 import uuid
 
-from sqlalchemy import CHAR, Column, Date, ForeignKey, Integer, UniqueConstraint
+from sqlalchemy import (
+    CHAR,
+    CheckConstraint,
+    Column,
+    Date,
+    ForeignKey,
+    Integer,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
@@ -26,6 +34,7 @@ class PrepDoneMark(UpdatedAt, Base):
         UniqueConstraint(
             "producer_id", "day", "line_key", name="uq_prep_done_marks_line"
         ),
+        CheckConstraint("qty >= 1", name="ck_prep_done_marks_qty"),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)

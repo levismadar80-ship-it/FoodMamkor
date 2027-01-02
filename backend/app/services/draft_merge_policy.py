@@ -289,6 +289,8 @@ REPLACE_TABLES = frozenset(
         # by her business and her pickup points, like her orders.
         "product_order_slot_alerts",
         "producer_customer_notes",
+        # MEH-4821: what she marked as ready today, keyed by her orders' lines.
+        "prep_done_marks",
         "producer_reviews",
         "favorites",
         "favorite_alerts",

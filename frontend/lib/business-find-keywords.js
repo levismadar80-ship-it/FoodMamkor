@@ -1,4 +1,12 @@
 // @ts-check
+/**
+ * Module:   business-find-keywords
+ * Purpose:  Scores a business's own products, offers and facts against the
+ *           words typed in its page's quick search.
+ * Does NOT: decide what is safe for an allergy, or fetch anything.
+ * Related:  app/[locale]/producer/[id]/components/BusinessQuickFind.jsx,
+ *           lib/offer-search.js
+ */
 import { hasDiet } from "@/lib/product-diet-keys";
 
 // Small, conservative vocabulary for discovery, not an ingredients or

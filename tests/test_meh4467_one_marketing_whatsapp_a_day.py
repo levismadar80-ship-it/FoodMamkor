@@ -221,7 +221,7 @@ def test_what_did_not_go_out_in_the_morning_waits_for_the_next_run(
     ages = {w.producer_id: w.created_at for w in db.query(WaitingAlert)}
     _next_morning(db)
     with monkeypatch.context() as m:
-        m.setattr("app.routers.alerts._send_whatsapp_alert", lambda *a, **k: False)
+        m.setattr("app.services.alert_sends._send_whatsapp_alert", lambda *a, **k: False)
         assert send_waiting(db) == 0
     db.expire_all()
     # Both are still there, as old as they were.
