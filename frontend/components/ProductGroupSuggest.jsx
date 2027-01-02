@@ -14,6 +14,7 @@
  * History:  MEH-3478 (creation)
  */
 import { RowAction } from "@/components/ui/ActionButton";
+import Box from "@/components/ui/Box";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import api from "@/lib/api";
@@ -83,7 +84,7 @@ export default function ProductGroupSuggest({ basePath, products, onApply, t }) 
   if (phase === "preview" || phase === "saving") {
     const inPreview = products.filter((p) => p.id in placed);
     return (
-      <section data-testid="group-suggestion" className="border border-primary/30 rounded-md p-3 space-y-3">
+      <Box as="section" tone="tint" data-testid="group-suggestion" className="p-3 space-y-3">
         <p className="text-sm text-text">{t("suggest_heading")}</p>
         {groups.map((g) => (
           <div key={g.key} data-testid="group-suggestion-group" className="space-y-1">
@@ -128,7 +129,7 @@ export default function ProductGroupSuggest({ basePath, products, onApply, t }) 
             {t("suggest_cancel")}
           </Button>
         </ActionRow>
-      </section>
+      </Box>
     );
   }
 

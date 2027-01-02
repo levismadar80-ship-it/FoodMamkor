@@ -13,6 +13,7 @@
  * History:  MEH-4590 (creation).
  */
 import { AddButton } from "@/components/ui/ActionButton";
+import Box from "@/components/ui/Box";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import ActionRow from "@/components/ui/ActionRow";
@@ -40,7 +41,7 @@ export default function DeliveryFromCatalog({ rows, form, set }) {
   /** @param {string[]} cities */
   const suggest = (cities) => suggestZoneName(cities, (key, v) => t(`zone_name_suggest_${key}`, v));
   return (
-    <section data-testid="delivery-catalog" className="mb-4 space-y-2 rounded-md border border-primary/30 bg-primary/5 p-3">
+    <Box as="section" tone="tint" data-testid="delivery-catalog" className="mb-4 space-y-2 p-3">
       <p className="text-sm font-semibold text-text">{t("catalog_title")}</p>
       {canAdd && <p className="text-xs text-fg-muted">{t("catalog_intro")}</p>}
       <ul className="space-y-1 text-sm">
@@ -62,6 +63,6 @@ export default function DeliveryFromCatalog({ rows, form, set }) {
       <ActionRow>
         <Button type="button" variant="outlined" size="sm" onClick={() => setState("closed")}>{tCommon("date_field.cancel")}</Button>
       </ActionRow>
-    </section>
+    </Box>
   );
 }

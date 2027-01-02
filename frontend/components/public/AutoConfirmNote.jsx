@@ -10,12 +10,13 @@
  * History:  MEH-4467 (15/12/2026, Sapir: «לא כדאי לעצב את זה יותר יפה ומסודר?»).
  */
 import { CheckCircle } from "@phosphor-icons/react";
+import Box from "@/components/ui/Box";
 
 /** @param {{ title: string, body: string }} props */
 export default function AutoConfirmNote({ title, body }) {
   return (
-    <div
-      className="mb-3 flex items-start gap-2.5 rounded-lg border border-primary/20 bg-green-50 px-3 py-2.5"
+    <Box tone="tint" corner="card"
+      className="mb-3 flex items-start gap-2.5 px-3 py-2.5"
       data-testid="order-sheet-after-send"
     >
       <CheckCircle aria-hidden="true" weight="fill" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
@@ -23,6 +24,6 @@ export default function AutoConfirmNote({ title, body }) {
         <span className="font-semibold text-primary">{title}</span>
         <span className="block">{body}</span>
       </p>
-    </div>
+    </Box>
   );
 }

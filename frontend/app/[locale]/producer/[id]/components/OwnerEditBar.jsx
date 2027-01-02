@@ -24,6 +24,7 @@ import { PencilSimple } from "@phosphor-icons/react";
 
 import { useAuth } from "@/lib/auth-context";
 import { usePreviewMode } from "@/lib/preview-mode";
+import Box from "@/components/ui/Box";
 
 export default function OwnerEditBar({ producer }) {
   const { user } = useAuth();
@@ -40,8 +41,8 @@ export default function OwnerEditBar({ producer }) {
   if (!isOwner || inPreview) return null;
 
   return (
-    <div
-      className="flex items-center gap-2 mb-4 mt-2 md:mt-3 bg-accent/10 border border-accent/30 rounded-md px-4 py-2 text-sm"
+    <Box tone="gold"
+      className="flex items-center gap-2 mb-4 mt-2 md:mt-3 px-4 py-2 text-sm"
       role="note"
       aria-label={t("producer.detail.owner_bar.aria")}
     >
@@ -58,6 +59,6 @@ export default function OwnerEditBar({ producer }) {
       >
         {t("producer.detail.owner_bar.cta")}
       </LocaleLink>
-    </div>
+    </Box>
   );
 }

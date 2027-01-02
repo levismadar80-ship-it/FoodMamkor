@@ -26,6 +26,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Box from "@/components/ui/Box";
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
 import Button, { buttonLook } from "@/components/ui/Button";
 import OwnerStatusCard from "@/components/producer/OwnerStatusCard";
@@ -66,8 +67,8 @@ export default function ChangesRequestedBanner({ profile }) {
   // label (that copy is semantically wrong for the sent state).
   if (status === "sent") {
     return (
-      <div
-        className="bg-primary/10 border border-primary/30 rounded-lg p-4 mb-6"
+      <Box tone="tint" corner="card"
+        className="p-4 mb-6"
         role="status"
         data-testid="changes-requested-banner"
         aria-label={t("sent_title")}
@@ -79,7 +80,7 @@ export default function ChangesRequestedBanner({ profile }) {
             <p className="text-text text-sm">{t("sent_body")}</p>
           </div>
         </div>
-      </div>
+      </Box>
     );
   }
 

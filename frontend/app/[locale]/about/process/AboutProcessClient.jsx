@@ -27,6 +27,7 @@ import { SEEDS_LIGHT } from "@/lib/brand-seeds";
 import { catInk } from "@/lib/category-ink";
 import { CATEGORY_STYLES, resolveCategoryGlyph } from "@/lib/category-registry";
 import SectionHeading from "@/components/ui/SectionHeading";
+import Box from "@/components/ui/Box";
 import Heading from "@/components/ui/Heading";
 import PageTitle from "@/components/ui/PageTitle";
 import ContactUsLink from "@/components/ContactUsLink";
@@ -314,14 +315,14 @@ export default function AboutProcessClient() {
           </div>
 
           {/* personal-process caveat */}
-          <div className="mt-9 grid grid-cols-[auto_1fr] gap-3 items-start rounded-lg border border-primary/20 bg-primary/5 p-5">
+          <Box tone="tint" corner="card" className="mt-9 grid grid-cols-[auto_1fr] gap-3 items-start p-5">
             <HandHeart size={20} className="text-primary mt-0.5 shrink-0" aria-hidden />
             <p className="font-body-md text-sm leading-relaxed text-text max-w-read">
               {t.rich("matrix.caveat", {
                 contact: (chunks) => <ContactUsLink variant="inherit" className="text-primary-dark">{chunks}</ContactUsLink>,
               })}
             </p>
-          </div>
+          </Box>
         </div>
       </section>
 

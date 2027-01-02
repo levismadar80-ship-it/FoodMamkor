@@ -16,6 +16,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 import InlineMessage from "@/components/ui/InlineMessage";
 
 /**
@@ -43,7 +44,7 @@ export default function MenuImportResult({ done, onOpenDelivery = null, onConnec
     setConnecting(false);
   };
   return (
-    <section data-testid="menu-done" role="status" className="mb-4 space-y-2 rounded-lg border border-primary/30 p-4">
+    <Box as="section" tone="tint" corner="card" data-testid="menu-done" role="status" className="mb-4 space-y-2 p-4">
       <p className="text-sm font-semibold text-text">{lines.length ? lines.join(" ") : t("done_none")}</p>
       {done.delivery.length > 0 && (
         <>
@@ -61,6 +62,6 @@ export default function MenuImportResult({ done, onOpenDelivery = null, onConnec
           {error && <InlineMessage size="sm">{error}</InlineMessage>}
         </>
       )}
-    </section>
+    </Box>
   );
 }

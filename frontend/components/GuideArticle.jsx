@@ -230,12 +230,12 @@ function renderBlock(block, i, Sub = "h3") {
       );
     case "blockquote":
       return (
-        <blockquote
+        <Box as="blockquote" tone="tint" corner="card" bare
           key={key}
-          className="rounded-lg px-4 py-3 my-5 text-base sm:text-lg leading-[1.8] italic text-text bg-primary/[0.04]"
+          className="px-4 py-3 my-5 text-base sm:text-lg leading-[1.8] italic text-text"
         >
           <InlineBold text={block.text} idBase={key} refs={block.refs} />
-        </blockquote>
+        </Box>
       );
     case "hr":
       // MEH-2833 (seed layer, board 2): a section break between two parts of

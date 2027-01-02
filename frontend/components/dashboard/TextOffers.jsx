@@ -25,6 +25,7 @@ import DismissHintMenu from "@/components/DismissHintMenu";
 import DismissHintNotice from "@/components/DismissHintNotice";
 import { RowValue } from "@/components/PageFillReview";
 import Heading from "@/components/ui/Heading";
+import Box from "@/components/ui/Box";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 import useDismissedHints from "@/hooks/useDismissedHints";
@@ -168,7 +169,7 @@ export default function TextOffers({ profile, state, text, onText, onOpenCard, b
           buttons, which a live region would read out again on every change. */}
       <p role="status" className="sr-only">{offers.length > 0 ? t("title") : ""}</p>
       {offers.length > 0 && (
-        <div className="bg-primary/5 border border-primary/15 rounded-md px-3 pt-3 pb-1" data-testid="text-offers">
+        <Box tone="tint" className="px-3 pt-3 pb-1" data-testid="text-offers">
           <Heading level={3} size={5}>{t("title")}</Heading>
           <ul className="divide-y divide-border">
             {offers.slice(0, SHOWN).map((offer) => (
@@ -182,7 +183,7 @@ export default function TextOffers({ profile, state, text, onText, onOpenCard, b
               />
             ))}
           </ul>
-        </div>
+        </Box>
       )}
       {error && <InlineMessage tone="error" size="sm" className="mt-2">{error}</InlineMessage>}
       {canUndo && <DismissHintNotice text={undo.text} onUndo={bringBack} testId="text-offers-undo" />}

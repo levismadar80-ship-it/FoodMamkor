@@ -20,6 +20,7 @@ import { useTranslations } from "next-intl";
 import { EnvelopeSimple } from "@phosphor-icons/react";
 import { useUserApi } from "@/lib/use-api";
 import Link from "@/components/ui/Link";
+import Box from "@/components/ui/Box";
 import Button from "@/components/ui/Button";
 import ContactUsLink, { useContactUs } from "@/components/ContactUsLink";
 
@@ -39,8 +40,8 @@ export default function EmailBouncedBanner({ onSupport, onSettings = false }) {
   if (!status?.undeliverable) return null; // loading, error or fine → 0 DOM
 
   return (
-    <div
-      className="bg-accent/10 border border-accent/30 rounded-lg p-4 mb-6"
+    <Box tone="gold" corner="card"
+      className="p-4 mb-6"
       role="status"
       data-testid="email-bounced-banner"
     >
@@ -66,6 +67,6 @@ export default function EmailBouncedBanner({ onSupport, onSettings = false }) {
           )}
         </div>
       </div>
-    </div>
+    </Box>
   );
 }

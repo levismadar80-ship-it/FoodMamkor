@@ -14,6 +14,7 @@
 
 import { useTranslations } from "next-intl";
 import ActionRow from "@/components/ui/ActionRow";
+import Box from "@/components/ui/Box";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import MenuReviewRow, { rowProblem } from "@/components/MenuReviewRow";
@@ -83,7 +84,7 @@ export default function MenuReview({ rows, read, productCount, publishing, error
   // Every row is on the page already: there is nothing to publish, only to close.
   const nothing = rows.length > 0 && added + updated === 0;
   return (
-    <section data-testid="menu-review" className="border border-primary/30 rounded-lg p-4 mb-4 space-y-3">
+    <Box as="section" tone="tint" corner="card" data-testid="menu-review" className="p-4 mb-4 space-y-3">
       <ReviewNotes rows={rows} read={read} overCap={overCap} />
       <ul className="space-y-3">
         {rows.map((r) => <MenuReviewRow key={r.key} row={r} onChange={onRow} onRemove={onRemove} />)}
@@ -100,6 +101,6 @@ export default function MenuReview({ rows, read, productCount, publishing, error
           {nothing ? tCommon("date_field.cancel") : tp("cancel_edit_cta")}
         </Button>
       </ActionRow>
-    </section>
+    </Box>
   );
 }

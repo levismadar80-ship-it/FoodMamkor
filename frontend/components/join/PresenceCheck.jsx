@@ -24,6 +24,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowRight } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 import Pressable from "@/components/ui/Pressable";
 import { CHOICE_ROW, CHOICE_ROW_OFF, CHOICE_ROW_ON } from "@/components/ui/RadioCard";
 import Heading from "@/components/ui/Heading";
@@ -71,13 +72,13 @@ function Intro({ last, canResume, onStart, onResume, onForget }) {
       <PresenceOpening last={last} quiet={canResume} onStart={onStart} />
       {/* Known only in the browser, so it comes last: nothing above it moves (MEH-3857). */}
       {canResume && (
-        <section className="mx-auto mt-6 max-w-md rounded-lg bg-primary/5 p-4" data-testid="presence-resume" aria-label={t("resume.title")}>
+        <Box as="section" tone="tint" corner="card" bare className="mx-auto mt-6 max-w-md p-4" data-testid="presence-resume" aria-label={t("resume.title")}>
           <p className="mb-3 font-medium">{t("resume.title")}</p>
           <div className="flex flex-wrap justify-center gap-2">
             <Button onClick={onResume} data-testid="presence-resume-go">{t("resume.go")}</Button>
             <Button variant="text" onClick={onForget} data-testid="presence-resume-forget">{t("resume.forget")}</Button>
           </div>
-        </section>
+        </Box>
       )}
     </div>
   );

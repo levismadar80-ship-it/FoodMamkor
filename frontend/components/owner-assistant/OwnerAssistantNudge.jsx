@@ -19,6 +19,7 @@
 import { useTranslations } from "next-intl";
 import { Sparkle } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
+import Box from "@/components/ui/Box";
 import { MISSING_EMAIL_VERIFIED, MISSING_PHONE_VERIFIED, submissionMissingItems } from "@/lib/submission-gate";
 import { openOwnerAssistant } from "@/lib/owner-page-updated";
 
@@ -45,14 +46,14 @@ export default function OwnerAssistantNudge({ producer, variant = "card" }) {
     );
   }
   return (
-    <section
+    <Box as="section" tone="tint" corner="card"
       data-testid="owner-assistant-nudge"
-      className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4"
+      className="flex flex-col sm:flex-row sm:items-center gap-3 p-4"
     >
       <p className="text-sm text-text flex-1">{t("body")}</p>
       <Button variant="outlined" size="sm" leadingIcon={<Sparkle size={16} aria-hidden="true" />} onClick={() => openOwnerAssistant("next_step")} className="self-start sm:self-auto">
         {t("cta")}
       </Button>
-    </section>
+    </Box>
   );
 }
