@@ -4,15 +4,16 @@
 # Purpose:  The restore drill from docs/BACKUPS.md §3 as a script: pg_dump a
 #           SOURCE database, pg_restore it into an EMPTY target, then assert the
 #           restored copy is complete — every table the models define exists in
-#           it, every per-table row count matches the source, and (optionally)
-#           the BACKUPS.md checks: table count == EXPECTED_TABLES from the CI
+#           it, every per-table row count matches the source,
+#           no role lost a permission (§3ב), and (optionally) the BACKUPS.md checks: table count == EXPECTED_TABLES from the CI
 #           gate workflow, and named tables are non-empty. Exit non-zero on any
 #           assertion failure; exit 0 only when the copy is provably whole.
 # Touches:  READS the source database (pg_dump, plus one READ ONLY psql
 #           transaction that holds the snapshot and counts rows — it never
 #           writes there).
 #           WRITES only into the target database (pg_restore), which must be
-#           empty. --self-test additionally creates and drops throwaway
+#           empty, and creates there, without login, the roles its grants
+#           name. --self-test additionally creates and drops throwaway
 #           databases — and one SELECT-only login role — whose names ALL
 #           begin with `meh1517_`, on the admin URL it is given (localhost
 #           only — it refuses any other host).
@@ -321,6 +322,51 @@ source_snapshot() {
   done
 }
 
+# ── who may read what ────────────────────────────────────────────────────────
+# A copy can hold every row and still be broken: roles are not in a dump at all,
+# and --no-acl drops the grants, so `mcp_reader` (the site chat's role) and
+# `app_runtime` come back with no rights while every row count matches. Measured
+# 02/01/2027: 23 column grants in the source, 0 in the copy, and a green drill.
+# Read from pg_catalog and not information_schema, which shows a SELECT-only
+# role (ci_backup_ro) only its own grants.
+ACL_SQL="
+  SELECT c.relowner AS owner, a.grantee, c.relname || '' AS what, a.privilege_type AS priv
+    FROM pg_class c, aclexplode(c.relacl) a WHERE c.relnamespace = 'public'::regnamespace
+  UNION ALL
+  SELECT c.relowner, a.grantee, c.relname || '.' || t.attname, a.privilege_type
+    FROM pg_class c JOIN pg_attribute t ON t.attrelid = c.oid AND NOT t.attisdropped, aclexplode(t.attacl) a
+   WHERE c.relnamespace = 'public'::regnamespace
+  UNION ALL
+  SELECT n.nspowner, a.grantee, 'schema public', a.privilege_type
+    FROM pg_namespace n, aclexplode(n.nspacl) a WHERE n.nspname = 'public'
+  UNION ALL
+  SELECT d.defaclrole, a.grantee, 'future objects of type ' || d.defaclobjtype::text, a.privilege_type
+    FROM pg_default_acl d, aclexplode(d.defaclacl) a"
+
+# One line per right a named role holds on something it does not own.
+grants_of() { # $1=url
+  q "$1" "SELECT DISTINCT r.rolname || ': ' || x.priv || ' on ' || x.what
+          FROM ($ACL_SQL) x JOIN pg_roles r ON r.oid = x.grantee
+          WHERE x.grantee <> x.owner AND r.rolname !~ '^pg_';" | LC_ALL=C sort
+}
+
+# The roles a dump's GRANT lines name, created (without login) where missing.
+create_missing_roles() {
+  local sql
+  sql="$(q "$SOURCE_URL" "SELECT DISTINCT format('CREATE ROLE %I NOLOGIN', r.rolname)
+          FROM ($ACL_SQL) x JOIN pg_roles r ON r.oid IN (x.grantee, x.owner)
+          WHERE r.rolname !~ '^pg_';")"
+  local line name
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    name="${line#CREATE ROLE }"; name="${name% NOLOGIN}"
+    name="${name#\"}"; name="${name%\"}"
+    _ident "$name" 2>/dev/null || die "refusing a role name that is not a plain identifier: $name"
+    [ "$(q "$TARGET_URL" "SELECT COUNT(*) FROM pg_roles WHERE rolname = '$name';")" != "0" ] \
+      || q "$TARGET_URL" "$line;" >/dev/null
+  done <<< "$sql"
+}
+
 # ── the drill ────────────────────────────────────────────────────────────────
 run_drill() {
   need_tools
@@ -373,9 +419,10 @@ run_drill() {
     source_snapshot "$DUMP_FILE" "${tables[@]}"
     [ -s "$DUMP_FILE" ] || die "dump file is empty: $DUMP_FILE"
 
-    # docs/BACKUPS.md:74 — the manual restore, verbatim flags.
-    note "restore: pg_restore --no-owner --no-acl → target"
-    pg_restore --no-owner --no-acl -d "$TARGET_URL" "$DUMP_FILE"
+    # docs/BACKUPS.md §3ב — the roles first, then a restore that keeps the grants.
+    note "restore: roles, then pg_restore --no-owner → target"
+    create_missing_roles
+    pg_restore --no-owner -d "$TARGET_URL" "$DUMP_FILE"
   else
     note "mode:    --compare-only (no dump, no restore)"
     note "source:  rows counted in one REPEATABLE READ snapshot"
@@ -437,12 +484,24 @@ run_drill() {
     done < <(printf '%s\n' "$EXPECT_NONEMPTY" | tr ',' '\n')   # the trailing \n is load-bearing: `read` drops an unterminated last item
   fi
 
+  # ── assertion 5 (BACKUPS.md §3ב): nobody lost a right on the way ───────────
+  local src_grants tgt_grants lost
+  src_grants="$(grants_of "$SOURCE_URL")"; tgt_grants="$(grants_of "$TARGET_URL")"
+  lost="$(LC_ALL=C comm -23 <(printf '%s\n' "$src_grants") <(printf '%s\n' "$tgt_grants"))"
+  if [ -n "$lost" ]; then
+    echo "  FAIL  $(printf '%s\n' "$lost" | grep -c .) permissions lost in the restored copy (BACKUPS.md §3ב), for example:"
+    printf '%s\n' "$lost" | sed -n '1,5s/^/          /p'
+    fail=1
+  else
+    note "ok    permissions: all $(printf '%s\n' "$src_grants" | grep -c . || true) of the source are in the copy"
+  fi
+
   echo
   if [ "$fail" -ne 0 ]; then
     echo "backup-restore-verify: FAIL — the restored copy is NOT a whole copy of the source."
     exit 1
   fi
-  echo "backup-restore-verify: OK — $n_tables model tables present, every row count matches."
+  echo "backup-restore-verify: OK — $n_tables model tables present, every row count matches, no permission lost."
   exit 0
 }
 
@@ -491,7 +550,7 @@ self_test() {
   fresh_dbs() { drop_dbs; admin "CREATE DATABASE \"$src_db\";" >/dev/null; admin "CREATE DATABASE \"$tgt_db\";" >/dev/null; }
   sql_on() { psql "$1" -X -v ON_ERROR_STOP=1 -q -c "$2"; }
   # Put one table of the target back to exactly the source's content.
-  refresh_table() { pg_dump "$src_url" -Fc -t "$1" | pg_restore --no-owner --no-acl --clean --if-exists -d "$tgt_url"; }
+  refresh_table() { pg_dump "$src_url" -Fc -t "$1" | pg_restore --no-owner --clean --if-exists -d "$tgt_url"; }
 
   echo "backup-restore-verify --self-test"
   note "admin: $ADMIN_URL   throwaway databases: $src_db, $tgt_db"
@@ -682,6 +741,23 @@ SHIM
   check "control: the shim really wrote 7 rows into the source ($out)" 0 "$rc"
   [ "$ppv_copy" -eq "$ppv_before" ] && rc=0 || rc=1
   check "control: the restored copy holds the snapshot, neither write ($out)" 0 "$rc"
+
+  # (l) The case above granted a role rights, so the source now has some. The
+  #     copy has them too; taking one away must be RED and named, while every
+  #     row count still matches. Then the whole `--no-acl` restore, as it was.
+  set +e
+  out="$(bash "$0" --compare-only --source "$ro_url" --target "$tgt_url" --models "$MODELS_FILE" 2>&1)"
+  set -e
+  printf '%s' "$out" | grep -qE 'ok +permissions: all [1-9]' && rc=0 || rc=1
+  check "a restored copy keeps the grants (read as a SELECT-only role)" 0 "$rc" "permissions: all"
+  sql_on "$tgt_url" "REVOKE SELECT ON \"categories\" FROM \"$SELFTEST_RO_ROLE\";"
+  refresh_table producer_page_views
+  set +e
+  out="$(bash "$0" --compare-only --source "$src_url" --target "$tgt_url" 2>&1)"; rc=$?
+  set -e
+  check "a LOST permission is RED and named" 1 "$rc" "$SELFTEST_RO_ROLE: SELECT on categories"
+  printf '%s' "$out" | grep -qE 'FAIL.*(row count|MISSING|base-table)' && rc=1 || rc=0
+  check "...and it is the only thing that is red" 0 "$rc"
 
   echo "  $pass/$total self-test cases behaved correctly"
   [ "$pass" -eq "$total" ]

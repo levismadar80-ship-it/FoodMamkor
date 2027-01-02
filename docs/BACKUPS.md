@@ -134,12 +134,12 @@ unset DRILL_URL
 
 ### 3א · אותו drill כסקריפט (MEH-1517) — ידני נשאר ה-fallback
 
-`scripts/ci/backup-restore-verify.sh` מריץ את §3 בדיוק — `pg_dump -Fc` →
-`pg_restore --no-owner --no-acl` ל-DB **ריק** → אימות א' (`--expect-table-count auto`
+`scripts/ci/backup-restore-verify.sh` מריץ את §3 — `pg_dump -Fc` → יצירת ה-roles
+החסרים (בלי login) → `pg_restore --no-owner` ל-DB **ריק** → אימות א' (`--expect-table-count auto`
 סופר את טבלאות המודלים בזמן ריצה) ואימות ב'
 (`--expect-nonempty producers,users,producer_reviews`) — ומוסיף השוואת ספירת שורות
-לכל טבלה שה-models מגדירים (נגזר מ-`models.py`, לא מוקלד). `--self-test` מוכיח
-שהוא מאדים על טבלה שנמחקה מהעותק ועל שורות שאבדו, וירוק על עותק נאמן — גם כשכותבים
+לכל טבלה שה-models מגדירים (נגזר מ-`models.py`, לא מוקלד), והשוואת הרשאות (§3ב).
+`--self-test` מוכיח שהוא מאדים על טבלה שנמחקה מהעותק, על שורות ועל הרשאות שאבדו, וירוק על עותק נאמן — גם כשכותבים
 למקור באמצע הריצה (ספירת המקור נלקחת מה-snapshot של ה-dump, MEH-2912).
 
 ```bash
@@ -169,6 +169,29 @@ bash scripts/ci/backup-restore-verify.sh --source "$DATABASE_URL" --target "$DRI
   - כתיבה ל-staging באמצע הריצה (למשל ריצת E2E) לא נכנסת לא ל-dump ולא לספירה. לכן «row count differs» הוא תמיד אובדן אמיתי. אין סף «הפרש קטן מותר», ואין «מריצים שוב».
   - עד MEH-2912 הספירה נלקחה חיה **אחרי** השחזור. הריצה האמיתית הראשונה נכשלה כך על `producer_page_views` (‏180347 במקור, 180344 בעותק).
 
+### 3ב · אחרי שחזור אמיתי: להחזיר את ההרשאות
+
+**כל השורות חוזרות, וההרשאות לא.** הגיבוי הלילי נשמר בלי הרשאות
+(`--no-privileges`), ו-roles אף פעם לא נכנסים ל-dump. ב-DB **חדש** שישמש את האתר
+הצ'אט באתר (`mcp_reader`) נשאר בלי גישה, וכך גם `app_runtime` בסביבה שמשתמשת בו.
+מיגרציה לא מתקנת את זה, כי `alembic_version` כבר בסוף השרשרת. נמדד ב-02/01/2027:
+23 הרשאות עמודה במקור, 0 בעותק. אין צורך בצעד הזה ב-DB זמני של drill.
+
+לפני שמחברים את האתר, על ה-DB החדש, כבעלים של הסכמה (`postgres`):
+
+```bash
+export RESTORED_URL="postgresql://USER:PASSWORD@HOST:PORT/DBNAME"   # placeholder
+# 1. mcp_reader: the role, its column grants and its membership. Safe to run again.
+(cd backend && DATABASE_URL="$RESTORED_URL" .venv/bin/python -c \
+  'from app.services.chat_db_tools import READER_ROLE_SQL as S; print(*(x.strip().rstrip(";") + ";" for x in S), sep="\n")') \
+  | psql "$RESTORED_URL" -X --single-transaction -v ON_ERROR_STOP=1
+# 2. Only if the app logs in as app_runtime: DEPLOYMENT.md §1.3, step 3.
+# 3. ci_backup_ro (staging only): the weekly drill's role is created again by hand.
+```
+
+ה-DB הישן עוד חי? אותו סקריפט משווה את שניהם, הרשאות כולל, בלי לכתוב לאף אחד:
+`backup-restore-verify.sh --compare-only --source <הישן> --target <החדש>`.
+
 ---
 
 ## 4 · תדירות
@@ -187,7 +210,7 @@ drill שלא תועד = drill שלא קרה. רשמי תאריך + תוצאה כ
 
 | תרחיש | צעד ראשון |
 |---|---|
-| **מחיקת data בטעות** (DELETE/TRUNCATE שגוי, seed שדרס) | אל תריצי כלום נוסף על ה-DB. קחי dump של המצב הנוכחי (§2), ואז שחזרי את ה-dump האחרון מ-R2 שקדם למחיקה ל-DB זמני, אמתי (§3), ורק אז החליטי מה מעתיקים חזרה. |
+| **מחיקת data בטעות** (DELETE/TRUNCATE שגוי, seed שדרס) | אל תריצי כלום נוסף על ה-DB. קחי dump של המצב הנוכחי (§2), ואז שחזרי את ה-dump האחרון מ-R2 שקדם למחיקה ל-DB זמני, אמתי (§3), ורק אז החליטי מה מעתיקים חזרה. אם ה-DB המשוחזר מחליף את הקיים, לפני החיבור: §3ב. |
 | **Migration שגוי** (סכמה נשברה) | `alembic downgrade -1` ידנית דרך Railway Shell ([MIGRATIONS.md → Rollback](./MIGRATIONS.md)). אם ה-data נפגע ולא רק הסכמה — שחזרי מה-dump כמו בתרחיש המחיקה. |
 | **Railway outage** (השירות למטה) | בדקי [status.railway.app](https://status.railway.app). זו לא בעיית data — אין מה לשחזר. אל תריצי restore בזמן outage. חכי לחזרת השירות, ואז ודאי ש-`GET /health` של ה-backend חוזר 200. |
 
