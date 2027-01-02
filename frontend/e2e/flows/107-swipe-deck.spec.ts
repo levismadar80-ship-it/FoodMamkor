@@ -74,6 +74,7 @@ test("a finger keeps to the right, passes to the left, and a short drag goes bac
 });
 
 test("a finger going up on a card scrolls the page, and the card stays", async ({ page, browserName }, info) => {
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the browser and the project, never on the page
   test.skip(!info.project.use.hasTouch || browserName !== "chromium", "needs a real finger: Chromium with touch");
   await page.setViewportSize({ width: 390, height: 640 });
   await open(page);
