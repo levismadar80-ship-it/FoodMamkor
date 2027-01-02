@@ -4,6 +4,7 @@
  * Purpose:  Where things stand inside one open window: the X on the title's
  *           line, the title over the words it opens, a link under a full-width
  *           button in its middle, fields of one size, one line under links.
+ *           `windowLook` compares the window's own frame with the site's others.
  *           One list, WINDOW_PLACE_RULES; a check of another kind of thing in
  *           a window is one more entry in it, with a faulty page in 103-every-window.spec.ts.
  * Does NOT: open the window (_window-check.ts does) or measure a page
@@ -107,6 +108,48 @@ export const WINDOW_PLACE_RULES = [
     },
   },
 ];
+
+/**
+ * How a window is drawn, against the one look of the site's windows (ui/Dialog,
+ * ui/phone-sheet). Each screen used to be checked alone, so nine windows with
+ * three grounds and two corners all passed: a window is right here only when it
+ * looks like the others. It stands alone too: it runs in the page.
+ * A window that fills the screen (a photo, the search) has no frame to compare.
+ * @param {HTMLElement} box
+ * @returns {string[]}
+ */
+export function windowLook(box) {
+  const clear = (/** @type {string} */ c) => c === "transparent" || /[,/] ?0\)$/.test(c);
+  // The site's two looks, read from the classes of ui/phone-sheet and ui/floating-panel.
+  const lookOf = (/** @type {string} */ classes) => {
+    const probe = document.body.appendChild(document.createElement("i"));
+    probe.className = classes;
+    const { backgroundColor, borderTopLeftRadius } = getComputedStyle(probe);
+    probe.remove();
+    return { ground: backgroundColor, corner: borderTopLeftRadius };
+  };
+  // A small box beside the button that opened it leaves the page alive: it is a floating panel.
+  const modal = box.getAttribute("aria-modal") === "true" || box.querySelector("[aria-modal=true]") !== null;
+  const big = lookOf("bg-surface rounded-t-xl");
+  const { ground, corner } = modal || innerWidth < 768 ? big : lookOf("bg-surface-floating rounded-md");
+  const full = (/** @type {Element} */ el) => {
+    const r = el.getBoundingClientRect();
+    return r.width >= innerWidth - 2 && r.height >= innerHeight - 2;
+  };
+  // The panel: the first solid thing in it that is wide and does not fill the screen. A photo on black has none.
+  const panel = [box, ...box.querySelectorAll("*")].find((el) => el.checkVisibility() && el.getBoundingClientRect().width >= 160 && el.getBoundingClientRect().height > 80 && !full(el) && /^rgb\(/.test(getComputedStyle(el).backgroundColor));
+  const dark = [box, ...box.querySelectorAll("*")].some((el) => full(el) && (getComputedStyle(el).backgroundColor.startsWith("rgb(") || parseFloat(getComputedStyle(el).backgroundColor.split(/[,/] ?/).at(-1) ?? "") > 0.6) && !clear(getComputedStyle(el).backgroundColor));
+  if (!panel || dark) return [];
+  const r = panel.getBoundingClientRect();
+  const style = getComputedStyle(panel);
+  const sheet = r.width >= innerWidth - 2 && r.bottom >= innerHeight - 2;
+  const found = [];
+  if (style.backgroundColor !== ground) found.push(`the ground is ${style.backgroundColor}, the others' is ${ground}`);
+  if (style.borderTopLeftRadius !== corner || style.borderTopRightRadius !== corner) found.push(`the corner is ${style.borderTopLeftRadius}, the others' is ${corner}`);
+  if (sheet && style.borderBottomLeftRadius !== "0px") found.push("its lower corners are round on the edge of the screen");
+  if (sheet && !box.querySelector("[data-sheet-handle]") && !box.closest("[data-sheet-handle]")) found.push("it opens from the bottom with no handle to pull it down by");
+  return found;
+}
 
 /**
  * @param {import("@playwright/test").Locator} box the open window

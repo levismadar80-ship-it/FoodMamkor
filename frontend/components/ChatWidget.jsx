@@ -6,7 +6,10 @@ import { X, PaperPlaneTilt } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 import useBackCloses from "@/lib/use-back-closes";
 import useDragToClose from "@/lib/use-drag-to-close";
+import { FLOATING_PANEL } from "@/components/ui/floating-panel";
+import IconCircle from "@/components/ui/IconCircle";
 import { PHONE_SHEET, SheetHandle } from "@/components/ui/phone-sheet";
+import Box from "@/components/ui/Box";
 import { useKeyboardRoom } from "@/lib/use-visual-viewport-box";
 import { useMediaQuery } from "@/lib/use-client-store";
 import api from "@/lib/api";
@@ -312,7 +315,7 @@ export default function ChatWidget() {
   /** @type {import("react").CSSProperties} */
   const panelStyle = {
     position: "fixed", zIndex: "var(--z-chat)",
-    ...(isDesktop ? { bottom: DESKTOP_BOTTOM, insetInlineEnd: 24, insetInlineStart: "auto", width: 360, maxHeight: "min(560px, 80vh)", borderRadius: 16 } : {}),
+    ...(isDesktop ? { bottom: DESKTOP_BOTTOM, insetInlineEnd: 24, insetInlineStart: "auto", width: 360, maxHeight: "min(560px, 80vh)" } : {}),
   };
 
   if (!viewportKnown || !open) return null;
@@ -326,7 +329,7 @@ export default function ChatWidget() {
   return (
     <div
       style={{ ...panelStyle, ...keyboard?.panel }}
-      className={`${isDesktop ? "vv-pin bg-background border border-border shadow-lg" : `${PHONE_SHEET} inset-x-0 bottom-0 max-h-[80vh]`} print:hidden flex flex-col overflow-hidden`}
+      className={`${isDesktop ? `vv-pin ${FLOATING_PANEL}` : `${PHONE_SHEET} inset-x-0 bottom-0 max-h-[80vh]`} print:hidden flex flex-col overflow-hidden`}
       role="dialog"
       ref={panelRef}
       aria-modal="false"
@@ -337,7 +340,7 @@ export default function ChatWidget() {
       {!isDesktop && <SheetHandle drag={dragHandle} until="always" testId="chat-handle" className="pt-3 pb-1" />}
       {/* Header */}
       <div className={`flex items-center gap-3 border-b border-border bg-surface px-4 pb-3 ${isDesktop ? "pt-4" : "pt-1"}`}>
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-background"><SeedMark size={32} /></span>
+        <IconCircle tone="cream"><SeedMark size={32} /></IconCircle>
         <p className="m-0 min-w-0 flex-1 line-clamp-2 text-lg font-bold leading-snug text-text">{title}</p>
         <Pressable type="button" onClick={() => setOpen(false)} aria-label={t("panel_close_label")}
           className="-me-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-text hover:bg-green-50"><X size={20} /></Pressable>
@@ -360,13 +363,13 @@ export default function ChatWidget() {
         ))}
         {sending && (
           <div className="flex justify-end">
-            <div className="bg-surface text-fg-muted border border-border px-3 py-2 rounded-md text-sm">
+            <Box tone="white" className="text-fg-muted px-3 py-2 text-sm">
               <span className="inline-flex gap-1">
                 <span className="animate-pulse">●</span>
                 <span className="animate-pulse" style={{ animationDelay: "0.15s" }}>●</span>
                 <span className="animate-pulse" style={{ animationDelay: "0.3s" }}>●</span>
               </span>
-            </div>
+            </Box>
           </div>
         )}
         {error && (

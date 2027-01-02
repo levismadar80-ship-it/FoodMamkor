@@ -24,7 +24,7 @@ export const PHONE_SHEET = "vv-pin enter-sheet rounded-t-xl bg-surface shadow-xl
  */
 export function SheetHandle({ drag, until = "md", over = "sheet", className = "", testId }) {
   return (
-    <span className={`flex shrink-0 justify-center cursor-grab touch-none ${UNTIL[until]} ${className}`.trim()} data-testid={testId} {...drag} aria-hidden="true">
+    <span className={`flex shrink-0 justify-center cursor-grab touch-none ${UNTIL[until]} ${className}`.trim()} data-testid={testId} data-sheet-handle="" {...drag} aria-hidden="true">
       <span className={`block w-11 h-[5px] rounded-full ${over === "picture" ? "bg-surface shadow-sm" : "bg-border"}`} />
     </span>
   );

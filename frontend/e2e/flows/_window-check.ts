@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { axeChecks, buttonGroupChecks, imageChecks, runLayoutChecks } from "../_screen-checks.mjs";
-import { windowPlaceChecks } from "../_window-place-check.mjs";
+import { windowLook, windowPlaceChecks } from "../_window-place-check.mjs";
 import type { WindowEntry } from "../window-list";
 import { StepsOnPage } from "./_open-steps";
 import { scaleText, textScaleReader } from "./_text-scale";
@@ -14,7 +14,7 @@ import { scaleText, textScaleReader } from "./_text-scale";
  * What is a fault: it did not open, or another one did; a button that is cut,
  *           covered or out of reach; sideways scroll; a small button; two
  *           buttons of one row that differ; a broken picture; an accessibility
- *           fault; text that does not fit at 200%; the top of a window drawn by
+ *           fault; a ground, corner or handle the other windows do not have; text that does not fit at 200%; the top of a window drawn by
  *           ui/WindowHead that is out of line; no way to close it; focus lost after.
  * Does NOT: press what is inside (96-every-page-press-twice does) or send a form
  *           (97-every-form does). Nothing is written: the caller holds every write.
@@ -110,6 +110,7 @@ export class WindowOnPage extends StepsOnPage {
     ];
     // A window whose top is still drawn by hand is written down, not failed: each
     // moves to ui/WindowHead after Sapir sees it (HandPlacedClose.test.js holds the count).
+    for (const line of await this.top.evaluate(windowLook)) found.push(`not drawn like the site's other windows: ${line}`);
     const place = await windowPlaceChecks(this.top);
     if (await this.top.locator("[data-window-head]").count()) found.push(...place);
     else for (const line of place) test.info().annotations.push({ type: "window place", description: `${this.entry.file}: ${line}` });
