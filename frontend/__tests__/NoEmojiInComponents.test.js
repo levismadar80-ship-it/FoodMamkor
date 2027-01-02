@@ -50,7 +50,6 @@ const ALLOWLIST = {
   // admin reviews star rating went red with no source change. Listed so the
   // documented intent — ★ is typography — holds on every ICU version.
   "\u2605": "★ — black star, the plain typographic rating mark (admin reviews star filter); was outside Extended_Pictographic before Unicode 16.",
-  "\u2606": "☆ — white star, the empty half of the same typographic rating mark; listed with ★ so the pair behaves the same on every ICU version.",
 };
 const ALLOWED = new Set(Object.keys(ALLOWLIST));
 
@@ -119,6 +118,11 @@ describe("MEH-1472 Emoji LOCK — no raw emoji in UI component sources", () => {
     expect(ALLOWED.has("★")).toBe(true);
     EMOJI.lastIndex = 0;
     expect(EMOJI.test("a → b")).toBe(false);
+  });
+
+  it("every allowlist entry is still used in the scanned sources (an unused one is stale)", () => {
+    const text = files.map((f) => stripComments(readFileSync(f, "utf8"))).join("\n");
+    expect(Object.keys(ALLOWLIST).filter((ch) => !text.includes(ch)), "delete these from ALLOWLIST").toEqual([]);
   });
 
   it("every allowlist entry carries a justification", () => {

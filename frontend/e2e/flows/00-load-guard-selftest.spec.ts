@@ -131,6 +131,37 @@ test.describe("load guard self-test (MEH-3809)", () => {
     expect(loadGuardFailures(state(otherChromium), { browserName: "chromium", navigated: false })).toHaveLength(1);
   });
 
+  // MEH-4821: the browser is made to print each message for real, so a line
+  // whose wording the browser dropped fails here. The Google sign-in script's own
+  // line and WebKit's cancelled fetch cannot be forced from here.
+  test("CONSOLE_ALLOW still matches what this browser prints", async ({ page, browserName }) => {
+    // Any localhost origin: the pages and the answers below are all served by the test.
+    const origin = "http://localhost:3999";
+    await page.route(`${origin}/`, (route) => route.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html><script src="/_vercel/speed-insights/script.js"></script><img src="/missing.png">
+        <script>const x = new XMLHttpRequest(); x.open("GET", "https://accounts.google.com/gsi/style"); x.send();</script>`,
+    }));
+    await page.route(`${origin}/missing.png`, (route) => route.fulfill({ status: 404, body: "" }));
+    await page.route(`${origin}/_vercel/**`, (route) => route.fulfill({
+      status: 404, contentType: "text/plain", headers: { "X-Content-Type-Options": "nosniff" }, body: "Not Found",
+    }));
+    await page.route("https://accounts.google.com/gsi/style", (route) => route.fulfill({
+      contentType: "text/css",
+      // Named on purpose: with no such header Playwright adds one that allows the page.
+      headers: { "Access-Control-Allow-Origin": "https://example.com" },
+      body: "",
+    }));
+    const printed: string[] = [];
+    page.on("console", (m) => { if (m.type() === "error") printed.push(m.text()); });
+    await page.goto(`${origin}/`);
+    const marks = ["Failed to load resource", "_vercel", ...(browserName === "chromium" ? ["Access to XMLHttpRequest"] : [])];
+    await expect.poll(() => marks.filter((mark) => {
+      const rows = CONSOLE_ALLOW.filter((a) => a.pattern.source.includes(mark));
+      return rows.length === 0 || !rows.every((a) => printed.some((text) => a.pattern.test(text)));
+    }), { message: "CONSOLE_ALLOW lines this browser no longer prints", timeout: 10_000 }).toEqual([]);
+  });
+
   test("KNOWN_CLS: a listed page passes under its ceiling, fails above it; an unlisted page and errors still fail", () => {
     const shifted = (url: string, v: number, errors: string[] = []) => ({
       errors,

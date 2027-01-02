@@ -1,4 +1,5 @@
 import { test, expect, freshContext } from "./_cloudinary-stub";
+import { staleRows, type StillNeeded } from "./_known-rows";
 import type { Browser, Page } from "@playwright/test";
 import { stableCatalog } from "./_stable-catalog";
 import { openAllContactChannels, openAllInfoRows } from "../_info-rows";
@@ -40,7 +41,7 @@ const PAGES = sweepPages("phone-desktop-parity");
 /** «/ruach-hasadeh» is held to the rows of «/[slug]». */
 const routeOf = (path: string) => pagesOf("guest").find((entry) => entry.path === path)?.route ?? path;
 
-type Known = { page: RegExp; side: "phone" | "desktop"; key: RegExp; reason: string; card: string };
+type Known = { page: RegExp; side: "phone" | "desktop"; key: RegExp; reason: string; card: string } & StillNeeded;
 
 /** Differences that are the design, not a gap. A new difference gets a fix,
  *  or a row here that says why the other width does not need it. */
@@ -51,6 +52,7 @@ const KNOWN: readonly Known[] = [
     key: /^button (שני בתי עסק בשורה|בית עסק אחד בשורה)$/,
     reason: "Two small cards or one large card is a choice of a phone's width; from md up a list has one shape (BusinessListBar.jsx).",
     card: "MEH-4467",
+    seenOn: "/producers",
   },
   {
     page: /^\/producers(\/.+)?$/,
@@ -58,6 +60,7 @@ const KNOWN: readonly Known[] = [
     key: /^link \/map$/,
     reason: "On a computer /producers has the floating «מפה» button, which this check leaves out, and a category or area page has none (BusinessListBar.jsx, noFloatingMap).",
     card: "MEH-4467",
+    seenOn: "/producers",
   },
   {
     page: /^\/map$/,
@@ -65,6 +68,7 @@ const KNOWN: readonly Known[] = [
     key: /^link \/producers$/,
     reason: "The way back from the phone's map sheet to the list; on a computer the list stands beside the map.",
     card: "MEH-4467",
+    seenOn: "/map",
   },
   {
     page: /^\/events$/,
@@ -72,6 +76,7 @@ const KNOWN: readonly Known[] = [
     key: /^link https:\/\/calendar\.google\.com$/,
     reason: "Google adds a calendar by its address only on a computer; the phone has the note that says so (EventsCalendarCard.jsx).",
     card: "MEH-4467",
+    seenOn: "/events",
   },
   {
     page: /^\/map$/,
@@ -79,6 +84,7 @@ const KNOWN: readonly Known[] = [
     key: /^button (תצוגה 50\/50|תצוגה 25\/75)$/,
     reason: "The split between list and map exists only where both are on screen together.",
     card: "MEH-4547",
+    seenOn: "/map",
   },
   {
     page: /^\/map$/,
@@ -86,6 +92,7 @@ const KNOWN: readonly Known[] = [
     key: /^button (מרכזו את המפה על המיקום שלי|קטגוריות)$/,
     reason: "The phone has the labelled «קרוב אליי» pill and the category chips row for the same two jobs (MapClient.jsx, MEH-2014).",
     card: "MEH-4547",
+    seenOn: "/map",
   },
   {
     page: /^\/map$/,
@@ -93,6 +100,7 @@ const KNOWN: readonly Known[] = [
     key: /^button הצגת בתי עסק קרובים למיקום שלי$/,
     reason: "The phone's «קרוב אליי» pill; desktop centres from the map control above.",
     card: "MEH-4547",
+    seenOn: "/map",
   },
   {
     page: /^\/group-buys\/\[id\]$/,
@@ -107,6 +115,7 @@ const KNOWN: readonly Known[] = [
     key: /^button אני רוצה להצטרף$/,
     reason: "The phone's bar repeats the form's button while the form is below the screen; a computer shows the form beside the text from the start (GroupBuyDetailClient.jsx barLabel).",
     card: "MEH-4467",
+    dataDecides: "the bar is there only while the record still takes people",
   },
   {
     page: /^\/\[slug\]$/,
@@ -114,6 +123,7 @@ const KNOWN: readonly Known[] = [
     key: /^button עברו לתמונה \d+$/,
     reason: "The small photos over the phone's one photo (Sapir 28/12). A computer has «כל התמונות», which opens all of them (ImageGallery.jsx).",
     card: "MEH-4467",
+    dataDecides: "only a business with more than one photo",
   },
   {
     page: /^\/\[slug\]$/,
@@ -121,20 +131,7 @@ const KNOWN: readonly Known[] = [
     key: /^button (הגדילו תמונה \d+|כל התמונות \(\d+\))$/,
     reason: "Desktop shows a photo grid with a «כל התמונות» button; the phone shows one swipeable photo that opens the same gallery on tap (ImageGallery.jsx).",
     card: "MEH-4547",
-  },
-  {
-    page: /^\/\[slug\]$/,
-    side: "desktop",
-    key: /^button (שמירה|שיתוף), /,
-    reason: "The same save and share actions; desktop names them with a visible word, the phone draws them as icons over the photo.",
-    card: "MEH-4547",
-  },
-  {
-    page: /^\/\[slug\]$/,
-    side: "phone",
-    key: /^button (שתפו קישור לבית העסק|הוסיפו למועדפים: .+)$/,
-    reason: "The phone's icon save and share buttons over the photo (see the desktop row above).",
-    card: "MEH-4547",
+    dataDecides: "only a business with more than one photo",
   },
   // Mobile discovery bar (preview, MEH-3080, 15/12). Each row below was opened
   // at both widths before it was written; the reason names where the other
@@ -145,6 +142,7 @@ const KNOWN: readonly Known[] = [
     key: /^button חיפוש · חפשו מוצר או בית עסק$/,
     reason: "The phone hero's search entry; its accessible name starts with the short word painted on it. The desktop row below is the same search in the same place (HomeHero.jsx).",
     card: "MEH-3080",
+    seenOn: "/",
   },
   {
     page: /^\/$/,
@@ -152,6 +150,7 @@ const KNOWN: readonly Known[] = [
     key: /^button חפשו מוצר או בית עסק$/,
     reason: "The desktop hero's search pill, which paints the whole sentence (see the phone row above). 76-discovery-bar-parity checks where both sit.",
     card: "MEH-3080",
+    seenOn: "/",
   },
   {
     page: /^\/$/,
@@ -159,6 +158,7 @@ const KNOWN: readonly Known[] = [
     key: /^link \/$/,
     reason: "The logo joins the search row on the phone once the photo scrolls away (HomeHero.jsx); on desktop it is in the header (site chrome, out of this spec).",
     card: "MEH-4821",
+    seenOn: "/",
   },
   {
     page: /^\/$/,
@@ -166,6 +166,7 @@ const KNOWN: readonly Known[] = [
     key: /^button עוזרת$/,
     reason: "The assistant's button sits in the phone's search row (HomeHero.jsx); on desktop it is in the header (site chrome, out of this spec).",
     card: "MEH-4821",
+    seenOn: "/",
   },
   {
     page: /^\/(producers|map)$/,
@@ -173,6 +174,7 @@ const KNOWN: readonly Known[] = [
     key: /^button (משלוח|איסוף עצמי)$/,
     reason: "Phone shortcut chips on the rail (MEH-3062); desktop picks the same in the city dialog («משלוח בלבד», «איסוף עצמי בלבד»), which the phone has too. 76-discovery-bar-parity opens the dialog at both widths.",
     card: "MEH-3080",
+    dataDecides: "a chip is drawn only when enough businesses offer it",
   },
   {
     page: /^\/(producers|map)$/,
@@ -180,20 +182,7 @@ const KNOWN: readonly Known[] = [
     key: /^button (הזמנה במהמקור|היום|מחר|יום משלוח|תאריך אחר)$/,
     reason: "Phone shortcut chips on the rail; the desktop bar is one row, so there they are inside «סינון» (Sapir 15/12). 76-discovery-bar-parity opens both sheets and compares the choices.",
     card: "MEH-3080",
-  },
-  {
-    page: /^\/events$/,
-    side: "desktop",
-    key: /^button (היום|מחר|סוף השבוע)$/,
-    reason: "The time choices are inside «סינון» at every width (MEH-3080); the categories stand on the row at every width (Sapir 26/12). 76-discovery-bar-parity checks both.",
-    card: "MEH-3080",
-  },
-  {
-    page: /^\/\[slug\]$/,
-    side: "desktop",
-    key: /^button קבלת עדכונים$/,
-    reason: "The phone's bell is on the photo; the read happens at the page's end, where the photo is under the top bar and its buttons are inert (ImageGallery.jsx data-chrome-clipped).",
-    card: "MEH-3080",
+    dataDecides: "a chip is drawn only when enough businesses offer it",
   },
   {
     page: /^\/(events\/\[id\]|experiences\/\[id\]|group-buys\/\[id\]|\[slug\]|categories|producers\/.+)$/,
@@ -201,6 +190,7 @@ const KNOWN: readonly Known[] = [
     key: /^link \/(events|experiences|group-buys|producers)?$/,
     reason: "The breadcrumb trail is desktop only (components/Breadcrumb.jsx, MEH-3080 15/12): on a phone it repeats the logo, the bottom nav and the h1, and the phone's own Back is the way back.",
     card: "MEH-3080",
+    seenOn: "/categories",
   },
   {
     page: /^\/\[slug\]$/,
@@ -208,6 +198,7 @@ const KNOWN: readonly Known[] = [
     key: /^button (משלוח|איסוף עצמי|שעות|מיקום)( |$)/,
     reason: "The taps that open the practical rows; from lg the same rows are open (BusinessInfo.jsx). What is inside them is compared: openAllInfoRows opens them first.",
     card: "MEH-4467",
+    dataDecides: "only a business that filled these rows",
   },
   {
     page: /^\/\[slug\]$/,
@@ -215,6 +206,7 @@ const KNOWN: readonly Known[] = [
     key: /^button קראו עוד$/,
     reason: "An «אודות» of 4+ phone lines that fits in three from 640px is cut only on the phone (AboutSection.jsx); desktop shows it whole.",
     card: "MEH-4467",
+    dataDecides: "only a long «אודות»",
   },
 ];
 
@@ -479,14 +471,16 @@ async function expectSamePage(browser: Browser, path: string, knownAs = path, lo
   expect(phone.length, `${path}: the phone read must find something`).toBeGreaterThan(0);
   expect(desktop.length, `${path}: the desktop read must find something`).toBeGreaterThan(0);
   expect(Math.min(linksIn(phone), linksIn(desktop)), `${path}: both reads must find links`).toBeGreaterThanOrEqual(path === "/" ? 1 : 0);
-  let onlyPhone = unexplained(phone.filter((k) => !desktop.includes(k)), knownAs, "phone");
-  let onlyDesktop = unexplained(desktop.filter((k) => !phone.includes(k)), knownAs, "desktop");
+  const differs = { phone: phone.filter((k) => !desktop.includes(k)), desktop: desktop.filter((k) => !phone.includes(k)) };
+  let onlyPhone = unexplained(differs.phone, knownAs, "phone");
+  let onlyDesktop = unexplained(differs.desktop, knownAs, "desktop");
   if (path === "/map" || path === "/producers") {
     onlyPhone = withoutTransientMapPair(onlyPhone, phoneSample, desktopSample);
     onlyDesktop = withoutTransientMapPair(onlyDesktop, desktopSample, phoneSample);
   }
   expect(onlyPhone, `${path}: shown on the phone and missing on desktop`).toEqual([]);
   expect(onlyDesktop, `${path}: shown on desktop and missing on the phone`).toEqual([]);
+  expect(staleRows(KNOWN, knownAs, (row) => differs[row.side].some((k) => row.key.test(k))), `${path}: a KNOWN row that explains nothing any more`).toEqual([]);
 }
 
 test.describe("MEH-4547 the phone and the desktop show the same page", () => {
@@ -494,6 +488,11 @@ test.describe("MEH-4547 the phone and the desktop show the same page", () => {
   test.beforeEach(({ browserName: _ }, info) => {
     // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name, which the product cannot move
     test.skip(info.project.name !== "desktop", "opens both widths itself; runs in the desktop project only");
+  });
+
+  test("every KNOWN row is asked for on a page this spec opens", () => {
+    const opened = PAGES.map(routeOf);
+    expect(KNOWN.filter((row) => row.seenOn && !(opened.includes(row.seenOn) && row.page.test(row.seenOn))).map((row) => row.reason)).toEqual([]);
   });
 
   test("map parity excludes only a complete disappeared tagged fixture", () => {

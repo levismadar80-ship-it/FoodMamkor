@@ -77,7 +77,7 @@ describe("ClipboardGuard — no hand-written clipboard writes", () => {
       const n = countUses(fs.readFileSync(f, "utf8"));
       if (n) found[rel] = n;
     }
-    expect(found).toEqual(ALLOWED);
+    expect(found, "a count in ALLOWED above the real one is stale: lower it, or delete the entry").toEqual(ALLOWED);
   });
 });
 

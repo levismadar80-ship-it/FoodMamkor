@@ -82,7 +82,7 @@ describe("LoadingGuard (MEH-3068)", () => {
     expect(byRel[SKELETON_OWNER]).toMatch(/skeleton-pulse/);
     expect(byRel[SPIN_OWNER]).toMatch(/SEED_PATH/);
     expect(byRel[SPIN_OWNER]).toMatch(/button-spinner/);
-    for (const f of Object.keys(EXEMPT_PULSE)) expect(byRel[f]).toMatch(/animate-pulse/);
+    for (const f of Object.keys(EXEMPT_PULSE)) expect(byRel[f], `stale EXEMPT_PULSE line: ${f}`).toMatch(/animate-pulse/);
   });
 
   it("skeleton-box / skeleton-pulse only in Skeleton.jsx", () => {
