@@ -8,6 +8,7 @@ import CopyLabel from "@/components/ui/CopyLabel";
 import EmailAddress from "@/components/ui/EmailAddress";
 import ExternalLink from "@/components/ui/ExternalLink";
 import GoogleButton from "@/components/ui/GoogleButton";
+import MenuRow, { MenuList } from "@/components/ui/MenuRow";
 import Pressable from "@/components/ui/Pressable";
 import SourceLink from "@/components/ui/SourceLink";
 import { OnDark } from "./_dark";
@@ -20,6 +21,7 @@ const SLOT = { uid: "story", start: "2026-12-24T08:00:00Z", end: "2026-12-24T09:
 export const States = {
   render: () => (
     <Rows states={{
+      "menu rows": <MenuList><li><MenuRow href="/favorites">מועדפים</MenuRow></li><li><MenuRow onClick={() => {}} tone="danger">התנתקות</MenuRow></li></MenuList>,
       back: <BackLink href="/" label="חזרה לכל המוצרים" />,
       "back, over a photo": <OnDark><div data-business-actions="photo"><BackLink href="/" label="חזרה" variant="overlay" /></div></OnDark>,
       "out of the site": <ExternalLink href="https://example.com" newTab className="underline">Waze</ExternalLink>,

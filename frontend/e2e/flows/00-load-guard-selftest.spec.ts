@@ -155,6 +155,7 @@ test.describe("load guard self-test (MEH-3809)", () => {
     const printed: string[] = [];
     page.on("console", (m) => { if (m.type() === "error") printed.push(m.text()); });
     await page.goto(`${origin}/`);
+    // eslint-disable-next-line playwright/no-conditional-in-test -- only Chromium prints this line, and the product cannot change which browser runs
     const marks = ["Failed to load resource", "_vercel", ...(browserName === "chromium" ? ["Access to XMLHttpRequest"] : [])];
     await expect.poll(() => marks.filter((mark) => {
       const rows = CONSOLE_ALLOW.filter((a) => a.pattern.source.includes(mark));

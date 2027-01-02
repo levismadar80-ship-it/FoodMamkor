@@ -577,7 +577,7 @@ export const GUIDE_CLAIMS = {
       { says: "every approved business is listed in the sitemap", check: "vitest:__tests__/sitemap.test.js::walks past 100: 150 businesses → 150 Hebrew URLs, no /en twins" },
       { says: "robots.txt hands the sitemap to Google", check: () => /^Sitemap: https:\/\/mehamakor\.co\.il\/sitemap\.xml$/m.test(readFileSync(path.join(FRONTEND, "public/robots.txt"), "utf8")) },
       { says: "the sitemap is rebuilt on an hourly cache", check: () => /cacheLife\("hours"\)/.test(readFileSync(path.join(FRONTEND, "app/sitemap.js"), "utf8")) },
-      { says: "an area page of a type exists and lists it once there are enough businesses", check: () => /regionPagePath\(cell\.category\.slug, cell\.regionKey\)/.test(readFileSync(path.join(FRONTEND, "app/sitemap.js"), "utf8")) },
+      { says: "an area page of a type exists and lists it once there are enough businesses", check: () => /counts\.cell\(category\.id, key\) >= REGION_PAGE_MIN\)\.map\(\(key\) => regionPagePath\(category\.slug, key\)\)/.test(readFileSync(path.join(FRONTEND, "app/sitemap.js"), "utf8")) },
     ],
   },
   "guides.product_photography.subtitle": {
@@ -870,7 +870,7 @@ export const GUIDE_CLAIMS = {
     sha: "01d8115dd941",
     claims: [
       { says: "the food-type page is linked when enough businesses share the type", check: "vitest:__tests__/ProducerDetailCategoryLinks.test.jsx::MEH-4605: the category page when the server's count clears the gate — crumb and header alike" },
-      { says: "an area page of a type exists and lists it once there are enough businesses", check: () => /regionPagePath\(cell\.category\.slug, cell\.regionKey\)/.test(readFileSync(path.join(FRONTEND, "app/sitemap.js"), "utf8")) },
+      { says: "an area page of a type exists and lists it once there are enough businesses", check: () => /counts\.cell\(category\.id, key\) >= REGION_PAGE_MIN\)\.map\(\(key\) => regionPagePath\(category\.slug, key\)\)/.test(readFileSync(path.join(FRONTEND, "app/sitemap.js"), "utf8")) },
     ],
   },
   "guides.self_check.body.b16.i1": {
