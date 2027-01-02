@@ -182,6 +182,9 @@ jobs:
           # 4 = at least one automated check could not be read; the report says so and is
           # still posted. Anything else is a broken report: fail the job.
           [ "$code" = "0" ] || [ "$code" = "4" ]
+      # MEH-4821: a list of old exceptions that stopped shrinking is a job to do.
+      - name: Exception lists that did not shrink
+        run: python3 scripts/ops/exception_debt.py | tee -a "$RUNNER_TEMP/tracker.md"
       - name: Update the issue
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
