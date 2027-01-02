@@ -111,6 +111,6 @@ def test_a_question_is_answered_in_one_file_only() -> None:
         for site in knowledge._load("chat_faq.json")["items"]:
             a, b = words(hand["q"]), words(site["q"])
             assert len(a & b) / len(a | b) < 0.6, (
-                f"chat_answers.json «{hand['q']}» is already on the help page "
+                f"chat_answers.json \"{hand['q']}\" is already on the help page "
                 f"({site['id']}): leave it out here"
             )

@@ -56,6 +56,7 @@ import FieldAction from "@/components/ui/FieldAction";
 import ListLoadError from "@/components/ui/ListLoadError";
 import Notice from "@/components/ui/Notice";
 import SHARED from "@/lib/server-constants.json";
+import { uiNames } from "@/components/ui/UiNames";
 
 // MEH-2730: the boxes a message can belong to (see RescueNotice).
 const AT = { code: "code", orders: "orders", cancel: "cancel", publish: "publish", items: "items", leftover: "leftover" };
@@ -478,7 +479,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
   ) : locationsLoaded && !exactLocation ? (
     // MEH-2702: say what is missing up front, instead of an error after «לפרסם».
     <section className={`${RESCUE_CARD} space-y-3`} data-testid="rescue-needs-address">
-      <p className="text-sm text-text">{t("needs_address")}</p>
+      <p className="text-sm text-text">{uiNames(t("needs_address"))}</p>
       <p className="text-sm text-fg-muted">{t("needs_address_privacy")}</p>
       <LocaleLink href="/producer/dashboard/edit#locations" data-testid="rescue-needs-address-link" className={`${buttonLook()} w-full`}>
         {t("needs_address_cta")}

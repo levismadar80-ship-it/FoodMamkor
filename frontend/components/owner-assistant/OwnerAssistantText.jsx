@@ -13,6 +13,7 @@ import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { openEditCard, splitOwnerLinks } from "@/lib/owner-pages";
 import { sitePageLabel } from "@/lib/site-pages";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * OwnerAssistantText — an assistant answer with its dashboard paths (and
@@ -73,7 +74,7 @@ export default function OwnerAssistantText({ text, onNavigate }) {
             {label(part)}
           </Link>
         ) : (
-          <span key={i}>{part.value}</span>
+          <span key={i}>{uiNames(part.value)}</span>
         ),
       )}
     </>

@@ -89,7 +89,7 @@ export class StepsOnPage {
       await this.page.mouse.wheel(0, 800);
       await appears(400);
     }
-    await expect(button, `«${name}» is on the page`).toBeVisible();
+    await expect(button, `"${name}" is on the page`).toBeVisible();
     // A list that is read again draws its rows anew, and the button with them.
     // A menu can close here too, after its button was seen.
     await expect(async () => {

@@ -36,6 +36,7 @@ import {
   ListCatalogConnectionsProducersMeCatalogConnectionsGetResponse as ConnectionsOut,
   ConnectSheetProducersMeCatalogConnectionsSheetPostResponse as RunOut,
 } from "@/lib/generated/api.zod";
+import { uiNames } from "@/components/ui/UiNames";
 
 const MAX_CSV_BYTES = 5 * 1024 * 1024; // catalog_sources.MAX_SOURCE_BYTES
 const ROW_REASONS = new Set(["missing_name", "id_too_long", "unknown_stock", "duplicate", "too_many_rows", "unknown_price"]);
@@ -227,7 +228,7 @@ export default function CatalogSync({ onSynced, hidden = false, connectRef = und
           <ul className="text-sm text-fg-muted space-y-0.5">
             {(result.row_errors ?? []).map((e) => (
               <li key={`${e.row}-${e.reason}`}>
-                {t("row_line", { row: e.row, reason: t(`reason.${ROW_REASONS.has(e.reason) ? e.reason : "other"}`) })}
+                {uiNames(t("row_line", { row: e.row, reason: t(`reason.${ROW_REASONS.has(e.reason) ? e.reason : "other"}`) }))}
               </li>
             ))}
           </ul>
@@ -255,7 +256,7 @@ export default function CatalogSync({ onSynced, hidden = false, connectRef = und
               {c.last_ok_at ? t("last_ok", { when: when(c.last_ok_at) }) : t("never_ok")}
             </p>
             {c.is_primary ? c.status === "active" && (
-              <p className="text-xs text-fg-muted">{c.kind === "sheet" ? t("hint_sheet") : t("hint_csv")}</p>
+              <p className="text-xs text-fg-muted">{c.kind === "sheet" ? uiNames(t("hint_sheet")) : t("hint_csv")}</p>
             ) : (
               <InlineMessage tone="info" size="xs">{t("not_primary")}</InlineMessage>
             )}

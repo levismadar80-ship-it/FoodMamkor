@@ -28,6 +28,7 @@ import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import api from "@/lib/api";
 import { BlockImpactAdminUsersUserIdBlockImpactGetResponse as BlockImpactOut } from "@/lib/generated/api.zod";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @param {{ count: number, t: (key: string, values?: object) => string }} props */
 function BookingsLine({ count, t }) {
@@ -126,7 +127,7 @@ export default function BlockUserConfirm({ user, busy, onConfirm, onClose }) {
             <p className="text-sm" data-testid="block-confirm-bookings">
               <BookingsLine count={impact.open_bookings} t={t} />
             </p>
-            <p className="text-sm text-muted">{t("users.confirm.block_restore")}</p>
+            <p className="text-sm text-muted">{uiNames(t("users.confirm.block_restore"))}</p>
           </>
         ) : (
           <p id="block-confirm-title" className="font-medium text-base">

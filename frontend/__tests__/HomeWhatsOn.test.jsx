@@ -503,7 +503,7 @@ describe("HomeWhatsOn — what one row says", () => {
     // The group price, with the regular one struck through before it.
     expect(price("רכישה 4").textContent).toBe("48\u00A0₪38\u00A0₪");
     expect(price("רכישה 4").querySelector(".line-through").textContent).toBe("48\u00A0₪");
-    expect(price("רכישה 5"), "no price on record ⇒ no price shown, and never «free»").toBeNull();
+    expect(price("רכישה 5"), "no price on record ⇒ no price shown, and never \"free\"").toBeNull();
   });
 
   it("MEH-4423: an event or a workshop on request says «מחיר בפנייה», never «כניסה חופשית»", async () => {

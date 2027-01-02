@@ -148,8 +148,8 @@ const DROPDOWNS = {
 // A question with tiles that does not take its options from lib/choice-lists.js.
 /** @type {Record<string, string>} */
 const OWN_OPTIONS = {
-  "components/HomeFulfillmentChoice.jsx": "a filter: «delivery only» are its own words; the icons are wayIcon's",
-  "components/PersonalMatchSheet.jsx": "a customer's own needs, with «none» and «does not matter»; the icons are the shared ones",
+  "components/HomeFulfillmentChoice.jsx": "a filter: \"delivery only\" are its own words; the icons are wayIcon's",
+  "components/PersonalMatchSheet.jsx": "a customer's own needs, with \"none\" and \"does not matter\"; the icons are the shared ones",
   "components/dashboard/orders/OrderLate.jsx": "how late an order is, with the new hour of this order under each",
   "components/join/PresenceOpening.jsx": "where a business is found today, asked once",
   "components/mcp/McpGuide.jsx": "the AI assistants, by name only",

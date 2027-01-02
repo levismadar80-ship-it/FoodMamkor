@@ -13,6 +13,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import useCopied from "@/lib/use-copied";
 import Input from "@/components/ui/Input";
 import CopyLabel from "@/components/ui/CopyLabel";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Module:   AdminLinkPanel
@@ -72,7 +73,7 @@ export default function AdminLinkPanel({ mint, t, testid }) {
       className="mb-6 max-w-4xl"
     >
       <Heading level={2} size={3} className="mb-2 text-primary">{t("title")}</Heading>
-      <p className="text-sm text-muted mb-4">{t("intro")}</p>
+      <p className="text-sm text-muted mb-4">{uiNames(t("intro"))}</p>
 
       {link && (
         <div className="mb-4" data-testid={`${testid}-result`}>
@@ -112,7 +113,7 @@ export default function AdminLinkPanel({ mint, t, testid }) {
 
       {error && (
         <InlineMessage className="mb-4" data-testid={`${testid}-error`}>
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
 

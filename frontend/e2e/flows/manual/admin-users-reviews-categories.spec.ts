@@ -450,7 +450,7 @@ test.describe("/admin/users — pagination", () => {
     // MEH-3375: blocking asks first; nothing is written until the confirm.
     const confirmBlock = page.getByTestId("block-confirm-submit");
     await expect(confirmBlock).toBeEnabled();
-    expect(writes, "the «חסום» click alone must not block").toEqual([]);
+    expect(writes, "the \"חסום\" click alone must not block").toEqual([]);
     await confirmBlock.click();
     await expect.poll(() => writes.map((w) => `${w.method} ${w.url}`)).toEqual([`POST /admin/users/${uuid(130)}/block`]);
     await expect(row.getByRole("button", { name: "שחרור חסימה" }), "the reload shows the blocked state").toBeVisible();

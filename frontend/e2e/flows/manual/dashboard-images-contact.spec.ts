@@ -249,7 +249,7 @@ test.describe("diet semantics in the edit tab", () => {
     await expect(b.getByText("סימון תווית על מוצר מציג את העסק בסינון המתאים בדפי החיפוש והמפה.")).toBeVisible();
     await expect(b.getByPlaceholder("לדוגמה: לחם מחמצת כוסמין")).toBeVisible();
     await expect(b.getByPlaceholder("לדוגמה: כיכר 750 גרם, נאפה בטאבון")).toBeVisible();
-    await expect(b.getByText('מחיר אחד? מלאו רק «מ-». טווח מחירים? מלאו גם «עד» (לא חובה).')).toBeVisible();
+    await expect(b.getByText("מחיר אחד? מלאו רק מ-. טווח מחירים? מלאו גם עד (לא חובה).")).toBeVisible();
   });
 });
 

@@ -13,6 +13,7 @@
  *           __tests__/HandWrittenRatchet.test.js (no new raw field).
  * History:  MEH-3136 (creation).
  */
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Padding + text size per size. `md` is the 44px field (used here only for an
@@ -81,7 +82,7 @@ export function FieldShell({ id, label, required = false, message, describedById
       {children}
       {message && (
         <span id={describedById} className={invalid ? "text-xs text-error" : "text-xs text-fg-muted"}>
-          {message}
+          {uiNames(message)}
         </span>
       )}
     </div>

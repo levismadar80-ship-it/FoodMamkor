@@ -140,7 +140,7 @@ def test_every_proof_says_what_the_account_keeps():
 def test_every_named_test_exists():
     for site, (_, _, held) in _rows().items():
         if not held.startswith("tests/"):
-            assert held.startswith("none: "), f"{site}: a test, or «none: <why>»"
+            assert held.startswith("none: "), f"{site}: a test, or \"none: <why>\""
             continue
         path, name = held.split("::")
         assert f"def {name}(" in (REPO / path).read_text(encoding="utf-8"), held

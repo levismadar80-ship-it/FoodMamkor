@@ -86,7 +86,7 @@ def test_every_surface_writes_the_whole_item(surface, data, parts):
         if part == data.get("note") and not with_note:
             assert part not in text, f"{surface} must not carry a note: {text}"
         else:
-            assert part in text, f"{surface} left out «{part}»: {text}"
+            assert part in text, f"{surface} left out \"{part}\": {text}"
     item = order.items[0]
     assert product_order_copy.order_item_text(item, with_note=with_note) in text
 

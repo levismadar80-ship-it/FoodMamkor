@@ -30,6 +30,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { useMediaQuery } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
 import PRODUCT_SHOTS from "@/lib/product-shots.json";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Module:   JoinFeatures
@@ -101,7 +102,7 @@ function SampleLabel({ text }) {
       data-testid="join-sample-label"
       className="pointer-events-none absolute top-2 start-2 rounded-sm bg-background/90 px-2 py-0.5 text-xs font-medium text-fg-muted"
     >
-      {text}
+      {uiNames(text)}
     </span>
   );
 }
@@ -277,7 +278,7 @@ function Panel({ group, features, t, tw, headingAs: Tag = "h3" }) {
               className="min-w-0 border-t border-text/15 pt-4 pb-2"
             >
               <p className="font-semibold leading-tight text-text">{t(`items.${feature.id}.tile_title`)}</p>
-              <p className="mt-1 text-sm leading-snug text-fg-muted">{t(`items.${feature.id}.tile_line`)}</p>
+              <p className="mt-1 text-sm leading-snug text-fg-muted">{uiNames(t(`items.${feature.id}.tile_line`))}</p>
               {/* MEH-4316: a tile with its own explainer page (bags, group buys) links to it too. */}
               {feature.guide ? (
                 <Link href={feature.guide} data-testid="join-feature-guide" className="mt-2 inline-flex min-h-touch items-center text-sm font-medium text-action-primary text-link focus-ring rounded-sm">
@@ -302,7 +303,7 @@ function Panel({ group, features, t, tw, headingAs: Tag = "h3" }) {
                 >
                   <Check size={18} className="mt-1 shrink-0 text-primary" aria-hidden="true" />
                   <span className="min-w-0">
-                    <span id={`join-item-${feature.id}`}>{t(`items.${feature.id}.label`)}</span>
+                    <span id={`join-item-${feature.id}`}>{uiNames(t(`items.${feature.id}.label`))}</span>
                     {/* MEH-3981: a tool with its own explainer page links to it. */}
                     {feature.guide ? (
                       <Link href={feature.guide} data-testid="join-feature-guide" className="ms-2 whitespace-nowrap text-sm font-medium text-action-primary text-link focus-ring rounded-sm">

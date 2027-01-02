@@ -63,8 +63,8 @@ describe("dashboard: «סגנון מטבח»", () => {
   });
 
   it.each([
-    ["«מוצרים מוכנים» → «בישול לפי הזמנה» keeps the styles", COOKED, false],
-    ["«מוצרים מוכנים» → «דבש» drops them", HONEY, true],
+    ["\"מוצרים מוכנים\" → \"בישול לפי הזמנה\" keeps the styles", COOKED, false],
+    ["\"מוצרים מוכנים\" → \"דבש\" drops them", HONEY, true],
   ])("a category save: %s", async (_name, next, dropped) => {
     api.get.mockResolvedValue({ data: [PREPARED, COOKED, HONEY] });
     const onSave = vi.fn();

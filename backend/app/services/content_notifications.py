@@ -179,10 +179,10 @@ def notify_name_approved(
     the email must not say that the name is showing."""
     page = "העמוד" if host_page else "החנות"
     if path:
-        line = f"השם «{_one_line(name)}» מופיע עכשיו ב{page[1:]} שלכם: {_link(path)}"
+        line = f'השם "{_one_line(name)}" מופיע עכשיו ב{page[1:]} שלכם: {_link(path)}'
     else:
         line = (
-            f"השם «{_one_line(name)}» הוא עכשיו השם של {page} שלכם. "
+            f'השם "{_one_line(name)}" הוא עכשיו השם של {page} שלכם. '
             f"ללוח הבקרה: {_link('/producer/dashboard')}"
         )
     send_email(
@@ -203,7 +203,7 @@ def notify_name_rejected(
         to_email,
         "השם החדש לא אושר",
         f"שלום,\n\n"
-        f"לא אישרנו את השם «{_one_line(name)}», והשם הנוכחי נשאר.\n"
+        f'לא אישרנו את השם "{_one_line(name)}", והשם הנוכחי נשאר.\n'
         f"{reason_line}"
         f"אפשר לשלוח שם אחר מלוח הבקרה: "
         f"{_link('/producer/dashboard/edit#business-name')}\n\n"

@@ -362,7 +362,7 @@ test.describe("200% text on the edit form of every business that delivers", () =
       await expectFits(page, { route: `${await firstForm(page)}?tab=${section}` });
       // An address the page does not know opens «details», which would fit too.
       const opened = page.getByTestId("admin-content").getByRole("tab", { selected: true });
-      await expect(opened, `the section «${section}» is the one measured`).toHaveAttribute("data-tab-value", section);
+      await expect(opened, `the section "${section}" is the one measured`).toHaveAttribute("data-tab-value", section);
       await keepRefreshedSession(page, "admin");
     });
   }

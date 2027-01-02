@@ -31,6 +31,7 @@ import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import DateField from "@/components/ui/DateField";
 import Pressable from "@/components/ui/Pressable";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * @param {{ openingDate?: string | null, onSaved?: (value: string | null) => void }} props
@@ -131,7 +132,7 @@ export default function OpeningDateField({ openingDate = null, onSaved }) {
       </p>
       {error && (
         <InlineMessage id="opening-date-error" className="mt-2">
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
     </div>

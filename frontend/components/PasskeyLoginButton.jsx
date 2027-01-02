@@ -28,6 +28,7 @@ import { formErrorMessage } from "@/lib/errors";
 import { passkeyPromptClosed, readPasskeyDevice } from "@/lib/owner-passkey";
 import { useHydrated, useStoredValue } from "@/lib/use-client-store";
 import { passkeysSupported } from "@/lib/webauthn";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @param {{ onSuccess: (me: any) => void, onStart: () => void }} props */
 export default function PasskeyLoginButton({ onSuccess, onStart }) {
@@ -80,7 +81,7 @@ export default function PasskeyLoginButton({ onSuccess, onStart }) {
           </span>
         )}
       </div>
-      {message}
+      {uiNames(message)}
     </div>
   );
 }

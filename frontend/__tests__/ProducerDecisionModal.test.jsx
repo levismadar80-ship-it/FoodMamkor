@@ -32,12 +32,12 @@ vi.mock("@/lib/auth-context", () => ({
 // a business owner a second chance nobody intended.
 
 const PRESETS = [
-  { key: "missing_docs", label: "«מסמכים מהשרת»" },
-  { key: "missing_image", label: "«תמונה מהשרת»" },
-  { key: "incomplete_info", label: "«מידע מהשרת»" },
-  { key: "not_eligible", label: "«לא כשיר מהשרת»" },
-  { key: "future_reason", label: "«סיבה עתידית מהשרת»" },
-  { key: "other", label: "«אחר מהשרת»" },
+  { key: "missing_docs", label: "\"מסמכים מהשרת\"" },
+  { key: "missing_image", label: "\"תמונה מהשרת\"" },
+  { key: "incomplete_info", label: "\"מידע מהשרת\"" },
+  { key: "not_eligible", label: "\"לא כשיר מהשרת\"" },
+  { key: "future_reason", label: "\"סיבה עתידית מהשרת\"" },
+  { key: "other", label: "\"אחר מהשרת\"" },
 ];
 
 const PENDING_ROW = {
@@ -230,25 +230,25 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
     const dialog = await openViaKebab();
     const [changes, reject] = fieldsets(dialog);
 
-    expect(within(changes).getByText("«מסמכים מהשרת»")).toBeInTheDocument();
-    expect(within(changes).getByText("«תמונה מהשרת»")).toBeInTheDocument();
-    expect(within(changes).getByText("«מידע מהשרת»")).toBeInTheDocument();
-    expect(within(reject).getByText("«לא כשיר מהשרת»")).toBeInTheDocument();
+    expect(within(changes).getByText("\"מסמכים מהשרת\"")).toBeInTheDocument();
+    expect(within(changes).getByText("\"תמונה מהשרת\"")).toBeInTheDocument();
+    expect(within(changes).getByText("\"מידע מהשרת\"")).toBeInTheDocument();
+    expect(within(reject).getByText("\"לא כשיר מהשרת\"")).toBeInTheDocument();
     expect(apiMock.get).toHaveBeenCalledWith("/admin/producers/rejection-presets");
 
     // "אחר" is chrome in BOTH groups, and the backend's own `other` label
     // ("אחר (פירוט חופשי)" — an input affordance, not a reason) is not shown.
     expect(within(changes).getByText("אחר")).toBeInTheDocument();
     expect(within(reject).getByText("אחר")).toBeInTheDocument();
-    expect(within(dialog).queryByText("«אחר מהשרת»")).not.toBeInTheDocument();
+    expect(within(dialog).queryByText("\"אחר מהשרת\"")).not.toBeInTheDocument();
   });
 
   it("(f) a preset key the frontend does not know lands in the TERMINAL group", async () => {
     const dialog = await openViaKebab();
     const [changes, reject] = fieldsets(dialog);
 
-    expect(within(reject).getByText("«סיבה עתידית מהשרת»")).toBeInTheDocument();
-    expect(within(changes).queryByText("«סיבה עתידית מהשרת»")).not.toBeInTheDocument();
+    expect(within(reject).getByText("\"סיבה עתידית מהשרת\"")).toBeInTheDocument();
+    expect(within(changes).queryByText("\"סיבה עתידית מהשרת\"")).not.toBeInTheDocument();
 
     fireEvent.click(radio(dialog, "reject:future_reason"));
     expect(submitBtn(dialog)).toHaveTextContent("דחייה ושליחת מייל");
@@ -265,7 +265,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
 
     await waitFor(() =>
       expect(apiMock.post).toHaveBeenCalledWith("/admin/producers/7/request-changes", {
-        feedback: "«תמונה מהשרת»",
+        feedback: "\"תמונה מהשרת\"",
       }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -281,7 +281,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
 
     await waitFor(() =>
       expect(apiMock.post).toHaveBeenCalledWith("/admin/producers/7/request-changes", {
-        feedback: "«תמונה מהשרת»: התמונה מטושטשת",
+        feedback: "\"תמונה מהשרת\": התמונה מטושטשת",
       }),
     );
   });
@@ -430,7 +430,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
     fireEvent.click(submitBtn(dialog));
     await waitFor(() =>
       expect(apiMock.post).toHaveBeenCalledWith("/admin/producers/7/request-changes", {
-        feedback: "«תמונה מהשרת»: חסרה תמונה. יש להעלות לפחות תמונה אחת",
+        feedback: "\"תמונה מהשרת\": חסרה תמונה. יש להעלות לפחות תמונה אחת",
       }),
     );
   });

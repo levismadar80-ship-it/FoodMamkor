@@ -79,7 +79,7 @@ def test_a_lapsed_licence_is_one_line_under_worth_checking(db, mail):
     assert (
         "כדאי לבדוק\n"
         "- רישיון העסק של מאפיית שקד: התוקף פג ב-22/12/2026, "
-        f"והתג «מאומת» ירד מהעמוד. לעדכון: {SITE}/admin/producers/{p.id}/edit\n"
+        f"והתג \"מאומת\" ירד מהעמוד. לעדכון: {SITE}/admin/producers/{p.id}/edit\n"
     ) in mail.call_args.args[2]
 
 

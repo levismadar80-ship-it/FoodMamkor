@@ -183,7 +183,7 @@ def tool_create_rescue_bag(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
 
     def action_of(name: str | None) -> str:
         return (
-            f"Publish {validated.qty_total} × «{name or 'surprise bag'}» for "
+            f'Publish {validated.qty_total} × "{name or "surprise bag"}" for '
             f"{validated.date.isoformat()} at {arguments.get('price_ils')} ILS each"
         )
 

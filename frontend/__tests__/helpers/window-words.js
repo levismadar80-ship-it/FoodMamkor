@@ -72,8 +72,8 @@ export function tooManyWords(dialog) {
   const total = lines.reduce((sum, l) => sum + l.words, 0);
   if (total <= budget) return null;
   return [
-    `The window «${id || dialog.getAttribute("aria-label") || "no name"}» shows ${total} explaining words; the limit is ${budget}.`,
-    "Cut lines, or put what is not needed to decide behind a «פרטים» line (docs/COPY_STYLE.md §9). Longest first:",
+    `The window "${id || dialog.getAttribute("aria-label") || "no name"}" shows ${total} explaining words; the limit is ${budget}.`,
+    "Cut lines, or put what is not needed to decide behind a \"פרטים\" line (docs/COPY_STYLE.md §9). Longest first:",
     ...lines.map((l) => `  ${l.words}  ${l.text}`),
   ].join("\n");
 }

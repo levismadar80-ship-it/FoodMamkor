@@ -252,7 +252,7 @@ class TestTheOwnerHearsTheDecision:
         assert mail["to"] == owner.email
         assert mail["kind"] == "name_change_approved"
         assert mail["subject"] == "השם החדש של החנות אושר"
-        assert "השם «מאפיית רותי» מופיע עכשיו בחנות שלכם: " in mail["body"]
+        assert "השם \"מאפיית רותי\" מופיע עכשיו בחנות שלכם: " in mail["body"]
         assert mail["body"].count("/p/ruti-bakery") == 1
 
     def test_approved_before_the_page_is_live_does_not_say_it_is_showing(
@@ -290,7 +290,7 @@ class TestTheOwnerHearsTheDecision:
         [mail] = mails
         assert mail["kind"] == "name_change_rejected"
         assert mail["subject"] == "השם החדש לא אושר"
-        assert "לא אישרנו את השם «מאפיית רותי», והשם הנוכחי נשאר." in mail["body"]
+        assert "לא אישרנו את השם \"מאפיית רותי\", והשם הנוכחי נשאר." in mail["body"]
         assert "הסיבה: השם כבר שייך לעסק אחר" in mail["body"]
         assert row["admin_notes"] == "השם כבר שייך לעסק אחר"
 

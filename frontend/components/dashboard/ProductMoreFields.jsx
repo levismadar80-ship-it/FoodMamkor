@@ -44,6 +44,7 @@ import { variantCostId } from "@/components/dashboard/ProductVariantsField";
 import ProductDiscountField, { hasDiscount, isPriceEdited } from "@/components/dashboard/ProductDiscountField";
 import SHARED from "@/lib/server-constants.json";
 import FORM_SHARED from "@/lib/server-form-constants.json";
+import { uiNames } from "@/components/ui/UiNames";
 
 const DIET_FLAGS = /** @type {const} */ (["is_gluten_free", "is_vegan", "is_vegetarian", "is_lactose_free", "is_no_added_sugar"]);
 
@@ -235,7 +236,7 @@ function DietDefinitions({ id, tForm }) {
           {DIET_DEFINITION_KEYS.map((key) => (
             <div key={key}>
               <dt className="inline font-medium">{tForm(`diet_${key}`)}:</dt>{" "}
-              <dd className="inline">{tForm(`diet_def_${key}`)}</dd>
+              <dd className="inline">{uiNames(tForm(`diet_def_${key}`))}</dd>
             </div>
           ))}
         </dl>
@@ -382,7 +383,7 @@ function AllergenChipGroup({ headingId, testId, heading, helper, selected, onTog
           options={useChoices(ALLERGENS)}
         />
       </div>
-      <p className="text-xs text-fg-muted mt-2">{helper}</p>
+      <p className="text-xs text-fg-muted mt-2">{uiNames(helper)}</p>
     </div>
   );
 }

@@ -115,7 +115,7 @@ def _signups(date_opens: list[str]) -> dict[str, Row]:
             {},
             {
                 "business": No(
-                    "the sign-up stands for its date (user_deletion.py, «Kept on purpose»)"
+                    "the sign-up stands for its date (user_deletion.py, \"Kept on purpose\")"
                 ),
                 "waitlisted": No("no place was freed, for the same reason"),
                 "interested": NO_DATE,
@@ -131,7 +131,7 @@ def _signups(date_opens: list[str]) -> dict[str, Row]:
             {"registered": ["registration_reminder"]},
             {
                 "business": Gap(
-                    "«מחר אצלכם» (owner_tomorrow_email.py) lists product orders alone, not who comes tomorrow"
+                    "\"מחר אצלכם\" (owner_tomorrow_email.py) lists product orders alone, not who comes tomorrow"
                 ),
                 "waitlisted": No("a place that frees is offered until it begins"),
                 "interested": NO_DATE,
@@ -290,7 +290,7 @@ GROUP = {
         _both("group_buy_pickup_reminder"),
         {
             "business": Gap(
-                "«מחר אצלכם» (owner_tomorrow_email.py) lists product orders alone, not who comes tomorrow"
+                "\"מחר אצלכם\" (owner_tomorrow_email.py) lists product orders alone, not who comes tomorrow"
             ),
             **_NOT_IN,
         },

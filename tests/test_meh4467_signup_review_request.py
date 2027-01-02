@@ -75,8 +75,8 @@ def test_each_person_is_asked_once_with_a_link_that_opens_the_form(db, shop, sen
     assert sorted(to for to, *_ in sent) == ["a@example.com", "b@example.com"]
 
     _, subject, body, kw = sent[0]
-    assert subject == f"איך היה ב«{ev.title}»?"
-    assert f"הייתם רשומים ל«{ev.title}» של {producer.name}." in body
+    assert subject == f"איך היה ב\"{ev.title}\"?"
+    assert f"הייתם רשומים ל\"{ev.title}\" של {producer.name}." in body
     assert "?rt=" in body
     assert "ביטול ההרשמה" not in body  # nothing is left to cancel
     assert kw["kind"] == "registration_review_request"

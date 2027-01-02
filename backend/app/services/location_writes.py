@@ -64,7 +64,7 @@ def _get_owned_location(
 # settings.locations.errors.last_market_stand; `message` is the fallback.
 LAST_MARKET_STAND_DETAIL = {
     "code": "last_market_stand",
-    "message": "אי אפשר להוריד את הדוכן היחיד. סמנו קודם ב«משלוחים ואיסוף» דרך נוספת לקנות מכם",
+    "message": 'אי אפשר להוריד את הדוכן היחיד. סמנו קודם ב"משלוחים ואיסוף" דרך נוספת לקנות מכם',
     "params": {},
 }
 
@@ -105,7 +105,7 @@ def _reject_last_market_stand(
 # settings.locations.errors.location_has_reserved_bags; `message` is the fallback.
 RESERVED_BAGS_DETAIL = {
     "code": "location_has_reserved_bags",
-    "message": "המיקום לא נמחק, כי לקוחות שריינו סלים לאיסוף ממנו. חכו לסוף האיסוף, או בטלו את הסלים האלה ב«סלי הפתעה», ואז מחקו שוב",
+    "message": 'המיקום לא נמחק, כי לקוחות שריינו סלים לאיסוף ממנו. חכו לסוף האיסוף, או בטלו את הסלים האלה ב"סלי הפתעה", ואז מחקו שוב',
     "params": {},
 }
 

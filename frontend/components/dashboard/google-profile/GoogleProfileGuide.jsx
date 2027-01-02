@@ -21,6 +21,7 @@ import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import useCopied from "@/lib/use-copied";
 import ExternalLink from "@/components/ui/ExternalLink";
+import { uiNames } from "@/components/ui/UiNames";
 
 const GOOGLE_BUSINESS_URL = "https://business.google.com/";
 const STEPS = /** @type {const} */ (["step_1", "step_2", "step_3"]);
@@ -39,7 +40,7 @@ export default function GoogleProfileGuide({ pageUrl, takesOrders = false }) {
       <Heading level={2} size={3} className="mb-3">{t("guide_title")}</Heading>
       <ol className="list-decimal ps-5 space-y-2 text-sm text-text">
         {(pageUrl && takesOrders ? STEPS_WITH_ORDERS : STEPS).map((key) => (
-          <li key={key}>{t(key)}</li>
+          <li key={key}>{uiNames(t(key))}</li>
         ))}
       </ol>
       <div className="mt-4 flex flex-wrap gap-3 items-center">

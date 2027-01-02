@@ -306,7 +306,7 @@ test.describe("/admin — «מה מחכה לטיפול»", () => {
     await expect(page.locator("main span.text-3xl"), "no stat cards").toHaveCount(0);
     await expect(page.locator("main svg polyline"), "no line chart").toHaveCount(0);
     for (const heading of ["לוח מחוונים", "בתי עסק חדשים — 6 חודשים אחרונים", "משתמשים פעילים — 30 ימים אחרונים", "ערים מובילות", "בריאות שרת — שעה אחרונה", "פעילות אחרונה"]) {
-      await expect(page.getByRole("heading", { name: heading }), `«${heading}» left the home`).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: heading }), `"${heading}" left the home`).toHaveCount(0);
     }
     await panel.getByRole("link", { name: "להתחיל" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "עסק ממתין" })).toBeVisible();
@@ -351,7 +351,7 @@ test.describe("/admin/approvals", () => {
       await expect(page.getByRole("heading", { level: 1, name: "חוות האגס" })).toBeVisible({ timeout: 500 });
     }).toPass({ timeout: 10_000 });
     await expect(page.getByTestId("approvals-left")).toHaveText("נשאר אחד");
-    expect(writes, "nothing is sent while «ביטול» is on screen").toEqual([]);
+    expect(writes, "nothing is sent while \"ביטול\" is on screen").toEqual([]);
     await expect.poll(() => writes.length, { timeout: 15_000 }).toBe(1);
   });
 
@@ -549,7 +549,7 @@ test.describe("admin nav — the pending-businesses pill, the queue filter, «ע
     await expect(navLink(nav, "מתכונים")).toBeVisible();
     await expect(pill(nav, 4).locator("xpath=ancestor::a[1]")).toHaveAttribute("href", /\/admin\/recipes$/);
     for (const label of ["פניות", "תעודות", "בקשות קטגוריה", "בקשות שינוי שם", "הודעות שלא נמסרו", "חוויות"]) {
-      await expect(navLink(nav, label), `«${label}» is hidden at 0`).toHaveCount(0);
+      await expect(navLink(nav, label), `"${label}" is hidden at 0`).toHaveCount(0);
     }
   });
 
@@ -562,7 +562,7 @@ test.describe("admin nav — the pending-businesses pill, the queue filter, «ע
     await expect(unknown).toHaveCount(2);
     await expect(unknown.first()).toHaveText("!");
     for (const label of ["דיווחים", "פניות", "תעודות", "בקשות קטגוריה", "בקשות שינוי שם", "הודעות שלא נמסרו", "חוויות", "מתכונים"]) {
-      await expect(navLink(nav, label), `«${label}» stays listed`).toBeVisible();
+      await expect(navLink(nav, label), `"${label}" stays listed`).toBeVisible();
     }
     await expect(page.locator('[aria-label$="לאישור"]'), "no numeric pill while the count is unknown").toHaveCount(0);
   });

@@ -34,7 +34,7 @@ beforeEach(() => onRenamed.mockClear());
 describe("BusinessNameCard: what the server answered", () => {
   it("approved: says the new name is on the site, updates it, keeps the form", async () => {
     await send("approved");
-    expect(await screen.findByTestId("name-change-live")).toHaveTextContent("מעכשיו העסק מופיע באתר בשם «לחם הכפר»");
+    expect(await screen.findByTestId("name-change-live")).toHaveTextContent("מעכשיו העסק מופיע באתר בשם \"לחם הכפר\"");
     expect(onRenamed).toHaveBeenCalledWith("לחם הכפר");
     expect(screen.queryByTestId("name-change-pending")).toBeNull();
     expect(screen.getByTestId("name-change-form")).toBeInTheDocument();

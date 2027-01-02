@@ -151,7 +151,7 @@ def test_an_approved_certificate_says_showing_only_when_it_shows(
         _approve(
             client, admin, _request(db, producer, "organic-certified", status="pending")
         )
-    assert "«אורגני בתעודה» " + SHOWING in mails[0]["body"]
+    assert "\"אורגני בתעודה\" " + SHOWING in mails[0]["body"]
     assert SHOWING not in mails[1]["body"]
 
 
@@ -188,7 +188,7 @@ def test_a_refused_certificate_names_itself_and_carries_the_note(
         f"/admin/kashrut/{row.id}/reject", json={"notes": "לא קריא"}, headers=admin
     )
     assert r.status_code == 200, r.text
-    assert "לתג «בדיקת מעבדה לשמן»" in mails[0]["body"]
+    assert "לתג \"בדיקת מעבדה לשמן\"" in mails[0]["body"]
     assert "הערות מהצוות: לא קריא" in mails[0]["body"]
 
 
@@ -217,7 +217,7 @@ def test_a_revoked_kashrut_badge_names_itself_while_another_stays(
     db.commit()
     _revoke(client, admin, strict)
     _revoke(client, admin, base)
-    assert "התג «מהדרין» של" in mails[0]["body"]
+    assert "התג \"מהדרין\" של" in mails[0]["body"]
     assert "תג הכשרות של" in mails[1]["body"]
     assert "הערות מהצוות: התעודה בוטלה" in mails[1]["body"]
 
@@ -310,7 +310,7 @@ def test_an_approved_stamp_quotes_the_line_only_when_customers_see_it(
         headers=admin,
     )
     assert r.status_code == 200, r.text
-    line = "«כשרות: בד״ץ בית יוסף» מופיעה עכשיו במוצר"
+    line = "\"כשרות: בד״ץ בית יוסף\" מופיעה עכשיו במוצר"
     assert (line in mails[0]["body"]) is not draft
 
 
@@ -340,7 +340,7 @@ def test_a_deleted_update_is_quoted_and_an_expired_one_is_silent(
         assert client.delete(url, headers=admin).status_code == 200
         assert client.delete(url, headers=admin).status_code == 404
     assert len(mails) == 1
-    assert "«חלות לשבת" in mails[0]["body"] and "…»" in mails[0]["body"]
+    assert "\"חלות לשבת" in mails[0]["body"] and "…\"" in mails[0]["body"]
     assert f"{israel_today():%d.%m.%Y}" in mails[0]["body"]
 
 
@@ -392,7 +392,7 @@ def test_the_third_failed_copy_is_told_once(db, monkeypatch):
         assert len(_owed(db)) == (1 if sends >= 3 else 0)
     [row] = _owed(db)
     assert row.to_email == shop.owner.email
-    assert "אל «0529876543»" in row.body
+    assert "אל \"0529876543\"" in row.body
 
 
 def test_a_blocked_whatsapp_copy_is_told_as_final(db, monkeypatch):
@@ -402,7 +402,7 @@ def test_a_blocked_whatsapp_copy_is_told_as_final(db, monkeypatch):
     owe_now(db, stored_order(db, shop), dest)
     lane.dispatch_copies_due(db)
     [row] = _owed(db)
-    assert "מהכתובת «0529876543» ביקשו להפסיק" in row.body
+    assert "מהכתובת \"0529876543\" ביקשו להפסיק" in row.body
 
 
 def test_an_unsubscribe_is_told_once_and_says_it_is_final(db):
@@ -412,7 +412,7 @@ def test_an_unsubscribe_is_told_once_and_says_it_is_final(db):
     assert lane.opt_out_by_token(db, token)
     assert lane.opt_out_by_token(db, token)
     [row] = _owed(db)
-    assert "מהכתובת של «סניף חיפה» ביקשו להפסיק" in row.body
+    assert "מהכתובת של \"סניף חיפה\" ביקשו להפסיק" in row.body
     assert "אי אפשר להוסיף שוב" in row.body
 
 

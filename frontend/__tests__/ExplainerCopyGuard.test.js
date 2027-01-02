@@ -72,10 +72,10 @@ function brokenQuotes(flat) {
   const broken = [];
   for (const [key, value] of Object.entries(flat)) {
     if (!EXPLAINER.test(key)) continue;
-    for (const [, quoted] of value.matchAll(/«([^»]{2,60})»/g)) {
+    for (const [, quoted] of value.matchAll(/"([^"]{2,60})"/g)) {
       const label = quoted.trim();
       if (label.includes("{") || QUOTE_EXAMPLES.has(label)) continue;
-      if (!others.some((v) => v.includes(label))) broken.push(`${key}: «${label}»`);
+      if (!others.some((v) => v.includes(label))) broken.push(`${key}: "${label}"`);
     }
   }
   return broken;
@@ -83,23 +83,23 @@ function brokenQuotes(flat) {
 
 describe("every «label» an explainer quotes is a real string on the site", () => {
   it("self-test: a renamed button is caught", () => {
-    const flat = { "guides.x": "לוחצים «כפתור שלא קיים»", "dashboard.y": "כפתור אחר" };
-    expect(brokenQuotes(flat)).toEqual(["guides.x: «כפתור שלא קיים»"]);
+    const flat = { "guides.x": "לוחצים \"כפתור שלא קיים\"", "dashboard.y": "כפתור אחר" };
+    expect(brokenQuotes(flat)).toEqual(["guides.x: \"כפתור שלא קיים\""]);
   });
 
   it("self-test: another guide's title passes, a renamed one is caught", () => {
     // guides.getting_found.body.b10 quotes guides.self_check.title (MEH-3429).
     const title = HE["guides.self_check.title"];
-    expect(HE["guides.getting_found.body.b10"]).toContain(`«${title}»`);
-    expect(brokenQuotes({ "guides.a.body.b1": `קראו את «${title}»`, "guides.self_check.title": title })).toEqual([]);
-    expect(brokenQuotes({ "guides.a.body.b1": `קראו את «${title}»`, "guides.self_check.title": "שם אחר" })).toEqual([
-      `guides.a.body.b1: «${title}»`,
+    expect(HE["guides.getting_found.body.b10"]).toContain(`"${title}"`);
+    expect(brokenQuotes({ "guides.a.body.b1": `קראו את "${title}"`, "guides.self_check.title": title })).toEqual([]);
+    expect(brokenQuotes({ "guides.a.body.b1": `קראו את "${title}"`, "guides.self_check.title": "שם אחר" })).toEqual([
+      `guides.a.body.b1: "${title}"`,
     ]);
   });
 
   it("self-test: a label that exists passes, anchored to a real key", () => {
     // join.how.step2_text quotes dashboard.producer.draft.submit_cta.
-    expect(HE["join.how.step2_text"]).toContain(`«${HE["dashboard.producer.draft.submit_cta"]}»`);
+    expect(HE["join.how.step2_text"]).toContain(`"${HE["dashboard.producer.draft.submit_cta"]}"`);
     expect(brokenQuotes({ "join.a": HE["join.how.step2_text"], "dashboard.b": HE["dashboard.producer.draft.submit_cta"] })).toEqual([]);
   });
 
@@ -111,9 +111,9 @@ describe("every «label» an explainer quotes is a real string on the site", () 
 // Words that one part of the site retired and another kept. Admin screens
 // are Sapir's own and are left out.
 const RETIRED = [
-  ["שקית הצלה", "the product is «סל הפתעה»"],
-  ["שקיות הצלה", "the product is «סלי הפתעה»"],
-  ["דשבורד", "the site says «לוח הבקרה»"],
+  ["שקית הצלה", "the product is \"סל הפתעה\""],
+  ["שקיות הצלה", "the product is \"סלי הפתעה\""],
+  ["דשבורד", "the site says \"לוח הבקרה\""],
   ["מגזין", "internal word only (BRAND.md §4)"],
 ];
 // What a customer reads about a bag or an order: not every business has a till.
@@ -136,7 +136,7 @@ describe("retired and narrow words stay out of user-facing copy", () => {
 });
 
 // A key whose number only happens to equal one of them.
-const COINCIDENCE = new Map([["orders_guide.setup_title", "«5 צעדים» counts the steps on the page"]]);
+const COINCIDENCE = new Map([["orders_guide.setup_title", "\"5 צעדים\" counts the steps on the page"]]);
 
 describe("the orders guide takes the backend's numbers, never types them (MEH-4320)", () => {
   const numbers = Object.entries(ORDERS_GUIDE_NUMBERS);

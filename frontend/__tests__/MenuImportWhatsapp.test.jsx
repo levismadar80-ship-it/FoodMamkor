@@ -13,6 +13,7 @@ import MenuImport from "@/components/MenuImport";
 import { DeliveryCard } from "@/app/[locale]/producer/dashboard/edit/cards";
 import { suggestAllergens } from "@/lib/allergen-suggest";
 import { planDelivery, uniqueDelivery } from "@/lib/menu-delivery";
+import { shown } from "./helpers/shown-text";
 
 const W = he.screenshot_import.ways;
 
@@ -180,7 +181,7 @@ describe("delivery rows", () => {
   it("with no delivery card on the screen, says where delivery is set", async () => {
     mount({ onDelivery: null, onOpenDelivery: null });
     await read([], [GEDERA]);
-    expect(screen.getByTestId("menu-done")).toHaveTextContent(M.delivery_where);
+    expect(screen.getByTestId("menu-done")).toHaveTextContent(shown(M.delivery_where));
     expect(screen.queryByRole("button", { name: M.delivery_cta })).toBeNull();
   });
 });
@@ -250,8 +251,8 @@ describe("the delivery card takes the catalog's rows", () => {
   it("adds each new area with its fee to the form, and saves only on «שמירה»", async () => {
     card([{ name: "משלוח לרחובות / יבנה", fee: "60", cities: ["רחובות", "יבנה"] }, GEDERA, PICKUP, { name: "משלוח ישובי גדרות", fee: "50", cities: [] }]);
     const box = screen.getByTestId("delivery-catalog");
-    expect(box).toHaveTextContent(D.catalog_pickup);
-    expect(box).toHaveTextContent(D.catalog_unknown);
+    expect(box).toHaveTextContent(shown(D.catalog_pickup));
+    expect(box).toHaveTextContent(shown(D.catalog_unknown));
     fireEvent.click(within(box).getByRole("button", { name: D.catalog_add }));
     expect(screen.getByTestId("delivery-catalog-added")).toBeInTheDocument();
     expect(api.put).not.toHaveBeenCalled();

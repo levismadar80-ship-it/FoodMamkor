@@ -587,7 +587,7 @@ def tool_set_availability(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         (
             "Pause orders and show a break until the return date"
             if data.vacation_until
-            else "Pause orders and show «סגור זמנית» (temporarily closed, no return date)"
+            else 'Pause orders and show "סגור זמנית" (temporarily closed, no return date)'
         )
         if state == "on_vacation"
         else "Take orders again"
@@ -793,7 +793,7 @@ def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         args["in_stock"] = stock
     keys = [k for k in args if k != "product_id"]
     tool = "update_product"
-    action = f"Change product «{product.name}»: " + ", ".join(keys)
+    action = f'Change product "{product.name}": ' + ", ".join(keys)
 
     def snapshot() -> dict[str, Any]:
         current = _product_view(product)
@@ -861,7 +861,7 @@ def tool_create_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         args["contains_alcohol"] = True
         args["alcohol_strong"] = is_strong_name(validated.name)
     tool = "create_product"
-    action = f"Add a new product «{validated.name}» to the page (no photo yet)"
+    action = f'Add a new product "{validated.name}" to the page (no photo yet)'
 
     def count() -> int:
         # Bound with the token: a product added or removed since the preview
@@ -1132,8 +1132,8 @@ PAGE_WRITE_TOOLS: list[dict[str, Any]] = [
         "title": "Pause orders or take orders again",
         "description": (
             "Put the page on a break (state=on_vacation with the date she is "
-            "back, shown to customers; with no date the page says «סגור "
-            "זמנית», temporarily closed) or take orders again "
+            'back, shown to customers; with no date the page says "סגור '
+            'זמנית", temporarily closed) or take orders again '
             "(state=accepting_orders). Preview first, then confirm."
         ),
         "inputSchema": {

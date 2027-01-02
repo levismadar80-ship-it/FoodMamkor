@@ -46,7 +46,7 @@ def test_more_people_the_second_time(client, db):
     assert reg.party_size == 1
     (mail,) = _told(db)
     assert mail.to_email == ME
-    assert mail.subject == "אתם כבר רשומים ל«יום פתוח במאפייה»"
+    assert mail.subject == "אתם כבר רשומים ל\"יום פתוח במאפייה\""
     assert "כמה אנשים: 1" in mail.body
     assert f"/registration/{reg.cancel_token}" in mail.body
     assert f"/registration/{reg.cancel_token}" in mail.html
@@ -98,7 +98,7 @@ def test_somebody_waiting_is_told_about_the_waiting_list(client, db):
     assert again == first
 
     (mail,) = _told(db)
-    assert mail.subject == "אתם כבר ברשימת ההמתנה ל«סדנת בישול טבעוני»"
+    assert mail.subject == "אתם כבר ברשימת ההמתנה ל\"סדנת בישול טבעוני\""
     assert "יציאה מרשימת ההמתנה" in mail.body
 
 

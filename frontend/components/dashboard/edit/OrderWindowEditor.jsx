@@ -39,6 +39,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import Pressable from "@/components/ui/Pressable";
+import { uiNames } from "@/components/ui/UiNames";
 
 // MEH-3475: `saveUrl` — the admin edit page mounts this against
 // PUT /admin/producers/{id}.
@@ -262,7 +263,7 @@ export default function OrderWindowEditor({
       {errorMsg && (
         <InlineMessage size="xs" className="mt-4 flex items-center gap-1.5">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-          {errorMsg}
+          {uiNames(errorMsg)}
         </InlineMessage>
       )}
 

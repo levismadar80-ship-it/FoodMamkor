@@ -19,6 +19,7 @@
  *           MEH-4821 (`box`, `icon`, `onToggle`; hand-written rows folded in).
  */
 import { CaretDown } from "@phosphor-icons/react/ssr";
+import { uiNames } from "@/components/ui/UiNames";
 
 const LOOK = {
   /** A row between two lines, inside a list. */
@@ -78,7 +79,7 @@ export default function DisclosureRow({ label, sub, children, look = "list", tin
         {icon}
         <span className="min-w-0 flex-1">
           <span className="block">{label}</span>
-          {sub ? <span className="block text-sm font-normal text-fg-muted">{sub}</span> : null}
+          {sub ? <span className="block text-sm font-normal text-fg-muted">{uiNames(sub)}</span> : null}
         </span>
         <CaretDown aria-hidden="true" size={18} weight="bold" className="shrink-0 transition-transform motion-reduce:transition-none [details[open]>summary>&]:rotate-180 text-primary" />
       </summary>

@@ -61,6 +61,7 @@ import Notice from "@/components/ui/Notice";
 import { SkeletonDashboardPage, SkeletonRows } from "@/components/Skeleton";
 import MarkedText from "@/components/ui/MarkedText";
 import { NEW_WINDOW_ID } from "@/components/ui/NewWindowHint";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Module:   producer/dashboard/page (Overview / סקירה index)
@@ -93,7 +94,7 @@ function SectionFetchError({ message, retryLabel, onRetry, testid }) {
       data-testid={testid}
       className="mb-6 flex items-center justify-between gap-3"
     >
-      <p className="text-sm text-fg-muted">{message}</p>
+      <p className="text-sm text-fg-muted">{uiNames(message)}</p>
       <Pressable
         type="button"
         onClick={onRetry}

@@ -636,7 +636,7 @@ def business_units_changed(
     so a leave or another quantity has to correct the number it read last."""
     return (
         "group_buy_units_changed",
-        f"הכמות בקבוצת הרכישה «{title}» השתנתה",
+        f'הכמות בקבוצת הרכישה "{title}" השתנתה',
         (
             "שלום,\n\n"
             f"עכשיו יש בקבוצה {_joins_phrase(joins)}, "
@@ -655,10 +655,10 @@ def business_final_price(
     also = f", ולמי שהזמינו {bulk[0]} יחידות ומעלה {bulk[1]}" if bulk else ""
     return (
         "group_buy_final_price_business",
-        f"המחיר הסופי בקבוצה «{title}»",
+        f'המחיר הסופי בקבוצה "{title}"',
         (
             "שלום,\n\n"
-            f"ההצטרפות לקבוצה «{title}» נסגרה. "
+            f'ההצטרפות לקבוצה "{title}" נסגרה. '
             f"{ordered.get(units, f'הוזמנו {units} יחידות')}, "
             f"והמחיר הסופי ליחידה הוא {price}{also}.\n\n"
             f"כמה להכין וקודי האיסוף, בלוח הבקרה: {_owner_group_buy_url(group_buy_id)}\n\n"

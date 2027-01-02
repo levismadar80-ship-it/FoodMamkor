@@ -158,7 +158,7 @@ const TEAM: WindowEntry[] = [
   { file: `${ADMIN}/AdminLayoutClient.jsx`, role: "admin", at: "/admin/reports", open: ["#admin-menu-toggle"], chrome: true, is: "#admin-menu", only: "phone" },
   { file: `${ADMIN}/approvals/DecisionDialogs.jsx`, which: "reject", role: "admin", at: "/admin/approvals", open: ["#approval-reject"], reads: WAITING_SHOP, is: "#approval-reason-dialog" },
   { file: `${ADMIN}/approvals/DecisionDialogs.jsx`, which: "note", role: "admin", at: "/admin/approvals", open: ["#approval-note"], reads: WAITING_SHOP, is: "#approval-note-dialog" },
-  { file: `${ADMIN}/content/page.js`, role: "admin", at: "/admin/content", open: ["עריכה: «", "מחיקה"], reads: [[/\/admin\/categories$/, (rows) => rows.map((row: object) => ({ ...row, is_system: false }))]], is: "מחיקת" },
+  { file: `${ADMIN}/content/page.js`, role: "admin", at: "/admin/content", open: ["עריכה: \"", "מחיקה"], reads: [[/\/admin\/categories$/, (rows) => rows.map((row: object) => ({ ...row, is_system: false }))]], is: "מחיקת" },
   { file: `${ADMIN}/emails/page.jsx`, role: "admin", at: "/admin/emails", open: ["#email-resend"], is: "לשלוח" },
   { file: `${ADMIN}/group-buys/page.js`, role: "admin", at: "/admin/group-buys", open: ["#gb-move-cancelled"], is: "#ask-first" },
   { file: `${ADMIN}/kashrut/page.js`, which: "approve", role: "admin", at: "/admin/kashrut", open: ["אשרי"], is: "תוקף התעודה" },

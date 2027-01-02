@@ -7,6 +7,7 @@
 import { useTranslations } from "next-intl";
 import EmailLinkConfirm from "@/components/EmailLinkConfirm";
 import { Link } from "@/i18n/navigation";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @param {{ token: string }} props */
 export default function VerifyClient({ token }) {
@@ -23,7 +24,7 @@ export default function VerifyClient({ token }) {
         // read what is kept about them before they confirm (MEH-4467).
         body: (
           <>
-            {t("body")}{" "}
+            {uiNames(t("body"))}{" "}
             {t.rich("privacy", {
               link: (chunks) => (
                 <Link href="/privacy" className="whitespace-nowrap text-link">

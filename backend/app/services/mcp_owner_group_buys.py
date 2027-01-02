@@ -190,7 +190,7 @@ def tool_create_group_buy(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
     producer = ctx.session.producer
     tool = "create_group_buy"
     action = (
-        f"Open the group buy «{validated.title}» on her page, until "
+        f'Open the group buy "{validated.title}" on her page, until '
         f"{validated.deadline.isoformat()}"
     )
 
@@ -248,10 +248,10 @@ def tool_create_group_buy(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
 
 _ACTIONS = {
     "cancelled": (
-        "Cancel the group buy «{title}» ({n} joined; each is emailed. "
+        'Cancel the group buy "{title}" ({n} joined; each is emailed. '
         "Mehamakor holds no money: you return it to anyone who already paid)"
     ),
-    "fulfilled": "Mark the group buy «{title}» as handed over ({n} joined)",
+    "fulfilled": 'Mark the group buy "{title}" as handed over ({n} joined)',
 }
 
 

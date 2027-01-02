@@ -14,6 +14,7 @@
  *           then every question list, which drew the row in five looks.
  */
 import { CaretDown } from "@phosphor-icons/react/ssr";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** The shape of a question's row. Exported for a row of the same list that
  * is not a question: a link, «עוד שאלות» (WhatsAppQuestionChips). */
@@ -41,7 +42,7 @@ export default function FaqRow({ question, open = false, children, extra = null,
         <Question className="max-w-read [font-family:inherit]">{question}</Question>
         <CaretDown aria-hidden="true" size={18} weight="bold" className="shrink-0 mt-1 transition-transform group-open/faq:rotate-180 text-primary" />
       </summary>
-      <div data-testid={testId && `${testId}-content`} className="box-content max-w-read px-4 pb-4 pt-1 text-base leading-relaxed text-text/90">{children}</div>
+      <div data-testid={testId && `${testId}-content`} className="box-content max-w-read px-4 pb-4 pt-1 text-base leading-relaxed text-text/90">{uiNames(children)}</div>
       {extra ? <div className="px-4 pb-4 -mt-2">{extra}</div> : null}
     </details>
   );

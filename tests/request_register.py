@@ -47,7 +47,7 @@ class Request:
 
 NEXT_MORNING = "the count in the next morning's digest"
 ANSWERED_BY_HAND = "a person writes back from the mailbox"
-OTHER_THREAD = "approved by Sapir 29/12, built in «Find what's missing across the site»"
+OTHER_THREAD = "approved by Sapir 29/12, built in \"Find what's missing across the site\""
 INBOX = "requests_awaiting_answer"
 
 REQUESTS: dict[str, Request] = {
@@ -56,7 +56,7 @@ REQUESTS: dict[str, Request] = {
         "POST /producers/me/kashrut-request", NEXT_MORNING, "email", "email", "pending_kashrut_requests"),
     "organic, olive-oil or supervisor certificate": Request(
         "POST /producers/me/kashrut-request", NEXT_MORNING, "email",
-        No("the card says «התשובה תופיע כאן», and the refusal and its reason are there"),
+        No("the card says \"התשובה תופיע כאן\", and the refusal and its reason are there"),
         "pending_kashrut_requests"),
     "kashrut stamp on a package": Request(
         "PUT /producers/me/products/{product_id}", NEXT_MORNING,
@@ -74,9 +74,9 @@ REQUESTS: dict[str, Request] = {
         No("the products appear in the shop"), No("the draft is deleted; nothing was on the page"),
         "synced_products_awaiting"),
     "licence number": Request(
-        "PUT /producers/me", "email", Gap("the «מאומת» badge appears and nothing is sent"),
+        "PUT /producers/me", "email", Gap("the \"מאומת\" badge appears and nothing is sent"),
         Gap("nothing says that the number was checked and refused"),
-        No("the number has no «refused» state, so a reminder could never end")),
+        No("the number has no \"refused\" state, so a reminder could never end")),
     "new category": Request(
         "POST /category-requests", "digest", Gap(OTHER_THREAD), Gap(OTHER_THREAD), "pending_category_requests"),
     "a new link to claim a page": Request(
@@ -86,10 +86,10 @@ REQUESTS: dict[str, Request] = {
         Gap("one email to us is its only trace; the code and the link, now for the test shop, need no answer")),
     "page approval": Request(
         "POST /producers/me/submit-for-review", "email", "email", "email",
-        No("find_overdue lists them by name; the thread «Check every step of business joining» owns it")),
+        No("find_overdue lists them by name; the thread \"Check every step of business joining\" owns it")),
     "a booking on the bill that did not happen": Request(
         "POST /producers/me/billing/statements/{statement_id}/reports", "digest", "email", "email",
-        No("the thread «Check every step of business billing» owns it")),
+        No("the thread \"Check every step of business billing\" owns it")),
     # --- from anyone ----------------------------------------------------------
     "build a page for me": Request(
         "POST /business-suggestions", "digest", ANSWERED_BY_HAND, ANSWERED_BY_HAND, "own_page_requests"),

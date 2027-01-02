@@ -92,7 +92,7 @@ describe("registration duration copy is one number (MEH-2185)", () => {
     for (const [path, figure] of untouched) {
       // The figure itself, not "some number" — a sweep that rewrote these to
       // «כ־3 דקות» would still contain a number and pass a looser assertion.
-      expect(read(he, path), `${path} should still read «${figure}»`).toContain(figure);
+      expect(read(he, path), `${path} should still read "${figure}"`).toContain(figure);
       expect(read(he, path), `${path} was swept by mistake`).not.toContain("כ־3 דקות");
     }
   });

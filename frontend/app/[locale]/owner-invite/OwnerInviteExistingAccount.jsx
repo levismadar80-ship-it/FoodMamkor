@@ -16,6 +16,7 @@ import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import OwnerInviteConsents from "./OwnerInviteConsents";
 import Pressable from "@/components/ui/Pressable";
 import ContactUsLink from "@/components/ContactUsLink";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Module:   OwnerInviteExistingAccount
@@ -251,7 +252,7 @@ export default function OwnerInviteExistingAccount({
 
       {message && (
         <InlineMessage data-testid="owner-invite-existing-error">
-          {message}
+          {uiNames(message)}
         </InlineMessage>
       )}
 

@@ -475,7 +475,7 @@ test.describe("edit tab — required/optional chip", () => {
         // The cold read (MEH-4124) renamed «רשות» to «לא חובה».
         // MEH-3026: «מומלץ» is the third state — the licence card in a
         // licence-required category earns the badge but never blocks.
-        expect(["חובה", "לא חובה", "מומלץ"], `${group}: unexpected chip text «${label}»`).toContain(label.trim());
+        expect(["חובה", "לא חובה", "מומלץ"], `${group}: unexpected chip text "${label}"`).toContain(label.trim());
       }
       seen += n;
       await backToHub(page);
@@ -513,7 +513,7 @@ test.describe("edit tab — required/optional chip", () => {
     // The other half of the partition: everything else is «לא חובה», and there is
     // no third state. Asserted as a count so a card carrying neither chip —
     // which is what MT:MEH-2138-C:1 forbids — cannot hide in here.
-    expect(optional.length, "every non-gate card must carry «לא חובה»").toBeGreaterThan(0);
+    expect(optional.length, "every non-gate card must carry \"לא חובה\"").toBeGreaterThan(0);
     expect(new Set([...required, ...optional]).size).toBe(required.length + optional.length);
   });
 

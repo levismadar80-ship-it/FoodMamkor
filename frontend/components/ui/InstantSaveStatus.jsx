@@ -9,6 +9,7 @@
  */
 import { Warning } from "@phosphor-icons/react";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * @param {{ saved: boolean, savedText: string, errorMsg: string | null }} props
@@ -22,7 +23,7 @@ export default function InstantSaveStatus({ saved, savedText, errorMsg }) {
       {errorMsg && (
         <InlineMessage size="xs" className="flex items-center gap-1.5">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-          {errorMsg}
+          {uiNames(errorMsg)}
         </InlineMessage>
       )}
     </>

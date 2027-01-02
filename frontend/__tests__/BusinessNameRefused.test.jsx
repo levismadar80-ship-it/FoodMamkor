@@ -36,7 +36,7 @@ describe("BusinessNameCard: the answer to the last request", () => {
 
   it("the last one was refused: says so, names it, and the form is there", async () => {
     await show([request("rejected", "לחם הבוקר"), request("approved", "ישן")]);
-    expect(screen.getByTestId("name-change-refused")).toHaveTextContent("ביקשתם לשנות את השם ל«לחם הבוקר»");
+    expect(screen.getByTestId("name-change-refused")).toHaveTextContent("ביקשתם לשנות את השם ל\"לחם הבוקר\"");
     expect(screen.getByTestId("name-change-input")).toBeInTheDocument();
   });
 

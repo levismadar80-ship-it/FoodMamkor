@@ -172,7 +172,7 @@ export function dialogDuplicates(): string[] {
         );
         if (twin) {
           problems.push(
-            `dialog-duplicate ${location.pathname} «${name.slice(0, 40)}» in dialog repeats the ${purpose} control «${nameOf(twin).slice(0, 40)}» outside it`,
+            `dialog-duplicate ${location.pathname} "${name.slice(0, 40)}" in dialog repeats the ${purpose} control "${nameOf(twin).slice(0, 40)}" outside it`,
           );
         }
       }
@@ -217,7 +217,7 @@ function windowAtBigText(read: (scope: Element) => Reading): string[] {
       // Without pixels and lengths, so one fault seen in many flows is one line.
       const plain = (found: string) => found.replace(/ ?\[-?\d+, -?\d+\] of \d+| ?\(\d+ letters\)/g, "");
       for (const kind of ["offscreen", "unreachable", "squeezed", "cut", "overlapping"] as const)
-        for (const found of r[kind]) problems.push(`window-big-text ${window.innerWidth}px «${window_}» ${kind}: ${plain(found)}`);
+        for (const found of r[kind]) problems.push(`window-big-text ${window.innerWidth}px "${window_}" ${kind}: ${plain(found)}`);
       // The problem's line has no sizes, so one that comes and goes could not be
       // traced from a log. The sizes go out beside it, and never count as a problem.
       if (r.overlapping.length) {
@@ -227,7 +227,7 @@ function windowAtBigText(read: (scope: Element) => Reading): string[] {
           const [box, text] = [b.getBoundingClientRect(), words.getBoundingClientRect()];
           return `${b.textContent?.trim().slice(0, 12)}:${[box.x, box.y, box.width, box.height, text.width, text.height].map(Math.round).join(",")},${getComputedStyle(b).fontSize}`;
         });
-        const detail = `«${window_}» ${r.overlapping.slice(0, 3).join(" ; ")} | fonts ${document.fonts.status}, ${getComputedStyle(d).fontFamily} | calendars ${d.querySelectorAll(".rdp-root").length} | ${sizes.join(" ")}`;
+        const detail = `"${window_}" ${r.overlapping.slice(0, 3).join(" ; ")} | fonts ${document.fonts.status}, ${getComputedStyle(d).fontFamily} | calendars ${d.querySelectorAll(".rdp-root").length} | ${sizes.join(" ")}`;
         void (window as unknown as { __stateDetail?: (s: string) => unknown }).__stateDetail?.(detail);
       }
     }

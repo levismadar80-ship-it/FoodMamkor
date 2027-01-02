@@ -252,7 +252,7 @@ PUNCH_CARD_TOOLS: list[dict[str, Any]] = [
                     "minLength": 1,
                     "maxLength": PUNCH_CARD_REWARD_MAX,
                     "description": (
-                        "What the customer gets, in Hebrew, e.g. «לחם מחמצת במתנה»."
+                        'What the customer gets, in Hebrew, e.g. "לחם מחמצת במתנה".'
                     ),
                 },
                 **_CONFIRM,

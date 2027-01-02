@@ -13,6 +13,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import InsightsPage from "@/app/[locale]/producer/dashboard/insights/page";
+import { shown } from "./helpers/shown-text";
 
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), put: vi.fn(), post: vi.fn() },
@@ -119,7 +120,7 @@ describe("Insights coverage-requests card (MEH-1676)", () => {
     expect(rows[0]).toHaveTextContent("5");
     expect(rows[1]).toHaveTextContent("חיפה");
     await waitFor(() =>
-      expect(screen.getByTestId("coverage-requests-card")).toHaveTextContent(T.scope),
+      expect(screen.getByTestId("coverage-requests-card")).toHaveTextContent(shown(T.scope)),
     );
   });
 });

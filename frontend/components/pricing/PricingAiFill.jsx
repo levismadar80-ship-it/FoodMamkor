@@ -40,6 +40,7 @@ import {
   ReadPricingPhotoPricingAiFillImagePostResponse as PhotoOut,
 } from "@/lib/generated/api.zod";
 import SHARED from "@/lib/server-form-constants.json";
+import { uiNames } from "@/components/ui/UiNames";
 
 // The server's 3–6,000 (schemas/form_fill.py PricingFillIn): a question or a
 // fix can be a few words. TEXT_MAX REUSES page_fill's ceiling.
@@ -104,7 +105,7 @@ function FillOutcome({ outcome, t, packed, byWeight }) {
         <>
           <p className="font-semibold text-text">{t("ai_fill.missing")}</p>
           <ul className="list-disc ps-5 text-text" data-testid="pricing-ai-missing">
-            {outcome.missing.map((f) => <li key={f}>{t(`${fieldKey(f, packed, byWeight)}.label`)}</li>)}
+            {outcome.missing.map((f) => <li key={f}>{uiNames(t(`${fieldKey(f, packed, byWeight)}.label`))}</li>)}
           </ul>
           <p className="text-fg-muted">{t("ai_fill.missing_hint")}</p>
         </>

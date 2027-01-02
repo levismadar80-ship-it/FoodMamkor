@@ -22,6 +22,7 @@ import { catalogDraft, planDelivery } from "@/lib/menu-delivery";
 import { formatPrice } from "@/lib/utils";
 import { deliveryDraftPatch } from "@/components/dashboard/edit/cards/DeliveryFill";
 import { suggestZoneName } from "@/components/dashboard/edit/cards/DeliveryZonesEditor";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * @param {{ rows: import("@/lib/menu-delivery").DeliveryRow[], form: any,
@@ -42,12 +43,12 @@ export default function DeliveryFromCatalog({ rows, form, set }) {
   return (
     <section data-testid="delivery-catalog" className="mb-4 space-y-2 rounded-md border border-primary/30 bg-primary/5 p-3">
       <p className="text-sm font-semibold text-text">{t("catalog_title")}</p>
-      {canAdd && <p className="text-xs text-fg-muted">{t("catalog_intro")}</p>}
+      {canAdd && <p className="text-xs text-fg-muted">{uiNames(t("catalog_intro"))}</p>}
       <ul className="space-y-1 text-sm">
         {plan.map((r) => (
           <li key={r.name} data-state={r.state}>
             {r.name}{r.fee != null && ` · ${formatPrice(r.fee)}`}
-            {r.state !== "new" && <span className="block text-xs text-fg-muted">{t(`catalog_${r.state}`)}</span>}
+            {r.state !== "new" && <span className="block text-xs text-fg-muted">{uiNames(t(`catalog_${r.state}`))}</span>}
           </li>
         ))}
       </ul>

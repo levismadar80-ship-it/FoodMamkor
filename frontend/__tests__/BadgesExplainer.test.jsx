@@ -35,6 +35,7 @@ vi.mock("@/components/BadgeRow", () => ({
 }));
 
 import BadgesExplainer from "@/app/[locale]/about/badges/BadgesExplainer";
+import { shown } from "./helpers/shown-text";
 
 const LONG_TEXT = {
   verified: he.about.consumer.verification.body_1,
@@ -79,7 +80,7 @@ describe("BadgesExplainer (MEH-2701)", () => {
       // MEH-3667: «מאומת» and «בחירת העורכות» show the full /about text
       // instead of the one-line tooltip (AboutTrustCards.test.jsx pins it).
       const body = season ? he.about_badges.season_body : LONG_TEXT[key] ?? heBadgeCopy(BADGE_CONFIG[key]).tooltip;
-      expect(items[0].textContent).toContain(body);
+      expect(items[0].textContent).toContain(shown(body));
     }
   });
 

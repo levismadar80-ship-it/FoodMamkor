@@ -181,7 +181,7 @@ def admin_scan_website(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
             "each product to admin_add_draft_product, and opening_hours to "
             "admin_update_draft_order_settings. Each of those is a preview the "
             "admin confirms. Products in from_price_products have a starting "
-            "price, not a fixed one: say «from» when showing them. Prices in "
+            'price, not a fixed one: say "from" when showing them. Prices in '
             "rounded_prices were rounded to whole shekels: show the admin the "
             "site's price beside the rounded one. Show every "
             "entry of warnings to the admin."

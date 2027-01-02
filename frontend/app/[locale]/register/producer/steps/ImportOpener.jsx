@@ -63,6 +63,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import ImportPreview from "./ImportPreview";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { SITE_SCAN_TIMEOUT_MS } from "@/lib/presence-read";
+import { uiNames } from "@/components/ui/UiNames";
 
 const MAX_MENU_FILES = 5;
 const DRAFT_HREF = "/recommend?mine=1";
@@ -117,9 +118,9 @@ function SocialLinkNote({ onDraft }) {
   const t = useTranslations("auth.register.producer.import");
   return (
     <InlineMessage size="sm" data-testid="import-social">
-      {t.rich("social_link", {
+      {uiNames(t.rich("social_link", {
         link: (/** @type {import("react").ReactNode} */ chunks) => <Link href={DRAFT_HREF} onClick={onDraft} data-testid="import-social-draft" className="text-link">{chunks}</Link>,
-      })}
+      }))}
     </InlineMessage>
   );
 }
@@ -360,7 +361,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         <p className="text-fg-muted text-center">{ts("ways.menu_body")}</p>
         {ownerBox}
         {aiNotice}
-        {message}
+        {uiNames(message)}
         <ListSources busy={!busy ? null : readingSheet ? "sheet" : "file"} busyText={readingList ? ts("list_reading") : t("reading")}
           fileTestId="import-file" pickTestId="import-pick" allowed={() => !needOwner()} onFiles={(list) => readMenu(list)} onSheet={(link) => readMenu(null, link)} />
         <ActionRow>
@@ -380,7 +381,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         <p className="text-fg-muted text-center">{ts("wolt_how")}</p>
         {ownerBox}
         {aiNotice}
-        {message}
+        {uiNames(message)}
         <input ref={fileRef} type="file" accept={ACCEPT_SCREENSHOTS} multiple className="sr-only" tabIndex={-1}
           aria-hidden="true" data-testid="import-wolt-file" onChange={(e) => readWolt(e.target.files)} />
         <ActionRow>

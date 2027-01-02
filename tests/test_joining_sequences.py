@@ -122,7 +122,7 @@ def machine_for(start, client, db, monkeypatch):
             db.expire_all()
             now = db.get(Producer, self.id)
             if kind in TRUE_WHILE and not TRUE_WHILE[kind](now):
-                self.untrue.append(f"«{kind}» while the business is {now.status}")
+                self.untrue.append(f"\"{kind}\" while the business is {now.status}")
             return "sent"
 
         def _whatsapp(self, *_, **__):
@@ -246,12 +246,12 @@ def machine_for(start, client, db, monkeypatch):
                     .count()
                 )
                 assert self.owed in self.heard or gave_up, (
-                    f"owed «{self.owed}», heard {self.heard}"
+                    f"owed \"{self.owed}\", heard {self.heard}"
                 )
                 told = [k for k in self.heard if k in TRUE_WHILE]
                 if not gave_up:
                     assert told[-1] == self.owed, (
-                        f"the last thing she heard is «{told[-1]}», not «{self.owed}»"
+                        f"the last thing she heard is \"{told[-1]}\", not \"{self.owed}\""
                     )
 
         # ---------- what must hold after every step ----------

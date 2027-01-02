@@ -168,13 +168,13 @@ def _week_effect(ctx: Any, now: list[Any], after: list[Any]) -> str | None:
     names = {str(p.id): point_text(p) for p in pickup_points(db, producer.id)}
     for place in sorted(_own_places(after) - _own_places(now)):
         notes.append(
-            f"«{names.get(place, place)}» will have only the times set for it, "
+            f'"{names.get(place, place)}" will have only the times set for it, '
             "not the shared ones."
         )
     zone_times = [(r["zone_name"], DAY_KEYS.index(r["day"])) for r in after]
     for zone, days in zone_days_after(db, producer, zone_times).items():
         notes.append(
-            f"Her page will show these delivery days for «{zone}»: {', '.join(days)}."
+            f'Her page will show these delivery days for "{zone}": {", ".join(days)}.'
         )
     return " ".join(notes) or None
 

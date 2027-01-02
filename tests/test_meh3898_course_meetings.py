@@ -477,7 +477,7 @@ def test_the_course_email_lists_every_meeting_and_the_cancel_link(monkeypatch):
     re_mod.send_registrant_course_changed(
         "dana@example.com", m, meetings=("06.12.2026, 18:00", "13.12.2026, 19:30")
     )
-    assert got["subject"] == "המפגשים של «קורס גבנות» השתנו"
+    assert got["subject"] == "המפגשים של \"קורס גבנות\" השתנו"
     assert "מפגש 1: 06.12.2026, 18:00\nמפגש 2: 13.12.2026, 19:30" in got["body"]
     assert "https://example.com/registration/abc" in got["html"]
 

@@ -210,7 +210,7 @@ def _apply_page_details(producer: Producer, data: ProducerAdminCreate) -> None:
 _CREATE_NO_RECEIVING = api_error_detail(
     "admin_create_no_receiving",
     "כדי לפרסם את החנות מיד צריך לכתוב בה איך מקבלים את הסחורה: "
-    "«בתיאום מראש», אזורי משלוח, דוכן בשוק או נקודת מכירה בעסק אחר. "
+    '"בתיאום מראש", אזורי משלוח, דוכן בשוק או נקודת מכירה בעסק אחר. '
     "לעסק עם שעות פתיחה או נקודת איסוף: שמרו כטיוטה והשלימו בעמוד העריכה.",
 )
 

@@ -523,7 +523,7 @@ def _send_preview(ctx: Any, cart: dict[str, Any]) -> dict[str, Any]:
             "phone). When time_coordinated is true she picked a day only: the "
             "business sets the hour when it confirms. Payment is to "
             "the business, not on Mehamakor. Tell her that who sells, with "
-            "the business number, is under «פרטי המוכר» in the order form on "
+            'the business number, is under "פרטי המוכר" in the order form on '
             "the business page (url in get_order_menu). Every check sending runs has "
             "passed; only a change in the meantime (stock sold, the slot "
             "filled) can still refuse it. Only if she says yes, "

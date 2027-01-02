@@ -276,8 +276,8 @@ class TestDateOpened:
         assert _put(client, host, ex, sessions=[_s(D1)]).status_code == 200
         got = _mails(db, "interest_date_opened")
         assert sorted(got) == [
-            ("a@example.com", f"נפתח מועד ל«{ex.title}»"),
-            ("b@example.com", f"נפתח מועד ל«{ex.title}»"),
+            ("a@example.com", f"נפתח מועד ל\"{ex.title}\""),
+            ("b@example.com", f"נפתח מועד ל\"{ex.title}\""),
         ]
         body = db.query(EmailOutbox).filter_by(kind="interest_date_opened").first()
         assert D1.strftime("%d.%m.%Y") in body.body
@@ -303,7 +303,7 @@ class TestDateOpened:
         )
         assert res.status_code == 200, res.text
         got = _mails(db, "interest_date_opened")
-        assert got == [("a@example.com", f"נפתח מועד ל«{ex.title}»")]
+        assert got == [("a@example.com", f"נפתח מועד ל\"{ex.title}\"")]
         body = db.query(EmailOutbox).filter_by(kind="interest_date_opened").one()
         assert D1.strftime("%d.%m.%Y") in body.body
 

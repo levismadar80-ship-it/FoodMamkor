@@ -18,6 +18,7 @@ import FadeInSection, { REVEAL_PRESET } from "@/components/FadeInSection";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { HeartStraight, ShareNetwork, Path, Receipt, BellRinging, MapPin, Wallet, DeviceMobile } from "@phosphor-icons/react";
 import { WHAT_YOU_CAN_DO_ID } from "@/lib/about-anchors";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** The anchor the footer link points at. */
 export { WHAT_YOU_CAN_DO_ID };
@@ -46,7 +47,7 @@ export default function WhatYouCanDo() {
             return (
               <li key={key} className="flex items-start gap-3 py-3.5">
                 <Icon size={24} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
-                <span>{t(`items.${key}`)}</span>
+                <span>{uiNames(t(`items.${key}`))}</span>
               </li>
             );
           })}

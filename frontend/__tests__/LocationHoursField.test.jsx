@@ -127,10 +127,10 @@ describe("LocationHoursField — prefill (MEH-2805 AC 3)", () => {
 describe("LocationHoursField — where it appears (MEH-2819)", () => {
   const where = () => screen.getByTestId("location-hours-where").textContent;
   it.each([
-    ["the primary location → the «שעות» section", { isPrimary: true, kind: "branch" }, "hours_where_primary"],
-    ["a primary pickup point → still «שעות» (primary wins)", { isPrimary: true, kind: "pickup" }, "hours_where_primary"],
-    ["a pickup point → under «איסוף עצמי»", { isPrimary: false, kind: "pickup" }, "hours_where_pickup"],
-    ["a market stall → under «איסוף עצמי»", { isPrimary: false, kind: "market_stand" }, "hours_where_pickup"],
+    ["the primary location → the \"שעות\" section", { isPrimary: true, kind: "branch" }, "hours_where_primary"],
+    ["a primary pickup point → still \"שעות\" (primary wins)", { isPrimary: true, kind: "pickup" }, "hours_where_primary"],
+    ["a pickup point → under \"איסוף עצמי\"", { isPrimary: false, kind: "pickup" }, "hours_where_pickup"],
+    ["a market stall → under \"איסוף עצמי\"", { isPrimary: false, kind: "market_stand" }, "hours_where_pickup"],
     ["another branch → its map popup", { isPrimary: false, kind: "branch" }, "hours_where_map"],
   ])("%s", (_name, props, key) => {
     render(<LocationHoursField value="" onChange={vi.fn()} {...props} />);
@@ -160,7 +160,7 @@ describe("LocationHoursField — where it appears (MEH-2819)", () => {
   it("the pickup line quotes the real «איסוף עצמי» / «Self pickup» heading", () => {
     for (const messages of [he, en]) {
       const heading = messages.group_buys.delivery.pickup;
-      expect(messages.settings.locations.form.hours_where_pickup).toContain(`«${heading}»`);
+      expect(messages.settings.locations.form.hours_where_pickup).toContain(`"${heading}"`);
     }
   });
 

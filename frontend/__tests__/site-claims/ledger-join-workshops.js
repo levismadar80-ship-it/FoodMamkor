@@ -21,7 +21,7 @@ export const JOIN_WORKSHOPS_CLAIMS = {
   },
   "join_types.workshops.hero_alt": {
     sha: "79a68e3fb7b9",
-    noClaim: "describes the sample picture, marked «עסק לדוגמה»",
+    noClaim: "describes the sample picture, marked \"עסק לדוגמה\"",
   },
   "join_types.workshops.intro": {
     sha: "20070bb208d8",
@@ -136,7 +136,7 @@ export const JOIN_WORKSHOPS_CLAIMS = {
   },
   "join_types.workshops.screen_alt": {
     sha: "b8efaf43c894",
-    noClaim: "describes the sample picture, marked «עסק לדוגמה»",
+    noClaim: "describes the sample picture, marked \"עסק לדוגמה\"",
   },
   "join_types.workshops.screen_note": {
     sha: "3d74cb350121",

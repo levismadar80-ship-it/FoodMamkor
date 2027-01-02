@@ -155,7 +155,7 @@ test.describe("MEH-2640 — «איך קונים אצלכם?» on DETAILS", () =>
     expect(before.question && after.question, "the question renders").toBeTruthy();
     // 0.5px: sub-pixel rounding only; the bug moved them by the notice's height.
     expect(after.question!.y, "the notice must not push the question down").toBeCloseTo(before.question!.y, 0);
-    expect(after.next!.y, "the notice must not push «הבא» down").toBeCloseTo(before.next!.y, 0);
+    expect(after.next!.y, "the notice must not push \"הבא\" down").toBeCloseTo(before.next!.y, 0);
   });
 
   for (const c of CASES) {

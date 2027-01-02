@@ -1,5 +1,5 @@
 {
-  "_about": "MEH-3699: every field the business signup request (backend ProducerRegister) carries, and where the owner gives it. signup = a locator on the business signup path (testid:/id:/text:); dashboard = an anchor in frontend/lib/dashboard-edit-anchors.js ANCHOR_TO_KEY; shown_with = a field shown only under another signup field's answer; system = not typed by the owner, with the reason. Every field needs at least one home. Removing a field from signup without a dashboard home fails RegisterProducerClient-01 «signup field homes»; a schema field missing here fails tests/test_meh3699_signup_field_homes.py.",
+  "_about": "MEH-3699: every field the business signup request (backend ProducerRegister) carries, and where the owner gives it. signup = a locator on the business signup path (testid:/id:/text:); dashboard = an anchor in frontend/lib/dashboard-edit-anchors.js ANCHOR_TO_KEY; shown_with = a field shown only under another signup field's answer; system = not typed by the owner, with the reason. Every field needs at least one home. Removing a field from signup without a dashboard home fails RegisterProducerClient-01 \"signup field homes\"; a schema field missing here fails tests/test_meh3699_signup_field_homes.py.",
   "fields": {
     "email": { "signup": "testid:register-account-email" },
     "name": { "signup": "testid:register-account-name" },

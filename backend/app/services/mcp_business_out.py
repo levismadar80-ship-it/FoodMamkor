@@ -405,7 +405,7 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "coverage_cta_enabled": "A page-layout switch.",
     "created_at": "Row time, not a fact for the user.",
     "updated_at": "Row time, not a fact for the user.",
-    "days_since_created": "Row age; drives the «new» chip only.",
+    "days_since_created": 'Row age; drives the "new" chip only.',
     "availability_confirmed_at": "When the owner last confirmed; on_break_until answers it.",
     "favorites_count": "Popularity count; rating answers quality.",
     "delivery_count": "Internal count of delivery rows; area_details lists them.",
@@ -457,7 +457,7 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     # MEH-4271: screenshots the business chose; the site does not verify them.
     "testimonial_images": "Unverified praise screenshots, not reviews; rating answers quality.",
     # MEH-4572: the «הכי מוזמנים» row, shown only while it takes site orders.
-    "popular_product_ids": "A «most ordered» row on the page; products lists every dish.",
+    "popular_product_ids": 'A "most ordered" row on the page; products lists every dish.',
 }
 
 PRODUCT_FIELDS_SHOWN: frozenset[str] = frozenset(

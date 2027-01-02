@@ -375,7 +375,7 @@ def _edit(client, db, joined, mails, name, row):
     _put_back(db, joined.item, item)
     _put_back(db, joined.hers, hers)
     got = f"{r.status_code}, told {told}, her row unchanged: {kept}"
-    return None if ok else f"{name}: expected «{outcome}», got {got}. {r.text[:160]}"
+    return None if ok else f"{name}: expected \"{outcome}\", got {got}. {r.text[:160]}"
 
 
 @pytest.mark.parametrize(

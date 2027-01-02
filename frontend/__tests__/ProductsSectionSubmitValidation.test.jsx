@@ -18,6 +18,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import ProductsSection from "@/components/ProductsSection";
+import { shownText } from "./helpers/shown-text";
 
 // MEH-4281: the reach line reads its own API under AuthProvider; its own test is AlertReachLine.test.jsx.
 vi.mock("@/components/producer/AlertReachLine", () => ({ default: () => null }));
@@ -59,7 +60,7 @@ describe("ProductsSection — submit validation (MEH-1809)", () => {
 
     // BOTH visible in the same render — the whole point of the change.
     expect(screen.getByText(E.name_required)).toBeInTheDocument();
-    expect(screen.getByText(E.price_required)).toBeInTheDocument();
+    expect(screen.getByText(shownText(E.price_required))).toBeInTheDocument();
     // Nothing was sent.
     expect(api.post).not.toHaveBeenCalled();
   });
@@ -100,7 +101,7 @@ describe("ProductsSection — submit validation (MEH-1809)", () => {
 
     expect(screen.queryByText(E.name_required)).not.toBeInTheDocument();
     // the untouched field keeps its error — it was not silently cleared
-    expect(screen.getByText(E.price_required)).toBeInTheDocument();
+    expect(screen.getByText(shownText(E.price_required))).toBeInTheDocument();
   });
 
   it("a valid submit passes validation and posts", async () => {
@@ -133,7 +134,7 @@ describe("ProductsSection — no fixed price (MEH-2924)", () => {
     });
     fireEvent.click(screen.getByText(P.add_submit_cta));
 
-    expect(screen.queryByText(E.price_required)).not.toBeInTheDocument();
+    expect(screen.queryByText(shownText(E.price_required))).not.toBeInTheDocument();
     await waitFor(() => expect(api.post).toHaveBeenCalledWith(
       "/producers/me/products",
       expect.objectContaining({ name: "תפוזי עונה", price_min: null, price_max: null }),
@@ -143,7 +144,7 @@ describe("ProductsSection — no fixed price (MEH-2924)", () => {
 
   it("the form says what an empty price does", async () => {
     await openAddForm();
-    expect(screen.getByText(P.form.price_optional_hint)).toBeInTheDocument();
+    expect(screen.getByText(shownText(P.form.price_optional_hint))).toBeInTheDocument();
   });
 
   it("the owner's list shows «מחיר בפנייה» (MEH-3973), never ₪ or 0", async () => {

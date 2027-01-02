@@ -37,6 +37,7 @@ import WhatYouCanDo from "@/components/about/WhatYouCanDo";
 import { DUO_FRONT, DUO_REAR } from "@/lib/about-duo";
 import { buttonLook } from "@/components/ui/Button";
 import { contactPageHref } from "@/lib/contact-topics";
+import { uiNames } from "@/components/ui/UiNames";
 
 // MEH-1130: the editorial image layer. Raw asset URLs — every transform is
 // applied by optimizeCloudinary at the call site, never baked into the string
@@ -377,7 +378,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
                   </span>
                 </li>
               </ul>
-              <p>{t("values.licence")}</p>
+              <p>{uiNames(t("values.licence"))}</p>
               <p>{t("values.not_for_sale")}</p>
             </div>
           </div>

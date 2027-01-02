@@ -45,7 +45,7 @@ describe("messages/he.json writes the same form", () => {
       [/\s\s₪/, "two spaces before the sign"],
     ];
     const bad = withSign.flatMap(([k, v]) => rules.filter(([re]) => re.test(v)).map(([, why]) => `${k}: ${why}`));
-    expect(bad, `price not in the «28\u00A0₪» form:\n${bad.join("\n")}`).toEqual([]);
+    expect(bad, `price not in the "28\u00A0₪" form:\n${bad.join("\n")}`).toEqual([]);
   });
 
   it("no sign sits directly before a digit or a «{» (the old «₪35» form)", () => {

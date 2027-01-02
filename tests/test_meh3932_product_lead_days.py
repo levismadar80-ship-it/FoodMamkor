@@ -111,7 +111,7 @@ def test_with_two_lines_the_limited_one_is_named(client, db, flag_on, sent):
     res = _order(client, shop, sent, soonest, [shop.bread, shop.cheese])
     assert res.status_code == 409
     assert res.json()["detail"] == ld.too_soon_detail("גבינה", _ahead(later))
-    assert "«חלה»" not in detail_text(res.json()["detail"])
+    assert "\"חלה\"" not in detail_text(res.json()["detail"])
 
 
 def test_two_limited_products_the_longer_lead_decides(client, db, flag_on, sent):

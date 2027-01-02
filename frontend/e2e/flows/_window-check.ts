@@ -40,11 +40,11 @@ function outOfReach(root: Element): string[] {
     if (r.width < 2 || r.height < 2) continue;
     const name = (el.ariaLabel || el.innerText || el.id || el.tagName).replace(/\s+/g, " ").trim().slice(0, 40);
     if (r.left < -1 || r.right > document.documentElement.clientWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1) {
-      if (r.height < innerHeight) missed.push(`cut by the screen: «${name}»`);
+      if (r.height < innerHeight) missed.push(`cut by the screen: "${name}"`);
       continue;
     }
     const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    if (!at || !(el.contains(at) || at.contains(el))) missed.push(`covered: «${name}»`);
+    if (!at || !(el.contains(at) || at.contains(el))) missed.push(`covered: "${name}"`);
   }
   root.scrollTo?.(0, 0);
   return missed;
@@ -64,7 +64,7 @@ export class WindowOnPage extends StepsOnPage {
     await expect(this.top, "a window opened").toBeVisible();
     const { is } = this.entry;
     if (is.startsWith("#")) await expect(this.page.locator(WINDOWS).filter({ visible: true }).and(this.page.getByTestId(is.slice(1))), `the window is ${is}`).toBeVisible();
-    else await expect(this.top.filter({ hasText: is }).or(this.top.and(this.page.getByLabel(is))), `the window says «${is}»`).toBeVisible();
+    else await expect(this.top.filter({ hasText: is }).or(this.top.and(this.page.getByLabel(is))), `the window says "${is}"`).toBeVisible();
     await this.settled();
   }
 

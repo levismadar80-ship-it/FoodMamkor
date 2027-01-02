@@ -155,7 +155,7 @@ class AvailabilityStateUpdate(BaseModel):
     )
     vacation_until: date | None = Field(
         None,
-        description="Return date when state='on_vacation'; none = «סגור זמנית» (MEH-4571)",
+        description="Return date when state='on_vacation'; none = \"סגור זמנית\" (MEH-4571)",
     )
 
 

@@ -37,6 +37,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Link from "@/components/ui/Link";
 import BrandLoader from "@/components/BrandLoader";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
+import { uiNames } from "@/components/ui/UiNames";
 
 const OAUTH_KEYS = [
   "response_type",
@@ -234,7 +235,7 @@ function Consent({ check, params }) {
               {t("customer_details")}
             </Checkbox>
             <p id="oauth-customer-details-hint" className="mt-1 ps-7 text-sm text-fg-muted">
-              {t("customer_details_hint")}
+              {uiNames(t("customer_details_hint"))}
             </p>
           </div>
         )}
@@ -244,7 +245,7 @@ function Consent({ check, params }) {
         <p className="mt-1 text-sm text-fg-muted">{t("return_note", { host: check.client_host })}</p>
         {error && (
           <InlineMessage tone="error" variant="box" className="mt-4 rounded-md px-4 py-3">
-            {error}
+            {uiNames(error)}
           </InlineMessage>
         )}
         {needsPasskey && (

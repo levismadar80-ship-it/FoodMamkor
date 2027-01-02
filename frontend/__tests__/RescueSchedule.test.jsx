@@ -21,6 +21,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 
 import { renderHe as render } from "./helpers/render-with-he";
 import he from "../messages/he.json";
+import { shown } from "./helpers/shown-text";
 
 const get = vi.fn();
 const put = vi.fn();
@@ -212,7 +213,7 @@ describe("the settings page", () => {
     const closed = screen.getAllByTestId("rescue-schedule-upcoming-closed");
     expect(closed.map((el) => el.textContent)).toEqual([`שישי 18/12 · ${s.day_closed}`]);
     expect(screen.getAllByTestId("rescue-schedule-upcoming-day")).toHaveLength(12);
-    expect(screen.getByTestId("rescue-schedule-upcoming-closed-help").textContent).toBe(s.day_closed_help);
+    expect(screen.getByTestId("rescue-schedule-upcoming-closed-help").textContent).toBe(shown(s.day_closed_help));
   });
 
   it("no points: says an exact address is needed, with the link", async () => {

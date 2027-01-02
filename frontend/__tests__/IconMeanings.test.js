@@ -122,11 +122,11 @@ describe("a shopping symbol keeps one meaning", () => {
   });
 
   it.each(Object.entries(ALLOWED))("%s is imported only where it means what it says", (name, files) => {
-    expect([...users.get(name)].sort(), "see docs/DESIGN.md «Icons» for the symbol of each meaning").toEqual([...files].sort());
+    expect([...users.get(name)].sort(), "see docs/DESIGN.md \"Icons\" for the symbol of each meaning").toEqual([...files].sort());
   });
 
   it("a symbol new to the site is chosen by its meaning first", () => {
-    const why = "look for the meaning in docs/DESIGN.md «Icons»; a new meaning gets a row there and its name in KNOWN";
+    const why = "look for the meaning in docs/DESIGN.md \"Icons\"; a new meaning gets a row there and its name in KNOWN";
     expect([...used].filter((name) => !KNOWN.has(name)), why).toEqual([]);
     expect([...KNOWN].filter((name) => !used.has(name)), "no longer drawn: take it out of KNOWN").toEqual([]);
   });

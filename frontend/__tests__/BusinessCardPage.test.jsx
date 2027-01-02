@@ -85,7 +85,7 @@ describe("the business card", () => {
   });
 
   it.each([
-    ["site orders: «להזמנה» shows from the start", true],
+    ["site orders: \"להזמנה\" shows from the start", true],
     ["no site orders: the bar waits for the button to leave", false],
   ])("%s", (_name, takes) => {
     show({ takes_site_orders: takes, products: [{ id: 1 }] });

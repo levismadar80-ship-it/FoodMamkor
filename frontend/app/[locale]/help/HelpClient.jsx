@@ -30,6 +30,7 @@ import Link from "@/components/ui/Link";
 import PillTabs, { pillPanelId, pillTabId } from "@/components/ui/PillTabs";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
+import { uiNames } from "@/components/ui/UiNames";
 import { offersMatching } from "@/lib/offer-search";
 import { useStoredValue } from "@/lib/use-client-store";
 import ContactUsLink, { useContactUs } from "@/components/ContactUsLink";
@@ -99,7 +100,7 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
               <MyOrdersButton />
               <RouterLink href={contact.href} className={buttonLook("outlined", "md")}>{contact.label}</RouterLink>
             </div>
-            <p className="mt-3 text-sm text-fg-muted">{t("order_problem.guest_short")}</p>
+            <p className="mt-3 text-sm text-fg-muted">{uiNames(t("order_problem.guest_short"))}</p>
           </Card>
         )}
 

@@ -24,6 +24,7 @@ import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-form-constants.json";
+import { uiNames } from "@/components/ui/UiNames";
 
 // ============================================================
 // MEH-1258: producer-facing license-number editor — closes the "נשאר להשלים:
@@ -92,7 +93,7 @@ export function LicenseCard({ profile, onSave, reportDirty = () => {} }) {
       {/* Chrome + heading live in the EditAccordionCard header (MEH-1116). */}
       {required && (
         <p className="text-xs text-fg-muted mb-3">
-          {t("required_hint")}{" "}
+          {uiNames(t("required_hint"))}{" "}
           <SourceLink href={FOOD_LICENSE_SERVICE_URL} className="text-xs" testId="license-how-to-get">
             {t("how_to_get")}
           </SourceLink>
@@ -105,7 +106,7 @@ export function LicenseCard({ profile, onSave, reportDirty = () => {} }) {
           Deliberately silent on the verified badge: filling this number does
           not grant it (admin-granted after document review, ADR-022), and
           implying otherwise is the over-claim class MEH-1579 fixed. */}
-      <p className="text-xs text-fg-muted mb-3">{t("where")}</p>
+      <p className="text-xs text-fg-muted mb-3">{uiNames(t("where"))}</p>
       <Input
         type="text"
         inputMode="numeric"
@@ -129,7 +130,7 @@ export function LicenseCard({ profile, onSave, reportDirty = () => {} }) {
       {errorMsg && (
         <InlineMessage size="xs" className="mt-3 flex items-center gap-1.5">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-          {errorMsg}
+          {uiNames(errorMsg)}
         </InlineMessage>
       )}
 

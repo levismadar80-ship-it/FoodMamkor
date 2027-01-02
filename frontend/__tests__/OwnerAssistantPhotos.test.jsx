@@ -18,6 +18,7 @@ import api from "@/lib/api";
 import { contractRow } from "./helpers/contract-row";
 import { GetMyProducerProducersMeGetResponse } from "@/lib/generated/api.zod";
 import { photoReply } from "@/lib/owner-photos";
+import { shownText } from "./helpers/shown-text";
 
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/producer/dashboard/edit",
@@ -57,7 +58,7 @@ const open = () => {
 };
 const attach = (files) => fireEvent.change(screen.getByTestId("owner-assistant-photo-input"), { target: { files } });
 const photoPosts = () => api.post.mock.calls.filter(([url]) => url === "/chat/owner/product-photo");
-const assistantSays = async (text) => expect(await screen.findByText(text)).toBeTruthy();
+const assistantSays = async (text) => expect(await screen.findByText(shownText(text))).toBeTruthy();
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -117,7 +118,7 @@ describe("attaching photos", () => {
     attach([file(1), file(2), file(3)]);
     expect(await screen.findAllByTestId("owner-photo-row")).toHaveLength(3);
     expect(screen.getByText("צירפתי 3 תמונות של מוצרים")).toBeTruthy();
-    await assistantSays("התמונות נשמרו, אבל לא הצלחתי להציע שם לכולן. כתבו שם ומחיר ולחצו «הוספה».");
+    await assistantSays("התמונות נשמרו, אבל לא הצלחתי להציע שם לכולן. כתבו שם ומחיר ולחצו \"הוספה\".");
     screen.getAllByRole("spinbutton").filter((_, i) => i % 2 === 0)
       .forEach((el) => fireEvent.change(el, { target: { value: "20" } }));
     expect(screen.getByTestId("owner-photo-add").disabled).toBe(true); // the unnamed row
@@ -153,7 +154,7 @@ describe("attaching photos", () => {
     serve([{ image_url: IMG(1), status: "offline" }]);
     open();
     attach([file(1)]);
-    await assistantSays("הצעת שם מתמונה לא זמינה כרגע. התמונה נשמרה, כתבו שם ומחיר ולחצו «הוספה».");
+    await assistantSays("הצעת שם מתמונה לא זמינה כרגע. התמונה נשמרה, כתבו שם ומחיר ולחצו \"הוספה\".");
     expect(await screen.findAllByTestId("owner-photo-row")).toHaveLength(1);
   });
 
@@ -166,7 +167,7 @@ describe("attaching photos", () => {
     open();
     attach([file(1), file(2), file(3)]);
     await assistantSays(
-      "הכנתי הצעה מהתמונה. בדקו את השם והתיאור, הוסיפו מחיר ולחצו «הוספה». "
+      "הכנתי הצעה מהתמונה. בדקו את השם והתיאור, הוסיפו מחיר ולחצו \"הוספה\". "
       + "תמונה אחת לא עלתה, אפשר לצרף אותה שוב. " + P.menu,
     );
     expect(await screen.findAllByTestId("owner-photo-row")).toHaveLength(1);

@@ -49,6 +49,7 @@ import AiTextSuggest from "@/components/AiTextSuggest"; // MEH-3480
 import ReviewPhotoPicker from "@/components/ReviewPhotoPicker"; // MEH-3034
 import ReviewPhotoRow from "@/components/ReviewPhotoRow"; // MEH-3034
 import RatingDistribution from "@/components/ui/RatingDistribution";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** The login return path: this page, at its reviews. */
 const readLoginNext = () => `${window.location.pathname}${window.location.search}#reviews`;
@@ -947,7 +948,7 @@ export default function ReviewsSection({
             {ownReviewKnown && <ReviewPhotoPicker value={photos} onChange={setPhotos} onBusy={setPhotoBusy} />}
             {error && (
               <InlineMessage>
-                {error}
+                {uiNames(error)}
               </InlineMessage>
             )}
             <div className="flex items-center gap-4">

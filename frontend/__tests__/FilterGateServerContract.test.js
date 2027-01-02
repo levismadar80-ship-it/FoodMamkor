@@ -38,7 +38,7 @@ const strict = (row) =>
   new Proxy(row, {
     get(target, field) {
       if (typeof field === "string" && !(field in target)) {
-        throw new Error(`the count rule reads «${field}», which the contract does not carry`);
+        throw new Error(`the count rule reads "${field}", which the contract does not carry`);
       }
       return target[field];
     },

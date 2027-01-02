@@ -24,6 +24,7 @@ import { lineKey } from "@/lib/product-variants";
 import { showToast } from "@/lib/toast";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { shown } from "./helpers/shown-text";
 
 const P1 = "11111111-1111-4111-8111-111111111111";
 const P2 = "22222222-2222-4222-8222-222222222222";
@@ -341,7 +342,7 @@ describe("«מה להכין» from the server", () => {
     await act(async () => {
       render(wrap(<OrderPrepList orders={[]} />));
     });
-    expect(screen.getByTestId("orders-prep-failed").textContent).toContain("לא הצלחנו לטעון את «מה להכין».");
+    expect(screen.getByTestId("orders-prep-failed").textContent).toContain(shown("לא הצלחנו לטעון את \"מה להכין\"."));
     api.get.mockResolvedValueOnce({ data: { days: [{ day: FRI, lines: [prepLine()] }] } });
     await act(async () => fireEvent.click(screen.getByTestId("orders-prep-retry")));
     expect(screen.queryByTestId("orders-prep-failed")).toBeNull();

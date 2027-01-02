@@ -39,7 +39,7 @@ const CONTROLS: Record<string, { find: (page: Page) => Locator; opens: (page: Pa
 function button(page: Page, id: string, locale = "") {
   const item = NAV_ITEMS.find((i) => i.id === id) as { href?: string } | undefined;
   const control = CONTROLS[id];
-  expect(control || item?.href, `«${id}» is no link: say in CONTROLS how it is found`).toBeTruthy();
+  expect(control || item?.href, `"${id}" is no link: say in CONTROLS how it is found`).toBeTruthy();
   const href = locale + (item?.href ?? "");
   return {
     // The logo also leads home; it is not the «גלו» button.
@@ -129,7 +129,7 @@ test.describe("the buttons every visitor has", () => {
         await page.goto("/producers");
         const { at, opens } = button(page, id);
         await hydrated(at.first(), id);
-        await expect(at.first(), `«${id}»`).toBeVisible();
+        await expect(at.first(), `"${id}"`).toBeVisible();
         await at.first().click();
         await opens();
       }

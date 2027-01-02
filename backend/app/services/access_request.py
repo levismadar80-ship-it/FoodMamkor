@@ -136,7 +136,7 @@ def build_access_request_email(business: str, name: str, email: str) -> tuple[st
     body = (
         f"התקבלה במהמקור בקשה להצטרף לצוות של {biz}.\n"
         f"הבקשה נשלחה בשם {who}, מהמייל {addr}.\n\n"
-        "מכירים? אפשר להוסיף לצוות בלוח הבקרה, בעמוד «כלים»: "
+        'מכירים? אפשר להוסיף לצוות בלוח הבקרה, בעמוד "כלים": '
         f"{settings.frontend_url}/producer/dashboard/tools\n"
         "לא מכירים? אין צורך לעשות כלום. הבקשה לא נותנת גישה לחנות שלכם."
     )
@@ -176,10 +176,10 @@ def build_unowned_request_email(
     says that there is no link: no screen moves such a page back."""
     biz = _sanitize_wa_param(match.name or "") or "העסק"
     if match.status in _HANDOVER_STATUSES:
-        step = "במסך העריכה של החנות נמצא «הקישור לשיוך החשבון»."
+        step = 'במסך העריכה של החנות נמצא "הקישור לשיוך החשבון".'
     else:
         step = (
-            "החנות ממתינה לאישור או נדחתה, ולכן אין לה «הקישור לשיוך החשבון». "
+            'החנות ממתינה לאישור או נדחתה, ולכן אין לה "הקישור לשיוך החשבון". '
             "הוא קיים רק בטיוטה, בחנות שאושרה ובחנות מוסתרת."
         )
     if FROM_PAGE in match.reasons:

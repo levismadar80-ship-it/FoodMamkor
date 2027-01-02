@@ -28,6 +28,7 @@ import { isolate } from "@/lib/bidi";
 import { dayLabel, hhmm, israelDay, rangeEnds, shekelsText } from "@/lib/product-orders";
 import { useNow } from "@/lib/use-israel-today";
 import DotFacts from "@/components/ui/DotFacts";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * How much is missing to the business's minimum, in the words and the bar of
@@ -182,7 +183,7 @@ export function SendHint({ explained, slot, quote, needsCity, dayOnly = false, n
     <div aria-live="polite" data-testid="order-sheet-send-hint-region">
       {key && (
         <p className="mt-2 text-sm text-fg-muted" data-testid={key === "needs_city" ? "order-sheet-needs-city" : "order-sheet-send-hint"}>
-          {t(key)}
+          {uiNames(t(key))}
         </p>
       )}
     </div>

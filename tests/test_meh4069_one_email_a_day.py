@@ -68,7 +68,7 @@ def test_every_kind_says_whether_it_can_wait():
     rules = _rules()
     missing = sorted(set(EMAIL_KINDS) - set(rules))
     assert not missing, (
-        f"{missing}: add a row to docs/email-one-a-day.tsv, «always» or «waits». "
+        f"{missing}: add a row to docs/email-one-a-day.tsv, \"always\" or \"waits\". "
         "The file says which is which."
     )
     assert set(rules.values()) == {"always", "waits"}
@@ -83,7 +83,7 @@ def test_the_list_and_the_code_name_the_same_kinds():
 def test_whoever_sends_a_kind_that_can_wait_asks_first(kind):
     source = (ROOT / "backend/app/services" / SENDERS[kind]).read_text(encoding="utf-8")
     assert "app.services.email_one_a_day import" in source, (
-        f"{SENDERS[kind]} sends «{kind}» without asking got_one_today()"
+        f"{SENDERS[kind]} sends \"{kind}\" without asking got_one_today()"
     )
 
 

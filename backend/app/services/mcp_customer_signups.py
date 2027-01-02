@@ -707,7 +707,7 @@ def _reserved(ctx: Any, offer_id: uuid.UUID, *, again: bool) -> dict[str, Any]:
         "url": site_url(f"rescue/{offer_id}"),
         "next_step": (
             "Tell her the 4-digit pickup code; she says it at the counter. The "
-            "details are in her email, and she cancels under «ההזמנות שלי». "
+            'details are in her email, and she cancels under "ההזמנות שלי". '
             "If the business asks for payment before pickup, the payment link "
             "is there too."
         ),

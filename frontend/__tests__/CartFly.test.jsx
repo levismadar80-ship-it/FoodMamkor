@@ -124,7 +124,7 @@ describe("the photo flies to the bag", () => {
 
   it.each([
     ["a refused add (the cart is full)", { refuse: true }, "order-add"],
-    ["«−»", { start: 2 }, "order-minus"],
+    ["\"−\"", { start: 2 }, "order-minus"],
     ["a row that did not ask for it (/cart, the owner's order)", { optIn: false }, "order-add"],
   ])("not on %s", (_name, props, press) => {
     draw(props);

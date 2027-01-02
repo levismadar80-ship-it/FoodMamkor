@@ -52,7 +52,7 @@ describe("events/new with ?from (MEH-3438)", () => {
     expect(form).toHaveAttribute("data-title", "סדנת לחם");
     expect(form).toHaveAttribute("data-date", "");
     expect(form).toHaveAttribute("data-id", "undefined");
-    expect(screen.getByTestId("duplicate-note")).toHaveTextContent("הפרטים הועתקו מ«סדנת לחם». נשאר לבחור תאריך.");
+    expect(screen.getByTestId("duplicate-note")).toHaveTextContent("הפרטים הועתקו מ\"סדנת לחם\". נשאר לבחור תאריך.");
   });
 
   it("no ?from: the form is there on the first render, with no line and no list request", async () => {

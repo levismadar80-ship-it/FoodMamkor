@@ -31,7 +31,7 @@ vi.mock("next-intl/server", () => ({
 /** A guide whose first block is not its step list, and why. Only shrinks. */
 const OPENS_DIFFERENTLY = {
   // Routes each kind of business to its sections before any step.
-  "delivery-days": "«למי המדריך» list first",
+  "delivery-days": "\"למי המדריך\" list first",
   // One heading per step, each followed by its dashboard screenshot (MEH-3429).
   "self-check": "a step per heading",
 };

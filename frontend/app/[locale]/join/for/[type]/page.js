@@ -18,6 +18,7 @@ import { JOIN_TYPE_POINTS, JOIN_TYPES, joinTypeBySlug, joinTypeFaq, joinTypePath
 import { JOIN_CTA } from "@/components/join/join-cta";
 import { PRICING_PATH } from "@/lib/pricing";
 import { pricingCopyValuesToday } from "@/lib/pricing-today";
+import { uiNames } from "@/components/ui/UiNames";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -118,7 +119,7 @@ function TypePoints({ entry, t, tShared, sampleLabel }) {
             {JOIN_TYPE_POINTS.map((key) => (
               <li key={key} className={`py-5 ${beside ? "md:py-6" : "border-t border-text/15"}`} data-testid="join-type-point">
                 <Heading level={3}>{t(`${key}_title`)}</Heading>
-                <p className="mt-1 max-w-[31em] leading-relaxed text-text/85">{t(`${key}_body`)}</p>
+                <p className="mt-1 max-w-[31em] leading-relaxed text-text/85">{uiNames(t(`${key}_body`))}</p>
               </li>
             ))}
           </ul>
@@ -140,7 +141,7 @@ function TypeFaq({ t, tShared, tPricing, keys, values }) {
           <div key={key} className={!three ? undefined : key === "q3" ? "md:break-before-column" : "mb-8 break-inside-avoid"} data-testid="join-type-faq-item">
             <dt className="text-lg font-semibold leading-snug">{t(`${key}_q`)}</dt>
             <dd className="mt-2 max-w-[31em] leading-relaxed text-text/85">
-              {key === "q3" ? tPricing("workshop_cost", values) : t(`${key}_a`)}
+              {key === "q3" ? tPricing("workshop_cost", values) : uiNames(t(`${key}_a`))}
               {key === "q3" && (
                 <span className="block">
                   <Link href={PRICING_PATH} className={LINK_CLASS} data-testid="join-type-pricing">{tPricing("link_full")}</Link>

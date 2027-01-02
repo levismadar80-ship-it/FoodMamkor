@@ -31,5 +31,5 @@ export function iconAlone(): { measured: number; alone: string[] } {
     const others = Array.from(icon.parentElement!.children).filter((el) => el !== icon && el.getBoundingClientRect().width > 0);
     return others.length > 0 && others.every((el) => el.getBoundingClientRect().top >= bottom || el.getBoundingClientRect().bottom <= top);
   });
-  return { measured: icons.length, alone: alone.map((icon) => `the icon above «${(icon.parentElement!.textContent ?? "").trim().slice(0, 50)}»`) };
+  return { measured: icons.length, alone: alone.map((icon) => `the icon above "${(icon.parentElement!.textContent ?? "").trim().slice(0, 50)}"`) };
 }

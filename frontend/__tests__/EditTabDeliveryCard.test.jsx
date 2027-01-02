@@ -21,6 +21,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { DeliveryCard } from "@/app/[locale]/producer/dashboard/edit/cards";
+import { shownText } from "./helpers/shown-text";
 
 // MEH-1306: cards.jsx now imports @/i18n/navigation (view-on-page link);
 // mock it so createNavigation's next/navigation import never loads in jsdom.
@@ -234,7 +235,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
     });
     // Field-standard chrome: label + where-it-appears hint.
     expect(screen.getByText(D.delivery_days_label)).toBeInTheDocument();
-    expect(screen.getByText(D.delivery_days_hint)).toBeInTheDocument();
+    expect(screen.getByText(shownText(D.delivery_days_hint))).toBeInTheDocument();
     // Seeded values: חיפה pre-selected שישי, עכו on the arranged empty option.
     const haifa = screen.getByTestId("delivery-day-select-חיפה");
     const akko = screen.getByTestId("delivery-day-select-עכו");
@@ -439,7 +440,7 @@ describe("MEH-1821 DeliveryCard defaults-first", () => {
       ["delivery-days-help", D.delivery_days_hint],
       ["delivery-zones-help", D.zones_hint],
     ]) {
-      const line = screen.getByText(text);
+      const line = screen.getByText(shownText(text));
       expect(line, mark).not.toBeVisible();
       fireEvent.click(screen.getByTestId(mark));
       expect(line, mark).toBeVisible();

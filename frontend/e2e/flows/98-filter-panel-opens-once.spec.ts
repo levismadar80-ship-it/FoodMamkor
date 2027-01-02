@@ -95,8 +95,8 @@ async function expectPanelOpensOnce(page: Page, path: string, held: Awaited<Retu
   const res = await page.goto(path);
   expect(res?.ok(), `${path} must load 2xx`).toBeTruthy();
   const trigger = page.locator(TRIGGER).first();
-  await expect(trigger, "«סינון» is on the page").toBeVisible();
-  await hydrated(trigger, "«סינון»");
+  await expect(trigger, "\"סינון\" is on the page").toBeVisible();
+  await hydrated(trigger, "\"סינון\"");
   await trigger.click();
   const panel = page.locator(SHEET);
   await expect(panel).toBeVisible();

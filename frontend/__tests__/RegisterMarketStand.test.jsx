@@ -304,9 +304,9 @@ describe("MEH-4423 — «דוכן בשוק» on step 2", () => {
     }
     // The approved wording names the dashboard card and the location kind by
     // their real labels (Sapir's table, review F7).
-    expect(he.settings.locations.errors.last_market_stand).toContain(`«${he.dashboard.producer.delivery.heading}»`);
-    expect(he.market_stands.field_hint).toContain(`«${he.settings.locations.section_heading}»`);
-    expect(he.market_stands.field_hint).toContain(`«${he.settings.locations.kind.market_stand}»`);
+    expect(he.settings.locations.errors.last_market_stand).toContain(`"${he.dashboard.producer.delivery.heading}"`);
+    expect(he.market_stands.field_hint).toContain(`"${he.settings.locations.section_heading}"`);
+    expect(he.market_stands.field_hint).toContain(`"${he.settings.locations.kind.market_stand}"`);
   });
 });
 

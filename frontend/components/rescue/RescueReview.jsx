@@ -19,6 +19,7 @@ import Pressable from "@/components/ui/Pressable";
 import Textarea from "@/components/ui/Textarea";
 import ToggleChips from "@/components/ui/ToggleChips";
 import ContactUsLink from "@/components/ContactUsLink";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Module:   RescueReview
@@ -154,7 +155,7 @@ export default function RescueReview({ orderId, goesPublic, onDone }) {
 
       {error && (
         <InlineMessage className="mt-2" data-testid="rescue-review-error">
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
 

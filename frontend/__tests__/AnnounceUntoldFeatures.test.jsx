@@ -14,6 +14,7 @@ import he from "../messages/he.json";
 import api from "@/lib/api";
 import DraftPreviewClient from "@/app/[locale]/draft-preview/[token]/DraftPreviewClient";
 import WhatYouCanDo, { WHAT_YOU_CAN_DO_ID, WHAT_YOU_CAN_DO_ITEMS } from "@/components/about/WhatYouCanDo";
+import { shown } from "./helpers/shown-text";
 
 let phase = "launch";
 vi.mock("@/lib/pricing", async (importActual) => {
@@ -82,7 +83,7 @@ describe("/about «מה אפשר לעשות כאן»", () => {
     const items = within(section).getAllByRole("listitem");
     expect(items).toHaveLength(Object.keys(he.about.consumer.can_do.items).length);
     WHAT_YOU_CAN_DO_ITEMS.forEach((key, i) => {
-      expect(items[i]).toHaveTextContent(he.about.consumer.can_do.items[key]);
+      expect(items[i]).toHaveTextContent(shown(he.about.consumer.can_do.items[key]));
     });
     expect(container.textContent).not.toMatch(/about\.consumer/);
   });

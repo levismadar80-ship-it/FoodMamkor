@@ -60,6 +60,7 @@ import Pressable from "@/components/ui/Pressable";
 import { withSeen } from "@/lib/use-seen";
 import DisclosureRow from "@/components/ui/DisclosureRow";
 import { PhotoPickButton } from "@/components/PhotoField";
+import { uiNames } from "@/components/ui/UiNames";
 
 // MEH-1297: a producer may hold at most 5 categories (MEH-2925: was 3); the first-selected is the
 // primary (drives categories[0] on the card/map pin). Reads the backend cap
@@ -921,7 +922,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               onChange={(v) => update("in_season_until", v)}
             />
             <p className="text-xs text-fg-muted mt-1">
-              {t("producers.form.fields.in_season_until_hint")}
+              {uiNames(t("producers.form.fields.in_season_until_hint"))}
             </p>
           </div>
           {/* MEH-1508 ch2: business-level dietary scope — admin sees + cross-checks

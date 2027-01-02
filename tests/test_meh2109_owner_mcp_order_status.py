@@ -10,6 +10,7 @@ import uuid
 from datetime import timedelta
 from types import SimpleNamespace
 
+import json
 import pytest
 
 from app import pricing
@@ -166,7 +167,8 @@ def test_a_mark_it_cannot_take_is_refused_at_the_preview(  # noqa: PLR0913
     order = stored_order(db, shop, status, **over)
     args = {"order_id": str(order.id), "action": action}
     said = _error(_call(client, token, "update_order_status", args))
-    assert words in said
+    # The answer is JSON, so a quotation mark in it is written with a backslash.
+    assert json.dumps(words, ensure_ascii=False)[1:-1] in said
     # The way out it names is the way out of this case only.
     assert ("decline_order" in said) is (words == "decline_order")
     assert _fresh(db, order).status == status

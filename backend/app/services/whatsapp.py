@@ -560,7 +560,7 @@ def _recipient_opted_out(template: WhatsAppTemplate, to: str) -> bool:
         return False
     if opted_out:
         logger.info(
-            "[WHATSAPP] template[%s] to %s skipped — recipient wrote «הסר»",
+            '[WHATSAPP] template[%s] to %s skipped — recipient wrote "הסר"',
             template.name,
             mask_phone(to),
         )

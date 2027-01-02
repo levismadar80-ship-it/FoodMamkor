@@ -73,7 +73,7 @@ def decision_problem(side: str, decision: str, tools: dict[str, set[str]]) -> st
         return "" if len(rest.strip()) >= 10 else "says nothing after the colon"
     names, _, note = rest.partition(" — ")
     if kind == "partial" and len(note.strip()) < 10:
-        return "partial: say after « — » what is still missing"
+        return "partial: say after \" — \" what is still missing"
     unknown = {n.strip() for n in names.split(",")} - tools.get(side, set())
     return f"no such {side} tool: {sorted(unknown)}" if unknown else ""
 
@@ -99,8 +99,8 @@ def test_every_action_on_the_site_is_decided_for_the_agents():
     assert not missing, (
         f"New on the site and not decided for the AI agents: {missing}. Build a "
         "tool for each (preview + confirm, services/mcp_owner_*.py or "
-        "mcp_customer_orders.py) and add a «tool:» row to "
-        "tests/agent_actions.tsv, or a «no:» row with the reason."
+        "mcp_customer_orders.py) and add a \"tool:\" row to "
+        "tests/agent_actions.tsv, or a \"no:\" row with the reason."
     )
     stale = sorted(set(rows) - served)
     assert not stale, (
@@ -141,9 +141,9 @@ def field_problems(
         if not decision:
             out.append(f"{route}: {field} is not in the tool, and not decided")
         elif kind == "as" and rest not in args:
-            out.append(f"{route}: {field} is «as: {rest}», not an argument")
+            out.append(f"{route}: {field} is \"as: {rest}\", not an argument")
         elif kind not in ("as", "todo", "no") or (kind != "as" and len(rest) < 10):
-            out.append(f"{route}: {field}: unreadable decision «{decision}»")
+            out.append(f"{route}: {field}: unreadable decision \"{decision}\"")
     return out
 
 
@@ -230,8 +230,8 @@ def test_nothing_new_is_left_open():
     }
     new = sorted(still_open - frozen)
     assert not new, (
-        f"«todo» is only for what was open on 26/12/2026. Build a tool or write "
-        f"«no:» with the reason: {new}"
+        f"\"todo\" is only for what was open on 26/12/2026. Build a tool or write "
+        f"\"no:\" with the reason: {new}"
     )
     done = sorted(frozen - still_open)
     assert not done, f"agent_actions_frozen.txt: decided, delete these lines: {done}"

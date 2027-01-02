@@ -25,6 +25,7 @@ import HoursChoice from "./HoursChoice";
 import { capAskedHere } from "./OrderApprovalChoice";
 import { Helped, PageDeliveryLink, SlotCapField, SwitchRow } from "./OrderSettingsFields";
 import { MARKET } from "@/lib/site-region";
+import { uiNames } from "@/components/ui/UiNames";
 
 const SLOT_MINUTES = [30, 60, 120];
 // MEH-4012: the fourth choice of «אורך כל מועד» — a day, the hour agreed on
@@ -59,7 +60,7 @@ export default function OrderSettingsAdvanced({ form, set, hours, open, onToggle
           a sign her cap may be lower than what she can make. */}
       {form.slot_alerts_waiting > 0 && (
         <p className="text-sm text-fg" data-testid="orders-slot-alerts-waiting">
-          {t("slot_alerts_waiting", { count: form.slot_alerts_waiting })}
+          {uiNames(t("slot_alerts_waiting", { count: form.slot_alerts_waiting }))}
         </p>
       )}
       <ShowMore size="inline" label={t("advanced_cta")} expanded={open} aria-controls={panelId}

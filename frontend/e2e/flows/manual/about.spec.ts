@@ -253,7 +253,7 @@ test.describe("manual › /about (MEH-841)", () => {
     expect(await precedes(quote, table), "the quote must precede the table").toBe(true);
     const choosing = scope(page).getByRole("heading", { level: 2, name: ABOUT_HE.consumer.values.heading });
     await expect(choosing).toHaveCount(1);
-    expect(await precedes(section, choosing), "«how we choose» must follow the comparison").toBe(true);
+    expect(await precedes(section, choosing), "\"how we choose\" must follow the comparison").toBe(true);
 
     // The spine is gone: no list, no dots. Icons: exactly one per body cell,
     // every one hidden from assistive tech (MEH-2827).
@@ -301,7 +301,7 @@ test.describe("manual › /about (MEH-841)", () => {
       await expect(brand).toHaveText(COMPARE_HE[`${row}_brand`]);
       await expect(superCell).toHaveText(COMPARE_HE[`${row}_super`]);
       expect(((await brand.textContent()) ?? "").trim(), `brand ${i + 1}: no trailing period`).not.toMatch(/\.$/);
-      expect(((await superCell.textContent()) ?? "").trim(), `row ${i + 1}: no «בסופר» prefix`).not.toMatch(/^בסופר/);
+      expect(((await superCell.textContent()) ?? "").trim(), `row ${i + 1}: no "בסופר" prefix`).not.toMatch(/^בסופר/);
     }
   });
 

@@ -81,7 +81,7 @@ SEEN_AT: dict[str, dict[str, str]] = {
     f"POST {_OWN_ORDERS}/practice/quote": _QUOTE,
     f"POST {_OWN_ORDERS}/practice": _PRACTICE,
     f"POST {_OWN_ORDERS}/{{order_id}}/ready": {
-        "note": "none: no screen sends one with «ready», and the buyer is not shown it"
+        "note": 'none: no screen sends one with "ready", and the buyer is not shown it'
     },
     f"POST {_OWN_ORDERS}/{{order_id}}/cancel": _CLOSING_NOTE,
     f"POST {_OWN_ORDERS}/{{order_id}}/decline": _CLOSING_NOTE,

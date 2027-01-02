@@ -21,7 +21,7 @@ from app.services.latin_prefix import html_hyphen_before_latin, hyphen_before_la
     ("text", "expected"),
     [
         ("הסל בHill Bakery לא נאסף", "הסל ב-Hill Bakery לא נאסף"),
-        ("«קמח» מMill", "«קמח» מ-Mill"),
+        ("\"קמח\" מMill", "\"קמח\" מ-Mill"),
         ("קפהCafe", "קפהCafe"),
         ("הסל במאפיית הגליל", "הסל במאפיית הגליל"),
         ("ב-Hill", "ב-Hill"),

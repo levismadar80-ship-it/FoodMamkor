@@ -507,7 +507,7 @@ describe("PhoneVerifyCard — «sent» only after a send (MEH-2926)", () => {
   it("the he description is conditional on the tap, not a past-tense «נשלח קוד»", async () => {
     const he = (await import("../messages/he.json")).default.phone_verify;
     expect(he.description.startsWith("נשלח קוד")).toBe(false);
-    expect(he.description).toContain("בלחיצה על «שלחו קוד אימות»");
+    expect(he.description).toContain("בלחיצה על \"שלחו קוד אימות\"");
     expect(he.code_sent).toBe("שלחנו קוד לוואטסאפ של מספר העסק.");
   });
 });

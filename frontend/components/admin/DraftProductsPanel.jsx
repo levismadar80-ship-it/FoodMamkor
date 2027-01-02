@@ -24,6 +24,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { MARKET } from "@/lib/site-region";
 import SHARED from "@/lib/server-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Module:   DraftProductsPanel
@@ -233,7 +234,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = NO_PR
 
       {error && (
         <InlineMessage ref={revealOnMount} className="mb-4" data-testid="draft-products-error">
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
 
@@ -287,7 +288,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = NO_PR
             error={fieldErrors.price_max}
           />
         </div>
-        <p className="text-xs text-fg-muted">{tForm("price_optional_hint")}</p>
+        <p className="text-xs text-fg-muted">{uiNames(tForm("price_optional_hint"))}</p>
         <Button
           type="submit"
           data-testid="draft-product-add"

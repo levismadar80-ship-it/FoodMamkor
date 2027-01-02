@@ -54,6 +54,7 @@ import { useMountMoment } from "@/lib/use-client-store";
 import { useSeededDraft } from "@/lib/use-seeded-state";
 import { useSeen } from "@/lib/use-seen";
 import Pressable from "@/components/ui/Pressable";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @param {{ profile?: any, onSave?: any, reportDirty?: (key: string, dirty: boolean) => void }} props */
 export default function SpecialHoursEditor({ profile, onSave, reportDirty = () => {} }) {
@@ -356,7 +357,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
       {errorMsg && (
         <InlineMessage size="xs" className="mt-4 flex items-center gap-1.5">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-          {errorMsg}
+          {uiNames(errorMsg)}
         </InlineMessage>
       )}
 

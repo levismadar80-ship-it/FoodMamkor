@@ -212,7 +212,7 @@ class OwnerNewEmail:
 
 def compose_owner_new_registration(m: OwnerNewEmail) -> Mail:
     title = _one_line(m.title)
-    subject = f"הרשמה חדשה ל«{title}»"
+    subject = f'הרשמה חדשה ל"{title}"'
     if m.party_changed:
         # MEH-4821: not one more sign-up; the number below replaces the old one.
         subject = f'מספר האנשים השתנה בהרשמה ל"{title}"'
@@ -287,7 +287,7 @@ def send_owner_cancellation(
     to: str, m: OwnerCancelEmail, test_cause: bool = False
 ) -> None:
     title = _one_line(m.title)
-    subject = f"ביטול הרשמה ל«{title}»"
+    subject = f'ביטול הרשמה ל"{title}"'
     when = f"\nהמועד: {m.session_text}" if m.session_text else ""
     note = f"\n{m.refund}" if m.refund else ""
     body = f"{subject}\n\nשם: {m.name}{when}{note}\n\n{OWNER_LIST_LABEL}: {m.manage_url}\n\nצוות מהמקור"
@@ -329,9 +329,9 @@ def send_owner_below_minimum(  # noqa: PLR0913 — the facts of one email
     url, label = (
         (dates_url, OWNER_DATES_LABEL) if dates_url else (manage_url, OWNER_LIST_LABEL)
     )
-    subject = f"«{title}»: עוד לא הגעתם למינימום"
+    subject = f'"{title}": עוד לא הגעתם למינימום'
     facts = (
-        f"הסדנה «{title}» מתקיימת {when}. "
+        f'הסדנה "{title}" מתקיימת {when}. '
         f"נרשמו {people}, והמינימום שקבעתם הוא {minimum}."
     )
     choice = (

@@ -40,6 +40,7 @@ import OrderDestinationForm, { NextStep, destinationError } from "./OrderDestina
 import SettingRow from "./SettingRow";
 import OrderScopeSelect from "./OrderScopeSelect";
 import OrderSendWhenSelect from "./OrderSendWhenSelect";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @typedef {import("@/lib/order-destinations").OrderDestination} Dest */
 /** @typedef {import("@/lib/order-destinations").DestinationStarted} Started */
@@ -209,7 +210,7 @@ export default function OrderDestinationsCard({ active, groups = orderGroups({})
       state={rows && t("row_state", { n: rows.length })}
       data-testid="destinations"
     >
-      <p className="text-sm text-fg-muted">{t("intro")}</p>
+      <p className="text-sm text-fg-muted">{uiNames(t("intro"))}</p>
       <div>
         <ToolGuideLink href={`${ORDERS_GUIDE_PATH}#more`} label={t("guide_link")} testId="destinations-guide" className="md:min-h-8" />
       </div>

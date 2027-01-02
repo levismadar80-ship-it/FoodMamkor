@@ -390,7 +390,7 @@ def test_the_reminder_of_changes_says_what_and_where(db, sent):
     assert (to, kind) == (owner.email, "changes_reminder")
     subject, body = words.split("\n", 1)
     assert subject == f'הבקשה של "{producer.name}" מחכה לכמה פרטים'
-    for part in (producer.requested_changes, "/producer/dashboard", "«שליחה לבדיקה»"):
+    for part in (producer.requested_changes, "/producer/dashboard", "\"שליחה לבדיקה\""):
         assert part in body
 
 

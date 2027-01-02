@@ -21,6 +21,7 @@
  */
 import BackLink from "./BackLink";
 import PageTitle from "./PageTitle";
+import { uiNames } from "@/components/ui/UiNames";
 /**
  * @param {{
  *   back?: { href: string, label: import("react").ReactNode } | null,
@@ -43,7 +44,7 @@ export default function PageHeader({ back = null, title, description, action, li
         <PageTitle kind="tool" className="flex-1 min-w-min max-w-full ![overflow-wrap:break-word]">{title}</PageTitle>
         {action ? <div className="shrink-0">{action}</div> : null}
       </div>
-      {description ? <p className="mt-1 text-sm text-fg-muted">{description}</p> : null}
+      {description ? <p className="mt-1 text-sm text-fg-muted">{uiNames(description)}</p> : null}
       {links ? <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">{links}</div> : null}
     </header>
   );

@@ -35,7 +35,7 @@ REVIEW_WORDS = {
 def answer(heading: str) -> str:
     """One hand-written answer (app/data/chat_answers.json), by its question."""
     match = re.search(re.escape(heading) + r"(.*?)(?:\n|\Z)", answers_section())
-    assert match, f"no paragraph «{heading}» in the chat prompt"
+    assert match, f"no paragraph \"{heading}\" in the chat prompt"
     return match.group(1)
 
 

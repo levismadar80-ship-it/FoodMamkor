@@ -25,6 +25,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
 import { JOIN_CTA } from "@/components/join/join-cta";
 import ContactUsLink from "@/components/ContactUsLink";
+import { uiNames } from "@/components/ui/UiNames";
 
 // MEH-475 PR-C4b/chunk-4: for-businesses FAQ i18n. First production
 // pattern for JSON-LD that consumes translation keys via a t() pass.
@@ -73,7 +74,7 @@ function renderInline(text, keyBase) {
     if (part.startsWith("**") && part.endsWith("**")) {
       return <strong key={`${keyBase}-${i}`}>{part.slice(2, -2)}</strong>;
     }
-    return <span key={`${keyBase}-${i}`}>{part}</span>;
+    return <span key={`${keyBase}-${i}`}>{uiNames(part)}</span>;
   });
 }
 

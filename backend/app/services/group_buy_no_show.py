@@ -61,8 +61,8 @@ MARK_WINDOW_DAYS = 14
 
 NOT_FUNDED_DETAIL = "הקבוצה לא הגיעה ליעד"
 DELIVERY_ONLY_DETAIL = "בקבוצה עם משלוח בלבד אין איסוף לסמן."
-NO_WINDOW_DETAIL = "כדי לסמן «לא הגיע», קבעו זמן איסוף לקבוצה."
-WAIT_DETAIL = "אפשר לסמן «לא הגיע» רק אחרי שזמן האיסוף נגמר"
+NO_WINDOW_DETAIL = 'כדי לסמן "לא הגיע", קבעו זמן איסוף לקבוצה.'
+WAIT_DETAIL = 'אפשר לסמן "לא הגיע" רק אחרי שזמן האיסוף נגמר'
 CLOSED_DETAIL = "עברו 14 יום מסוף האיסוף, ולכן אי אפשר לסמן יותר."
 # One 409 per state that refuses a mark; "open" is the only one that allows.
 _STATE_DETAIL = {

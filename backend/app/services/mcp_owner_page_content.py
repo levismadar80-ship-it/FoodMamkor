@@ -158,7 +158,7 @@ def _new_faq(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         {k: arguments[k] for k in ("question", "answer", "topic") if k in arguments},
     )
     args = new.model_dump(exclude_none=True)
-    action = f"Add the question «{new.question}» to her page"
+    action = f'Add the question "{new.question}" to her page'
 
     def held() -> dict[str, int]:
         return {"faqs": int(faqs_query(db, producer.id).count())}
@@ -206,9 +206,9 @@ def _changed_faq(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     same = after == before
     args = {"faq_id": str(row.id), **after}
     action = (
-        f"Mark the answer to «{row.question}» as still right"
+        f'Mark the answer to "{row.question}" as still right'
         if same
-        else f"Change the question «{row.question}»"
+        else f'Change the question "{row.question}"'
     )
     if not _confirm_flag(arguments):
         return _page_preview(
@@ -252,7 +252,7 @@ def tool_delete_faq(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     confirmed = _confirm_flag(arguments)
     row = _her_faq(ctx, faq_id, lock=confirmed)
     args = {"faq_id": str(row.id)}
-    action = f"Delete the question «{row.question}» for good (it cannot be undone)"
+    action = f'Delete the question "{row.question}" for good (it cannot be undone)'
     if not confirmed:
         before = {"question": row.question, "answer": row.answer}
         return _page_preview(

@@ -18,6 +18,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import ProductsSection from "@/components/ProductsSection";
+import { shownText } from "./helpers/shown-text";
 
 // MEH-4281: the reach line reads its own API under AuthProvider; its own test is AlertReachLine.test.jsx.
 vi.mock("@/components/producer/AlertReachLine", () => ({ default: () => null }));
@@ -90,6 +91,6 @@ describe("Edit-tab ProductsSection (MEH-999 mount)", () => {
     const F = P.form;
     expect(screen.getByPlaceholderText(F.name_placeholder)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(F.description_placeholder)).toBeInTheDocument();
-    expect(screen.getByText(F.price_hint)).toBeInTheDocument();
+    expect(screen.getByText(shownText(F.price_hint))).toBeInTheDocument();
   });
 });

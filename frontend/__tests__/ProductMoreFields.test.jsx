@@ -10,6 +10,7 @@ import api from "@/lib/api";
 import ProductsSection from "@/components/ProductsSection";
 import { hasMoreDetails } from "@/components/dashboard/ProductMoreFields";
 import { discountChoice } from "./helpers/discount-choice";
+import { shownText } from "./helpers/shown-text";
 
 // MEH-4281: the reach line reads its own API under AuthProvider; its own test is AlertReachLine.test.jsx.
 vi.mock("@/components/producer/AlertReachLine", () => ({ default: () => null }));
@@ -110,7 +111,7 @@ describe("MEH-4007 product form — «פרטים נוספים»", () => {
     fireEvent.click(screen.getByTestId("product-weekday-5"));
     fireEvent.click(screen.getByTestId("product-weekday-5"));
     fireEvent.click(toggle());
-    expect(screen.getByText(he.product_weekdays.none_picked)).toBeInTheDocument();
+    expect(screen.getByText(shownText(he.product_weekdays.none_picked))).toBeInTheDocument();
     expect(toggle()).toHaveAttribute("aria-expanded", "true");
     // Picking a day now must not fold the panel away mid-edit.
     fireEvent.click(screen.getByTestId("product-weekday-5"));

@@ -21,8 +21,8 @@ const EXEMPT = {
   'app/[locale]/recommend/RecommendClient.jsx t("field_instagram_label")': "one of three is needed, and the group says so",
   'app/[locale]/recommend/RecommendClient.jsx PhoneField': "one of three is needed, and the group says so",
   'app/[locale]/recommend/RecommendClient.jsx t("field_website_label")': "one of three is needed, and the group says so",
-  'app/[locale]/recommend/RecommendClient.jsx t("field_reason_label")': "stands under the heading «לא חובה»",
-  'app/[locale]/recommend/RecommendClient.jsx t("field_suggester_name_label")': "stands under the heading «לא חובה»",
+  'app/[locale]/recommend/RecommendClient.jsx t("field_reason_label")': "stands under the heading \"לא חובה\"",
+  'app/[locale]/recommend/RecommendClient.jsx t("field_suggester_name_label")': "stands under the heading \"לא חובה\"",
   'app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx t("unit_label")': "no visible label",
   'components/producer/MarketStandsField.jsx t("market_stands.hours")': "the words say it; `t` comes in as a prop, so this check cannot read them",
   'components/ExperienceForm.jsx t("is_recurring")': "no visible label",
@@ -31,8 +31,8 @@ const EXEMPT = {
   'components/MenuReviewRow.jsx t("price_max_label")': "one small row of many",
   'components/MenuReviewRow.jsx tUnit(row.price_unit)': "no visible label",
   'components/MenuReviewRow.jsx label("description_label", "description")': "one small row of many",
-  'components/public/OrderSheetChoices.jsx t("note")': "opens only after «add a note»",
-  'components/dashboard/orders/ShippingSettings.jsx t("shipping_transit")': "a choice already made («לא להציג»)",
+  'components/public/OrderSheetChoices.jsx t("note")': "opens only after \"add a note\"",
+  'components/dashboard/orders/ShippingSettings.jsx t("shipping_transit")': "a choice already made (\"לא להציג\")",
 };
 
 /** @param {string} dir @returns {string[]} */

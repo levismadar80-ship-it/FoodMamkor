@@ -27,6 +27,7 @@ import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
+import { uiNames } from "@/components/ui/UiNames";
 
 // How a run ended is seen before it is read.
 const RUN_TONE = {
@@ -257,7 +258,7 @@ export default function AdminAiVisibilityPage() {
                   ))}
                 </ul>
                 {run.status === "failed" && errorKey(run.error) ? (
-                  <p className="text-fg-muted">{t(`error.${errorKey(run.error)}`)}</p>
+                  <p className="text-fg-muted">{uiNames(t(`error.${errorKey(run.error)}`))}</p>
                 ) : null}
               </li>
             ))}

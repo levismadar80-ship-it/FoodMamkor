@@ -291,7 +291,7 @@ async function openRecipes(page: Page): Promise<void> {
       }),
     ).catch((e: Error) => [`(could not read the page: ${e.message.split("\n")[0]})`]);
     const reads = recipeReads.get(page) ?? [];
-    throw new Error(`${(err as Error).message}\nstill «בטעינה…»: ${where.join(" | ") || "none"}\nGET /admin/recipes: ${reads.join(" · ") || "never sent"}`);
+    throw new Error(`${(err as Error).message}\nstill "בטעינה…": ${where.join(" | ") || "none"}\nGET /admin/recipes: ${reads.join(" · ") || "never sent"}`);
   }
 }
 

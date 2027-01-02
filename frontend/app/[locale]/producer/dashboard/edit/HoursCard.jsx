@@ -47,6 +47,7 @@ import ExtraHoursEditor, { extraHoursSummary } from "@/components/dashboard/edit
 import Pressable from "@/components/ui/Pressable";
 import { withSeen } from "@/lib/use-seen";
 import { ViewOnPageLink } from "@/components/dashboard/edit/cards/ViewOnPageLink";
+import { uiNames } from "@/components/ui/UiNames";
 
 const LOCATIONS_PATH = "/producers/me/locations";
 
@@ -132,7 +133,7 @@ function LocationHoursRow({ loc, showName, onDirty, onSaved }) {
       {error && (
         <InlineMessage size="xs" className="flex items-center gap-1.5">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-          {error}
+          {uiNames(error)}
         </InlineMessage>
       )}
       <div className="flex items-center gap-3">

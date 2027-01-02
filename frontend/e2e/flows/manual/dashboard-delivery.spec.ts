@@ -175,7 +175,7 @@ const freeAboveInput = (page: Page) => body(page).getByLabel("משלוח חינ�
 const EXCLUDED_LABEL = "משלוחים לכל הארץ, חוץ מהערים האלה:";
 const CITIES_LABEL = "ערים שמשלוחים אליהן";
 // MEH-3972: no cities is a valid save («משלוחים בתיאום מראש»); a hint, not an error.
-const CITIES_HINT = "אפשר לשמור בלי ערים. בחנות שלכם יופיע «משלוחים בתיאום מראש».";
+const CITIES_HINT = "אפשר לשמור בלי ערים. בחנות שלכם יופיע \"משלוחים בתיאום מראש\".";
 
 type Region = { key: string; name: string; cities: string[] };
 /** A missing key must fail with a readable control message, not a TypeError on `.cities` later. */
@@ -203,7 +203,7 @@ async function openDelivery(page: Page): Promise<void> {
 async function addCityByTyping(page: Page, city: string): Promise<void> {
   await combobox(page).fill(city);
   const option = page.getByRole("option", { name: city });
-  await expect(option, `control: the suggestion «${city}» never appeared — is GET /cities stubbed?`).toBeVisible();
+  await expect(option, `control: the suggestion "${city}" never appeared — is GET /cities stubbed?`).toBeVisible();
   await option.click();
   await expect(cityChip(page, city)).toBeVisible();
 }

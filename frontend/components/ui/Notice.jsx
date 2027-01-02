@@ -16,6 +16,7 @@
  */
 
 import { forwardRef } from "react";
+import { uiNames } from "@/components/ui/UiNames";
 
 const TONE = {
   info: { box: "bg-green-50 border border-primary/30", icon: "text-primary" },
@@ -36,7 +37,7 @@ const Notice = forwardRef(/** @param {{ [key: string]: any, tone?: "info" | "war
       className={`flex items-start gap-2 ${look.box} rounded-md px-4 py-3 text-sm text-text text-start ${className}`.trim()}
     >
       {Icon && <Icon size={18} aria-hidden="true" className={`shrink-0 mt-0.5 ${look.icon}`} />}
-      <Words className="min-w-0 flex-1">{children}</Words>
+      <Words className="min-w-0 flex-1">{uiNames(children)}</Words>
     </Tag>
   );
 });
@@ -45,5 +46,5 @@ export default Notice;
 
 /** One fact in a Notice that holds more than one. @param {{ className?: string, children?: import("react").ReactNode, [key: string]: any }} props */
 export function NoticeLine({ className = "", children, ...rest }) {
-  return <span {...rest} className={`block ${className}`.trim()}>{children}</span>;
+  return <span {...rest} className={`block ${className}`.trim()}>{uiNames(children)}</span>;
 }

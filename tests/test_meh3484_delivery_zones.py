@@ -252,7 +252,7 @@ def test_a_zone_without_a_name_is_refused(client, db):
 def test_two_zones_with_one_name_are_refused(client, db):
     _, user = _owner(db)
     zones = [_zone(cities=["עכו"]), _zone(cities=["נהריה"])]
-    assert "יש שני אזורים בשם «קריות»" in _detail(_put(client, user, _body(zones)))
+    assert "יש שני אזורים בשם \"קריות\"" in _detail(_put(client, user, _body(zones)))
 
 
 def test_an_unknown_day_and_money_out_of_range_are_refused(client, db):

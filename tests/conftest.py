@@ -287,8 +287,8 @@ def _require_hebrew_letters(db_engine) -> None:
         knows = conn.execute(text("SELECT 'ב' ~ '[[:alpha:]]'")).scalar_one()
     if not knows:
         pytest.exit(
-            f"The test database «{db_engine.url.database}» does not know Hebrew "
-            "letters (its character type is «C»), so search tests would fail for "
+            f"The test database \"{db_engine.url.database}\" does not know Hebrew "
+            "letters (its character type is \"C\"), so search tests would fail for "
             "no fault of the code. Make it again: createdb --template=template0 "
             "--locale=C.UTF-8 <name>",
             returncode=4,

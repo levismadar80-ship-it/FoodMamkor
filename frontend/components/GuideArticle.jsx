@@ -19,6 +19,7 @@
  *           1/12/2026 (Refs MEH-4121): `slug` adds the dashboard screenshots +
  *           links (`dashboard` blocks) and «מדריכים נוספים» at the end.
  */
+import { Fragment } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { BRAND_NAME } from "@/lib/constants";
 import { urlForLocalePath } from "@/lib/i18n-seo";
@@ -42,6 +43,7 @@ import { BUSINESS_GUIDES, guidePath } from "@/lib/owner-guides";
 import { DASHBOARD_PLACES, RELATED_GUIDES, withDashboardLinks } from "@/lib/guide-dashboard-links";
 import PageTitle from "@/components/ui/PageTitle";
 import Heading from "@/components/ui/Heading";
+import { uiNames } from "@/components/ui/UiNames";
 
 // MEH-821: brand colors via canonical ADR-019 token classes (text-primary,
 // text-primary-dark, text-text, text-accent, bg-background, border-border) —
@@ -67,10 +69,10 @@ function RefLink({ id, children }) {
 }
 
 function WithSectionLinks({ text, refs, idBase }) {
-  if (!refs) return text;
+  if (!refs) return uiNames(text);
   return text.split(SECTION_REF).map((piece, i) => {
     const key = `${idBase}-ref-${i}`;
-    if (i % 2 === 0) return piece;
+    if (i % 2 === 0) return <Fragment key={key}>{uiNames(piece)}</Fragment>;
     const numbers = piece.match(/\d+/g) ?? [];
     if (numbers.some((n) => !refs[n])) return piece;
     if (numbers.length === 1) return <RefLink key={key} id={refs[numbers[0]]}>{piece}</RefLink>;

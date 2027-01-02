@@ -47,6 +47,7 @@ beforeAll(() => {
 import AboutClient from "@/app/[locale]/about/AboutClient";
 import TrustBadge from "@/components/TrustBadge";
 import BadgesExplainer from "@/app/[locale]/about/badges/BadgesExplainer";
+import { shown } from "./helpers/shown-text";
 
 const C = he.about.consumer;
 const classes = (el) => (el?.getAttribute("class") || "").split(/\s+/);
@@ -56,7 +57,7 @@ const classes = (el) => (el?.getAttribute("class") || "").split(/\s+/);
 const OLD_HE = {
   verification:
     // MEH-4779: first paragraph changed on purpose; a page we built that nobody claimed signed no declaration.
-    "תג «מאומת» מופיע רק אצל מי שבדקנו לו מסמך רישוי או אישור פטור. לחיצה על התג מראה מתי בדקנו. בית עסק בלי התג אושר אצלנו כמו כולם, אבל לא בדקנו מסמכים שלו.",
+    "תג \"מאומת\" מופיע רק אצל מי שבדקנו לו מסמך רישוי או אישור פטור. לחיצה על התג מראה מתי בדקנו. בית עסק בלי התג אושר אצלנו כמו כולם, אבל לא בדקנו מסמכים שלו.",
   editors_pick:
     // MEH-3323 (Sapir 15/11): words changed on purpose — founder voice is plural now. 16/12: last clause completed («להכיר אותו… להגיע אליו», cold read).
     "מדי פעם אנחנו מסמנות עסק שאהבנו במיוחד, בגלל איכות המוצרים, הטריות, או סיפור שראוי שתכירו. זו בחירה אישית שלנו, אחרי היכרות עם העסק. שני דברים חשוב שתדעו: אי אפשר לשלם על התגית הזו, לא בפרימיום ולא בשום דרך אחרת. והיא לא ציון. עסק בלי התגית הוא לא פחות טוב; פשוט עוד לא הספקנו להכיר אותו, או שעוד לא יצא לנו להגיע אליו.",
@@ -109,7 +110,7 @@ describe("/about trust group — a summary that links to /about/badges", () => {
     renderAbout();
     const group = screen.getByTestId("about-trust");
     expect(within(group.closest("section")).getByRole("heading", { level: 2 }).textContent).toBe(C.values.heading);
-    expect(group.textContent).toContain(C.values.licence);
+    expect(group.textContent).toContain(shown(C.values.licence));
     expect(group.textContent).toContain(C.values.not_for_sale);
     expect(group.querySelectorAll("article")).toHaveLength(0);
     expect(group.querySelectorAll("h3")).toHaveLength(0);
@@ -156,7 +157,7 @@ describe("/about/badges carries the full text /about used to show (MEH-3667)", (
     const v = document.getElementById("verification");
     expect(v.getAttribute("data-testid")).toBe("badges-item-verified");
     const ps = [...v.querySelectorAll("p")].map((p) => p.textContent);
-    expect(ps).toEqual([C.verification.body_1, C.verification.body_2]);
+    expect(ps).toEqual([C.verification.body_1, C.verification.body_2].map(shown));
   });
 
   it("editor's pick: paragraph, lead line, then the 2-item list with gold dots, under #editors-pick", () => {

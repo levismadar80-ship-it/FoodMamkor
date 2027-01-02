@@ -15,6 +15,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import DietaryScopeNotes from "@/components/DietaryScopeNotes";
 import { showsGrassFed } from "@/lib/dietary-scope-conflict";
 import { useSeen } from "@/lib/use-seen";
+import { uiNames } from "@/components/ui/UiNames";
 
 /**
  * Module:   TagsCard
@@ -130,7 +131,7 @@ export default function TagsCard({ profile, onSave, reportDirty = () => {} }) {
         <Heading level={3} size={5}>{tDiet("heading")}</Heading>
         <p className="text-xs text-fg-muted">{tDiet("helper")}</p>
         {/* MEH-1597: the payoff half — which surface the answers drive. */}
-        <p className="text-xs text-fg-muted">{tDiet("scope_helper")}</p>
+        <p className="text-xs text-fg-muted">{uiNames(tDiet("scope_helper"))}</p>
         <PillChoice
           label={tDiet("q_vegan")}
           testId="vegan_scope"
@@ -175,7 +176,7 @@ export default function TagsCard({ profile, onSave, reportDirty = () => {} }) {
         >
           <Heading level={3} size={5}>{tGrass("heading")}</Heading>
           {/* MEH-1539 dashboard-field standard: a "where it appears" line. */}
-          <p className="text-xs text-fg-muted">{tGrass("scope_helper")}</p>
+          <p className="text-xs text-fg-muted">{uiNames(tGrass("scope_helper"))}</p>
           {/* A single checkbox, not a yes/no pair: the column is a plain Boolean
               defaulting to false, so "no" and "not answered" are one value. */}
           <Checkbox
@@ -195,7 +196,7 @@ export default function TagsCard({ profile, onSave, reportDirty = () => {} }) {
       {errorMsg && (
         <InlineMessage size="xs" className="flex items-center gap-1.5">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-          {errorMsg}
+          {uiNames(errorMsg)}
         </InlineMessage>
       )}
 

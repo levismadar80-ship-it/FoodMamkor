@@ -106,7 +106,7 @@ def tool_update_opening_hours(ctx: Any, arguments: dict[str, Any]) -> dict[str, 
     tool = "update_opening_hours"
     args = {"location_id": str(loc.id), "opening_hours": hours}
     where = loc.label or loc.city or loc.kind
-    action = f"Change the opening hours of «{where}»"
+    action = f'Change the opening hours of "{where}"'
     if not _confirm_flag(arguments):
         before = {"opening_hours": loc.opening_hours}
         return _page_preview(

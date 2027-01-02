@@ -146,7 +146,7 @@ async function openAddForm(page: Page) {
   await expect(addForm(page).getByText("מוצר חדש", { exact: true })).toBeVisible();
 }
 const ERR = {
-  required: "כשממלאים «עד», צריך למלא גם «מ-»", tooLow: "המחיר חייב להיות לפחות 1 ₪", tooHigh: "המחיר לא יכול לעבור 10,000 ₪", maxBelowMin: "המחיר ב«עד» צריך להיות גבוה מהמחיר ב«מ-»",
+  required: "כשממלאים \"עד\", צריך למלא גם \"מ-\"", tooLow: "המחיר חייב להיות לפחות 1 ₪", tooHigh: "המחיר לא יכול לעבור 10,000 ₪", maxBelowMin: "המחיר ב\"עד\" צריך להיות גבוה מהמחיר ב\"מ-\"",
 };
 
 // ── MT rows 8-13 — mount, empty state, add, display ─────────────────────────
@@ -245,7 +245,7 @@ test.describe("products card — mount and add", () => {
 test.describe("products card — add form validation", () => {
   const cases = [
     // MEH-2924: an empty price is allowed now («מחיר בפנייה»); only «עד» without «מ-» is refused.
-    { row: 14, title: "«עד» without «מ-» is refused with the «מ-» error", min: "", max: "40", msg: ERR.required },
+    { row: 14, title: "\"עד\" without \"מ-\" is refused with the \"מ-\" error", min: "", max: "40", msg: ERR.required },
     { row: 15, title: "a min price below 1 is refused", min: "0", max: "", msg: ERR.tooLow },
     { row: 16, title: "a price over the 10,000 cap is refused", min: "10001", max: "", msg: ERR.tooHigh },
     { row: 17, title: "a max below the min is refused", min: "50", max: "30", msg: ERR.maxBelowMin },
@@ -452,7 +452,7 @@ test.describe("products card — edit flow", () => {
     await openProducts(page);
     await openRowMenu(rowOf(page, "לחם שיפון").getByRole("button", { name: "אפשרויות עבור: לחם שיפון" }));
     await page.getByRole("menuitem", { name: "מחיקה" }).click();
-    const dialog = page.getByRole("dialog", { name: 'למחוק את «לחם שיפון»?' });
+    const dialog = page.getByRole("dialog", { name: 'למחוק את "לחם שיפון"?' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText("אחרי המחיקה יהיו לכם כמה שניות לבטל אותה. אחר כך אי אפשר להחזיר את המוצר.")).toBeVisible();
     await dialog.getByRole("button", { name: "חזרה" }).click();
@@ -463,7 +463,7 @@ test.describe("products card — edit flow", () => {
     const confirmDelete = async () => {
       await openRowMenu(rowOf(page, "לחם שיפון").getByRole("button", { name: "אפשרויות עבור: לחם שיפון" }));
       await page.getByRole("menuitem", { name: "מחיקה" }).click();
-      await page.getByRole("dialog", { name: 'למחוק את «לחם שיפון»?' }).getByRole("button", { name: "מחיקה" }).click();
+      await page.getByRole("dialog", { name: 'למחוק את "לחם שיפון"?' }).getByRole("button", { name: "מחיקה" }).click();
       await expect(page.getByText("המוצר נמחק")).toBeVisible();
       await expect(rowOf(page, "לחם שיפון")).toHaveCount(0);
       await expect(rowOf(page, "חלה")).toBeVisible();
@@ -525,7 +525,7 @@ test.describe("products card — edit flow", () => {
       await expect(trigger, "Escape gives the focus back to the ⋮").toBeFocused();
       await trigger.click();
       await items.filter({ hasText: "מחיקה" }).click();
-      const dialog = page.getByRole("dialog", { name: `למחוק את «${name}»?` });
+      const dialog = page.getByRole("dialog", { name: `למחוק את "${name}"?` });
       await dialog.getByRole("button", { name: "חזרה" }).click();
       await expect(dialog).toHaveCount(0);
       await expect(notice, "the notice is still there to answer").toBeVisible();

@@ -17,6 +17,7 @@ import Pressable from "@/components/ui/Pressable";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { dayMonth, isClosedDay, placeOf, pointId, upcomingDays } from "@/lib/rescue-routine";
+import { uiNames } from "@/components/ui/UiNames";
 
 /** @param {{ rows: any[], named: boolean, today: string, onRows: (rows: any[]) => void }} props rows: points whose schedule runs; named: write each point's name */
 export default function RescueUpcomingDays({ rows, named, today, onRows }) {
@@ -40,12 +41,12 @@ export default function RescueUpcomingDays({ rows, named, today, onRows }) {
 
   return (
     <div className="space-y-4 pb-4 pt-1" data-testid="rescue-schedule-upcoming">
-      <p className="text-sm text-fg-muted">{t("upcoming_help")}</p>
+      <p className="text-sm text-fg-muted">{uiNames(t("upcoming_help"))}</p>
       {rows.map((row) => (
         <PointDays key={pointId(row)} row={row} name={named ? placeOf(row) : ""} today={today} busy={busy} onToggle={toggle} />
       ))}
       {rows.some((row) => upcomingDays(row.schedule.weekdays, today).some(({ day }) => isClosedDay(row, day))) && (
-        <p className="text-sm text-fg-muted" data-testid="rescue-schedule-upcoming-closed-help">{t("day_closed_help")}</p>
+        <p className="text-sm text-fg-muted" data-testid="rescue-schedule-upcoming-closed-help">{uiNames(t("day_closed_help"))}</p>
       )}
       {error && <InlineMessage tone="error" data-testid="rescue-schedule-upcoming-error">{error}</InlineMessage>}
     </div>

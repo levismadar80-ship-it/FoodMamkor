@@ -101,15 +101,15 @@ test.beforeAll(() => {
     throw new Error(`DIET_CHIP_MIN = 5 grass-fed businesses are needed to un-gate grass_fed, got ${grassFed}`);
   const styles = new Set(PRODUCERS.flatMap((p) => (p.cuisine_styles as string[] | undefined) ?? []));
   if ((CUISINE_STYLE_CODES as string[]).some((code) => !styles.has(code)))
-    throw new Error("every «סגנון מטבח» code needs one fixture business declaring it, or its gated chip is absent (MEH-4368)");
+    throw new Error("every \"סגנון מטבח\" code needs one fixture business declaring it, or its gated chip is absent (MEH-4368)");
   const bodies = new Set(PRODUCERS.flatMap((p) => ((p.kashrut_supervision as { bodies: { code: string }[] } | undefined)?.bodies ?? []).map((b) => b.code)));
   if ((SUPERVISOR_CODES as string[]).some((code) => !bodies.has(code)))
-    throw new Error("every «השגחה של בד״ץ או רב» body needs one fixture business, or its gated chip is absent (MEH-4467)");
+    throw new Error("every \"השגחה של בד״ץ או רב\" body needs one fixture business, or its gated chip is absent (MEH-4467)");
   const onSite = PRODUCERS.filter((p) => p.sells_on_site).length;
   if (onSite < 5)
     throw new Error(`DIET_CHIP_MIN = 5 businesses selling on site are needed to un-gate on_site, got ${onSite}`);
   if (PROMOTED.includes("verified"))
-    throw new Error("«מאומת» is promoted again — MT:1418:2 below asserts it lives in the sheet only (MEH-2598)");
+    throw new Error("\"מאומת\" is promoted again — MT:1418:2 below asserts it lives in the sheet only (MEH-2598)");
   if (!PRODUCERS.some((p) => p.open_saturday))
     throw new Error("open_saturday is gated (gateMin 1): one fixture business must be open on Saturday (MEH-4475)");
   if (!PRODUCERS.some((p) => p.offers_delivery && p.delivery_nationwide && p.free_delivery_above))
@@ -670,7 +670,7 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     // reds here with its cause instead of as a missing clear button.
     await expect(
       litTiles(page),
-      `the page resolved category ${cat.id} («${cat.name}») from its own list`,
+      `the page resolved category ${cat.id} ("${cat.name}") from its own list`,
     ).toHaveCount(1);
     // 13/12: a tile opens the category page; on a home ?category= URL the
     // lit tile is a pressed button, and a tap clears it.

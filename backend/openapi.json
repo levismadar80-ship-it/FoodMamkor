@@ -4177,7 +4177,7 @@
                 "type": "null"
               }
             ],
-            "description": "Return date when state='on_vacation'; none = «סגור זמנית» (MEH-4571)",
+            "description": "Return date when state='on_vacation'; none = \"סגור זמנית\" (MEH-4571)",
             "title": "Vacation Until"
           }
         },
@@ -22250,6 +22250,11 @@
             "title": "Password",
             "type": "string"
           },
+          "social_consent": {
+            "default": false,
+            "title": "Social Consent",
+            "type": "boolean"
+          },
           "terms_accepted": {
             "title": "Terms Accepted",
             "type": "boolean"
@@ -22414,6 +22419,11 @@
             ],
             "title": "Google Id Token"
           },
+          "social_consent": {
+            "default": false,
+            "title": "Social Consent",
+            "type": "boolean"
+          },
           "terms_accepted": {
             "title": "Terms Accepted",
             "type": "boolean"
@@ -22480,6 +22490,16 @@
           "requires_farmer_declaration": {
             "title": "Requires Farmer Declaration",
             "type": "boolean"
+          },
+          "state": {
+            "default": "live",
+            "enum": [
+              "draft",
+              "hidden",
+              "live"
+            ],
+            "title": "State",
+            "type": "string"
           },
           "will_publish": {
             "default": false,
@@ -31129,7 +31149,7 @@
             "title": "Lng"
           },
           "location_precision": {
-            "default": "exact",
+            "default": "approximate",
             "enum": [
               "exact",
               "approximate"
@@ -55547,6 +55567,48 @@
           }
         ],
         "summary": "Send Owner Invite Code Existing",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/owner-invite/open": {
+      "post": {
+        "description": "The page behind either kind of link (MEH-4821).\n\nDO NOT turn this into a GET with the token in the address: a /c/ code is\nthe credential itself, and an address reaches access logs and Sentry\n(producer_claim.py «The link travels in one URL»). The GET above stays for\ntabs opened before this route existed.",
+        "operationId": "open_owner_link_auth_owner_invite_open_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnerInviteExistingCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerInvitePublicOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Open Owner Link",
         "tags": [
           "auth"
         ]

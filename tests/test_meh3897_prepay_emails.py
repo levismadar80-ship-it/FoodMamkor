@@ -171,7 +171,7 @@ def test_a_business_cancel_of_a_prepaid_bag_lists_what_to_return(
     notes = [(s, b) for to, s, b in outbox if to == "owner@example.com"]
     assert [s for s, _b in notes] == ["בוטל סל הפתעה במאפיית ההצלה: מה להחזיר"]
     body = notes[0][1]
-    assert "ביטלתם את סל ההפתעה, ואיתו בוטלו השריונים האלה, שלא סימנתם «שולם»." in body
+    assert "ביטלתם את סל ההפתעה, ואיתו בוטלו השריונים האלה, שלא סימנתם \"שולם\"." in body
     by_code = dict(zip(codes, ("15", "30")))
     for code in sorted(codes):
         assert f"• קוד {code}: {by_code[code]} ₪" in body

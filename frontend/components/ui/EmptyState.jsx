@@ -1,6 +1,7 @@
 // @ts-check
 import MarkedText from "@/components/ui/MarkedText";
 import { Link } from "@/i18n/navigation";
+import { uiNames } from "@/components/ui/UiNames";
 
 // MEH-1630 chunk 1 (decision 1): disc geometry per `size`. Class strings are
 // literals so Tailwind's scanner sees w-16/w-20/w-24 — never build them by
@@ -89,7 +90,7 @@ export default function EmptyState({
     return (
       <div className="pt-4 pb-6 text-start" data-testid="empty-state-quiet">
         <TitleTag className="font-headline-md text-xl font-bold text-text">{title}</TitleTag>
-        {description && <p className="mt-1 text-base text-fg-muted">{description}</p>}
+        {description && <p className="mt-1 text-base text-fg-muted">{uiNames(description)}</p>}
       </div>
     );
   }
@@ -112,7 +113,7 @@ export default function EmptyState({
       ) : null}
       <TitleTag className={`font-headline-md text-2xl font-bold text-text ${titleGap(description, action || showCta || showUnblockLink)}`}>{title}</TitleTag>
       {description && (
-        <p className="text-base text-fg-muted max-w-xs mx-auto mb-6">{description}</p>
+        <p className="text-base text-fg-muted max-w-xs mx-auto mb-6">{uiNames(description)}</p>
       )}
       {example && (
         <div aria-hidden="true" className="mb-6 flex justify-center">

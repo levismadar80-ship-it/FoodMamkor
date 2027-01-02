@@ -58,8 +58,8 @@ const OWN_LAYOUT = {
 };
 /** Rows whose order or colour is different on purpose: `file «label»`. */
 const ON_PURPOSE = {
-  "app/[locale]/favorites/FavoritesShare.jsx «להשאיר את השיתוף»": "«להשאיר» stands where «הפסקת השיתוף» just was, so a double tap does not stop the link",
-  "components/ui/DateField.jsx «סגירה»": "the picker is a small panel: clearing the field deletes nothing that was saved",
+  "app/[locale]/favorites/FavoritesShare.jsx \"להשאיר את השיתוף\"": "\"להשאיר\" stands where \"הפסקת השיתוף\" just was, so a double tap does not stop the link",
+  "components/ui/DateField.jsx \"סגירה\"": "the picker is a small panel: clearing the field deletes nothing that was saved",
 };
 
 const BACK_OUT = /^(?:ביטול|סגירה|סגרו|בטלו|סגירה בלי שינוי|לא|חזרה)$|^(?:חזרה |לא, |להשאיר )/;
@@ -164,7 +164,7 @@ export function rowProblems({ tag, filled, buttons }) {
   if (tag === "ActionRow" && buttons[at].variant !== "outlined") out.push("back-out look");
   for (const b of buttons) {
     const taking = b !== buttons[at] && b.labels.find((l) => TAKES_AWAY.test(l));
-    if (taking && b.variant !== "danger") out.push(`not red «${taking}»`);
+    if (taking && b.variant !== "danger") out.push(`not red "${taking}"`);
   }
   return out;
 }
@@ -250,18 +250,18 @@ describe("buttons in a row", () => {
     for (const row of buttonRows(src)) {
       rows += 1;
       for (const p of rowProblems(row)) {
-        const purpose = row.buttons.flatMap((b) => b.labels).map((l) => `${file} «${l}»`).find((k) => ON_PURPOSE[k]);
+        const purpose = row.buttons.flatMap((b) => b.labels).map((l) => `${file} "${l}"`).find((k) => ON_PURPOSE[k]);
         if (p === "width" && OWN_LAYOUT[file]) usedLayout[file] = (usedLayout[file] ?? 0) + 1;
         else if (p === "two filled" && file.includes("/dev/")) continue; // the component gallery shows them all
         else if (p !== "width" && purpose) usedPurpose.add(purpose);
-        else hits.push(`${file}:${row.line} ${p}: ${row.buttons.map((b) => `${b.variant}«${b.labels[0] ?? "?"}»`).join(" | ")}`);
+        else hits.push(`${file}:${row.line} ${p}: ${row.buttons.map((b) => `${b.variant}"${b.labels[0] ?? "?"}"`).join(" | ")}`);
       }
     }
   }
 
   it("every row is one width, action first, «ביטול» last and outlined, a removal in red", () => {
     expect(rows).toBeGreaterThan(80);
-    expect(hits, "Use components/ui/ActionRow.jsx (DESIGN.md «Actions in a row»)").toEqual([]);
+    expect(hits, "Use components/ui/ActionRow.jsx (DESIGN.md \"Actions in a row\")").toEqual([]);
   });
 
   it("no button says only «אישור» or «בסדר»", () => {
@@ -307,7 +307,7 @@ describe("buttons in a row", () => {
     ["a plain div", `<div>${remove("danger")}${cancel("outlined")}</div>`, ["width"]],
     ["cancel first", `<ActionRow>${cancel("outlined")}${remove("danger")}</ActionRow>`, ["order"]],
     ["cancel as a ghost", `<ActionRow>${remove("danger")}${cancel("ghost")}</ActionRow>`, ["back-out look"]],
-    ["a removal in green", `<ActionRow>${remove("primary")}${cancel("outlined")}</ActionRow>`, ["not red «מחיקת המתכון»"]],
+    ["a removal in green", `<ActionRow>${remove("primary")}${cancel("outlined")}</ActionRow>`, ["not red \"מחיקת המתכון\""]],
     ["two filled", `<ActionRow><Button>{t("a")}</Button>${remove("danger")}</ActionRow>`, ["two filled"]],
     ["one filled or the other", `<ActionRow>{a ? <Button>{t("a")}</Button> : ${remove("danger")}}${cancel("outlined")}</ActionRow>`, []],
     ["behind a condition", `<div>{a && ${remove("danger")}}{b ? ${cancel("outlined")} : null}</div>`, ["width"]],

@@ -91,14 +91,14 @@ describe("MEH-3415 — hero search explains a keyboard-layout correction", () =>
     const note = screen.getByTestId("hero-search-correction");
     expect(note.textContent).toContain("מציגים תוצאות עבור דבש");
     expect(note.textContent).toContain("הקלדתם sca. אולי המקלדת הייתה באנגלית.");
-    expect(screen.getByRole("button", { name: "לחפש בכל זאת «sca»" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "לחפש בכל זאת \"sca\"" })).toBeTruthy();
     expect(screen.getByText("דבש הגליל")).toBeTruthy();
   });
 
   it("«לחפש בכל זאת» re-runs the query as typed and drops the note", async () => {
     await typeQuery("sca");
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "לחפש בכל זאת «sca»" }));
+      fireEvent.click(screen.getByRole("button", { name: "לחפש בכל זאת \"sca\"" }));
     });
     await flush();
     const last = get.mock.calls.findLast(([url]) => url === "/search")[1].params;
@@ -110,7 +110,7 @@ describe("MEH-3415 — hero search explains a keyboard-layout correction", () =>
   it("a new keystroke clears «בכל זאת»", async () => {
     const input = await typeQuery("sca");
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "לחפש בכל זאת «sca»" }));
+      fireEvent.click(screen.getByRole("button", { name: "לחפש בכל זאת \"sca\"" }));
     });
     await flush();
     await act(async () => {

@@ -20,7 +20,7 @@
 export const CUT_ON_PURPOSE: { selector: string; why: string }[] = [
   {
     selector: '[data-testid="producer-card"] h3',
-    why: "DESIGN.md «Cards»: a business name takes 2 lines at most, so the cards of a row line up; whole on its page",
+    why: "DESIGN.md \"Cards\": a business name takes 2 lines at most, so the cards of a row line up; whole on its page",
   },
   {
     selector: '[data-testid="map-card"] h3',
@@ -74,7 +74,7 @@ export function cutLabels(allowed: string[]): { measured: number; cut: string[] 
       });
     });
     // The box that cuts is the element or a parent up to the control itself.
-    let clip = broken.length ? `the word «${broken[0][0]}» is broken over two lines` : "";
+    let clip = broken.length ? `the word "${broken[0][0]}" is broken over two lines` : "";
     for (let box: HTMLElement | null = clip ? null : el; box; box = box.parentElement) {
       const cs = getComputedStyle(box);
       const clamped = cs.webkitLineClamp !== "none" && box.scrollHeight > box.clientHeight + 1;
@@ -92,7 +92,7 @@ export function cutLabels(allowed: string[]): { measured: number; cut: string[] 
     }
     if (!clip || allowed.some((s) => el.closest(s))) continue;
     const id = (owner.getAttribute("data-testid") || owner.id || "").slice(0, 40);
-    cut.add(`${owner.tagName.toLowerCase()}${id ? `[${id}]` : ""} «${(el.textContent || "").trim().slice(0, 40)}»: ${clip}`);
+    cut.add(`${owner.tagName.toLowerCase()}${id ? `[${id}]` : ""} "${(el.textContent || "").trim().slice(0, 40)}": ${clip}`);
   }
   return { measured, cut: Array.from(cut) };
 }

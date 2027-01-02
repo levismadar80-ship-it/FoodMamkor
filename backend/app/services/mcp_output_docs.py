@@ -137,12 +137,12 @@ _BUSINESS_CARD: Docs = {
         "On a break it takes no orders."
     ),
     "temporarily_closed": (
-        "True = on a break with no return date; the page says «סגור זמנית». "
+        'True = on a break with no return date; the page says "סגור זמנית". '
         "It takes no orders."
     ),
     "opens_on": (
         "Date (YYYY-MM-DD) it opens, while that is still ahead; the page says "
-        "«נפתח ב־…» and it takes no orders before it. Null = already open."
+        '"נפתח ב־…" and it takes no orders before it. Null = already open.'
     ),
     "in_season": (
         "The category slug in season this month for what it sells (e.g. "
@@ -152,7 +152,7 @@ _BUSINESS_CARD: Docs = {
     ),
     "grass_fed": "True when the business declares grass-fed animals (its declaration).",
     "reservist_owned": "True when the business declares it is owned by a reservist (a site badge).",
-    "price_range": "Its starting price as text (Hebrew, e.g. «מ-₪65/ק״ג», or «28₪» / «35₪–60₪» when it gave only numbers); null when not set.",  # guard-ok: an example of the stored text, read by AI clients
+    "price_range": 'Its starting price as text (Hebrew, e.g. "מ-₪65/ק״ג", or "28₪" / "35₪–60₪" when it gave only numbers); null when not set.',  # guard-ok: an example of the stored text, read by AI clients
 }
 
 _PRODUCT: Docs = {
@@ -202,7 +202,7 @@ _PRODUCT: Docs = {
     "products[].sale.percent": "Percent off every size, when the sizes have prices of their own; null for a sale price.",
     "products[].sale.instead_of_ils": "Its regular price in ILS, the price it was sold at before the sale.",
     "products[].sale.ends_at": "When the sale ends (ISO 8601).",
-    "products[].deal": "A quantity deal («3 ב-100»); null when none. Every qty of the product cost price_ils together; the rest the usual price.",
+    "products[].deal": 'A quantity deal ("3 ב-100"); null when none. Every qty of the product cost price_ils together; the rest the usual price.',
     "products[].deal.qty": "How many make the deal.",
     "products[].deal.price_ils": "What that many cost together, in ILS.",
     "products[].quantity_discounts": "Percent off from a quantity, lowest step first; never together with deal. The highest step reached applies to every unit in the order.",
@@ -233,7 +233,7 @@ _BUYER_ORDER_FIELDS: Docs = {
     ),
     "slot_end": "When it ends (ISO 8601, Israel time with its offset).",
     "time_coordinated": (
-        "True: she picked a day only («השעה בתיאום»); the business sets the "
+        'True: she picked a day only ("השעה בתיאום"); the business sets the '
         "hour. agreed_start says it once set or proposed."
     ),
     "agreed_start": (
@@ -247,14 +247,14 @@ _BUYER_ORDER_FIELDS: Docs = {
     "items": "What she ordered.",
     "items[].name": "The product.",
     "items[].variant": "The size or flavour; null when none.",
-    "items[].options": "The add-ons picked for each unit (bread, sauces, «בלי בצל»); empty when none.",
+    "items[].options": 'The add-ons picked for each unit (bread, sauces, "בלי בצל"); empty when none.',
     "items[].options[].group": "The add-on group, as it was named when the order was sent.",
     "items[].options[].name": "The add-on.",
     "items[].options[].qty": "How many of it on each unit.",
     "items[].qty": "How many.",
     "items[].unit_price": f'Price of one, as text with a {_CUR} sign (e.g. "12.50 {_CUR}").',
     "items[].unit_price_agorot": "The same price as a number, in agorot.",
-    "items[].deal_saving_agorot": "What a quantity deal («3 ב-100» or percent) took off this line, in agorot; 0 when none. The line costs qty × unit price, less this.",
+    "items[].deal_saving_agorot": 'What a quantity deal ("3 ב-100" or percent) took off this line, in agorot; 0 when none. The line costs qty × unit price, less this.',
     "items[].price_is_estimate": (
         "True when the price depends on weight; the business sets the final price."
     ),
@@ -308,7 +308,7 @@ _OWNER_ORDER_FIELDS: Docs = {
     ),
     "slot_end": "When it ends (ISO 8601, Israel time with its offset).",
     "time_coordinated": (
-        "True: the customer picked a day only («השעה בתיאום»). Confirming or "
+        'True: the customer picked a day only ("השעה בתיאום"). Confirming or '
         "proposing a change needs handover_from, the hour you agree."
     ),
     "agreed_start": (
@@ -325,25 +325,25 @@ _OWNER_ORDER_FIELDS: Docs = {
     "gift_message": "The greeting the customer wrote for the gift; null when none, hidden like customer_name.",
     "total": f"What the customer pays in all, the delivery fee included, as text with a {_CUR} sign: final once set, else the estimate.",
     "total_agorot": f"The same total as a number, in agorot (1 {_CUR} = 100).",
-    "is_custom": "True for a custom request («בקשה אישית»): no lines, the customer's text is in the note, priced by your proposal.",
+    "is_custom": 'True for a custom request ("בקשה אישית"): no lines, the customer\'s text is in the note, priced by your proposal.',
     "paid": "True once you marked it paid in the dashboard.",
     "items": "What was ordered.",
     "items[]": "One line: quantity × product.",
     "items[].line_id": "The line's id, for edit_order_items; in get_order and after a write.",
     "items[].name": "The product.",
     "items[].variant": "The size or flavour; null when none.",
-    "items[].options": "The add-ons picked for each unit (bread, sauces, «בלי בצל»); empty when none.",
+    "items[].options": 'The add-ons picked for each unit (bread, sauces, "בלי בצל"); empty when none.',
     "items[].options[].group": "The add-on group, as it was named when the order was sent.",
     "items[].options[].name": "The add-on.",
     "items[].options[].qty": "How many of it on each unit.",
     "items[].qty": "How many.",
     "items[].unit_price": f'Price of one, as text with a {_CUR} sign (e.g. "12.50 {_CUR}").',
     "items[].unit_price_agorot": "The same price as a number, in agorot.",
-    "items[].deal_saving_agorot": "What a quantity deal («3 ב-100» or percent) took off this line, in agorot; 0 when none. The line costs qty × unit price, less this.",
+    "items[].deal_saving_agorot": 'What a quantity deal ("3 ב-100" or percent) took off this line, in agorot; 0 when none. The line costs qty × unit price, less this.',
     "items[].price_is_estimate": "True when the price depends on weight.",
     "items[].price_unit": (
         "unit, kg or 100g. For kg, qty is kilos; for 100g, qty is steps of 100 g "
-        "(qty 3 = 300 g), so say the weight, never «3 ×»."
+        '(qty 3 = 300 g), so say the weight, never "3 ×".'
     ),
     "items[].note": "The customer's note on this item.",
     "estimated_total": f"The products at ordering time, before delivery, as text with a {_CUR} sign.",
@@ -603,7 +603,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "min_order_ils": "Minimum order in shekels; null when none.",
         "cancel_cutoff_hours": "She can cancel up to this many hours before the time.",
         "day_orders": (
-            "True: she picks a day only («השעה בתיאום»); each slot is a whole "
+            'True: she picks a day only ("השעה בתיאום"); each slot is a whole '
             "day and the business sets the hour when it confirms."
         ),
         "lead_time_hours": "Orders must be sent at least this many hours before the slot.",
@@ -614,7 +614,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "products[].price_max_ils": "Highest price in shekels, over the sizes in stock.",
         "products[].price_unit": "What the price is per.",
         "products[].instead_of_ils": "Only during a sale: its regular price; price_ils is the sale price charged.",
-        "products[].deal": "Only with a quantity deal («3 ב-100»): every qty in one order cost price_ils together; quote_order and send_order apply it.",
+        "products[].deal": 'Only with a quantity deal ("3 ב-100"): every qty in one order cost price_ils together; quote_order and send_order apply it.',
         "products[].deal.qty": "How many make the deal (lines of the product with different add-ons count together).",
         "products[].deal.price_ils": "What that many cost together, in ILS.",
         "products[].quantity_discounts": "Percent off from a quantity, lowest step first; never together with deal. The highest step reached applies to every unit in the order.",
@@ -874,7 +874,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
             "items[].price_unit": "unit, kg or 100g.",
             "items[].unit_price": f"Price of one, as text with a {_CUR} sign.",
             "items[].unit_price_agorot": "The same, in agorot.",
-            "items[].deal_saving_agorot": "What a quantity deal («3 ב-100» or percent) took off this line, in agorot; 0 when none. The line costs qty × unit price, less this.",
+            "items[].deal_saving_agorot": 'What a quantity deal ("3 ב-100" or percent) took off this line, in agorot; 0 when none. The line costs qty × unit price, less this.',
             "items[].price_is_estimate": "True when the price depends on weight.",
             "goods_ils": "Products total in shekels.",
             "goods_agorot": "The same, in agorot.",

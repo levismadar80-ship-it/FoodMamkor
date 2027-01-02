@@ -101,7 +101,7 @@ test.describe("outreach links: preview and claim (MEH-4130)", () => {
     await page.goto(`/he${previewPath}`);
     await expect(page.getByTestId("draft-preview-banner")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole("heading", { level: 1 })).toContainText(TAG);
-    await expectSeen(page.locator("#section-bio"), "the draft's «אודות» block", 10_000);
+    await expectSeen(page.locator("#section-bio"), "the draft's \"אודות\" block", 10_000);
   });
 
   test("valid claim link: the business sees its name and the sign-up action", async ({ page }) => {

@@ -123,7 +123,7 @@ def test_the_admin_app_is_warned_before_it_saves(client, db, conn):  # noqa: F81
     draft.price_range = LABEL
     db.commit()
     args = {"business_id": str(draft.id), "name": "זעתר", "price_min_ils": 15}
-    assert "«זעתר» costs 15 ₪" in _preview(client, conn["token"], PRODUCT, args)["warning"]
+    assert "\"זעתר\" costs 15 ₪" in _preview(client, conn["token"], PRODUCT, args)["warning"]
     assert "warning" not in _preview(client, conn["token"], PRODUCT, {**args, "price_min_ils": 52})
 
     product = _product(client, db, conn, draft, price_min_ils=60)

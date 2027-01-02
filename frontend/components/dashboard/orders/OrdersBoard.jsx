@@ -45,6 +45,7 @@ import Pressable from "@/components/ui/Pressable";
 import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE, DISCOVERY_CHIP_SELECTED } from "@/components/ui/discovery-chip";
 import ToolItemCard from "./ToolItemCard";  // MEH-4464
 import useTabsKeyboard from "@/hooks/useTabsKeyboard";
+import { uiNames } from "@/components/ui/UiNames";
 import OrdersBulkSelect from "./OrdersBulkSelect";  // MEH-4296
 
 const PREVIEW_PATH = "/producer/dashboard/orders/preview";
@@ -275,7 +276,7 @@ function BoardLists({ counted, picks, only, current, pick, shown, shownTools, ki
         {only ? (
           <div className="space-y-3" data-testid={`orders-${only}-list`}>
             {action}
-            {only === "past" && <p className="text-sm text-fg-muted">{t("past_due.hint", { count: picks.past.length })}</p>}
+            {only === "past" && <p className="text-sm text-fg-muted">{uiNames(t("past_due.hint", { count: picks.past.length }))}</p>}
             <OrderList orders={picks[only]} onChanged={onChanged} payLink={payLink} />
           </div>
         ) : (

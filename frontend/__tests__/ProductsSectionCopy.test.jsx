@@ -51,7 +51,7 @@ describe("ProductsSection — «שכפול»", () => {
     fireEvent.click(copyItem());
     expect(nameField().value).toBe("עוגת גבינה");
     const note = screen.getByTestId("duplicate-note");
-    expect(within(note).getByText(/^העתקנו את הפרטים מ«עוגת גבינה»/)).toBeInTheDocument();
+    expect(within(note).getByText(/^העתקנו את הפרטים מ"עוגת גבינה"/)).toBeInTheDocument();
     expect(within(note).getByText(P.copied_options.replace("{name}", CAKE.name))).toBeInTheDocument();
     // Costs are per option, and the options are not in this form.
     expect(screen.queryByTestId("product-cost-fields")).toBeNull();
@@ -59,7 +59,7 @@ describe("ProductsSection — «שכפול»", () => {
     expect(api.post).not.toHaveBeenCalled();
 
     fireEvent.change(nameField(), { target: { value: "עוגת שוקולד" } });
-    fireEvent.click(screen.getByText(P.add_submit_cta));
+    fireEvent.click(screen.getByRole("button", { name: P.add_submit_cta }));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     const [, body, config] = api.post.mock.calls[0];
     expect(config).toMatchObject({ params: { copy_of: "p1" } });
@@ -74,7 +74,7 @@ describe("ProductsSection — «שכפול»", () => {
   it("the same name asks before it adds", async () => {
     await openMenu(0);
     fireEvent.click(copyItem());
-    fireEvent.click(screen.getByText(P.add_submit_cta));
+    fireEvent.click(screen.getByRole("button", { name: P.add_submit_cta }));
     expect(await screen.findByText(P.duplicate_name_confirm.title)).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
   });
@@ -98,7 +98,7 @@ describe("ProductsSection — «שכפול»", () => {
     fireEvent.click(screen.getByLabelText(P.cancel_aria));
     fireEvent.click(screen.getByText(P.add_cta));
     expect(nameField().value).toBe("פיתות");
-    fireEvent.click(screen.getByText(P.add_submit_cta));
+    fireEvent.click(screen.getByRole("button", { name: P.add_submit_cta }));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     expect(api.post.mock.calls[0][2]).not.toHaveProperty("params");
   });
@@ -130,7 +130,7 @@ describe("ProductsSection — «שכפול»", () => {
     fireEvent.change(nameField(), { target: { value: "לחם כפרי" } });
     let refuse;
     api.post.mockReturnValueOnce(new Promise((_, no) => { refuse = no; }));
-    fireEvent.click(screen.getByText(P.add_submit_cta));
+    fireEvent.click(screen.getByRole("button", { name: P.add_submit_cta }));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     // Closed now, the answer would land on whatever form is open by then.
     fireEvent.click(screen.getByLabelText(P.cancel_aria));
