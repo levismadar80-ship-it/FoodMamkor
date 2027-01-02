@@ -150,7 +150,7 @@ def delivery_extra(detail: Any) -> dict[str, Any]:
         "free_above": detail.free_delivery_above,
         "days_min": detail.delivery_days_min,
         "days_max": detail.delivery_days_max,
-        "excluded_cities": list(detail.delivery_excluded_cities)[:50],
+        "excluded_cities": list(detail.delivery_excluded_cities),
         "area_details": [_area(a) for a in detail.delivery_areas[:50]],
     }
 

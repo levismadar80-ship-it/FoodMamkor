@@ -2,14 +2,14 @@
  * MEH-4166: the browser and the server give the same next date.
  *
  * tests/fixtures/next_handover_cases.json is read by tests/test_next_handover.py
- * too. Every `plain` case (no festival, closed date or vacation) must come out
+ * too. Every `plain` case (no festival or vacation) must come out
  * of the browser's own computation with the server's first date; the others
  * are the server's alone, and the browser takes them from `upcoming`.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { nextDeliveryDate, cutoffOfRow, upcomingOfRows } from "@/lib/next-delivery";
+import { awayOf, nextDeliveryDate, cutoffOfRow, upcomingOfRows } from "@/lib/next-delivery";
 import { ProducerDetailSchema } from "@/lib/schemas";
 
 // A fixture, not source text: the same cases the backend test reads.
@@ -22,7 +22,7 @@ describe("plain cases: the browser's own date is the server's", () => {
   });
   it.each(plain.map((c) => [c.name, c]))("%s", (_name, c) => {
     const cutoff = c.cutoff ? cutoffOfRow({ order_cutoff_day: c.cutoff[0], order_cutoff_time: c.cutoff[1] }) : null;
-    const next = nextDeliveryDate({ days: c.days, orderWindow: c.window || null, cutoff, now: new Date(c.now) });
+    const next = nextDeliveryDate({ days: c.days, orderWindow: c.window || null, cutoff, now: new Date(c.now), closedOn: c.closed?.dates, opensOn: c.closed?.opens });
     expect(next ? next.date : null).toBe(c.first);
   });
 });
@@ -84,5 +84,20 @@ describe("the business page parse keeps the dates", () => {
     });
     expect(parsed.locations[0].upcoming).toEqual(up);
     expect(parsed.delivery_areas[0].upcoming).toEqual(up);
+  });
+});
+
+describe("awayOf: what the payload says about dates with no hand-over", () => {
+  const now = new Date("2026-11-24T07:00:00Z");
+  it("a closed date counts, also where the shop keeps its usual hours; another day's own hours do not", () => {
+    const special_hours = {
+      "2026-12-01": { ranges: [] },
+      "2026-12-08": { ranges: [], as_usual: true },
+      "2026-12-15": { ranges: [{ open: "09:00", close: "12:00" }] },
+    };
+    expect(awayOf({ special_hours, opening_date: "2026-11-30" }, now)).toEqual({ closedOn: ["2026-12-01", "2026-12-08"], opensOn: "2026-11-30" });
+  });
+  it("no business, or one with neither: nothing", () => {
+    expect(awayOf(null, now)).toEqual({ closedOn: [], opensOn: null });
   });
 });

@@ -25,6 +25,7 @@ from uuid import UUID
 
 from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.data.site_languages import DEFAULT_LANGUAGE, LANGUAGES
 from app.models import Producer, RescueOffer, RescueOrder, User
@@ -174,14 +175,43 @@ def point_days(db: Session, producer_id: Any) -> dict[Any, list[str]]:
     point_ids = [p.id for p in pickup_points(db, producer_id)]
     if not point_ids:
         return {}
-    rows = (
+    return _days_of_points(_pickup_windows(db, [producer_id]), point_ids)
+
+
+def show_point_days(db: Session, producers: list[Any]) -> None:
+    """point_days on the loaded locations of listing rows that take site orders
+    (MEH-4821): the map and the business page name the same days. One query."""
+    points = {
+        p.id: [loc for loc in p.locations if loc.kind in ORDER_POINT_KINDS]
+        for p in producers
+        if getattr(p, "takes_site_orders", False)
+    }
+    ids = [pid for pid, locations in points.items() if locations]
+    if not ids:
+        return
+    windows: dict[Any, list[Any]] = defaultdict(list)
+    for window in _pickup_windows(db, ids):
+        windows[window.producer_id].append(window)
+    for pid in ids:
+        days = _days_of_points(windows[pid], [loc.id for loc in points[pid]])
+        for loc in points[pid]:
+            if loc.id in days:
+                # Shown, never saved: the row does not turn dirty.
+                set_committed_value(loc, "pickup_days", days[loc.id])
+
+
+def _pickup_windows(db: Session, producer_ids: list[Any]) -> list[Any]:
+    return (
         db.query(ProducerOrderWindow)
         .filter(
-            ProducerOrderWindow.producer_id == producer_id,
+            ProducerOrderWindow.producer_id.in_(producer_ids),
             ProducerOrderWindow.fulfilment == "pickup",
         )
         .all()
     )
+
+
+def _days_of_points(rows: list[Any], point_ids: list[Any]) -> dict[Any, list[str]]:
     weekdays: dict[Any, set[int]] = defaultdict(set)
     for window in expand_to_points(rows, point_ids):
         if window.location_id is not None:

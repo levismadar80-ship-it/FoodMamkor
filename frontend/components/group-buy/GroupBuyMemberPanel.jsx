@@ -132,7 +132,7 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
                 {t("committed_confirm")}
                 {committedCount(gb.unit, current, t)}
               </PassTitle>
-              {cancelUntil && <p className="text-sm text-fg-muted" data-testid="group-buy-cancel-until">{t("cancel_until_short", { date: cancelUntil })}</p>}
+              {cancelUntil && <p className="text-sm text-fg-muted" data-testid="group-buy-cancel-until">{t(gb.status === "funded" ? "cancel_body_funded" : "cancel_until_short", { date: cancelUntil })}</p>}
             </div>
           )}
           // Once joining closed there is no «next» line, and the hour matters most.

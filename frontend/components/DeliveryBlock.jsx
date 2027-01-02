@@ -596,10 +596,12 @@ export default function DeliveryBlock({
   const businessFreeAbove = producer?.free_delivery_above ?? null;
   const ownFree = (da) =>
     typeof da.free_delivery_above === "number" && da.free_delivery_above !== businessFreeAbove;
+  // MEH-4821: so does a zone with a delivery time or an order cutoff of its own.
+  const ownTime = (da) => Boolean(da.delivery_days_min || da.delivery_days_max || cutoffOfRow(da));
   const bare =
     hasAreas &&
     !feeVaries &&
-    areas.every((da) => !da.min_order && !da.delivery_day && !ownFree(da));
+    areas.every((da) => !da.min_order && !da.delivery_day && !ownFree(da) && !ownTime(da));
   const grouped =
     hasAreas && !bare
       ? groupDeliveryAreas(

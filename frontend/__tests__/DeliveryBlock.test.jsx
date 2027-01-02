@@ -207,6 +207,17 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
     expect(screen.queryByTestId("whatsapp-cta")).not.toBeInTheDocument();
   });
 
+  it("MEH-4821: a zone with a delivery time of its own keeps its row, which says it", () => {
+    render(
+      <DeliveryBlock
+        nationwide={false}
+        areas={[{ id: 1, city: "חיפה", delivery_days_min: 2, delivery_days_max: 4 }]}
+        producer={producer}
+      />,
+    );
+    expect(screen.getByRole("list").textContent).toContain("business_days_range");
+  });
+
   it("MEH-1435: city-only areas render as a compact Hebrew-sorted list, no editorial rows / no toggle ≤15", () => {
     render(
       <DeliveryBlock
