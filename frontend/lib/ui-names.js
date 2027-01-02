@@ -15,7 +15,7 @@
  * Related:  components/ui/UiNames.jsx (the bold), docs/COPY_STYLE.md §8.
  * History:  MEH-4467 (creation).
  */
-import { uiNameSet } from "#ui-names-list";
+import readNames from "#ui-names-list";
 
 // A mark next to a space on its inside is a stray one (its pair is in a link beside this text), not the start of a name.
 const QUOTED = /("(?!\s)[^"]+(?<!\s)"|“[^”]+”)/;
@@ -23,8 +23,14 @@ const QUOTED = /("(?!\s)[^"]+(?<!\s)"|“[^”]+”)/;
 /** The label without the mark a sentence or a button adds at its end. @param {string} text */
 export const bareName = (text) => text.trim().replace(/[.:?…]$/, "");
 
+/** @type {Set<string> | undefined} */
+let names;
+
 /** @param {string} text */
-export const isUiName = (text) => uiNameSet().has(bareName(text));
+export function isUiName(text) {
+  names ??= new Set(readNames());
+  return names.has(bareName(text));
+}
 
 /** @param {string} text @returns {{ text: string, name: boolean }[]} the text in pieces; `name` = show in bold, marks already off */
 export function splitUiNames(text) {

@@ -1,7 +1,8 @@
 // @ts-check
 /**
  * Module:   ui-names-list
- * Purpose:  The names of buttons, tabs and fields, for the server and the tests.
+ * Purpose:  Where the names of buttons, tabs and fields are read from, for the
+ *           server and the tests. What is done with them is once, in lib/ui-names.js.
  * Touches:  reads lib/ui-names.json.
  * Does NOT: reach a browser. package.json "imports" gives a browser
  *           lib/ui-names-list.browser.js for the same "#ui-names-list".
@@ -10,9 +11,8 @@
  */
 import NAMES from "./ui-names.json";
 
-const names = new Set(Object.values(NAMES).flat());
-
-export const uiNameSet = () => names;
+/** @returns {string[]} */
+export default () => Object.values(NAMES).flat();
 
 /** The list one page carries. @param {string} locale @returns {string} JSON that is safe inside a script tag */
 export const uiNamesJson = (locale) => JSON.stringify(/** @type {Record<string, string[]>} */ (NAMES)[locale] ?? []).replaceAll("<", "\\u003c");
