@@ -187,6 +187,7 @@ BAG_TOMORROW_SUBJECT = "מחר אוספים את הסל ב{business}"
 BAG_CODE = "הקוד שלכם:"
 BAG_SAY_AND_PAY = "אומרים אותו באיסוף ומשלמים {price}."
 BAG_PICKUP = "איסוף {day} {start}–{end}"
+BAG_QUANTITY = "כמות: {count}"  # from two on
 # MEH-4337: the email states until when a booking can be cancelled; it does
 # not invite it («לא תוכלו להגיע? אפשר לבטל»).
 BAG_CANCEL_UNTIL = "אפשר לבטל בחינם עד {at}."
