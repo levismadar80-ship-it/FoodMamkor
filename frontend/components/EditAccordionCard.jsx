@@ -100,7 +100,7 @@ export function PreviewChips({ items = [], max = 3 }) {
       {shown.map((label, i) => (
         <span
           key={`${label}-${i}`}
-          className={`${surfaceLook("line", "round")} ${LABEL.sm} max-w-[7rem] truncate text-fg-muted`}
+          className={`${surfaceLook("line", "round")} inline-block max-w-[7rem] truncate px-2 py-0.5 text-compact text-fg-muted`}
         >
           {label}
         </span>

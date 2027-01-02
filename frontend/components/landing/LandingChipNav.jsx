@@ -10,7 +10,7 @@
  *           markup, inline there).
  * History:  MEH-4406 (creation, 2026-12-07).
  */
-import { chipLook } from "@/components/ui/discovery-chip";
+import { CHIP_LONG } from "@/components/ui/discovery-chip";
 import { Link } from "@/i18n/navigation";
 import Heading from "@/components/ui/Heading";
 
@@ -26,9 +26,9 @@ export default function LandingChipNav({ heading, testId, links }) {
       </Heading>
       <ul className="mt-3 flex flex-wrap gap-2">
         {links.map((link) => (
-          <li key={link.key}>
+          <li key={link.key} className="max-w-full">
             {/* Anchor text is the target's full H1 (MEH-1204 §B). */}
-            <Link href={link.href} className={chipLook()}>
+            <Link href={link.href} className={CHIP_LONG}>
               {link.label}
             </Link>
           </li>

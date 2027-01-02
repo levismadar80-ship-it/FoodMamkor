@@ -6,8 +6,9 @@
 /** Shape shared by every discovery chip: a 38px pill (Sapir's choice, 22/12/2026)
  * that is still 44px to tap: ::after reaches 3px above and below its border. A
  * scrolling row gives it those 3px of padding, or the overflow cuts them off. */
-export const DISCOVERY_CHIP =
-  "relative inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 min-h-[38px] py-1.5 after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] rounded-full text-sm font-medium border transition";
+const CHIP_BOX =
+  "relative inline-flex items-center gap-1.5 px-3.5 min-h-[38px] py-1.5 after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] rounded-full text-sm font-medium border transition";
+export const DISCOVERY_CHIP = `${CHIP_BOX} whitespace-nowrap`;
 
 /** Colours of a chip that is not selected. */
 export const DISCOVERY_CHIP_IDLE =
@@ -20,6 +21,9 @@ export const DISCOVERY_CHIP_SELECTED = "bg-primary text-white border-primary";
 /** One chip, picked or not: a filter, a tab over a list, a link to another list.
  * @param {boolean} [on] */
 export const chipLook = (on = false) => `${DISCOVERY_CHIP} ${on ? DISCOVERY_CHIP_SELECTED : DISCOVERY_CHIP_IDLE}`;
+
+/** The same chip with a whole title for its words, in a row that wraps: with enlarged text it takes two lines and stays inside a phone. */
+export const CHIP_LONG = `${CHIP_BOX} max-w-full ${DISCOVERY_CHIP_IDLE}`;
 
 /** The picture on a chip that has no tint of its own (kinds of event, kinds of
  * bag): green, and white on a picked chip, like the words beside it. */

@@ -38,11 +38,12 @@ export default function StatePill({ tone = "neutral", children, className = "", 
     return <span data-testid={testId} className={`text-compact text-fg-muted ${className}`}>{children}</span>;
   }
   const colors = STATUS_CLASSES[/** @type {StatusTone} */ (tone)] ?? WORD_CLASSES[/** @type {keyof typeof WORD_CLASSES} */ (tone)] ?? STATUS_CLASSES.neutral;
+  // «quiet» holds a name (a category), which takes two lines when the text is enlarged; a state is one or two words.
   return (
     <span
       {...rest}
       data-testid={testId}
-      className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-compact font-medium ${colors} ${className}`}
+      className={`inline-flex items-center ${tone === "quiet" ? "" : "whitespace-nowrap "}rounded-full px-2 py-0.5 text-compact font-medium ${colors} ${className}`}
     >
       {children}
     </span>
