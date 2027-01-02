@@ -256,7 +256,7 @@ describe("MEH-3315 — «כמה אנשים»", () => {
     fireEvent.click(screen.getByTestId("registration-open"));
     fireEvent.change(screen.getByLabelText(/שם/), { target: { value: "נועה כהן" } });
     fireEvent.change(screen.getByLabelText(/טלפון/), { target: { value: "050-1112233" } });
-    fireEvent.change(document.getElementById("signup-email"), { target: { value: "noa@example.com" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(S.email)), { target: { value: "noa@example.com" } });
     fireEvent.click(screen.getByTestId("registration-submit"));
     expect(await screen.findByText("יש מקום רק לעוד אדם אחד. ההרשמה שלכם לא השתנתה.")).toBeInTheDocument();
     expect(screen.queryByTestId("registration-join-waitlist")).toBeNull();
@@ -521,9 +521,9 @@ describe("MEH-4821 — the personal link of a waitlist email", () => {
     api.post.mockResolvedValueOnce({ data: { status: "registered" } });
     cta({ method: "site_form" });
     fireEvent.click(screen.getByTestId("registration-open"));
-    fireEvent.change(document.getElementById("signup-name"), { target: { value: "דנה כהן" } });
-    fireEvent.change(document.getElementById("signup-phone"), { target: { value: "0539998877" } });
-    fireEvent.change(document.getElementById("signup-email"), { target: { value: "dana@example.com" } });
+    fireEvent.change(screen.getByLabelText(/^שם/), { target: { value: "דנה כהן" } });
+    fireEvent.change(screen.getByLabelText(/טלפון/), { target: { value: "0539998877" } });
+    fireEvent.change(screen.getByLabelText(new RegExp(S.email)), { target: { value: "dana@example.com" } });
     fireEvent.submit(screen.getByTestId("registration-form"));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     return api.post.mock.calls[0][1];
