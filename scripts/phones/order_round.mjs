@@ -418,7 +418,7 @@ try {
     await go("/events");
     await go("/events/" + (await first("/api/events")));
     // The bar stands only while the card's own button is out of sight (RegistrationCta showBar).
-    await tap(`${at("registration-open")}, ${at("registration-bar-action")}`);
+    await tap(`button${at("registration-open")}, button${at("registration-bar-action")}`); // a button: an event signed up to elsewhere has a link
     await seen(at("registration-sheet"));
     const field = `${at("registration-sheet")} input:not([type=checkbox]):not([type=hidden])`;
     const label = await js("return document.querySelector(arguments[0])?.labels?.[0]?.innerText.trim().split(/\\n/)[0].replace(/\\s*\\*$/, '') ?? ''", field);
