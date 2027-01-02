@@ -275,7 +275,7 @@ export default async function DietLandingPage({ params }) {
           {t("count_line", { count: total, products: t(`pages.${entry.attribute}.products`) })}
         </PageTitle>
       </BusinessListBar>
-      <p className="mt-1 max-w-read text-sm text-fg-muted">{intro}</p>
+      <p className="mt-2 max-w-read text-sm text-fg-muted">{intro}</p>
 
       <BusinessListHeading />
       <BusinessCardGrid className="mt-3 md:mt-8">

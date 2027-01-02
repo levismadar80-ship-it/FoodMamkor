@@ -603,11 +603,14 @@ export function HomeProducersGrid({
           md up the count shows only on a narrowed list, «מיון» stands there as on
           /producers (Sapir 31/12), and the map is «מפה» in the site's bar.
           The whole bar waits with the list, not only the count: left empty, its
-          margin (and md:min-h-11) pushed the skeleton down. */}
+          margin (and md:min-h-11) pushed the skeleton down. On a phone it takes
+          back part of the category row's own margin: since the two controls are
+          one drawn pill, the whole of it made the pill touch the names above
+          and the first card below (Sapir 02/01/2027). */}
       <BusinessListBar
         mapHref={scopedMapHref}
         attrs={{ "data-home-filter-hide": "" }}
-        className={`max-md:-mt-5 md:mb-2 ${holdResultCount || canSort ? "md:min-h-11" : "md:hidden"}`}
+        className={`max-md:-mt-2 mb-2 ${holdResultCount || canSort ? "md:min-h-11" : "md:hidden"}`}
         data-testid="home-results-toolbar"
         sort={canSort && <LandingSort filterQuery={scopedListHref.split("?")[1] ?? ""} ratingEnabled={ratingEnabled} />}
       >
