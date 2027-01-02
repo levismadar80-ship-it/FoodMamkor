@@ -80,7 +80,7 @@ test.describe("producer account menu — desktop (MEH-1226)", () => {
     // MEH-1310: favorites row now sits between profile and settings for every
     // logged-in role → producer order is dashboard → profile → מועדפים → הגדרות.
     const items = menu.getByRole("menuitem");
-    await expect(items.nth(0)).toHaveText("מעבר לניהול העסק");
+    await expect(items.nth(0)).toHaveText(/^מעבר לניהול העסק/); // the count of waiting orders may follow
     await expect(items.nth(1)).toHaveText("צפייה בחנות שלכם");
     await expect(items.nth(2)).toHaveText("מועדפים");
     await expect(items.nth(3)).toHaveText("הגדרות");
@@ -165,7 +165,8 @@ test.describe("producer AccountSheet — mobile 375px (MEH-1228)", () => {
       "/producer/dashboard",
     );
     // First row of the sheet (above favorites).
-    await expect(sheet.getByRole("link").first()).toHaveText("מעבר לניהול העסק");
+    // The count of waiting orders follows the words: other specs order from this demo owner.
+    await expect(sheet.getByRole("link").first()).toHaveText(/^מעבר לניהול העסק/);
     // MEH-1310 regression guard: the mobile sheet's favorites row is UNTOUCHED
     // by the desktop-only Header change — it must still link /favorites.
     await expect(sheet.getByRole("link", { name: "מועדפים" })).toHaveAttribute(
