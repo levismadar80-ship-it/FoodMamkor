@@ -27,6 +27,7 @@ from app.models.product_orders import (
 )
 from app.models.utc_datetime import as_utc
 from app.services.product_order_clock import active_deadline
+from app.services.product_order_facts import ran_out
 from app.services.product_order_handover import agreed_end, agreed_start
 from app.utils.clock import ISRAEL_TZ
 
@@ -177,7 +178,7 @@ def _change_is_news(kind: str, order: ProductOrder, open_: bool) -> bool:
     # A parcel or a delivery on its way: she did not see the change yet.
     on_its_way = str(order.status) == "handed" and str(order.fulfilment) != "pickup"
     # Nothing came off any more: the business put it back before the send.
-    put_back = kind == "items_removed" and not order.removed_items
+    put_back = kind == "items_removed" and not ran_out(order)
     return (open_ or on_its_way) and not put_back
 
 

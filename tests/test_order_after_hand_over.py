@@ -35,7 +35,7 @@ from app.services import product_order_parcel as parcel
 from app.services import product_order_update_message as update_message
 from app.services import whatsapp
 from app.services.product_order_copy import PRICE_CHANGED_NOTE
-from app.services.product_order_edit import _put_back
+from app.services.product_order_facts import ran_out
 from app.services.product_order_news import still_relevant
 from app.services.product_order_state import Actor, apply_transition
 from app.services.product_order_views import buyer_view, review_url
@@ -509,10 +509,9 @@ def test_what_ran_out_last_is_named_first_and_what_is_back_is_not(db, monkeypatc
     owe_now(db, order, "items_removed", "whatsapp")
     outbox.dispatch_due(db)
     assert "אזל והוסר מההזמנה: פיתה, עוגה." in wire.wa[0][1].update
-    back = ProductOrderItem(name="עוגה", qty=1, unit_price_agorot=100)
-    _put_back(order, [back])
-    assert [item["name"] for item in order.removed_items] == ["פיתה"]
-    _put_back(order, [ProductOrderItem(name="פיתה", qty=1, unit_price_agorot=100)])
+    order.items.append(ProductOrderItem(name="עוגה", qty=1, unit_price_agorot=100))
+    assert [item["name"] for item in ran_out(order)] == ["פיתה"]
+    order.items.append(ProductOrderItem(name="פיתה", qty=1, unit_price_agorot=100))
     db.commit()
     row = db.query(ProductOrderNotification).filter_by(order_id=order.id).one()
     assert not still_relevant(row, _fresh(db, order), utc_now())

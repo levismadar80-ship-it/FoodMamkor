@@ -129,7 +129,7 @@ def late(
 def items_removed(
     order: ProductOrder, name: str, link: str, _place: str | None, words: ModuleType
 ) -> wt.WhatsAppTemplate:
-    removed = cast("list[dict[str, Any]]", order.removed_items or [])
+    removed = facts.ran_out(order)
     # One product in two lines (with and without a topping) is named once, and
     # the last to run out comes first: a long list is cut at its end.
     items = ", ".join(dict.fromkeys(_item_name(item) for item in reversed(removed)))

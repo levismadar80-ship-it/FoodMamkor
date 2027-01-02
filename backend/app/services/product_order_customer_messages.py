@@ -128,7 +128,9 @@ def _with_the_news(order: ProductOrder) -> ProductOrder:
     order.late_from_start = start  # type: ignore[assignment]  # legacy Column annotation
     order.handover_start = start + _SAMPLE_LATE  # type: ignore[assignment]  # legacy Column annotation
     order.handover_end = end + _SAMPLE_LATE  # type: ignore[assignment]  # legacy Column annotation
-    removed: Any = [{"name": _SAMPLE_PRODUCT}]
+    removed: Any = [
+        {"name": _SAMPLE_PRODUCT, "variant_name": None, "qty": 1, "price_unit": "unit"}
+    ]
     order.removed_items = removed
     order.change_accepted = True  # type: ignore[assignment]  # legacy Column annotation
     return order

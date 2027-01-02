@@ -60,6 +60,7 @@ from app.services import product_order_actions as actions
 from app.services import product_order_update_message as update_message
 from app.services.owner_products import mark_owner_edits
 from app.services.product_daily_stock import _utc_bounds, israel_day
+from app.services.product_order_facts import ran_out
 from app.services.product_order_state import Actor
 from app.utils.clock import israel_today
 
@@ -139,7 +140,8 @@ def _take_off(order: ProductOrder, lines: list[ProductOrderItem]) -> None:
         }
         for ln in lines
     ]
-    kept: Any = [*(order.removed_items or []), *came_off]
+    # What was put back since is on the order again; these lines are still here.
+    kept: Any = [*ran_out(order), *came_off]
     order.removed_items = kept
     for line in lines:
         order.items.remove(line)  # delete-orphan: the row goes with it

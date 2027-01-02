@@ -32,7 +32,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass
 from types import SimpleNamespace
-from typing import Any, cast
+from typing import Any
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
@@ -267,21 +267,7 @@ def _apply_plan(db: Session, order: ProductOrder, plan: _Plan) -> None:
         line.qty = plan.kept[str(line.id)]
     for line in plan.added:
         order.items.append(line)
-    _put_back(order, plan.added)
     _reprice_deals(db, order, changed)
-
-
-def _put_back(order: ProductOrder, added: list[ProductOrderItem]) -> None:
-    """A product that ran out and is in the order again did not «come off»:
-    the order page and the message about it stop naming it (MEH-4467)."""
-    names = {(line.name, line.variant_name) for line in added}
-    still_off: Any = [
-        item
-        for item in cast("list[dict[str, Any]]", order.removed_items or [])
-        if (item["name"], item.get("variant_name")) not in names
-    ]
-    if len(still_off) != len(order.removed_items or []):
-        order.removed_items = still_off or None  # type: ignore[assignment]  # legacy Column annotation
 
 
 def _reprice_deals(db: Session, order: ProductOrder, changed: set[Any]) -> None:

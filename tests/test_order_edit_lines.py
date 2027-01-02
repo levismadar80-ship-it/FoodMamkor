@@ -13,8 +13,6 @@ message is owed to the buyer; no change writes no event.
 import uuid
 
 import pytest
-from sqlalchemy.orm import object_session
-
 from app.models.models import Product
 from app.models.product_order_payments import ProductOrderPayment
 from app.models.product_orders import (
@@ -24,17 +22,22 @@ from app.models.product_orders import (
     ProductOrderNotification,
 )
 from app.services import product_multi_buy, product_order_edit
+from app.services.product_daily_stock import israel_day
+from app.services.product_order_views import buyer_view
 from app.utils.clock import israel_today, utc_now
-from tests._test_order_messages__common import order_messages_on  # noqa: F401 — fixture
+from sqlalchemy.orm import object_session
+
 from tests._test_meh3263_order_route__common import (  # noqa: F401 — fixture
     Shop,
     flag_on,
     stored_order,
 )
+from tests._test_order_messages__common import order_messages_on  # noqa: F401 — fixture
 from tests.conftest import auth_header
 from tests.test_producer_staff import _staff, mails  # noqa: F401 — fixture
 
 BREAD, CAKE = 2800, 9000
+SOLD_OUT = "/producers/me/product-orders/sold-out"
 
 
 def _url(order) -> str:
@@ -457,7 +460,10 @@ def test_a_free_line_leaves_the_saving_of_a_deleted_product(client, db, flag_on)
 
 
 def test_once_it_is_on_an_edit_owes_the_buyer_one_whatsapp(
-    client, db, flag_on, order_messages_on  # noqa: F811
+    client,
+    db,
+    flag_on,
+    order_messages_on,  # noqa: F811
 ):
     """ORDER_UPDATES_LIVE (MEH-4467, Sapir 29/12/2026)."""
     shop = Shop(db)
@@ -467,3 +473,45 @@ def test_once_it_is_on_an_edit_owes_the_buyer_one_whatsapp(
     assert _send(client, order, body, shop.headers).status_code == 200
     [owed] = db.query(ProductOrderNotification).filter_by(order_id=order.id)
     assert (owed.kind, owed.channel) == ("edited", "whatsapp")
+
+
+def test_what_is_put_back_leaves_only_the_rest_as_ran_out(client, db, flag_on):
+    """MEH-4821: three loaves ran out and one is put back: two are still off.
+    All three back: nothing is off. They run out again: three, not six."""
+    shop = Shop(db)
+    order = _order(
+        db,
+        shop,
+        "confirmed",
+        [_line(shop.bread, BREAD, 3), _line(_cake(db, shop), CAKE)],
+        pickup_code="1234",
+    )
+
+    def still_off():
+        rows = buyer_view(db, _fresh(db, order))["removed_items"]
+        return [(row["name"], row["qty"]) for row in rows]
+
+    def runs_out():
+        day = israel_day(order.slot_start).isoformat()
+        body = {"product_id": str(shop.bread.id), "day": day}
+        assert client.post(SOLD_OUT, json=body, headers=shop.headers).is_success
+
+    def put_back(qty):
+        db.get(Product, shop.bread.id).in_stock = True  # more came out of the oven
+        db.commit()
+        on_menu = [k for k in _keep(order) if k["line_id"] not in bread_lines()]
+        item = {"product_id": str(shop.bread.id), "qty": qty}
+        res = _send(client, order, {"keep": on_menu, "items": [item]}, shop.headers)
+        assert res.status_code == 200, res.text
+
+    def bread_lines():
+        return {str(i.id) for i in order.items if i.name == str(shop.bread.name)}
+
+    runs_out()
+    assert still_off() == [(str(shop.bread.name), 3)]
+    put_back(1)
+    assert still_off() == [(str(shop.bread.name), 2)]
+    put_back(3)
+    assert still_off() == []
+    runs_out()
+    assert still_off() == [(str(shop.bread.name), 3)]
