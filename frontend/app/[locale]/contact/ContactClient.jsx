@@ -66,7 +66,11 @@ export default function ContactClient() {
   // RecommendClient prefill pattern).
   // Keyed on the topic value itself, so another param added to the address
   // (utm, replaceState) never resets a topic she picked.
-  const urlTopic = new URLSearchParams(useUrlSearch()).get("topic");
+  const params = new URLSearchParams(useUrlSearch());
+  const urlTopic = params.get("topic");
+  // Whose order it is about (components/OrderProblemHelp.jsx). Kept with a
+  // message about an order only; the server drops what is not a business.
+  const aboutBusiness = params.get("business");
   const [seededTopic, setSeededTopic] = useState(/** @type {string | null} */ (null));
   if (urlTopic && urlTopic !== seededTopic) {
     setSeededTopic(urlTopic);
@@ -117,7 +121,8 @@ export default function ContactClient() {
     setStatus("loading");
     setErrorMsg("");
     try {
-      await api.post("/contact", form, ...(await humanCheck("contact", e.currentTarget)));
+      const body = aboutBusiness && form.topic === "order" ? { ...form, producer_id: aboutBusiness } : form;
+      await api.post("/contact", body, ...(await humanCheck("contact", e.currentTarget)));
       sentRef.current = true;
       setStatus("success");
       setForm(EMPTY_FORM);

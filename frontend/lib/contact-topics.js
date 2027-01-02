@@ -20,8 +20,9 @@ import SHARED from "@/lib/server-constants.json";
 export const CONTACT_TOPICS = SHARED.contact_topics;
 export const DEFAULT_CONTACT_TOPIC = "general";
 
-/** The contact page, opened on a topic when one is given. @param {string} [topic] */
-export const contactPageHref = (topic) => (topic ? `/contact?topic=${topic}` : "/contact");
+/** The contact page, opened on a topic when one is given. `businessId`: whose
+ * order it is about, kept with the message. @param {string} [topic] @param {string | null} [businessId] */
+export const contactPageHref = (topic, businessId) => (topic ? `/contact?topic=${topic}${businessId ? `&business=${businessId}` : ""}` : "/contact");
 
 /** A whitelisted topic, or the default — silently, for any other value. */
 export function contactTopicFrom(value) {

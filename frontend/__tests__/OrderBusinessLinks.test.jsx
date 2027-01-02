@@ -24,6 +24,7 @@ vi.mock("@/lib/auth-context", async (importOriginal) => ({ ...(await importOrigi
 
 import api from "@/lib/api";
 import { GetProducerProducersProducerIdGetResponse } from "@/lib/generated/api.zod";
+import OrderProblemHelp from "@/components/OrderProblemHelp";
 import OrderBusinessLinks from "@/app/[locale]/order/[id]/OrderBusinessLinks";
 import { OrderStatusView } from "@/app/[locale]/order/[id]/OrderStatusClient";
 import { contractRow, uuidFor } from "./helpers/contract-row";
@@ -64,31 +65,25 @@ describe("OrderBusinessLinks", () => {
     expect(api.get).toHaveBeenCalledWith(`/producers/${ID}`, undefined);
   });
 
-  it("the contact button follows the business's channel: WhatsApp with the greeting", async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: business({ phone: "052-1234567", primary_contact_method: "whatsapp" }) });
-    show({});
-    const btn = await screen.findByTestId("primary-contact-button");
-    expect(btn.textContent).toBe(he.contact_cta.whatsapp);
-    expect(btn.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/972521234567\?text=/);
+  it("the help the page passes stands right under the name, above the updates", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: business() });
+    show({ help: <p data-testid="help" />, updates: () => <p data-testid="updates" /> });
+    const link = await screen.findByTestId("order-business-link");
+    const below = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(below(link, screen.getByTestId("help"))).toBe(true);
+    expect(below(screen.getByTestId("help"), screen.getByTestId("updates"))).toBe(true);
   });
 
   // MEH-4467 (Sapir 25/12): the page has its own main button, so here the
   // WhatsApp button is white and full width; only its icon is green.
-  it("the contact button is a white full-width row, with the channel colour in the icon", async () => {
+  it("the order page's contact button is a white full-width row, with the channel colour in the icon", async () => {
     vi.mocked(api.get).mockResolvedValue({ data: business({ phone: "052-1234567", primary_contact_method: "whatsapp" }) });
-    show({});
+    show({ help: <OrderProblemHelp producerId={ID} kind="order" message="היי" /> });
     const btn = await screen.findByTestId("primary-contact-button");
     expect(btn.classList.contains("btn-whatsapp")).toBe(false);
     expect(btn.classList.contains("w-full")).toBe(true);
     expect(btn.classList.contains("bg-surface")).toBe(true);
     expect(btn.querySelector(".text-whatsapp svg")).toBeTruthy();
-  });
-
-  it("a business with no contact detail gets no contact button", async () => {
-    vi.mocked(api.get).mockResolvedValue({ data: business({ phone: null }) });
-    show({});
-    await screen.findByTestId("order-business-link");
-    expect(screen.queryByTestId("primary-contact-button")).toBeNull();
   });
 
   it("the business page cannot be read (404) → no business block", async () => {

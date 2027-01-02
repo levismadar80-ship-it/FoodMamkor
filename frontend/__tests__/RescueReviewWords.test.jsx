@@ -40,15 +40,6 @@ beforeEach(() => {
   apiPost.mockReset().mockResolvedValue({ data: { url: PHOTO } });
 });
 
-describe("something was wrong with the bag (MEH-4467)", () => {
-  it("«כתבו לנו» is a link to the contact page", () => {
-    render(<RescueReview orderId="o1" goesPublic />);
-    const link = screen.getByTestId("rescue-review-contact");
-    expect(link).toHaveAttribute("href", "/contact?topic=order");
-    expect(link.textContent).toBe("כתבו לנו");
-  });
-});
-
 describe("a rating that goes on the business page", () => {
   it("sends the words and the photo with the stars", async () => {
     const onDone = vi.fn();

@@ -20,6 +20,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import RefundNote from "@/components/ui/RefundNote";
 import LoginPromptModal from "@/components/LoginPromptModal";
 import { StickyRegistrationBar, useInView } from "@/components/RegistrationOverlays";
+import OrderProblemHelp from "@/components/OrderProblemHelp";
 import RescueConfirmation from "@/components/rescue/RescueConfirmation";
 import RescueErrorLine from "@/components/rescue/RescueErrorLine";
 import RescueReview from "@/components/rescue/RescueReview";
@@ -214,6 +215,7 @@ function bagNavLinks(offer) {
  * @param {{ offer: any, order: any, busy: boolean, errorKey: any, reviewed: boolean, onReviewed: () => void, onCancel: () => any, justReserved: boolean }} props */
 function ReservedBag({ offer, order, busy, errorKey, reviewed, onReviewed, onCancel, justReserved }) {
   const t = useTranslations("rescue");
+  const tHelp = useTranslations("order_help");
   const pickupLine = addressLine(offer.producer?.location_address, offer.producer?.location_city) || null;
   return (
     <div className="space-y-4" data-testid="rescue-offer-reserved">
@@ -241,6 +243,8 @@ function ReservedBag({ offer, order, busy, errorKey, reviewed, onReviewed, onCan
         )}
       />
       <RescueErrorLine errorKey={errorKey} />
+      {/* Above the review: someone with a complaint finds the door before she rates and leaves. */}
+      <OrderProblemHelp producerId={offer.producer?.id} kind="bag" message={tHelp("bag_text", { code: order.pickup_code || "none" })} />
       {/* The review only once the business marked it handed (409 before). */}
       {order.status === "handed" && !reviewed && <RescueReview orderId={order.id} goesPublic={order.review_goes_public} onDone={onReviewed} />}
       {reviewed && (

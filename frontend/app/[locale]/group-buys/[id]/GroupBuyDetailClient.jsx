@@ -686,7 +686,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
         {/* Already committed — MEH-3592: quantity edit + the last-day leave rule. */}
         {gb.user_committed && (
           <GroupBuyMemberPanel
-            gb={gb} joinable={joinable} full={full} cancelling={cancelling} onCancel={handleCancel} cancelError={error} onChanged={load} justJoined={justJoined} pickup={pickup}
+            gb={gb} joinable={joinable} full={full} cancelling={cancelling} onCancel={handleCancel} cancelError={error} onChanged={load} justJoined={justJoined} pickup={pickup} business={producer}
             // MEH-3895: the business's own prepay link, once the group is
             // funded — never while it can still fail.
             prepay={groupBuyPrepay(gb, producer?.payment_info)}

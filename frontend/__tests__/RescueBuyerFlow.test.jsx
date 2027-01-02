@@ -648,15 +648,6 @@ describe("the review", () => {
       expect(submitReview).toHaveBeenCalledWith("ord1", { rating: 4, contents_tags: ["bread"], public: false, owner_sees: true }),
     );
   });
-
-  it("puts the 'something wrong?' line above the submit button", async () => {
-    const { default: RescueReview } = await import("@/components/rescue/RescueReview");
-    render(<RescueReview orderId="ord1" />);
-    const problem = screen.getByTestId("rescue-review-problem");
-    const submit = screen.getByTestId("rescue-review-submit");
-    // Node.compareDocumentPosition: 4 = submit FOLLOWS problem.
-    expect(problem.compareDocumentPosition(submit) & 4).toBeTruthy();
-  });
 });
 
 describe("the confirmation after the counter or the cutoff (MEH-2694)", () => {

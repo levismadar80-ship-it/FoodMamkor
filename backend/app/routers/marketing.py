@@ -7,6 +7,7 @@ about page contact form). All endpoints are anonymous — no auth required.
 from datetime import datetime, timedelta, timezone
 from html import escape
 from typing import Any
+from uuid import UUID
 import logging
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
@@ -23,7 +24,7 @@ from app.config import settings
 from app.utils.clock import utc_now
 from app.services.email_branding import CARD_BORDER, MUTED, TEXT
 from app.services.advertising_mail import NEWSLETTER_ADVERTISING_VERSIONS
-from app.services import admin_digest, day_cap  # MEH-4900
+from app.services import admin_digest, day_cap, request_inbox  # MEH-4900
 from app.services.whatsapp_templates import flatten_wa_param
 from app.services.email_layout import button, frame, note_row
 from app.services.email import send_email
@@ -447,12 +448,14 @@ def submit_contact(
     # stored message and used in the email subject so admins can eyeball the
     # topic without a schema migration.
     label = CONTACT_TOPIC_LABELS[data.topic or "general"]
+    business = _order_business(db, data)
     stored_message = f"נושא: {label}\n\n{data.message.strip()}"
     msg = ContactMessage(
         name=data.name.strip(),
         email=canonical_email(data.email),
         message=stored_message,
         source="contact",
+        producer_id=business.id if business else None,
     )
     db.add(msg)
     db.commit()
@@ -474,7 +477,12 @@ def submit_contact(
         # passwords need. Past the count they come together in the admin's
         # morning email, so each is still read.
         if day_cap.take("contact-mail", CONTACT_MAILS_PER_DAY):
-            _send_contact_email(msg, label)
+            about = (
+                request_inbox.business_line(db, business.id, str(business.name))
+                if business
+                else ""
+            )
+            _send_contact_email(msg, label, about)
         else:
             admin_digest.defer(
                 admin_digest.CHECK,
@@ -509,7 +517,19 @@ def submit_contact(
     return {"detail": "תודה, נחזור אליכם תוך 3 ימי עסקים"}
 
 
-def _send_contact_email(msg: ContactMessage, label: str) -> None:
+def _order_business(db: Session, data: ContactIn) -> Producer | None:
+    """The business a message about an order names, or None: a broken id, or a
+    business that is gone, loses the link and never the message."""
+    if data.topic != "order" or not data.producer_id:
+        return None
+    try:
+        wanted = UUID(data.producer_id)
+    except ValueError:
+        return None
+    return db.query(Producer).filter(Producer.id == wanted).first()
+
+
+def _send_contact_email(msg: ContactMessage, label: str, about: str = "") -> None:
     """Deliver a contact-form submission to the admin inbox.
 
     The DB row is the source of truth — email failure must never break the
@@ -543,7 +563,7 @@ def _send_contact_email(msg: ContactMessage, label: str) -> None:
             msg.id,
         )
         return
-    body = f"שם: {msg.name}\nמייל: {msg.email}\n\n{msg.message}"
+    body = f"שם: {msg.name}\nמייל: {msg.email}\n{about}\n{msg.message}"
     send_email(
         recipient,
         f"מהמקור: פנייה חדשה ({label}) מ-{msg.name}",

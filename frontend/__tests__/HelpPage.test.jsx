@@ -141,7 +141,10 @@ describe("/help", () => {
     const box = screen.getByRole("region", { name: he.help.order_problem.title });
     expect(within(box).getByRole("link", { name: he.my_orders.title })).toHaveAttribute("href", "/my-orders");
     expect(box).toHaveTextContent("הקישור להזמנה מגיע בוואטסאפ כשבית העסק עונה.");
-    expect(within(box).getByRole("link", { name: he.nav.footer.contact })).toHaveAttribute("href", "/contact");
+    // Sapir 2/1/2027: the business first; we are a link under it, on the order topic.
+    expect(box).toHaveTextContent(he.help.order_problem.lead);
+    expect(within(box).getAllByRole("link").map((l) => l.textContent)).toEqual([he.my_orders.title, he.nav.footer.contact]);
+    expect(within(box).getByRole("link", { name: he.nav.footer.contact })).toHaveAttribute("href", "/contact?topic=order");
     for (const word of ["בעיה בהזמנה", "ביטול", "החזר"]) {
       search(word);
       expect(screen.getByRole("region", { name: he.help.order_problem.title })).toBeInTheDocument();

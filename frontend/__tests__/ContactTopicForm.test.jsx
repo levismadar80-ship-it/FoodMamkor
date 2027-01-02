@@ -83,6 +83,21 @@ describe("/contact — topic select", () => {
     expect(body.topic).toBe("business");
   });
 
+  it("from an order: the business goes with the message, and not with another topic", async () => {
+    at("?topic=order&business=b1");
+    renderContact();
+    await waitFor(() => expect(screen.getByTestId("contact-topic").value).toBe("order"));
+    fireEvent.change(screen.getByTestId("contact-topic"), { target: { value: "general" } });
+    expect((await submit())[1]).not.toHaveProperty("producer_id");
+  });
+
+  it("from an order, sent as it is: names the business", async () => {
+    at("?topic=order&business=b1");
+    renderContact();
+    await waitFor(() => expect(screen.getByTestId("contact-topic").value).toBe("order"));
+    expect((await submit())[1]).toMatchObject({ topic: "order", producer_id: "b1" });
+  });
+
   it("after sending, the page starts at its top and the thank-you takes focus", async () => {
     const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     at("");

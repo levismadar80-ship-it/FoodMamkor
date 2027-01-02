@@ -15,22 +15,13 @@
 import { useTranslations } from "next-intl";
 
 import ExternalLink from "@/components/ui/ExternalLink";
-import { contactHref, getResolvedMethod } from "@/lib/contact-method";
+import { contactHref, talkMethod } from "@/lib/contact-method";
 import { trackPrimaryCtaClick } from "@/lib/contact-tracking";
 import { usePreviewMode } from "@/lib/preview-mode";
 import { waGreeting } from "@/lib/wa-greeting";
 
-// A website or an order form is not a place to ask, so it is skipped. With a
-// site as the main channel the number may be a landline: a call before WhatsApp.
-const TALK = ["phone", "whatsapp", "email", "instagram", "facebook"];
 // These replace the page, and what she typed in the form would go with it.
 const NEW_TAB = new Set(["whatsapp", "instagram", "facebook"]);
-
-/** @param {any} producer @returns {string | undefined} */
-function talkMethod(producer) {
-  const main = getResolvedMethod(producer);
-  return main && TALK.includes(main) ? main : TALK.find((method) => producer && contactHref(method, producer));
-}
 
 /** @param {{ producer: any }} props */
 export default function OrderSheetAllergy({ producer }) {

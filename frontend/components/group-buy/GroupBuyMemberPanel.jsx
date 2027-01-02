@@ -16,6 +16,7 @@ import GroupBuyLineTotal from "@/components/group-buy/GroupBuyLineTotal";
 import GroupBuyCalendarButton from "@/components/group-buy/GroupBuyCalendarButton";
 import GroupBuyMyNote from "@/components/group-buy/GroupBuyMyNote";
 import NavigateButton from "@/components/NavigateButton";
+import OrderProblemHelp from "@/components/OrderProblemHelp";
 import PickupPass, { PassTitle } from "@/components/public/PickupPass";
 import ShareCodeButton from "@/components/ui/ShareCodeButton";
 import api from "@/lib/api";
@@ -63,11 +64,12 @@ function joinedJustNow(el) {
   bloomOnShow(el);
 }
 
-/** @param {{ gb: any, joinable: boolean, full: boolean, cancelling: boolean, onCancel: () => void, cancelError?: string, onChanged: () => Promise<void> | void, prepay?: { link: string | null, timing: string | null } | null, pickup?: { when: string | null, place?: string | null, address: string | null, links: any } | null, justJoined?: boolean }} props pickup: when and where, as the page shows them; justJoined: she joined on this page a moment ago; cancelError: why leaving failed */
-export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, onCancel, cancelError = "", onChanged, prepay = null, pickup = null, justJoined = false }) {
+/** @param {{ gb: any, joinable: boolean, full: boolean, cancelling: boolean, onCancel: () => void, cancelError?: string, onChanged: () => Promise<void> | void, prepay?: { link: string | null, timing: string | null } | null, pickup?: { when: string | null, place?: string | null, address: string | null, links: any } | null, business?: any, justJoined?: boolean }} props business: as the page read it, or null; pickup: when and where, as the page shows them; justJoined: she joined on this page a moment ago; cancelError: why leaving failed */
+export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, onCancel, cancelError = "", onChanged, prepay = null, pickup = null, business = null, justJoined = false }) {
   const t = useTranslations("group_buys.detail");
   const tOrder = useTranslations("order_status.share");
   const tBag = useTranslations("rescue");
+  const tHelp = useTranslations("order_help");
   const locale = useLocale();
   // MEH-3610: the join confirmation says until when she can leave.
   const cancelUntil = joinable ? cancelUntilText(gb.deadline, locale) : null;
@@ -196,6 +198,13 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
           {cancelling ? t("cancelling") : t("cancel_cta")}
         </Button>
       )}
+      <OrderProblemHelp
+        producer={business}
+        producerId={gb.producer_id}
+        kind="group_buy"
+        message={tHelp("group_text", { title: gb.title, code: code || "none" })}
+        className="border-t border-border pt-3"
+      />
       <Link href="/my-group-buys" className="flex min-h-touch items-center justify-center text-sm text-primary text-link" data-testid="group-buy-my-groups">
         {t("member_my_groups")}
       </Link>

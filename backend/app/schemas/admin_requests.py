@@ -33,6 +33,9 @@ class AdminRequestOut(BaseModel):
     text: str = ""
     producer_id: UUID | None = None
     producer_name: str = ""
+    # MEH-4118: a message about an order: how many such messages about this
+    # business in the last 90 days (request_inbox.ORDER_PROBLEM_DAYS).
+    order_problems: int = 0
     sent_at: datetime
     answered_at: datetime | None = None
 

@@ -51,6 +51,18 @@ export const CANCEL_CLAIMS = {
     ],
   },
   "help.cancel.press": { sha: "e563c52f28ae", noClaim: "the verb before a button's own name, which the page reads from the screen that has the button" },
+  "help.order_problem.lead": {
+    sha: "0dcdf8d9a908",
+    claims: [
+      { says: "the order page has a button that writes to the business, with the order in the message", check: "vitest:__tests__/OrderProblemHelp.test.jsx::WhatsApp: the button is there at once, with the order in the message" },
+    ],
+  },
+  "help.order_problem.then_us": {
+    sha: "37258c3b229d",
+    claims: [
+      { says: "the contact form takes a problem with an order", check: "vitest:__tests__/HelpPage.test.jsx::an order that went wrong: one tap to «ההזמנות שלי», and the way without an account" },
+    ],
+  },
   "help.order_problem.guest_short": {
     sha: "e6291b416ecb",
     claims: [

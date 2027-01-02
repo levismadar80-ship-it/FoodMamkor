@@ -87,6 +87,67 @@ def test_a_contact_message_waits_until_it_is_marked_and_comes_back(client, db, a
     assert [i["ids"] for i in _list(client, admin)] == [item["ids"]]
 
 
+def _order_problem(client, producer_id, topic="order"):
+    """What her message becomes in the mail to us."""
+    with patch("app.routers.marketing.send_email") as sent:
+        answer = client.post(
+            "/contact",
+            json={
+                "name": "דנה",
+                "email": "dana@example.com",
+                "message": "חסר מוצר, ובית העסק לא ענה",
+                "topic": topic,
+                "producer_id": producer_id,
+            },
+        )
+    assert answer.status_code == 200, answer.text
+    return sent.call_args.args[2] if sent.called else ""
+
+
+def test_an_order_problem_names_the_business_and_counts_the_earlier_ones(
+    client, db, admin, monkeypatch
+):
+    """MEH-4118: the buyer wrote to the business first, so what reaches us is a
+    problem it left open, and the second one says so."""
+    monkeypatch.setattr("app.config.settings.contact_email", "us@example.com")
+    shop, other = make_producer(db, name="מאפיית רותי"), make_producer(db)
+    first = _order_problem(client, str(shop.id))
+    assert "בית העסק: מאפיית רותי\n" in first
+    second = _order_problem(client, str(shop.id))
+    assert "בית העסק: מאפיית רותי (2 פניות ב-90 הימים האחרונים)" in second
+    _order_problem(client, str(other.id))
+
+    items = _list(client, admin)
+    assert sorted((i["producer_name"], i["order_problems"]) for i in items) == sorted(
+        [("מאפיית רותי", 2), ("מאפיית רותי", 2), (other.name, 1)]
+    )
+
+
+def test_an_old_order_problem_is_not_counted(client, db, admin):
+    shop = make_producer(db)
+    _order_problem(client, str(shop.id))
+    db.query(ContactMessage).update(
+        {"created_at": utc_now() - timedelta(days=request_inbox.ORDER_PROBLEM_DAYS + 1)}
+    )
+    db.commit()
+    _order_problem(client, str(shop.id))
+    assert [i["order_problems"] for i in _list(client, admin)] == [1, 1]
+
+
+@pytest.mark.parametrize("bad", ["not-an-id", str(uuid4())])
+def test_a_broken_business_link_never_costs_her_the_message(client, db, admin, bad):
+    _order_problem(client, bad)
+    [item] = _list(client, admin)
+    assert item["producer_id"] is None and item["order_problems"] == 0
+    assert "חסר מוצר" in item["text"]
+
+
+def test_only_a_message_about_an_order_keeps_the_business(client, db, admin):
+    _order_problem(client, str(make_producer(db).id), topic="general")
+    [item] = _list(client, admin)
+    assert item["producer_id"] is None
+
+
 def test_a_message_from_before_the_screen_is_not_listed(client, db, admin):
     db.add(ContactMessage(name="א", email="a@example.com", message="ישן"))
     db.commit()

@@ -512,6 +512,10 @@ class ContactIn(BaseModel):
     message: str = Field(..., min_length=1, max_length=5000)
     # MEH-1113: optional whitelisted topic. None → treated as "general".
     topic: str | None = None
+    # MEH-4118: whose order it is about, from the link beside the order. Kept
+    # for the topic "order" only. Text, not UUID: a link cut on the way must
+    # not stop her message (routers/marketing._order_business).
+    producer_id: str | None = Field(None, max_length=64)
 
     @field_validator("name")
     @classmethod

@@ -132,7 +132,7 @@ describe("HandoverChooser — where it does not apply", () => {
   });
 
   it("a button with its own message keeps it and never asks", () => {
-    render(<PrimaryContactButton askHandover producer={{ ...base, ...many }} waMessage="בעיה בהזמנה 12" track={false} />);
+    render(<PrimaryContactButton askHandover producer={{ ...base, ...many }} aboutOrder={{ message: "בעיה בהזמנה 12", label: "כתבו לבית העסק" }} />);
     expect(text()).toContain("text=בעיה בהזמנה 12");
     fireEvent.click(screen.getByTestId("primary-contact-button"));
     expect(screen.queryByTestId("handover-dialog")).toBeNull();

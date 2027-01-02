@@ -84,7 +84,7 @@ import OrderAccountOffer from "./OrderAccountOffer";  // MEH-4005
 import OrderProgress from "./OrderProgress";  // MEH-4119
 import OrderPickupDay from "./OrderPickupDay";  // MEH-4773
 import OrderSharePickup from "./OrderSharePickup";  // MEH-4467
-import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
+import OrderProblemHelp from "@/components/OrderProblemHelp";  // MEH-4118
 import OrderClosedNote, { closedBodyKey } from "./OrderClosedNote";  // MEH-4467
 import OrderAnswer from "./OrderAnswer";  // MEH-3180
 import OrderRemovedItems from "./OrderRemovedItems";
@@ -393,6 +393,7 @@ function CancelDialog({ onConfirm, onClose, busy, error, headline }) {
 /** @param {{ order: any, onChange: (order: any) => void, refOf: () => object, business?: any, practice?: boolean }} props */
 export function OrderStatusView({ order, onChange, refOf, business = null, practice = false }) {
   const t = useTranslations("order_status");
+  const tHelp = useTranslations("order_help");
   const tSeller = useTranslations("directory.seller");
   const locale = useLocale();
   const router = useRouter();
@@ -620,14 +621,23 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
       </Card>
       {/* MEH-3933: the weekly repeat this order belongs to, and its stop. */}
       <OrderRepeatBlock order={order} onChange={onChange} refOf={refOf} />
-      {/* MEH-3755: the business page and its contact button. */}
-      <OrderBusinessLinks producerId={order.producer_id} updates={renderUpdates}>
-        {/* MEH-4118: the business first, then us — closed until she asks. */}
-        <OrderProblemHelp
-          producerId={order.producer_id}
-          customerName={order.customer_name}
-          day={order.slot_start ? dayLabel(order.slot_start, locale) : null}
-        />
+      {/* MEH-3755: the business, and who to write to about this order. */}
+      <OrderBusinessLinks
+        producerId={order.producer_id}
+        updates={renderUpdates}
+        // MEH-4118: the business first, then us.
+        help={(
+          <OrderProblemHelp
+            producerId={order.producer_id}
+            kind="order"
+            message={tHelp("order_text", {
+              name: order.customer_name || "",
+              day: order.slot_start ? dayLabel(order.slot_start, locale) : "none",
+              code: order.pickup_code || "none",
+            })}
+          />
+        )}
+      >
         {/* MEH-4467: how to cancel after receiving, in writing (Consumer Protection Law s.14ג(ב)).
             Once the business took the order; the confirmation email says the same words. */}
         {ORDER_TAKEN_STATUSES.includes(order.status) && (

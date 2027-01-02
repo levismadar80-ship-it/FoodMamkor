@@ -18,7 +18,6 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 import Textarea from "@/components/ui/Textarea";
 import ToggleChips from "@/components/ui/ToggleChips";
-import ContactUsLink from "@/components/ContactUsLink";
 import { uiNames } from "@/components/ui/UiNames";
 
 /**
@@ -142,16 +141,6 @@ export default function RescueReview({ orderId, goesPublic, onDone }) {
       {/* Beside the words and photo it speaks of: the line above goes to the business only. */}
       {goesPublic && <p className={`${NOTE} mt-4`} data-testid="rescue-review-public-note">{t("review.public_note")}</p>}
       {goesPublic && <WordsAndPhoto draft={draft} setDraft={setDraft} onPhotoBusy={setPhotoBusy} />}
-
-      {/* Above the submit, per the canvas brief: someone with a complaint
-          should find the door before they rate and leave. */}
-      <p className="font-body-sm text-sm text-fg-muted mt-4" data-testid="rescue-review-problem">
-        {t.rich("review.problem", {
-          contact: (chunks) => (
-            <ContactUsLink topic="order" className="tap-area font-semibold" data-testid="rescue-review-contact">{chunks}</ContactUsLink>
-          ),
-        })}
-      </p>
 
       {error && (
         <InlineMessage className="mt-2" data-testid="rescue-review-error">

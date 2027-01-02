@@ -305,7 +305,7 @@ export const ROUTE_NAMESPACES = {
   "freshness/confirm": ["page_freshness", "claim"],
   "holiday-hours/confirm": ["page_freshness", "producer"], // MEH-4568: reuses its «שומרים…»
   "group-buys": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
-  "group-buys/[id]": ["badges", "ticket", "common", "directory", "experiences", "favorites", "forms", "opening_hours", "order_status", "prepay", "product_price", "report", "settings", "whatsapp", "producer", "price_unit"],
+  "group-buys/[id]": ["badges", "ticket", "common", "directory", "experiences", "favorites", "forms", "opening_hours", "order_help", "order_status", "prepay", "product_price", "report", "settings", "whatsapp", "producer", "price_unit", "handover_choice"],
   // MEH-4407: /join/check, the free presence check (a client quiz).
   "join/check": ["join", "long_wait", "presence_check"],
   // MEH-4619: /join/for/<type>, one page per kind of food business.
@@ -319,7 +319,7 @@ export const ROUTE_NAMESPACES = {
   "order-destinations/verify": ["order_destination_verify", "newsletter_unsubscribe"],
   "newsletter/unsubscribe": ["newsletter_unsubscribe"],
   "order/handover": ["common", "map", "order_handover", "order_status"], // MEH-4232
-  "order/[id]": ["choice_disclosure", "common", "directory", "events", "favorites", "group_buys", "handover_choice", "map", "opening_hours", "order_again", "order_repeat", "order_status", "phone_verify", "prepay", "process", "product_weekdays", "punch_card", "rescue", "producer", "sweep_tail"],
+  "order/[id]": ["choice_disclosure", "common", "directory", "events", "favorites", "forms", "group_buys", "handover_choice", "map", "opening_hours", "order_again", "order_help", "order_repeat", "order_status", "phone_verify", "prepay", "process", "product_weekdays", "punch_card", "report", "rescue", "producer", "sweep_tail"],
   "organizers/[slug]": ["badges", "common", "events", "experiences", "favorites", "gallery", "group_buys", "handover_choice", "opening_hours", "product_price", "producer", "price_unit"],
   "owner-invite": ["auth", "claim", "forms", "owner_invite", "social_consent"],
   "producer/[id]": [
@@ -374,7 +374,7 @@ export const ROUTE_NAMESPACES = {
   "register/producer": ["badges", "long_wait", "map", "market_stands", "partner_stores", "screenshot_import", "social_consent"],
   "registration/[token]": ["common", "experiences", "prepay", "registration"],
   "rescue": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
-  "rescue/[offerId]": ["badges", "ticket", "directory", "map", "order_status", "prepay", "reviews", "settings", "producer", "sweep_tail"],
+  "rescue/[offerId]": ["badges", "ticket", "directory", "forms", "handover_choice", "map", "opening_hours", "order_help", "order_status", "prepay", "report", "reviews", "settings", "producer", "sweep_tail"],
   "reset-password": ["auth", "forms"],
   "settings": ["auth", "choice_disclosure", "common", "forms", "settings"],
   "staff-invite": ["staff_invite"],

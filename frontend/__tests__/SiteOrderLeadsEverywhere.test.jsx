@@ -121,8 +121,7 @@ const EXEMPT = {
   "components/public/OrderSheetAllergy.jsx": "a question before ordering: words inside one line of the order window, not a button (MEH-4467)",
   "components/public/NoOpenTimes.jsx": "only names the button in its header; renders none",
   "app/[locale]/cart/CartBusinessCard.jsx": "the cart, already ordering; the contact shows only when no time is open to order for",
-  "app/[locale]/order/[id]/OrderBusinessLinks.jsx": "after an order exists: contact about that order",
-  "app/[locale]/order/[id]/OrderProblemHelp.jsx": "after an order exists: help with a problem",
+  "components/OrderProblemHelp.jsx": "after an order exists: who to write to about it",
   "app/[locale]/order/[id]/OrderPickupDay.jsx": "after an order exists: \"הגעתי\" / \"אאחר קצת\" on pickup day (MEH-4773)",
   "app/[locale]/experiences/[id]/ExperienceDetailClient.jsx":
     "a workshop: WhatsApp only for the waitlist when full; registration follows the method the host chose",

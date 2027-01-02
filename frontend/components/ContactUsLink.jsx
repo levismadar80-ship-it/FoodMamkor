@@ -27,8 +27,9 @@ const Words = () => useContactUs().label;
 /**
  * Inside a sentence pass the sentence's own words as children. `variant` as in
  * ui/Link: «inherit» on a dark band or in a red message.
- * @param {{ topic?: string, children?: import("react").ReactNode, variant?: string, className?: string, target?: string, "data-testid"?: string }} props
+ * `businessId`: the business a problem with an order is about.
+ * @param {{ topic?: string, businessId?: string | null, children?: import("react").ReactNode, variant?: string, className?: string, target?: string, onClick?: () => void, "data-testid"?: string }} props
  */
-export default function ContactUsLink({ topic, children, ...rest }) {
-  return <Link href={contactPageHref(topic)} {...rest}>{children ?? <Words />}</Link>;
+export default function ContactUsLink({ topic, businessId, children, ...rest }) {
+  return <Link href={contactPageHref(topic, businessId)} {...rest}>{children ?? <Words />}</Link>;
 }

@@ -454,6 +454,20 @@ describe("RescueOfferPage — reserving", () => {
     expect(screen.getByTestId("rescue-reserved-nav")).toBeTruthy();
   });
 
+  it("a bag that was handed: who to write to stands above the review (MEH-4118)", async () => {
+    authUser = { id: "u1" };
+    fetchMyOrders.mockResolvedValue([
+      {
+        id: "r1", offer_id: "o1", producer_id: "p1", qty: 1, status: "handed", pickup_code: "7310",
+        price_agorot: 2500, cancel_until: iso(HOUR / 2), pickup_start: iso(HOUR), pickup_end: iso(3 * HOUR),
+        reviewed: false, cancelled_by_business: false,
+      },
+    ]);
+    await renderWith(offer());
+    const help = await screen.findByTestId("order-problem");
+    expect(help.compareDocumentPosition(screen.getByTestId("rescue-review-submit")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("no reservation → no calendar button", async () => {
     await renderWith(offer());
     expect(screen.getByTestId("rescue-reserve")).toBeTruthy();

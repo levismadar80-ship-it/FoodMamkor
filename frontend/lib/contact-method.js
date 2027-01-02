@@ -165,6 +165,31 @@ export function getResolvedMethod(producer) {
   return fallback ? fallback.key : null;
 }
 
+// A website, an order form or a booking page is not a place to write to, so it
+// is skipped. With one of those as the main channel the number may be a
+// landline: a call before WhatsApp.
+const TALK = ["phone", "whatsapp", "email", "instagram", "facebook"];
+
+/**
+ * The channel that reaches a person: the business's own choice when it is one,
+ * else the first it has. For a question or a problem, never for ordering.
+ * @param {any} producer @returns {string | undefined}
+ */
+export function talkMethod(producer) {
+  const main = getResolvedMethod(producer);
+  return main && TALK.includes(main) ? main : TALK.find((method) => producer && hrefFor(method, producer));
+}
+
+/**
+ * One channel's link with `message` already written in it, where the channel
+ * can carry one: WhatsApp and a mail.
+ * @param {string} method @param {any} producer @param {string} message @returns {string | null}
+ */
+export function messageHref(method, producer, message) {
+  const href = hrefFor(method, producer, message);
+  return href && method === "email" ? `${href}?body=${encodeURIComponent(message)}` : href;
+}
+
 /**
  * The channel the contact button uses — the RESOLVED method (MEH-2836), so the
  * label, href, CTA variant, external flag and the WhatsApp beacon/unlock all
@@ -228,10 +253,8 @@ export function isWhatsAppPrimary(producer) {
   return getPrimaryMethod(producer) === "whatsapp";
 }
 
-/** True when the primary CTA will open in a new tab (not wa.me/tel/mailto). */
-// MEH-2988: by method. Module-private since MEH-3459 (the organizer page now
-// renders the shared ContactCard, its only outside caller).
-function isExternalMethod(method) {
+/** True when the primary CTA will open in a new tab (not wa.me/tel/mailto). MEH-2988: by method. */
+export function isExternalMethod(method) {
   // MEH-296: instagram/facebook/external_order also open in a new tab.
   return ["website", "instagram", "facebook", "external_order", "reservation"].includes(method);
 }

@@ -19,7 +19,7 @@ History:  MEH-4467 (creation, Sapir 29/12/2026).
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 
@@ -43,6 +43,8 @@ MESSAGE_MAX = 5100
 #: The waiting view is a list to work through; the count says how many there are.
 WAITING_LIMIT = 200
 ANSWERED_LIMIT = 50
+#: How far back a business's order problems are counted.
+ORDER_PROBLEM_DAYS = 90
 
 # Messages from before the screen were answered outside it, and nothing says
 # which. Listing a year of them on the first morning would hide the new ones.
@@ -100,6 +102,33 @@ def keep_request(
         logger.error("[REQUEST INBOX] %s was not stored: %s", source, exc)
 
 
+def order_problems(db: Session, producer_ids: set[Any]) -> dict[Any, int]:
+    """How many messages about an order with each business reached us in the
+    last ORDER_PROBLEM_DAYS. MEH-4118: a buyer writes to the business first, so
+    these are only the ones it left open; eBay counts a seller the same way, by
+    the cases closed without the seller (seller standards policy)."""
+    if not producer_ids:
+        return {}
+    rows = (
+        db.query(ContactMessage.producer_id, func.count(ContactMessage.id))
+        .filter(
+            ContactMessage.source == "contact",
+            ContactMessage.producer_id.in_(producer_ids),
+            ContactMessage.created_at > utc_now() - timedelta(days=ORDER_PROBLEM_DAYS),
+        )
+        .group_by(ContactMessage.producer_id)
+    )
+    return {producer_id: int(count) for producer_id, count in rows}
+
+
+def business_line(db: Session, producer_id: Any, name: str) -> str:
+    """The admin mail's line under the name: the business, and how many wrote
+    to us about it, this message too."""
+    count = order_problems(db, {producer_id}).get(producer_id, 1)
+    times = "" if count < 2 else f" ({count} פניות ב-{ORDER_PROBLEM_DAYS} הימים האחרונים)"
+    return f"בית העסק: {' '.join(name.split())}{times}\n"
+
+
 def _forms(db: Session, *, answered: bool) -> list[AdminRequestOut]:
     rows = (
         db.query(ContactMessage, Producer.name)
@@ -112,6 +141,10 @@ def _forms(db: Session, *, answered: bool) -> list[AdminRequestOut]:
         )
     else:
         rows = rows.filter(form_waits).order_by(ContactMessage.created_at)
+    found = rows.limit(ANSWERED_LIMIT if answered else WAITING_LIMIT).all()
+    problems = order_problems(
+        db, {row.producer_id for row, _ in found if row.source == "contact"} - {None}
+    )
     return [
         AdminRequestOut(
             ids=[row.id],
@@ -121,12 +154,13 @@ def _forms(db: Session, *, answered: bool) -> list[AdminRequestOut]:
             text=row.message,
             producer_id=row.producer_id,
             producer_name=producer_name or "",
+            order_problems=problems.get(row.producer_id, 0)
+            if row.source == "contact"
+            else 0,
             sent_at=row.created_at,
             answered_at=row.answered_at,
         )
-        for row, producer_name in rows.limit(
-            ANSWERED_LIMIT if answered else WAITING_LIMIT
-        )
+        for row, producer_name in found
     ]
 
 

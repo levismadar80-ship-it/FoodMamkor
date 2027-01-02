@@ -3,10 +3,11 @@
 
 import { useTranslations } from "next-intl";
 import {
-  getPrimaryContactHref,
   getPrimaryContactLabel,
   getPrimaryMethod,
-  isPrimaryExternal,
+  isExternalMethod,
+  messageHref,
+  talkMethod,
 } from "@/lib/contact-method";
 import { withReferralParams } from "@/lib/utils";
 import { getCtaVariant } from "@/components/ContactCtaVariants";
@@ -36,36 +37,31 @@ export { waGreeting };
  * @param {{
  *   producer: import("@/types/entities").ProducerSummary,
  *   onClick?: (e: import("react").MouseEvent) => void,
- *   waMessage?: string,
- *   track?: boolean,
  *   askHandover?: boolean,
- *   quiet?: boolean,
+ *   aboutOrder?: { message: string, label: string },
  * }} props
- * `waMessage`: the WhatsApp prefill instead of the referral greeting — the
- * order page's «יש בעיה בהזמנה» names the order (MEH-4118). Other channels
- * have no prefill and ignore it.
- * `track={false}`: the click is not a contact lead (a buyer writing about her
- * order, MEH-4118), so it is not counted as one.
  * `askHandover`: the business page's own button (ContactCard) names the pickup
  * point or zone, or asks which one first. Off everywhere else (the order page,
  * a recipe), where a buyer is not starting an order (MEH-4157).
- * `quiet`: a white full-width button, only its icon coloured, on a page that
- * already has a filled main button (the order page, MEH-4467).
+ * `aboutOrder`: the buyer already ordered, and writes about that
+ * (components/OrderProblemHelp.jsx, MEH-4118). Her message instead of the
+ * referral greeting, on a channel that reaches a person (never a website or an
+ * order form), with the caller's words on a white button, since those pages
+ * have a main button of their own (MEH-4467). Not counted as a contact lead.
  */
-export default function PrimaryContactButton({ producer, onClick, waMessage, track = true, askHandover = false, quiet = false }) {
+export default function PrimaryContactButton({ producer, onClick, askHandover = false, aboutOrder = undefined }) {
   const t = useTranslations();
   // MEH-3999: in the owner's preview the button is a look, not a link (the
   // MEH-2916 ruling for the circles): no href, no click counted.
   const isPreview = usePreviewMode();
-  const method = getPrimaryMethod(producer);
+  const method = aboutOrder ? talkMethod(producer) : getPrimaryMethod(producer);
   // Delivery days and pickup points: with no message of its own, a WhatsApp
   // button names the business's only pickup point / zone, or asks which one
   // first when there are two or more (components/HandoverChooser.jsx).
-  const ownMessage = waMessage !== undefined;
-  const handover = useHandoverChoice(producer, askHandover && !ownMessage);
+  const handover = useHandoverChoice(producer, askHandover && !aboutOrder);
   // MEH-2753: label + WhatsApp prefill come from messages (contact_cta.*).
-  const rawHref = ownMessage ? getPrimaryContactHref(producer, waMessage) : handover.href;
-  if (!rawHref) return null;
+  const rawHref = aboutOrder ? method && messageHref(method, producer, aboutOrder.message) : handover.href;
+  if (!method || !rawHref) return null;
 
   // MEH-1525: a business-website CTA carries referral UTM and drops
   // `noreferrer` (keeps `noopener`) so the owner's analytics attributes the
@@ -76,8 +72,8 @@ export default function PrimaryContactButton({ producer, onClick, waMessage, tra
 
   const variant = getCtaVariant(method, producer);
   const Icon = variant.Icon;
-  const label = getPrimaryContactLabel(producer, t);
-  const external = isPrimaryExternal(producer);
+  const label = aboutOrder ? aboutOrder.label : getPrimaryContactLabel(producer, t);
+  const external = isExternalMethod(method);
 
   return (
     <>
@@ -92,9 +88,9 @@ export default function PrimaryContactButton({ producer, onClick, waMessage, tra
           e.preventDefault(); // MEH-3999
           return;
         }
-        if (track) trackPrimaryCtaClick(producer?.id, method);
+        if (!aboutOrder) trackPrimaryCtaClick(producer?.id, method);
         onClick?.(e);
-        if (!ownMessage && handover.needsChoice) {
+        if (!aboutOrder && handover.needsChoice) {
           e.preventDefault();
           handover.open();
         }
@@ -105,9 +101,9 @@ export default function PrimaryContactButton({ producer, onClick, waMessage, tra
       data-testid="primary-contact-button"
       data-inline-cta=""
       data-method={method}
-      className={quiet ? QUIET_ROW_CTA : `${variant.className} w-full text-center mb-2.5`}
+      className={aboutOrder ? QUIET_ROW_CTA : `${variant.className} w-full text-center mb-2.5`}
     >
-      {quiet ? (
+      {aboutOrder ? (
         <span className={`shrink-0 ${method === "whatsapp" ? "text-whatsapp" : "text-primary"}`}>
           <Icon size={20} />
         </span>

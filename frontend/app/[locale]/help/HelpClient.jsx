@@ -16,7 +16,6 @@
  */
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { buttonLook } from "@/components/ui/button-look";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { Link as RouterLink } from "@/i18n/navigation";
 import FaqRow from "@/components/FaqRow";
@@ -67,7 +66,7 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
   const shownBusiness = matching(business, query);
   const shownGuides = offersMatching(guides, query, (g) => [g.title, g.preview, guidesTitle]);
   const questions = size(shownCustomers) + size(shownBusiness);
-  const order = [{ title: t("order_problem.title"), body: t.markup("order_problem.body", { link: (chunks) => chunks }), words: t("order_problem.words") }];
+  const order = [{ title: t("order_problem.title"), body: `${t("order_problem.lead")} ${t.markup("order_problem.then_us", { link: (chunks) => chunks })}`, words: t("order_problem.words") }];
   const showOrder = offersMatching(order, query, (o) => [o.title, o.body, o.words]).length > 0;
   const count = questions + shownGuides.length + (showOrder ? 1 : 0);
   const openOnly = searching && questions === 1;
@@ -96,11 +95,14 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
           // big help centres, but as two buttons and one line, not a paragraph.
           <Card as="section" aria-labelledby="help-order-problem" className="mt-5">
             <Heading level={2} size={4} id="help-order-problem">{order[0].title}</Heading>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <MyOrdersButton />
-              <RouterLink href={contact.href} className={buttonLook("outlined", "md")}>{contact.label}</RouterLink>
+            {/* Sapir 2/1/2027: the business first, so «כתבו לנו» is a link under
+                it and not a button beside «ההזמנות שלי». */}
+            <p className="mt-1 text-text">{t("order_problem.lead")}</p>
+            <MyOrdersButton className="mt-3" />
+            <div className="mt-3 space-y-1 text-sm text-fg-muted">
+              <p>{uiNames(t("order_problem.guest_short"))}</p>
+              <p>{t.rich("order_problem.then_us", { link: (chunks) => <ContactUsLink topic="order" className="tap-area font-semibold">{chunks}</ContactUsLink> })}</p>
             </div>
-            <p className="mt-3 text-sm text-fg-muted">{uiNames(t("order_problem.guest_short"))}</p>
           </Card>
         )}
 

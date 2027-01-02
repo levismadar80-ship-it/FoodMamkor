@@ -2587,6 +2587,11 @@
             "title": "Name",
             "type": "string"
           },
+          "order_problems": {
+            "default": 0,
+            "title": "Order Problems",
+            "type": "integer"
+          },
           "phone": {
             "default": "",
             "title": "Phone",
@@ -8514,6 +8519,18 @@
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "producer_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Id"
           },
           "topic": {
             "anyOf": [

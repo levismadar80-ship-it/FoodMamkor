@@ -79,6 +79,9 @@ function RequestCard({ item, busy, onMark }) {
           {item.producer_name}
         </Link>
       )}
+      {(item.order_problems ?? 0) > 1 && (
+        <p className="text-sm text-text" data-testid="request-order-problems">{t("order_problems", { count: item.order_problems ?? 0 })}</p>
+      )}
       {!item.producer_id && !who && <p className="text-sm text-fg-muted">{t("business_gone")}</p>}
       <div className="space-y-1 text-base text-text [overflow-wrap:anywhere]" data-testid="request-text">
         {lines.map((line, i) =>
