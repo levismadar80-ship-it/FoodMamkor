@@ -60,10 +60,10 @@ describe("SwipeDeck", () => {
   it("a key held down swipes one card, and focus on a card's link stays in the deck when the card leaves", () => {
     const { onSwipe } = show();
     const link = within(screen.getByTestId("swipe-card")).getByRole("link");
-    link.focus();
+    act(() => link.focus());
     fireEvent.keyDown(link, { key: "ArrowRight" });
     expect(screen.getByTestId("swipe-deck")).toHaveFocus();
-    for (let held = 0; held < 3; held += 1) fireEvent.keyDown(document.activeElement, { key: "ArrowRight", repeat: true });
+    for (let held = 0; held < 3; held += 1) fireEvent.keyDown(screen.getByTestId("swipe-deck"), { key: "ArrowRight", repeat: true });
     expect(onSwipe).toHaveBeenCalledOnce();
   });
 
