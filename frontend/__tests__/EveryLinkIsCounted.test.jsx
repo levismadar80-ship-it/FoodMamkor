@@ -68,6 +68,7 @@ describe("the source", () => {
     "components/ui/ShareCodeButton.jsx": "she sends the pickup code to someone she knows",
     "components/ShareMessageActions.jsx": "sharing a ready message",
     "components/join/PresenceActions.jsx": "sharing her own score",
+    "components/surprise/LikedCards.jsx": "she sends her list of cards to someone she knows",
     "app/[locale]/order/handover/HandoverListClient.jsx": "who hands the orders over calls the customers",
     "components/RegistrationsList.jsx": "the owner calls the people who signed up",
   };
