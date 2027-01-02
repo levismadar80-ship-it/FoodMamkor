@@ -16,9 +16,10 @@ Rules:
   - Capacity is checked under a row lock on the item, so two last-seat
     sign-ups can't both land (the group_buys MEH-773 pattern).
   - The same email signing up twice to the same item is answered with the
-    same 201 and creates / sends nothing — no new copy, and nothing to learn
-    about who else signed up. MEH-4821: with the same phone too and another
-    number of people, the number changes and both sides are mailed again.
+    same 201 and creates no second row: an email alone teaches nothing about
+    who signed up. MEH-4821: with the same phone too (or the link from her
+    email) the form is hers, so the answer is about her own place, also on a
+    full item, and another number of people changes it and mails both sides.
   - Registrant PII is returned only to the owner or an admin (IDOR rule);
     the visitor's only credential is the cancel token in her email.
   - Emails are queued after the commit, as plain values (rescue.py MEH-2715).
@@ -153,7 +154,9 @@ def register_for_event(
     db: Session = Depends(get_db),
 ) -> RegistrationCreatedOut:
     require_human(request, "registration")
-    return sign_up_for_event(db, event_id, data, known_language(locale))
+    return sign_up_for_event(
+        db, event_id, data, known_language(locale), public_form=True
+    )
 
 
 @router.post(
@@ -171,7 +174,9 @@ def register_for_experience(
     db: Session = Depends(get_db),
 ) -> RegistrationCreatedOut:
     require_human(request, "registration")
-    return sign_up_for_experience(db, experience_id, data, known_language(locale))
+    return sign_up_for_experience(
+        db, experience_id, data, known_language(locale), public_form=True
+    )
 
 
 # ---------- owner list ----------

@@ -142,7 +142,15 @@ def _signup(*statuses: str, facts: bool = False) -> Check:
     return check
 
 
-def _waitlist_offer(db: Session, row: Any, now: datetime) -> bool:
+def _waitlist_link(db: Session, row: Any, now: datetime) -> bool:
+    """As an offer, for any place: the form may have asked for fewer people
+    than her row (MEH-4821)."""
+    return _waitlist_offer(db, row, now, whole_party=False)
+
+
+def _waitlist_offer(
+    db: Session, row: Any, now: datetime, whole_party: bool = True
+) -> bool:
     """She still waits, and there is still room for all of her party."""
     if not row.about:
         return True
@@ -154,7 +162,8 @@ def _waitlist_offer(db: Session, row: Any, now: datetime) -> bool:
         return False
     item = reg.event or reg.experience
     places = places_to_offer(db, item, reg.session_date, reg.session_time)
-    return places is None or places >= int(reg.party_size or 1)
+    need = int(reg.party_size or 1) if whole_party else 1
+    return places is None or places >= need
 
 
 def _waitlist_closed(db: Session, row: Any, now: datetime) -> bool:
@@ -302,6 +311,7 @@ CHECKS: dict[str, Check] = {
     "registration_moved": _signup("registered", facts=True),
     "registration_updated": _signup("registered", facts=True),
     "registration_repeat": _signup("registered", "waitlisted"),
+    "waitlist_personal_link": _waitlist_link,
     "waitlist_closed": _waitlist_closed,
     "owner_new_registration": _signup("registered"),
     "owner_new_interest": _signup("interested"),

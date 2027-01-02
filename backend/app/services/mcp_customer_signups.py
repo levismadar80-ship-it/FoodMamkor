@@ -332,14 +332,20 @@ def _booked(
     status: str, url: str, *, again: bool, stands: int = 0, asked: int | None = None
 ) -> dict[str, Any]:
     """`stands`: how many people her earlier sign-up is for; `asked`: how many
-    she says now, None when the app gave no number. A second sign-up changes
-    nothing, so a new number is said."""
+    she says now, None when the app gave no number. A second sign-up from here
+    changes nothing (the site's own form does), so a new number is said, with
+    where to change it."""
     before = "She was signed up already"
     if stands:
         before += f", party size {stands}"
     done = "nothing new was done"
     if stands and asked is not None and asked != stands:
         done += f", and the new number ({asked}) was not saved"
+        if status in ("registered", "waitlisted"):  # MEH-4821
+            done += (
+                "; to change it she sends the sign-up form on the page again, with"
+                " the same email and phone and the new number"
+            )
     what, mail = {
         "registered": (
             "Her place is booked.",

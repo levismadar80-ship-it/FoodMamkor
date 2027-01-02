@@ -67,6 +67,7 @@ import IconButton from "@/components/ui/IconButton";
 import ExternalLink from "@/components/ui/ExternalLink";
 import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-4316
+import { tokenFromHash } from "@/lib/buyer-order";
 import { loadSignupSeller } from "@/lib/seller-details"; // MEH-4467
 import { fieldSetter } from "@/lib/field-setter";
 import { validateEmail } from "@/lib/validators";
@@ -106,6 +107,27 @@ function fieldsFrom(detail) {
  * that date starts chosen instead of a one-option list she must open.
  * @param {any[]} sessions */
 const onlySessionKey = (sessions) => (sessions.length === 1 ? sessionKey(sessions[0]) : "");
+
+/** MEH-4821: the token of the personal link in a waitlist email. It can also
+ * cancel her sign-up, so it leaves the address bar at once: an address she
+ * copies for a friend does not carry it. */
+function useLinkToken(itemId) {
+  const [token, setToken] = useState(/** @type {string | null} */ (null));
+  useEffect(() => {
+    const key = `mehamakor.signupLink.${itemId}`;
+    const found = tokenFromHash(window.location.hash);
+    try {
+      // Kept for this tab: a reload or a language switch must not lose it.
+      if (found) sessionStorage.setItem(key, found);
+      setToken(found || sessionStorage.getItem(key));
+    } catch {
+      setToken(found); // storage is blocked: it holds until a reload
+    }
+    // null, not history.state: Next then updates its own address too.
+    if (found) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  }, [itemId]);
+  return token;
+}
 
 /** How many people. A workshop for one person has nothing to choose: no field.
  * @param {{ t: (key: string) => string, interest: boolean, max: number, value: string, onChange: (e: any) => void }} props */
@@ -157,7 +179,7 @@ function SignupSummary({ title, host, date }) {
   );
 }
 
-function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = [], sellerName = null, sellerKnown = false, interest = false, maxParty = null, pricePerPerson = null, paid = false, onDone }) {
+function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = [], sellerName = null, sellerKnown = false, linkToken = null, interest = false, maxParty = null, pricePerPerson = null, paid = false, onDone }) {
   const t = useTranslations("registration.signup");
   const tEvents = useTranslations("events");
   // Same namespace EventForm.jsx:165 reads it from — one owner for the label.
@@ -223,6 +245,8 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
         party_size: Number(form.party),
         // MEH-4467: only the business reads it.
         note: typedOrNothing(form.note),
+        // MEH-4821: she came from her own waitlist email, so the sign-up is hers.
+        ...(linkToken ? { link_token: linkToken } : {}),
         ...(chosen ? { session_date: chosen.date, session_time: chosen.time } : {}),
         // MEH-3314: a full item takes the same fields onto its waitlist.
         ...(asWaitlist ? { waitlist: true } : {}),
@@ -473,6 +497,7 @@ export default function RegistrationCta(props) {
   // false = not sent · "registered" | "waitlisted" | "interested" = what the server answered
   const [done, setDone] = useState(/** @type {false | string} */ (false));
   const inlineRef = useRef(null);
+  const linkToken = useLinkToken(itemId);
   const action = actionFor({ ...props, t });
   const inlineVisible = useInView(inlineRef, action && `${action.kind} ${open === "inline"} ${done}`);
   const onWaitlist = Boolean(action?.waitlist);
@@ -556,7 +581,7 @@ export default function RegistrationCta(props) {
 
   // Open, the heading names the list, not the button that opened it.
   const formHeading = onWaitlist ? t("waitlist_heading") : signupLabel;
-  const form = <SignupForm kind={kind} itemId={itemId} waitlist={onWaitlist} sessions={props.sessions ?? []} sellerName={props.producerName ?? null} sellerKnown={Boolean(props.producerId)} interest={interest} maxParty={props.maxParty} pricePerPerson={props.pricePerPerson} paid={props.paid} onDone={onDone} />;
+  const form = <SignupForm kind={kind} itemId={itemId} waitlist={onWaitlist} sessions={props.sessions ?? []} sellerName={props.producerName ?? null} sellerKnown={Boolean(props.producerId)} linkToken={linkToken} interest={interest} maxParty={props.maxParty} pricePerPerson={props.pricePerPerson} paid={props.paid} onDone={onDone} />;
   const countQuestion = () => trackQuestion(action, props.producerId, trackOffSite);
   const asks = formAction && action.questionHref;
   const openButton = (

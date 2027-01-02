@@ -217,6 +217,7 @@ EMAIL_KINDS: dict[str, bool] = {
     "registration_review_request": False,
     "workshop_below_minimum": False,
     "registration_repeat": False,
+    "waitlist_personal_link": False,
     "owner_new_interest": True,
     "interest_date_opened": False,
     # delivery waitlist, suggestions, newsletter

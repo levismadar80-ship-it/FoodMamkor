@@ -378,6 +378,14 @@ REPEAT_WAITING_CHANGE = (
     "with the same email and phone. You keep your place in line."
 )
 
+# A place is free, and somebody signed up with her address from another phone.
+LINK_SUBJECT = 'One more step to sign up for "{title}"'
+LINK_WHY = (
+    "We got a request to sign up with this email address. You're on the waitlist, "
+    "and there is room now. To sign up, open your personal link and fill in the form."
+)
+LINK_NOT_YOU = "Wasn't you? There's nothing to do, and nothing changed."
+
 PLACE_FREED_SUBJECT = "A spot opened up at “{title}”"
 PLACE_FREED = "It's with {host}."
 PLACE_FREED_NOT_HELD = (

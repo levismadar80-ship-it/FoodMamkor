@@ -111,11 +111,28 @@ def test_a_cancel_offers_the_spot_to_the_first_waiting_once(client, db, mail):
     assert client.get(her_link).json()["waitlist_offered"] is True
     offers = [m for m in mail if m[0] == "offer"]
     assert offers == [("offer", "w1@example.com", offers[0][2])]
-    assert offers[0][2].endswith(f"/events/{ev.id}")
+    assert offers[0][2].endswith(f"/events/{ev.id}#t={waiting.cancel_token}")
     # cancelling the same link again offers nobody else
     mail.clear()
     client.post(f"/registrations/{first.cancel_token}/cancel")
     assert [m for m in mail if m[0] == "offer"] == []
+
+
+def test_two_cancels_in_a_row_offer_two_places_not_three(client, db, mail):
+    """MEH-4821: the second cancel counted the place already on offer as free."""
+    ev = _event(db, _owner(db), max_participants=2)
+    for who in ("a", "b"):
+        assert _join(client, ev, f"{who}@example.com", waitlist=False).status_code == 201
+    for who in ("w1", "w2", "w3"):
+        assert _join(client, ev, f"{who}@example.com").json() == {"status": "waitlisted"}
+    mail.clear()
+    offered = []
+    for who in ("a", "b"):
+        row = db.query(Registration).filter_by(email=f"{who}@example.com").one()
+        assert client.post(f"/registrations/{row.cancel_token}/cancel").status_code == 200
+        offered.append([m[1] for m in mail if m[0] == "offer"])
+        mail.clear()
+    assert offered == [["w1@example.com"], ["w2@example.com"]]
 
 
 def test_joining_again_after_a_missed_offer_waits_for_the_next_one(client, db, mail):

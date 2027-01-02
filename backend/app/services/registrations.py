@@ -24,6 +24,7 @@ from __future__ import annotations
 
 from typing import Any
 from collections.abc import Iterable
+from secrets import compare_digest
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -194,13 +195,20 @@ def same_phone(row: Registration, data: RegistrationCreate) -> bool:
     return phone_key(str(row.phone)) == phone_key(data.phone)
 
 
+def is_hers(row: Registration, data: RegistrationCreate) -> bool:
+    """The form came from the owner of this sign-up: with the phone she signed
+    up with, or through the personal link that only her inbox has."""
+    link = (data.link_token or "").encode()
+    return same_phone(row, data) or compare_digest(str(row.cancel_token).encode(), link)
+
+
 def add_missing_note(row: Registration, data: RegistrationCreate) -> bool:
     """MEH-4467: she signed up, then sends the form again to add an allergy.
 
     A row with no note takes it. A written one never changes, and the phone has
     to match: the form needs no sign-in, so an address alone proves nothing.
     True when the note was taken."""
-    if not (data.note and not row.note and same_phone(row, data)):
+    if not (data.note and not row.note and is_hers(row, data)):
         return False
     row.note = data.note  # type: ignore[assignment]  # note is a nullable Column() string; the second form's note replaces it
     return True

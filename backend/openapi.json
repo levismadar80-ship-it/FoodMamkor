@@ -39381,6 +39381,18 @@
             "title": "Email",
             "type": "string"
           },
+          "link_token": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Token"
+          },
           "name": {
             "maxLength": 100,
             "minLength": 1,

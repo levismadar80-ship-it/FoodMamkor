@@ -57,6 +57,7 @@ TRUE_FOR_MINUTES = frozenset(
         "staff_news",
         "testimonial_decided",
         "waitlist_offer",
+        "waitlist_personal_link",
     }
 )
 

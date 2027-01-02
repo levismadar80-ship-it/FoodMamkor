@@ -45,7 +45,10 @@ from app.services.experience_notifications import host_test_cause
 from app.services.offer_supply import visible_experiences_query
 from app.services.producer_listing import is_live_owner_row
 from app.services.registration_cancel import booked_when
-from app.services.registration_repeat import tell_already_signed_up
+from app.services.registration_repeat import (
+    send_personal_link,
+    tell_already_signed_up,
+)
 from app.services.registration_emails import (
     Mail,
     OwnerNewEmail,
@@ -57,7 +60,6 @@ from app.services.registration_emails import (
 from app.services.registrations import (
     add_missing_note,
     registered_counts,
-    same_phone,
 )
 from app.services.seller_details import seller_line, sells_a_place
 from app.services.signup_price import price_each
@@ -183,6 +185,7 @@ def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
     item_id: UUID,
     *,
     full: bool,
+    own: Registration | None,
     on: dict[str, Any] | None = None,
     locale: str | None = None,
 ) -> Registration | None:
@@ -200,14 +203,14 @@ def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
     scope = sessions_svc.scope(on.get("session_date"), on.get("session_time"))
     existing = waitlist.active_row(db, column, item_id, data.email, *scope)
     resized = existing is not None and existing.party_size != data.party_size
-    changes = existing is not None and resized and same_phone(existing, data)
+    changes = own is not None and resized
     # MEH-4821: a new number on her own row takes no new place on the list.
     # Another phone is answered like a stranger, so the cap still says nothing
     # about an address.
     if full and not changes:
         waitlist.refuse_if_waitlist_full(db, column, item_id, *scope)
     item: dict[str, Any] = {column.key: item_id, **on}
-    if full and waitlist.missed_offer(existing) and same_phone(existing, data):
+    if full and own is not None and waitlist.missed_offer(existing):
         # An address alone moves nobody in the line (MEH-4821): another phone
         # goes on to the branch below, which mails whoever owns the address.
         # MEH-4467: she was offered a place, missed it and joins again. An offer
@@ -222,16 +225,25 @@ def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
         return (
             existing if resized else None
         )  # MEH-4821: the caller mails the new number
-    if existing is not None and (full or existing.status == "registered"):
-        # MEH-4467: nothing new, but her emails follow the site she used last.
-        noted = add_missing_note(existing, data)
-        existing.buyer_locale = locale  # type: ignore[assignment]
-        if changes:
-            # MEH-4821: she changed how many come. The caller mails both sides.
-            existing.party_size = data.party_size  # type: ignore[assignment]  # a Column() in the types, a number on the row
-            return existing
-        # The answer is the same for every address; the email is how she hears.
-        tell_already_signed_up(db, existing, data.party_size, noted=noted)
+    waits = existing is not None and existing.status == "waitlisted"
+    if existing is not None and (full or own is None or not waits):
+        if waits and not full:
+            # MEH-4821: a place is free and somebody wrote her address, with
+            # another phone and not through her link. Her row stays as it is,
+            # and the link goes to the address.
+            send_personal_link(db, existing)
+        else:
+            # MEH-4467: nothing new, but her emails follow the site she used last
+            # (MEH-4821: hers, not whoever wrote her address).
+            noted = add_missing_note(existing, data)
+            if own is not None:
+                existing.buyer_locale = locale  # type: ignore[assignment]
+            if changes:
+                # MEH-4821: she changed how many come. The caller mails both sides.
+                existing.party_size = data.party_size  # type: ignore[assignment]  # a Column() in the types, a number on the row
+                return existing
+            # The answer is the same for every address; the email is how she hears.
+            tell_already_signed_up(db, existing, data.party_size, noted=noted)
         db.commit()  # releases the FOR UPDATE lock on the item row
         return None
     item["buyer_locale"] = locale
@@ -343,10 +355,16 @@ def _left(cap: int | None, occupied: int) -> int | None:
 
 
 def sign_up_for_event(
-    db: Session, event_id: UUID, data: RegistrationCreate, locale: str | None = None
+    db: Session,
+    event_id: UUID,
+    data: RegistrationCreate,
+    locale: str | None = None,
+    *,
+    public_form: bool = False,
 ) -> RegistrationCreatedOut:
     """The sign-up after the route's own checks; commits. The customer MCP
-    server calls it too (services/mcp_customer_signups.py)."""
+    server calls it too (services/mcp_customer_signups.py), for an account whose
+    email is verified; `public_form`: nobody checked who is asking."""
     event = _event_for_signup(db, event_id)
     # Capacity before the duplicate check: the other order answers 201 for an
     # email already signed up and 409 for a new one on a full item, which
@@ -361,6 +379,7 @@ def sign_up_for_event(
         event.id,
         data,
         *sessions_svc.scope(None, None),
+        public_form=public_form,
     )
     room = _room_for_party(data, event.max_participants, taken, own)
     full = room.full
@@ -370,6 +389,7 @@ def sign_up_for_event(
         Registration.event_id,
         event.id,  # type: ignore[arg-type]
         full=full,
+        own=own,
         locale=locale,
     )
     if reg is None:
@@ -545,9 +565,12 @@ def sign_up_for_experience(
     experience_id: UUID,
     data: RegistrationCreate,
     locale: str | None = None,
+    *,
+    public_form: bool = False,
 ) -> RegistrationCreatedOut:
     """The sign-up after the route's own checks; commits. The customer MCP
-    server calls it too (services/mcp_customer_signups.py)."""
+    server calls it too (services/mcp_customer_signups.py), for an account whose
+    email is verified; `public_form`: nobody checked who is asking."""
     ex = _experience_for_signup(db, experience_id)
     # MEH-4019: «בתיאום מראש» with no date yet — an interest, not a place.
     if interest.takes_interest(ex):
@@ -559,6 +582,7 @@ def sign_up_for_experience(
         ex.id,
         data,
         *sessions_svc.scope(on.get("session_date"), on.get("session_time")),
+        public_form=public_form,
     )
     room = _room_for_party(data, ex.max_participants, occupied, own)
     full = room.full
@@ -568,6 +592,7 @@ def sign_up_for_experience(
         Registration.experience_id,
         ex.id,  # type: ignore[arg-type]
         full=full,
+        own=own,
         on=on,
         locale=locale,
     )

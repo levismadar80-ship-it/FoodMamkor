@@ -148,12 +148,7 @@ def cancel_signup(db: Session, reg: Registration) -> CancelMails:
         return CancelMails(
             None, waitlist.offer_open_places(db, item) if declined else []
         )
-    offers = waitlist.offer_places(
-        db,
-        item,
-        waitlist.places_to_offer(db, item, reg.session_date, reg.session_time),  # type: ignore[arg-type]
-        *sessions_svc.scope(reg.session_date, reg.session_time),  # type: ignore[arg-type]
-    )
+    offers = waitlist.offer_freed(db, item, reg.session_date, reg.session_time)  # type: ignore[arg-type]
     # A late cancel of a past item changes nothing for the owner — no email.
     owner = _owner_mail(db, reg, item) if signup_upcoming(reg, item) else None
     return CancelMails(owner, offers, hers)

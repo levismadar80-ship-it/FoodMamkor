@@ -109,6 +109,7 @@ def test_an_event_is_previewed_then_booked_once(client, db, mails):
     more = _ok(_call(client, token, "sign_up_for_event", args | {"party_size": 3}))
     assert "party size 2" in more["next_step"]
     assert "new number (3) was not saved" in more["next_step"]
+    assert "same email and phone and the new number" in more["next_step"]
     # An app that gives no number asked for nothing new.
     no_number = {key: value for key, value in args.items() if key != "party_size"}
     plain = _ok(_call(client, token, "sign_up_for_event", no_number))
@@ -281,6 +282,7 @@ def test_a_workshop_by_arrangement_records_her_interest(client, db, mails):
     again = _ok(_call(client, token, "sign_up_for_experience", more))
     assert "party size 1" in again["next_step"]
     assert "new number (3) was not saved" in again["next_step"]
+    assert "sends the sign-up form" not in again["next_step"]
     assert "No email" in done["next_step"]
     again = _ok(_call(client, token, "sign_up_for_experience", confirmed))
     assert again["already_signed_up"] is True

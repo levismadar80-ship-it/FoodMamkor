@@ -182,6 +182,7 @@ visitor_confirmation	always
 waitlist_closed	always
 waitlist_confirmation	always
 waitlist_offer	always
+waitlist_personal_link	always
 weekly_summary	always
 welcome	always
 whatsapp_template_alert	always
