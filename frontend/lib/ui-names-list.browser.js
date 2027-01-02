@@ -9,12 +9,5 @@
  * Related:  package.json "imports" ("#ui-names-list"), lib/ui-names.js.
  * History:  MEH-4467 (creation).
  */
-/** @type {Set<string> | undefined} */
-let names;
-
-function fromPage() {
-  names ??= new Set(JSON.parse(document.getElementById("ui-names")?.textContent || "[]"));
-  return names;
-}
-
-export { fromPage as uiNameSet };
+/** @returns {string[]} */
+export default () => JSON.parse(document.getElementById("ui-names")?.textContent || "[]");

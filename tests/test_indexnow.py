@@ -203,7 +203,7 @@ class TestUrlShapesMatchSitemap:
         for template in ("`/${producer.slug}`", "`/producer/${producer.id}`"):
             assert template in path_src, template
         for template in (
-            "`/${p.slug}/recipes/${recipe.id}`",
+            "`/${recipe.producer_slug}/recipes/${recipe.id}`",
             "`/events/${e.id}`",
             "`/organizers/${o.slug}`",
             "`/experiences/${x.id}`",
