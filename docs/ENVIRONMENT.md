@@ -4,7 +4,7 @@
 
 **כשמוסיפים משתנה חדש:** הטסט יאדים. מחדשים את המפה בפקודה שבראש הטסט, קוראים את השורה החדשה, ו**רושמים את המשתנה לספיר לפני ה-merge** (כלל רגרסיה 8 ב-`.claude/rules/workflow.md`): משתנה שלא הוגדר ב-Railway או ב-Vercel לא קיים בסביבה, גם אם הקוד קורא אותו.
 
-מה המפה לא אומרת: איזה ערך מוגדר בכל סביבה. **בשביל מה כל משתנה, למי הוא שייך, האם הוא סוד ואיפה הוא מוגדר** נמצא במרשם [env-registry.toml](./env-registry.toml) (MEH-4234, למטה). איך מחליפים מפתח של ספק: [SECRETS.md](./SECRETS.md). העמודה "ברירת מחדל" אומרת רק אם יש אחת בקוד, לעולם לא מה היא, כך שהמסמך לא יכול להכיל סוד.
+מה המפה לא אומרת: איזה ערך מוגדר בכל סביבה. **בשביל מה כל משתנה, למי הוא שייך, האם הוא סוד ואיפה הוא מוגדר** נמצא במרשם [env-registry.toml](./env-registry.toml) (MEH-4234, למטה). איך מחליפים מפתח של ספק: [SECRETS.md](./SECRETS.md). העמודה «ברירת מחדל» אומרת רק אם יש אחת בקוד, לעולם לא מה היא, כך שהמסמך לא יכול להכיל סוד.
 
 מה הסורק לא רואה: שם משתנה שנבנה בזמן ריצה (`process.env[x]`, `os.getenv(name)`) כשהשם לא שמור בקבוע ששמו מכיל ENV, פירוק (`const { X } = process.env`), שדה ב-`Settings` עם alias, קריאות בסקריפטי shell, ב-`.mjs` מחוץ ל-`frontend/` וב-Dockerfile, `'X' in os.environ`, `from os import environ as E`, `os.environ.get(key=...)` ו-dict של שמות. מאז MEH-4234 הוא כן רואה helper (`_int_env("DB_POOL_SIZE")`), רשימת שמות (`REQUIRED_ENV_VARS`), את `scripts/`, ‏`backend/scripts/` ו-`.github/scripts/`, ואת `secrets.*` / `vars.*` ב-workflows. נכון ל-03/12/2026 אין בקוד שרץ קריאה דינמית שהסורק לא פתר.
 
@@ -14,7 +14,7 @@
 
 * `owner`: ‏`api` (שירות FoodMamkor ב-Railway) · `worker` (outbox-worker) · `backup-cron` · `site` (Next ב-Vercel) · `ci` (GitHub Actions) · `ops` (סקריפט שמריצים ביד) · `platform` (מוזרק על ידי Railway / Vercel / GitHub / Next).
 * `status`: ‏`active` (קוד קורא אותו) · `dead` (מוגדר בפלטפורמה ושום קוד לא קורא, מחכה להסרה) · `planned` (שם שנקבע, הקוד עוד לא במיזוג).
-* `set_in`: צילום מצב מתאריך `snapshot`, לא מצב חי. ‏GitHub secrets לא ניתנים לקריאה מהסשן, ולכן `github:secret` = "workflow קורא אותו".
+* `set_in`: צילום מצב מתאריך `snapshot`, לא מצב חי. ‏GitHub secrets לא ניתנים לקריאה מהסשן, ולכן `github:secret` = «workflow קורא אותו».
 
 `tests/test_meh4234_env_registry.py` נכשל כשקוד קורא משתנה בלי שורה, כששורה `active` בלי קורא, כש-`dead`/`planned` נקרא, וכש-`NEXT_PUBLIC_*` מסומן סוד (Next מטמיע אותו בדפדפן).
 
@@ -47,7 +47,7 @@
 | 6 | outbox-worker ב-production בלי אף משתנה של האפליקציה, ו-`OUTBOX_EXTERNAL_WORKER` לא מוגדר בשום מקום | Railway | כלומר שירות ה-API מריץ את התור בעצמו. לא נבדק אם ה-worker ב-production רץ ונופל |
 | 7 | תמונות ל-R2 (PR #5778): `R2_IMAGES_BUCKET`, ‏`R2_IMAGES_ACCESS_KEY_ID`, ‏`R2_IMAGES_SECRET_ACCESS_KEY`, כבר מוגדרים ב-api production + staging. `R2_BUCKET` הוחלף לפני שקוד קרא אותו | Railway api | `planned` עד המיזוג; ה-PR שממוזג שני מעביר ל-`active`. `R2_BUCKET` להסיר אחרי ש-#5778 ב-production |
 
-**כפילות שנשארת:** `scripts/check_env_drift.sh` (job ‏"Env drift") בודק שכל משתנה מופיע באחד משלושת קובצי `.env.example`. ה-`.env.example` הם החוזה לפיתוח מקומי ונשארים; MEH-4236 יפיק אותם מהמרשם במקום שיתוחזקו ביד.
+**כפילות שנשארת:** `scripts/check_env_drift.sh` (job ‏«Env drift») בודק שכל משתנה מופיע באחד משלושת קובצי `.env.example`. ה-`.env.example` הם החוזה לפיתוח מקומי ונשארים; MEH-4236 יפיק אותם מהמרשם במקום שיתוחזקו ביד.
 
 <!-- BEGIN GENERATED: tests/test_meh3598_env_map.py -->
 
@@ -79,7 +79,7 @@
 | `GOOGLE_CLIENT_SECRET` | `str` | ריק | MEH-3690: our own Google button sends an authorization code; the server swaps it at Google's token endpoint, which needs the client secret. |
 | `GOOGLE_PLACES_API_KEY` | `str` | ריק | MEH-1490: server-side Google Maps Platform key for the quiet Google-rating trust line (Places API New, Enterprise SKU: rating/userRatingCount). |
 | `LEADS_SYNC_TOKEN` | `str` | ריק | MEH-4310 — shared secret for GET /internal/leads-sync (the leads Google Sheet's Apps Script). |
-| `META_PUBLISH_TOKEN` | `str` | ריק | MEH-3327 (Sapir 16/12): the token of the Meta system user "Mehamakor API", which publishes an approved brand post to our Instagram and Facebook Page (service... |
+| `META_PUBLISH_TOKEN` | `str` | ריק | MEH-3327 (Sapir 16/12): the token of the Meta system user «Mehamakor API», which publishes an approved brand post to our Instagram and Facebook Page (service... |
 | `OTP_TEST_CODE` | `str` | ריק | — |
 | `OTP_TEST_NUMBERS` | `str` | ריק | MEH-2231: a fixed OTP code for a fixed allow-list of TEST phone numbers, so a harness can pass the `phone_verified` submission gate outside production. |
 | `OUTBOX_EXTERNAL_WORKER` | `bool` | יש | MEH-3535: who runs the outbox dispatchers (the email queue and the on-site order tick). |

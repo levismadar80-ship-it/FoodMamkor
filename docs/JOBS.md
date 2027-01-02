@@ -16,10 +16,10 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 * **תזמון** — ביטוי cron עם אזור הזמן שלו, או מרווח קבוע. שעה ב-UTC זזה
   מול שעון ישראל פעמיים בשנה; שעה ב-`Asia/Jerusalem` לא.
 * **נרשמת רק אם** — התנאי בקוד שבלעדיו המשימה לא נרשמת בכלל (דגל של
-  פיצ'ר, בדרך כלל). "תמיד" = אין תנאי במקום הרישום. תנאי שנבדק בתוך
+  פיצ'ר, בדרך כלל). «תמיד» = אין תנאי במקום הרישום. תנאי שנבדק בתוך
   המשימה עצמה, בזמן הריצה, לא מופיע כאן. שם שיובא ממודול אחר מופיע עם
   המקום שבו הוא מוגדר, כי השם לבדו לא תמיד אומר מה נבדק (למשל `_enabled`
-  של `job_heartbeat` פירושו "רק ב-production").
+  של `job_heartbeat` פירושו «רק ב-production»).
 * **Sentry heartbeat** — שם המוניטור ב-Sentry Crons. משימה בלי heartbeat
   לא מתריעה כשהיא מפספסת ריצה.
 * המשימות בשרת חיות בזיכרון של תהליך אחד. הפעלה מחדש של השרת מאפסת את
@@ -30,7 +30,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 במתזמן, לא כל פעולה שרצה בתוכם.
 
 הפרטים על כל משימה (למה השעה הזאת, מה קורה בכישלון) נמצאים בהערות ליד
-הרישום שלה, בקובץ שבעמודה "נרשמת ב".
+הרישום שלה, בקובץ שבעמודה «נרשמת ב».
 
 <!-- BEGIN GENERATED: jobs-map (tests/test_meh3599_jobs_map.py) -->
 ### משימות בשרת (APScheduler)
@@ -45,7 +45,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `meh_3147_admin_pending_reminder_daily` | `_run_admin_pending_reminder_job` | cron `0 8 * * *` (`ADMIN_PENDING_REMINDER_TZ`) | תמיד | admin-pending-reminder-daily | backend/app/startup.py · register_scheduler_jobs | MEH-4148: the admin's morning digest at 08:00 Israel — everything deferred since the last one, plus businesses waiting 2+ business days. |
 | `meh_3180_billing_month_daily` | `run_billing_month_job` | cron `20 9 * * *` (`BILLING_MONTH_TZ`) | תמיד | billing-month-daily | backend/app/services/billing_month.py · register_billing_month | Follow up on orders never marked (services/billing_unmarked_orders.py), then write, send and close the monthly summaries. |
 | `meh_3180_billing_notice_daily` | `run_billing_notice_job` | cron `10 9 * * *` (`BILLING_NOTICE_TZ`) | תמיד | billing-notice-daily | backend/app/services/billing_notice.py · register_billing_notice | End the notices whose last day passed, remind the others, and tell the launch joiners whose reduced months are over, and everyone about a price change (services/billing_price_change.py). |
-| `meh_3287_group_buy_expiry_daily` | `_run_group_buy_expiry_job` | cron `0 6 * * *` (UTC) | תמיד | group-buy-expiry-daily | backend/app/startup.py · register_scheduler_jobs | MEH-3287: close open group buys whose deadline passed below their minimum, and mail the participants and the business; MEH-4416: freeze the final price of funded groups with price tiers, and mail it; MEH-4406: end "בחירת העורכות" marks older than a year. |
+| `meh_3287_group_buy_expiry_daily` | `_run_group_buy_expiry_job` | cron `0 6 * * *` (UTC) | תמיד | group-buy-expiry-daily | backend/app/startup.py · register_scheduler_jobs | MEH-3287: close open group buys whose deadline passed below their minimum, and mail the participants and the business; MEH-4416: freeze the final price of funded groups with price tiers, and mail it; MEH-4406: end «בחירת העורכות» marks older than a year. |
 | `meh_3296_product_orders` | `_run_product_order_jobs` | כל 2 minutes | `product_orders_enabled()` (app.services.product_order_guards.product_orders_enabled) | product-orders-tick | backend/app/startup.py · _register_product_order_job | MEH-3296: one 2-minute tick for on-site orders — expire the requests nobody answered, then send the messages that are due. |
 | `meh_3312_registration_reminder_daily` | `run_registration_reminder_job` | cron `0 12,17,21 * * *` (`REGISTRATION_REMINDER_TZ`) | תמיד | registration-reminder-daily | backend/app/services/registration_reminders.py · register_registration_reminders | MEH-3312: the evening-before reminder to on-site registrants, the emails about workshops below their minimum, and the review request the evening after (MEH-4467). |
 | `meh_3327_social_publish_noon` | `run_social_publish_job` | cron `*/15 12-14 * * *` (`PUBLISH_TZ`) | `is_production()` (app.services.outbound_guard.is_production) | social-publish-noon | backend/app/services/social_publisher.py · register_social_publisher | The scheduled job. |
