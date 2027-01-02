@@ -2290,6 +2290,20 @@ body:has([aria-modal="true"]:not(
   height: 16px;
   background: linear-gradient(to bottom, theme("colors.background"), transparent);
 }
+/* At the top of a page nothing is under the bar yet, and a cover photo that
+   starts right below it stays whole: the strip comes in with the first 16px of
+   scroll. A browser without scroll timelines shows it always. */
+@supports (animation-timeline: scroll()) {
+  .header-edge-fade::before {
+    opacity: 0;
+    animation: header-edge-in linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 16px;
+  }
+}
+@keyframes header-edge-in {
+  to { opacity: 1; }
+}
 @media (min-width: 768px) {
   .floating-fade-under-md {
     border-image: linear-gradient(to bottom, theme("colors.background") calc(100% - 16px), transparent) fill 0 / 0 / 0 var(--edge-bleed, 100vw) 16px;

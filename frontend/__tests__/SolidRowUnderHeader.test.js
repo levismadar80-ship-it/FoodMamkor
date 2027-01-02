@@ -65,6 +65,7 @@ describe("the same edge from md up", () => {
     expect(css).toMatch(/\.header-edge-fade::before/);
     // The bar's real height from md, before Header.jsx measures it: 82 left a 9px gap.
     expect(css).toMatch(/min-width: 768px\) \{\s*:root \{\s*--chrome-top: 73px;/);
+    expect(readFileSync("app/[locale]/map/MapClient.jsx", "utf8")).toContain("DESKTOP_HEADER_OFFSET_PX = 73;");
     // Never over a row stuck below it: those are z-10 and up, later in the page.
     expect(readFileSync("components/Header.jsx", "utf8")).toMatch(/header-edge-fade [^"]*\bz-10\b/);
     expect(css).toMatch(/\.floating-fade-under-md \{\s*border-image:/);

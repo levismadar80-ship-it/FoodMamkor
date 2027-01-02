@@ -86,7 +86,9 @@ const CITY_FLY_ZOOM = 13;
 // too tall until the measurement ran after hydration, so the map shrank on a
 // slow phone. A real top banner (VerifyBanner) is still caught by the
 // measurement below.
-const DESKTOP_HEADER_OFFSET_PX = 82;
+// MEH-4821: 73, not 82: the pill is a flat bar at every width from md since
+// 11/12 (measured 02/01 at 768, 1024 and 1440), the same as --chrome-top.
+const DESKTOP_HEADER_OFFSET_PX = 73;
 
 // MEH-1019: same SSR/first-paint fallback for the MOBILE shell. Corrected by a
 // live measurement on mount (mobile mirror of the desktop reservation).
