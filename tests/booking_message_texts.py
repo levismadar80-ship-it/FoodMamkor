@@ -157,6 +157,14 @@ def waiting_again():
     _send("registration_repeat", _again(True))
 
 
+def waiting_link():
+    m = _registrant()
+    _send(
+        "waitlist_personal_link",
+        registration_repeat.compose_personal_link(m, f"{m.item_url}#t=x"),
+    )
+
+
 def owner_new_interest():
     m = experience_interest.OwnerInterestEmail(
         title="סדנת לחם",

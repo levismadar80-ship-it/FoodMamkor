@@ -510,6 +510,36 @@ describe("RegistrationCta — the on-site form", () => {
  * full-screen sheet with × on a phone, and a sticky phone bar while the
  * inline action is off screen.
  */
+describe("MEH-4821 — the personal link of a waitlist email", () => {
+  const LINK = "a".repeat(43);
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  async function signUp() {
+    api.post.mockResolvedValueOnce({ data: { status: "registered" } });
+    cta({ method: "site_form" });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    fireEvent.change(document.getElementById("signup-name"), { target: { value: "דנה כהן" } });
+    fireEvent.change(document.getElementById("signup-phone"), { target: { value: "0539998877" } });
+    fireEvent.change(document.getElementById("signup-email"), { target: { value: "dana@example.com" } });
+    fireEvent.submit(screen.getByTestId("registration-form"));
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    return api.post.mock.calls[0][1];
+  }
+
+  it("goes with the sign-up and leaves the address bar", async () => {
+    window.history.replaceState(null, "", `/he/events/e1?from=x#t=${LINK}`);
+    const sent = await signUp();
+    expect(sent.link_token).toBe(LINK);
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe("/he/events/e1?from=x");
+  });
+
+  it("without one nothing is sent, and another hash stays", async () => {
+    window.history.replaceState(null, "", "/he/events/e1#about");
+    expect(await signUp()).not.toHaveProperty("link_token");
+    expect(window.location.hash).toBe("#about");
+  });
+});
+
 describe("MEH-3043 — open and close", () => {
   // The window width the sheet decision reads (matchMedia "(min-width: 1024px)").
   const realMm = window.matchMedia;

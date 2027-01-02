@@ -360,6 +360,14 @@ REPEAT_WAITING_CHANGE = (
     "המקום שלכם בתור נשמר."
 )
 
+# A place is free, and somebody signed up with her address from another phone.
+LINK_SUBJECT = 'נשאר צעד אחד להרשמה ל"{title}"'
+LINK_WHY = (
+    "קיבלנו בקשה להירשם עם כתובת המייל הזאת. אתם ברשימת ההמתנה, ועכשיו יש מקום. "
+    "כדי להירשם, פתחו את הקישור האישי שלכם ומלאו את הטופס."
+)
+LINK_NOT_YOU = "לא ביקשתם להירשם? אין צורך לעשות דבר, ושום דבר לא השתנה."
+
 PLACE_FREED_SUBJECT = "התפנה מקום ב«{title}»"
 PLACE_FREED = "המקום אצל {host}."
 PLACE_FREED_NOT_HELD = "המקום פתוח לכל מי שנכנס לדף, ולכן כדאי להירשם בהקדם."

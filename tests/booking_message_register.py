@@ -103,6 +103,9 @@ MESSAGES: dict[str, dict[str, Answer]] = {
     "waiting_again": {
         "why": "כבר ברשימת ההמתנה", "money": NO_MONEY, "next": "כדי לשנות את מספר האנשים",
         "until": DATE, "details": "/events/"},
+    "waiting_link": {
+        "why": "ברשימת ההמתנה, ועכשיו יש מקום", "money": No("the sign-up page says it"),
+        "next": "פתחו את הקישור האישי", "until": No("the place is not held for her"), "details": "/events/"},
     "owner_new_registration": {
         "why": "הרשמה חדשה", "money": No("the business set the price"), "next": No("she is on its list"),
         "until": DATE, "details": DASHBOARD},

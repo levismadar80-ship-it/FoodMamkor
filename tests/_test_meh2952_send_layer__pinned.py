@@ -138,6 +138,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         CON,
         "wrapper param",
     ),
+    ("services/registration_repeat.py", "send_personal_link", "enqueue_email"): (
+        1,
+        CON,
+        "is_test_item(item)",
+    ),
     ("services/registration_repeat.py", "tell_already_signed_up", "enqueue_email"): (
         1,
         CON,

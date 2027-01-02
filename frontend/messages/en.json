@@ -13558,7 +13558,7 @@
       "submitting": "Sending…",
       "privacy": "Your details go to the host only for this sign-up, and are deleted 30 days after the date. You don't have to give them, but you can't sign up without them.",
       "success_title": "You're signed up",
-      "success": "We sent a confirmation email with a cancellation link.",
+      "success": "We sent you an email with the details and a cancellation link. Please check that it arrived.",
       "required": "This field is required",
       "name_short": "The name needs at least 2 letters",
       "generic": "Something went wrong. Try again.",

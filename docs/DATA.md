@@ -2221,9 +2221,13 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > `waitlist_full`), emails the visitor her cancel link, and sends no owner
 > email and writes no ledger row. A cancel on an upcoming item emails the
 > first waitlisted visitor not yet offered, once, with the item link; the spot
-> is not held. Re-submitting the form with the same email promotes her row; when
+> is not held. Re-submitting the form promotes her row (who may: MEH-4821 below); when
 > nothing changes (she is already on that list) the screen answers the same and the
 > address itself gets an email with what stands (`registration_repeat.py`, one a day).
+> MEH-4821: a waiting row moves to a free place only with the phone it was made
+> with, or through the personal link in her waitlist email (`#t=` + `cancel_token`,
+> sent back as `link_token`). Otherwise the row stays and the address is mailed
+> the link (`waitlist_personal_link`).
 > MEH-4801: a workshop also offers what an edit opened (a lower off-site
 > number, a higher cap), per date, once its page is up (`offer_open_places`).
 > MEH-4467: a place offered about a day ago that nobody took goes to the next
