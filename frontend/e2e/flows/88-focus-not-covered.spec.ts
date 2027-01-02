@@ -139,6 +139,9 @@ test("a part that grows above the footer does not push the link in focus off the
   // on a slow machine this was so by chance, and the link was lost).
   // eslint-disable-next-line playwright/no-wait-for-timeout -- the passing of time is what is tested, nothing on the page tells it
   await page.waitForTimeout(800);
+  // A key that the page ignores: the browser does not count what moves just after one as
+  // the page's own jump, and here the test moves it.
+  await page.keyboard.press("Shift");
   // The same with a scroll event in the frame of the growth, and one that takes the
   // link away just after it: Safari sent both, and the control was let go.
   await page.getByRole("main").evaluate((main) => {
@@ -149,6 +152,7 @@ test("a part that grows above the footer does not push the link in focus off the
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))))));
   await expect(focused).toBeInViewport({ ratio: 1 });
   // The same on a phone too busy to draw for over half a second between the two (run 53262237023).
+  await page.keyboard.press("Shift");
   await page.getByRole("main").evaluate((main) => {
     main.style.paddingTop = `${Number.parseFloat(main.style.paddingTop) + 600}px`;
     requestAnimationFrame(() => requestAnimationFrame(() => {
