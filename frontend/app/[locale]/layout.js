@@ -34,6 +34,7 @@ import { CALL_LINK_WHILE_LOADING_SCRIPT } from "@/lib/call-link-while-loading-in
 import { PREHYDRATION_TAP_SCRIPT } from "@/lib/prehydration-tap-inline";
 import { REVEAL_GATE_SCRIPT } from "@/lib/reveal-gate-inline";
 import { OLD_BROWSER_CLEAR_SCRIPT, OLD_BROWSER_MARK_SCRIPT } from "@/lib/old-browser-gate-inline";
+import LanguageOffer from "@/components/LanguageOffer";
 import OldBrowserNotice from "@/components/OldBrowserNotice";
 import PolicyNotice from "@/components/PolicyNotice";
 import PrehydrationInputReplay from "@/components/PrehydrationInputReplay";
@@ -376,6 +377,7 @@ export default async function LocaleLayout({ children, params }) {
                 <MotionConfig reducedMotion="user">
                 {/* MEH-2109: no route loading.js any more, so this bar is the sign a click worked. */}
                 <NavigationProgress />
+                <LanguageOffer />
                 <Header />
                 {/* MEH-731: verify banner relocated out of the sticky <header>
                     to the top of <main> so the floating navbar pill stays pure
