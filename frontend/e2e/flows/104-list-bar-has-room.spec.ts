@@ -40,7 +40,12 @@ for (const route of ["/", "/producers", "/producers/bread", "/producers/bread/ha
     expect(Math.round(room.above), "room above").toBeGreaterThanOrEqual(ROOM);
     expect(Math.round(room.below), "room below").toBeGreaterThanOrEqual(ROOM);
     const picture = (await controls.locator("svg").filter({ visible: true }).last().boundingBox())!;
-    const cards = await page.getByTestId("producer-card").filter({ visible: true }).evaluateAll((all) => Math.min(...all.map((c) => c.getBoundingClientRect().left)));
+    // The row under the controls only: a sideways row elsewhere on home runs past the screen.
+    const cards = await page.getByTestId("producer-card").filter({ visible: true }).evaluateAll((all, top) => {
+      const below = all.map((card) => card.getBoundingClientRect()).filter((box) => box.top >= top);
+      const row = Math.min(...below.map((box) => box.top));
+      return Math.min(...below.filter((box) => box.top < row + 8).map((box) => box.left));
+    }, picture.y);
     expect(Math.abs(picture.x - cards), "the last picture is on the cards' edge").toBeLessThanOrEqual(4);
   });
 }
