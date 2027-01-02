@@ -6,7 +6,8 @@
  *           the MEH-1754 failure semantics in one place.
  * Touches:  GET /producers, GET /categories (read-only).
  *           Also the pages' shared metadata (landingMetadata).
- * Does NOT: decide the threshold or the paths (lib/region-pages.js).
+ * Does NOT: count anything itself (lib/catalog-counts.js, one read for every
+ *           count) · decide the threshold or the paths (lib/region-pages.js).
  *           Shared on purpose by the MEH-2790 cell route and (metadata only)
  *           the diet pages: a change to fetchListing's failure semantics
  *           changes when THEIR pages 404 and de-index too (MEH-1754).
@@ -16,7 +17,8 @@
  */
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
-import { PRODUCERS_TAG, PRODUCER_REVALIDATE_S } from "@/lib/producer-cache"; // MEH-4637
+import { PRODUCER_CACHE } from "@/lib/producer-cache"; // MEH-4637
+import { readCatalogCounts } from "@/lib/catalog-counts";
 import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
 import { brandNameFor } from "@/lib/constants";
 import { siteOgImageUrl } from "@/lib/og-site-image";
@@ -33,11 +35,10 @@ import { producerPath } from "@/lib/producer-path";
  *
  * @param {string} query  the query string without `?`, e.g. "category=7"
  * @param {number} limit
- * @param {number} [revalidate]  seconds; siblings use SIBLING_REVALIDATE_S
  */
-export async function fetchListing(query, limit, revalidate = PRODUCER_REVALIDATE_S) {
+export async function fetchListing(query, limit) {
   const url = `${API_URL}/producers?${query ? `${query}&` : ""}limit=${limit}&offset=0`;
-  const res = await serverFetch(url, { next: { revalidate, tags: [PRODUCERS_TAG] } });
+  const res = await serverFetch(url, PRODUCER_CACHE);
   if (!res.ok) {
     /** @type {Error & { status?: number }} */
     const err = new Error(`landing listing failed: ${res.status} ${res.statusText} (${query})`);
@@ -57,76 +58,47 @@ export async function fetchListing(query, limit, revalidate = PRODUCER_REVALIDAT
 }
 
 /**
- * A sibling's total for a chip. Fails OPEN to 0 (the chip is dropped): a lost
- * internal link is cosmetic, a 500 over an unrelated sibling is not.
+ * The catalog's counts for the chips of a landing page. Fails OPEN: an unread
+ * catalog drops the chips (a lost internal link is cosmetic, a 500 over an
+ * unrelated sibling is not).
  *
- * @param {string} query
- * @param {string} label  names the sibling in the warning
+ * @returns {Promise<Pick<import("@/lib/catalog-counts").CatalogCounts, "category" | "region" | "cell">>}
  */
-// ~24 sibling counts per page render, all from Vercel's one IP against the
-// backend's per-IP limit: cache them for an hour (a chip appearing an hour
-// late is harmless; a 429 silently dropping chips between renders is not).
-const SIBLING_REVALIDATE_S = 3600;
-/** MEH-4605: the category page's own count cache (see categoryTotals).
- * MEH-4637: an hour, like the page; both carry the producers tag, so a
- * business change refreshes the two together. */
-const CATEGORY_LINK_REVALIDATE_S = PRODUCER_REVALIDATE_S;
-
-export function siblingTotal(query, label) {
-  return fetchListing(query, 1, SIBLING_REVALIDATE_S)
-    .then((r) => r.total)
-    .catch((err) => {
-      console.warn(`[landing] sibling count failed for ${label} — chip omitted (fail-open):`, err);
-      return 0;
-    });
+export async function siblingCounts() {
+  return (await readCatalogCounts()) ?? NO_COUNTS;
 }
+const NO_COUNTS = Object.freeze({ category: () => 0, region: () => 0, cell: () => 0 });
 
 /**
- * The category count/link eligibility cache. A 1-row request is intentionally
- * shared by the directory, business links and category-route threshold; the
- * category route's 24-row listing uses a different cache key.
- * @param {number | string | null | undefined} categoryId
- * @param {number} [limit]
+ * The national total that gates a category's page. The SAME count as its
+ * links (categoryTotals), so a link cannot lead to this page's 404. An unread
+ * catalog throws: unknown is not "under the threshold" (MEH-1754).
+ * @param {number | string} categoryId
  */
-export function fetchCategoryListing(categoryId, limit = 1) {
-  return fetchListing(`category=${encodeURIComponent(String(categoryId))}`, limit, CATEGORY_LINK_REVALIDATE_S);
+export async function categoryGateTotal(categoryId) {
+  const counts = await readCatalogCounts();
+  if (!counts) throw Object.assign(new Error("category count unavailable — refusing to infer an empty result"), { status: 502 });
+  return counts.category(categoryId);
 }
 
 /**
  * MEH-4605: the national total of each category, keyed by id, for
- * lib/region-pages.js categoryHref(). The SAME read (and cache entry) as the
- * category page's own chips above, so the business page and the category
+ * lib/region-pages.js categoryHref(). The same count (lib/catalog-counts.js)
+ * as the category page's gate and chips, so the business page and the category
  * page agree on which category pages exist. Fails open to 0 per category,
  * which keeps that link on the always-200 /producers?category=<id>.
  *
  * @param {Array<{ id?: number | string | null, slug?: string | null } | null | undefined>} categories
- * @param {{ directory?: boolean }} [options] When true, unknown counts are omitted,
- * and a directory with no confirmed positive count cannot present an outage as empty.
+ * @param {{ directory?: boolean }} [options] A directory cannot present an
+ *   unread catalog as an empty one: it throws.
  * @returns {Promise<Record<string, number>>}
  */
 export async function categoryTotals(categories, { directory = false } = {}) {
   const rows = (categories || []).filter((c) => c?.id != null && c.slug);
-  // The link must not outlive the page: the category page itself reads its
-  // count with the same cache and the same producers tag (MEH-4637), so a
-  // 5 → 4 drop refreshes both at once.
-  const totals = await Promise.all(
-    rows.map((c) =>
-      fetchCategoryListing(c?.id)
-        .then((r) => r.total)
-        .catch((error) => {
-          console.warn(`[landing] category count failed for ${c?.slug} — ${directory ? "tile omitted" : "link falls back to the list"}:`, error);
-          return null;
-        }),
-    ),
-  );
-  if (directory && totals.includes(null) && !totals.some((total) => total !== null && total > 0)) {
-    // A partial result with only known zeros would also look falsely empty.
-    throw new Error("Category directory counts unavailable");
-  }
-  return Object.fromEntries(rows.flatMap((c, i) => {
-    const total = totals[i];
-    return directory && total === null ? [] : [[String(c?.id), total ?? 0]];
-  }));
+  if (rows.length === 0) return {};
+  const counts = await readCatalogCounts();
+  if (directory && !counts) throw new Error("Category directory counts unavailable");
+  return Object.fromEntries(rows.map((c) => [String(c?.id), counts?.category(c?.id) ?? 0]));
 }
 
 /**
