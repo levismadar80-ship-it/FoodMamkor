@@ -2,6 +2,12 @@
   "name": "mehamakor-frontend",
   "version": "1.0.0",
   "private": true,
+  "imports": {
+    "#ui-names-list": {
+      "browser": "./lib/ui-names-list.browser.js",
+      "default": "./lib/ui-names-list.js"
+    }
+  },
   "scripts": {
     "postinstall": "node -e \"const f='scripts/postinstall.mjs';require('fs').existsSync(f)&&require('child_process').execFileSync(process.execPath,[f],{stdio:'inherit'})\"",
     "predev": "node scripts/postinstall.mjs",
