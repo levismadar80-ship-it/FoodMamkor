@@ -3,7 +3,7 @@ import { test, expect, type Page } from "../_cloudinary-stub";
 import { expectSeen } from "../_seen";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
-import { splitUiNames } from "../../../lib/ui-names.js";
+import { asShown } from "../_as-shown";
 
 /**
  * Spec:     manual/about
@@ -137,8 +137,6 @@ const WHY_H2_KEYS = [
 ] as const;
 
 const stripTags = (s: string) => s.replace(/<[^>]+>/g, "");
-/** A text as the screen shows it: the name of a tag or a button is bold, with no marks. */
-const asShown = (s: string) => splitUiNames(s).map((piece) => piece.text).join("");
 const richChunk = (s: string, tag: string) =>
   new RegExp(`<${tag}>(.*?)</${tag}>`).exec(s)?.[1] ?? "";
 
