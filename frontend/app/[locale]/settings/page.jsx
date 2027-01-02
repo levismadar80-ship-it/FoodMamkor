@@ -41,6 +41,7 @@ import AccountDeleteCard from "@/components/AccountDeleteCard"; // MEH-3248
 import { PROVIDER_LABEL } from "@/components/IdentityReauth";
 import OwnerPasskeyCard, { useOwnerPasskeys } from "@/components/OwnerPasskeyCard"; // MEH-4467
 import ConnectedAiAppsCard, { useConnectedApps } from "@/components/ConnectedAiAppsCard"; // MEH-2109
+import DisplaySettingsCard from "@/components/DisplaySettingsCard";
 import CartReminderSetting from "@/components/CartReminderSetting"; // Refs MEH-4069
 import ButtonSpinner from "@/components/ui/ButtonSpinner";
 import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
@@ -184,6 +185,7 @@ function SettingsPageBody() {
       {tab === "profile" && (
         <div className="space-y-4">
           <ProfileTab />
+          <DisplaySettingsCard />
         </div>
       )}
       {tab === "emails" && (

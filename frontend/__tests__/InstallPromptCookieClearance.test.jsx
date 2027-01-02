@@ -16,7 +16,7 @@ describe("The install action does not compete with cookie consent", () => {
       <InstallPrompt />
       <ul aria-label="Account"><InstallMenuAction /></ul>
     </>);
-    fireEvent.click(screen.getByRole("button", { name: "tile" }));
+    fireEvent.click(screen.getByRole("button", { name: "title" }));
     expect(screen.getByRole("list", { name: "Account" })).toContainElement(screen.getByRole("status"));
     expect(screen.getByText("Cookie consent")).toBeVisible();
     expect(screen.queryByRole("dialog")).toBeNull();

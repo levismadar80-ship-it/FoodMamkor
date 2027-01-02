@@ -31,10 +31,6 @@ import dynamic from "next/dynamic";
 // Loaded for an owner only: it brings the orders client with it.
 const WaitingOrdersCount = dynamic(() => import("@/components/WaitingOrdersCount"), { ssr: false });
 
-/** A small button of the sheet: an icon over one or two words. */
-const TILE =
-  "flex min-h-touch min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-border px-1 py-3 text-center text-sm font-medium text-text hover:bg-background aria-expanded:border-primary [&>svg]:text-primary transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring";
-
 /**
  * Module:   AccountSheet
  * Purpose:  MEH-789 (Phase 6 "Cream Signature" nav system) account
@@ -264,23 +260,29 @@ export default function AccountSheet({ open, onClose, user, logout }) {
               </Link>
             </li>
           )}
-          {/* Everything else is one kind of small button, not a row each (Sapir
-              02/01/2027). What appearance or the home screen opens takes the full
-              width under them; the last is missing once the site is installed. */}
-          <li data-testid="account-sheet-tiles">
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-2 pb-3 pt-1">
-              {/* MEH-4785: favourites for guests too. Their saves live in the browser. */}
-              {["myOrders", "favorites", "settings"].map((id) => row(id) && (
-                <Link key={id} href={row(id).item.href} onClick={onClose} className={TILE}>
-                  <Icon id={id} size={20} weight="regular" aria-hidden="true" />
-                  {t(labelKeyFor(row(id).surface, user))}
-                </Link>
-              ))}
-              {row("language") && <LanguageToggle variant={row("language").surface.variant} className={TILE} />}
-              <ThemePicker tile toggleClassName={TILE} icon={<ThemeIcon />} />
-              <InstallMenuAction className={TILE} />
-            </div>
-          </li>
+          {/* One kind of row under the one button (Sapir 02/01/2027). Language and
+              appearance are here for a guest only: signed in they are in the
+              settings (DisplaySettingsCard). MEH-4785: a guest's favourites
+              live in the browser, so she has the row too. */}
+          {["myOrders", "favorites", "settings"].map((id) => row(id) && (
+            <li key={id} className={liCls}>
+              <Link href={row(id).item.href} onClick={onClose} className={rowCls}>
+                <Icon id={id} size={20} weight="regular" className={iconCls} aria-hidden="true" />
+                {t(labelKeyFor(row(id).surface, user))}
+              </Link>
+            </li>
+          ))}
+          {row("language") && (
+            <li className={liCls}>
+              <LanguageToggle variant={row("language").surface.variant} className={rowCls + " [&>svg]:text-primary"} />
+            </li>
+          )}
+          {!isIn && (
+            <li className={liCls}>
+              <ThemePicker className="w-full" toggleClassName={rowCls + " [&>svg]:text-primary"} icon={<ThemeIcon />} />
+            </li>
+          )}
+          <InstallMenuAction className={rowCls} iconClass={iconCls} />
           {pendingOwner && dashboardRow}
           {row("registerProducer") && !user?.producer_id && (
             <li className={isIn ? "mt-1 border-t border-border pt-1" : liCls}>

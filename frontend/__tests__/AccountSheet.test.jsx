@@ -83,7 +83,7 @@ describe("AccountSheet", () => {
     Object.defineProperty(navigator, "userAgent", { configurable: true, value: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" });
     try {
       render(<AccountSheet {...baseProps()} />);
-      expect(screen.getByRole("button", { name: "modals.install_prompt.tile" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "modals.install_prompt.title" })).toBeInTheDocument();
     } finally {
       delete navigator.userAgent;
     }

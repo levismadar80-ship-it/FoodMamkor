@@ -29,7 +29,7 @@ describe("install is a user-initiated account action, never a timed overlay", ()
 
   it("shows iOS instructions only after choosing the install menu action", () => {
     render(<InstallMenuAction />);
-    const button = screen.getByRole("button", { name: "tile" });
+    const button = screen.getByRole("button", { name: "title" });
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText("ios_instructions")).toBeNull();
     fireEvent.click(button);
@@ -52,7 +52,7 @@ describe("install is a user-initiated account action, never a timed overlay", ()
     act(() => { window.dispatchEvent(event); });
     expect(event.defaultPrevented).toBe(true);
     expect(prompt).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "tile" }));
+    fireEvent.click(screen.getByRole("button", { name: "title" }));
     expect(prompt).toHaveBeenCalledTimes(1);
   });
 });

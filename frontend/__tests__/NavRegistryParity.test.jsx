@@ -589,7 +589,8 @@ describe("MEH-1703 — AccountSheet matches the registry", () => {
         logout={() => {}}
       />,
     );
-    expect(screen.getAllByTestId("language-toggle")).toHaveLength(1);
+    // MEH-4821: signed in, the language is in the settings; a guest has it here.
+    expect(screen.queryAllByTestId("language-toggle")).toHaveLength(0);
     expect(screen.getByText("account.menu.logout")).toBeInTheDocument();
   });
 
